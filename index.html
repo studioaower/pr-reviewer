@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PR Reviewer · 代码深度评审与真机满载压测报告库</title>
+<style>
+  :root {
+    --bg: #ECEFF4; --paper: #FFFFFF; --soft: #F8FAFC; --tint: #F1F5F9;
+    --line: #E2E8F0; --line2: #CBD5E1; --ink: #0F172A; --ink2: #334155; --ink3: #64748B;
+    --accent: #1D4ED8; --accent-soft: #EFF6FF;
+    --crimson: #BE123C; --crimson-soft: #FFF1F2;
+    --emerald: #047857; --emerald-soft: #ECFDF5;
+    --amber: #B45309; --amber-soft: #FFFBEB;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.7; -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.86em;
+    background: var(--tint); padding: 1.5px 6px; border-radius: 5px; color: var(--accent);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 34px 20px 70px; }
+  .sheet {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 12px 44px rgba(15,23,42,0.07); overflow: hidden;
+  }
+  .hero {
+    padding: 42px 52px 34px; border-bottom: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(29,78,216,0.035) 0%, #fff 100%);
+  }
+  .kicker {
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink3); margin-bottom: 12px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .hero h1 { margin: 0 0 10px; font-size: 30px; font-weight: 850; letter-spacing: -0.025em; }
+  .hero p { margin: 0; font-size: 15px; color: var(--ink2); max-width: 780px; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding: 24px 52px; background: var(--soft); border-bottom: 1px solid var(--line);
+  }
+  .stat { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .stat-n { font-size: 24px; font-weight: 850; letter-spacing: -0.02em; }
+  .stat-l { font-size: 12.2px; color: var(--ink3); font-weight: 600; margin-top: 2px; }
+
+  .main { padding: 28px 52px 44px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+  .fbtn {
+    border: 1px solid var(--line2); background: var(--paper); color: var(--ink2);
+    padding: 6px 14px; border-radius: 999px; font-size: 12.6px; font-weight: 700; cursor: pointer;
+  }
+  .fbtn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .search {
+    flex: 1; min-width: 220px; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid var(--line2); font-size: 13px; outline: none;
+  }
+  .search:focus { border-color: var(--accent); }
+
+  .pr-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 12px; padding: 22px 24px; margin-bottom: 18px; background: var(--paper);
+    transition: box-shadow 0.15s, border-color 0.15s;
+  }
+  .pr-card:hover { box-shadow: 0 8px 24px rgba(15,23,42,0.06); border-color: var(--line2); border-left-color: var(--crimson); }
+  .pr-card.is-approved { border-left-color: var(--emerald); }
+  .pr-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .repo-tag { font-size: 12px; font-weight: 800; color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 6px; }
+  .verdict { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; }
+  .v-changes { background: var(--crimson-soft); color: var(--crimson); }
+  .v-approved { background: var(--emerald-soft); color: var(--emerald); }
+  .pr-title { margin: 6px 0 6px; font-size: 19px; font-weight: 850; letter-spacing: -0.015em; }
+  .pr-title a { color: var(--ink); text-decoration: none; }
+  .pr-title a:hover { color: var(--accent); }
+  .pr-sum { font-size: 13.8px; color: var(--ink2); margin: 0 0 14px; }
+  .pr-meta {
+    display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.2px; color: var(--ink3);
+    padding: 10px 14px; border-radius: 8px; background: var(--soft); margin-bottom: 14px;
+  }
+  .pr-meta strong { color: var(--ink); }
+  .pr-actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+  .btn {
+    text-decoration: none; font-size: 12.8px; font-weight: 700; padding: 7px 14px;
+    border-radius: 8px; border: 1px solid var(--line2); color: var(--ink2); background: var(--paper);
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn-primary:hover { opacity: 0.9; color: #fff; }
+
+  .guide {
+    margin-top: 28px; padding: 18px 22px; border-radius: 10px;
+    background: var(--soft); border: 1px dashed var(--line2); font-size: 13px; color: var(--ink2);
+  }
+  .foot {
+    padding: 18px 52px; border-top: 1px solid var(--line); background: var(--soft);
+    font-size: 12px; color: var(--ink3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  @media (max-width: 820px) {
+    .hero, .stats, .main, .foot { padding-left: 20px; padding-right: 20px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="sheet">
+  <header class="hero">
+    <div class="kicker">
+      <span>PR REVIEWER · TECHNICAL REVIEW &amp; BENCHMARK ARCHIVE</span>
+      <span>单站点多报告架构 · 无需开多个 Pages</span>
+    </div>
+    <h1>AI 基础设施 PR 深度评审与真机压测报告库</h1>
+    <p>集中归档每个重要 PR 的「通俗原理 × 专业源码评审 × 真机满载压测 × 代码修改整改方案 × 原始数据」。所有报告共用同一个 GitHub Pages，每个 PR 拥有独立永久直链。</p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <main class="main">
+    <div class="controls">
+      <button class="fbtn active" onclick="setFilter('ALL', this)">全部报告</button>
+      <button class="fbtn" onclick="setFilter('changes', this)">Request Changes</button>
+      <button class="fbtn" onclick="setFilter('approved', this)">Approved</button>
+      <input class="search" id="q" placeholder="搜索 PR 编号、仓库名、关键词..." oninput="render()" />
+    </div>
+
+    <div id="list"></div>
+
+    <div class="guide">
+      <strong>架构说明（未来存放几十上百个 PR 评审，永远只需这 1 个 GitHub Pages）：</strong><br/>
+      每个 PR 存放在独立子目录 <code>reports/&lt;repo&gt;-pr-&lt;num&gt;/index.html</code> 下（自动生成独立链接 <code>https://studioaower.github.io/pr-reviewer/reports/&lt;repo&gt;-pr-&lt;num&gt;/</code>），再在根目录 <code>reports.json</code> 中追加一条元数据，本首页大厅即自动展示卡片、搜索与筛选。
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>studioaower / pr-reviewer</span>
+    <span><a href="https://github.com/studioaower/pr-reviewer" target="_blank" style="color:var(--accent); text-decoration:none;">GitHub 仓库源码 ↗</a></span>
+  </footer>
+</div>
+</div>
+
+<script>
+const FALLBACK = [{"id": "mindie-motor-pr-1861", "repo": "Ascend/MindIE-Motor", "pr_number": 1861, "pr_url": "https://gitcode.com/Ascend/MindIE-Motor/pull/1861", "title": "支持 Coordinator SLO 感知调度与动态流控", "date": "2026-12-11", "verdict": "Request Changes", "verdict_type": "changes", "p0_count": 6, "p1_count": 10, "ut_summary": "3,486 passed / 4 failed (原分支自带失败) + 9/9 独立复现", "hardware": "24× 昇腾 910B3 (16P+8D) · 179.170.2.3 / 179.180.4.3 / 179.183.4.2", "duration_min": 78.6, "requests_total": 67355, "hbm_tb": 1.4, "summary": "方向完全可行（锁定上限=12 时 TPOT 稳压 33.7ms / P95 36.1ms，601 次断连 0 泄漏），但当前实现存在 6 项 P0 缺陷：动态流控锯齿震荡致 TPOT P95 反劣化 +5.3%、非对称慢卡引爆 288 次假 503 且 Prefill KV 滞留暴涨 13 倍、热关漏出 126 个幽灵并发、排队监控永不归零。", "report_path": "./reports/mindie-motor-pr-1861/", "pdf_path": "./reports/mindie-motor-pr-1861/pr1861_complete_report.pdf", "remediation_anchor": "./reports/mindie-motor-pr-1861/#ch6", "data_anchor": "./reports/mindie-motor-pr-1861/#ch7", "tags": ["SLO 动态流控", "PD 分离", "24卡 78.6分钟压测", "58文件 +9,053行"]}];
+let REPORTS = FALLBACK;
+let curFilter = 'ALL';
+
+function setFilter(f, btn) {
+  curFilter = f;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function render() {
+  const kw = (document.getElementById('q').value || '').trim().toLowerCase();
+  const totalReq = REPORTS.reduce((s, r) => s + (r.requests_total || 0), 0);
+  const totalP0 = REPORTS.reduce((s, r) => s + (r.p0_count || 0), 0);
+  const totalMin = REPORTS.reduce((s, r) => s + (r.duration_min || 0), 0);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-n">${REPORTS.length}</div><div class="stat-l">已归档 PR 评审报告</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--crimson);">${totalP0} 项</div><div class="stat-l">实测拦截 P0 阻断缺陷</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--accent);">${totalMin.toFixed(1)} 分钟</div><div class="stat-l">累计真机满载压测时长</div></div>
+    <div class="stat"><div class="stat-n">${totalReq.toLocaleString()}</div><div class="stat-l">累计压测真实流式请求</div></div>
+  `;
+
+  const items = REPORTS.filter(r => {
+    if (curFilter !== 'ALL' && r.verdict_type !== curFilter) return false;
+    if (!kw) return true;
+    return (r.repo + '#' + r.pr_number + r.title + r.summary + (r.tags||[]).join(' ')).toLowerCase().includes(kw);
+  });
+
+  document.getElementById('list').innerHTML = items.length ? items.map(r => `
+    <article class="pr-card ${r.verdict_type === 'approved' ? 'is-approved' : ''}">
+      <div class="pr-top">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span class="repo-tag">${r.repo} #${r.pr_number}</span>
+          <span style="font-size:12px; color:var(--ink3);">${r.date}</span>
+        </div>
+        <span class="verdict ${r.verdict_type === 'approved' ? 'v-approved' : 'v-changes'}">${r.verdict} · ${r.p0_count}×P0 / ${r.p1_count}×P1</span>
+      </div>
+      <h2 class="pr-title"><a href="${r.report_path}">${r.title}</a></h2>
+      <p class="pr-sum">${r.summary}</p>
+      <div class="pr-meta">
+        <span><strong>实测集群：</strong>${r.hardware}</span>
+        <span><strong>压测规模：</strong>${r.duration_min} 分钟 · ${r.requests_total.toLocaleString()} 请求 · ${r.hbm_tb} TB 显存</span>
+        <span><strong>单测：</strong>${r.ut_summary}</span>
+      </div>
+      <div class="pr-actions">
+        <a class="btn btn-primary" href="${r.report_path}">阅读完整交互报告 →</a>
+        <a class="btn" href="${r.pdf_path}" download>下载 PDF 报告</a>
+        <a class="btn" href="${r.remediation_anchor}">查看修改整改方案</a>
+        <a class="btn" href="${r.data_anchor}">详细数据 &amp; 复现单测</a>
+        <a class="btn" href="${r.pr_url}" target="_blank">原 PR 链接 ↗</a>
+      </div>
+    </article>
+  `).join('') : '<div style="text-align:center; padding:32px; color:var(--ink3);">暂无匹配的评审报告</div>';
+}
+
+fetch('./reports.json').then(r => r.ok ? r.json() : FALLBACK).then(d => { REPORTS = d; render(); }).catch(() => render());
+render();
+</script>
+</body>
+</html>

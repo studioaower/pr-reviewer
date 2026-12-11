@@ -1,0 +1,30 @@
+[
+  {
+    "id": "mindie-motor-pr-1861",
+    "repo": "Ascend/MindIE-Motor",
+    "pr_number": 1861,
+    "pr_url": "https://gitcode.com/Ascend/MindIE-Motor/pull/1861",
+    "title": "支持 Coordinator SLO 感知调度与动态流控",
+    "date": "2026-12-11",
+    "verdict": "Request Changes",
+    "verdict_type": "changes",
+    "p0_count": 6,
+    "p1_count": 10,
+    "ut_summary": "3,486 passed / 4 failed (原分支自带失败) + 9/9 独立复现",
+    "hardware": "24× 昇腾 910B3 (16P+8D) · 179.170.2.3 / 179.180.4.3 / 179.183.4.2",
+    "duration_min": 78.6,
+    "requests_total": 67355,
+    "hbm_tb": 1.4,
+    "summary": "方向完全可行（锁定上限=12 时 TPOT 稳压 33.7ms / P95 36.1ms，601 次断连 0 泄漏），但当前实现存在 6 项 P0 缺陷：动态流控锯齿震荡致 TPOT P95 反劣化 +5.3%、非对称慢卡引爆 288 次假 503 且 Prefill KV 滞留暴涨 13 倍、热关漏出 126 个幽灵并发、排队监控永不归零。",
+    "report_path": "./reports/mindie-motor-pr-1861/",
+    "pdf_path": "./reports/mindie-motor-pr-1861/pr1861_complete_report.pdf",
+    "remediation_anchor": "./reports/mindie-motor-pr-1861/#ch6",
+    "data_anchor": "./reports/mindie-motor-pr-1861/#ch7",
+    "tags": [
+      "SLO 动态流控",
+      "PD 分离",
+      "24卡 78.6分钟压测",
+      "58文件 +9,053行"
+    ]
+  }
+]

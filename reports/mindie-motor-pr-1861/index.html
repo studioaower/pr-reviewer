@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MindIE-Motor PR #1861 · 代码评审与 24 卡 78.6 分钟满载压测报告</title>
+<style>
+  :root {
+    --desk: #ECEFF4;
+    --paper: #FFFFFF;
+    --paper-soft: #F8FAFC;
+    --paper-tint: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --ink-3: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --crimson: #BE123C;
+    --crimson-soft: #FFF1F2;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-soft: #F5F3FF;
+    --grid: #E2E8F0;
+    --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.94);
+    --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] {
+    --desk: #070B14;
+    --paper: #0F172A;
+    --paper-soft: #162033;
+    --paper-tint: #1E293B;
+    --line: #23304A;
+    --line-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --ink-3: #94A3B8;
+    --accent: #60A5FA;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185;
+    --crimson-soft: rgba(244, 63, 94, 0.14);
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA;
+    --violet-soft: rgba(139, 92, 246, 0.14);
+    --grid: #1E2D47;
+    --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96);
+    --tip-ink: #0F172A;
+    --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  /* Minimal Top Utility Bar (like a PDF Reader toolbar) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 60;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 0 28px; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .doc-id {
+    font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: 0.01em;
+    display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  }
+  .doc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--crimson); }
+  .toc-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+  .toc-a {
+    text-decoration: none; color: var(--ink-3); font-size: 12.6px; font-weight: 600;
+    padding: 5px 10px; border-radius: 7px; white-space: nowrap;
+  }
+  .toc-a:hover, .toc-a.active { color: var(--ink); background: var(--paper-tint); }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tbtn {
+    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 8px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tbtn-primary:hover { opacity: 0.88; color: var(--paper); }
+
+  /* Centered Publication "Paper Sheet" */
+  .sheet-wrap { padding: 28px 18px 64px; }
+  .sheet {
+    max-width: 1080px;
+    margin: 0 auto;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--paper-shadow);
+    overflow: hidden;
+  }
+
+  /* Report Cover Header */
+  .cover {
+    padding: 46px 56px 38px;
+    border-bottom: 2px solid var(--ink);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--accent) 4%, var(--paper)) 0%, var(--paper) 100%);
+  }
+  .cover-kicker {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+  .verdict-stamp {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--crimson-soft); color: var(--crimson);
+    border: 1px solid color-mix(in srgb, var(--crimson) 35%, transparent);
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .cover h1 {
+    margin: 0 0 10px; font-size: 29px; font-weight: 850; line-height: 1.28; letter-spacing: -0.025em;
+  }
+  .cover-sub {
+    margin: 0 0 26px; font-size: 15.5px; color: var(--ink-2); max-width: 820px;
+  }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .meta-item { font-size: 12.2px; color: var(--ink-3); }
+  .meta-item strong { display: block; font-size: 14.5px; color: var(--ink); margin-top: 2px; font-weight: 800; }
+
+  /* Report Body & Chapters */
+  .body { padding: 0 56px 56px; }
+  .chapter {
+    padding: 40px 0 34px;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 66px;
+  }
+  .chapter:last-child { border-bottom: none; padding-bottom: 0; }
+  .ch-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .ch-num {
+    font-size: 13px; font-weight: 900; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 10px; border-radius: 6px; letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+  .ch-title { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+
+  /* Executive KPI Strip */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 24px;
+  }
+  .kpi-box {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; border-top: 3px solid var(--accent);
+  }
+  .kpi-box.is-red { border-top-color: var(--crimson); }
+  .kpi-box.is-green { border-top-color: var(--emerald); }
+  .kpi-big { font-size: 26px; font-weight: 850; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi-lbl { font-size: 12.8px; font-weight: 700; color: var(--ink-2); margin-top: 5px; }
+  .kpi-sub { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Dual-Layer Explanation Box (通俗讲解 + 专业剖析) */
+  .dual {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px;
+  }
+  .dual-col {
+    border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line);
+  }
+  .dual-plain {
+    background: var(--amber-soft);
+    border-color: color-mix(in srgb, var(--amber) 25%, var(--line));
+  }
+  .dual-pro {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  }
+  .dual-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.8px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 9px; border-radius: 5px; margin-bottom: 10px;
+  }
+  .dual-plain .dual-tag { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+  .dual-pro .dual-tag { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .dual-col p { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+  .dual-col p:last-child { margin-bottom: 0; }
+
+  /* Figure Container (Like a Real Academic/Executive PDF Figure) */
+  .fig {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+    padding: 20px 22px 18px; margin: 20px 0;
+  }
+  .fig-hdr {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .fig-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .fig-hint { font-size: 11.8px; color: var(--ink-3); font-weight: 600; }
+  .fig-cap {
+    margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+    font-size: 13px; color: var(--ink-2);
+  }
+  .fig-cap strong { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* Horizontal Comparison Bars */
+  .hbar { margin-bottom: 14px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 13.2px; margin-bottom: 5px; }
+  .hbar-track { height: 12px; background: var(--paper-tint); border-radius: 999px; position: relative; }
+  .hbar-fill { height: 100%; border-radius: 999px; }
+  .hbar-ref { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--emerald); }
+
+  /* 3-State Always-Visible Comparison + Optional Play Preview */
+  .tri-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 16px; background: var(--paper-soft);
+  }
+  .tri-card.c-amber { border-top: 3px solid var(--amber); }
+  .tri-card.c-green { border-top: 3px solid var(--emerald); background: var(--emerald-soft); }
+  .tri-card.c-red { border-top: 3px solid var(--crimson); background: var(--crimson-soft); }
+  .play-bar {
+    margin-top: 14px; padding: 12px 16px; border-radius: 10px;
+    background: var(--paper-soft); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex; background: var(--paper-tint); padding: 3px; border-radius: 9px; gap: 3px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--ink-3);
+    padding: 5px 11px; border-radius: 7px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+  }
+  .seg button.active { background: var(--paper); color: var(--ink); box-shadow: 0 1px 4px rgba(15,23,42,0.1); }
+
+  /* 4-Step Always-Visible Flow Strip */
+  .flow-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 14px 0 16px; }
+  .fstep {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px;
+    position: relative;
+  }
+  .fstep.is-boom { background: var(--crimson-soft); border-color: color-mix(in srgb, var(--crimson) 35%, transparent); }
+  .fstep-n { font-size: 11px; font-weight: 900; color: var(--accent); margin-bottom: 4px; }
+  .fstep.is-boom .fstep-n { color: var(--crimson); }
+  .fstep h4 { margin: 0 0 4px; font-size: 13.5px; font-weight: 800; }
+  .fstep p { margin: 0; font-size: 12.3px; color: var(--ink-2); line-height: 1.55; }
+
+  /* 8-Card Status Matrix */
+  .d8 { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 12px; }
+  .d8-c {
+    border-radius: 8px; padding: 9px 6px; text-align: center; border: 1px solid var(--line);
+    font-size: 11.5px; line-height: 1.45;
+  }
+  .d8-c.slow { background: var(--crimson-soft); border-color: color-mix(in srgb, var(--crimson) 40%, transparent); }
+  .d8-c.fast { background: var(--emerald-soft); border-color: color-mix(in srgb, var(--emerald) 35%, transparent); }
+
+  /* Node Hardware Cards */
+  .node-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper-soft);
+  }
+  .node-ip { font-size: 17px; font-weight: 850; }
+  .node-bar { height: 7px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+  .node-fill { height: 100%; border-radius: 999px; }
+
+  /* Callout Banner */
+  .note {
+    padding: 13px 16px; border-radius: 9px; font-size: 13.3px; color: var(--ink-2); margin-top: 14px;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft);
+  }
+  .note.red { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .note.green { border-left-color: var(--emerald); background: var(--emerald-soft); }
+
+  /* SVG & Hover Tooltip */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2.5px; }
+  svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: var(--tip-bg); color: var(--tip-ink);
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28); max-width: 280px;
+  }
+
+  /* Issues Full Expanded List (NO hidden accordions!) */
+  .iss-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 10px; padding: 15px 18px; margin-bottom: 12px; background: var(--paper);
+    page-break-inside: avoid;
+  }
+  .iss-card.s-P1 { border-left-color: var(--amber); }
+  .iss-card.s-OK { border-left-color: var(--emerald); background: color-mix(in srgb, var(--emerald-soft) 45%, var(--paper)); }
+  .iss-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.03em;
+  }
+  .b-P0 { background: var(--crimson-soft); color: var(--crimson); }
+  .b-P1 { background: var(--amber-soft); color: var(--amber); }
+  .b-OK { background: var(--emerald-soft); color: var(--emerald); }
+  .iss-grid {
+    display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 12px;
+    font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .iss-grid strong { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
+
+  /* Clean Academic Table */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  th {
+    color: var(--ink-3); font-weight: 700; background: var(--paper-soft);
+    border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink);
+    cursor: pointer; white-space: nowrap;
+  }
+  th:hover { color: var(--accent); }
+  td:first-child, th:first-child { text-align: left; }
+  tr:hover td { background: var(--paper-soft); }
+  .c-bad { color: var(--crimson); font-weight: 800; }
+  .c-good { color: var(--emerald); font-weight: 800; }
+  .c-warn { color: var(--amber); font-weight: 800; }
+
+  /* Code Remediation Blocks & Resource Download Cards */
+  .fix-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; margin-bottom: 14px;
+    background: var(--paper-soft); page-break-inside: avoid;
+  }
+  .fix-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .fix-pre {
+    margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
+    background: #0F172A; color: #E2E8F0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.8px; line-height: 1.55;
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .dl-card {
+    display: block; text-decoration: none; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
+  .dl-card span { display: block; font-size: 12px; color: var(--ink-3); }
+  .back-link {
+    text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  .sheet-foot {
+    padding: 20px 56px 28px; background: var(--paper-soft); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  @media screen and (max-width: 900px) {
+    .cover, .body, .sheet-foot { padding-left: 22px; padding-right: 22px; }
+    .meta-grid, .kpi-strip, .dual, .grid-2, .grid-3, .flow-4, .iss-grid, .dl-grid { grid-template-columns: 1fr; }
+    .d8 { grid-template-columns: repeat(4, 1fr); }
+  }
+  @page {
+    size: A4 portrait;
+    margin: 10mm 11mm;
+  }
+  @media print {
+    .toolbar, .play-bar, .no-print { display: none !important; }
+    body { background: #fff; font-size: 11px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-wrap { padding: 0; }
+    .sheet { border: none; box-shadow: none; max-width: 100%; border-radius: 0; }
+    .cover { padding: 14px 4px 16px; }
+    .cover h1 { font-size: 21px; }
+    .cover-sub { font-size: 12px; margin-bottom: 14px; }
+    .body { padding: 0 4px 10px; }
+    .chapter { padding: 18px 0 14px; }
+    .ch-title { font-size: 16px; }
+    .kpi-strip { gap: 8px; margin: 12px 0 14px; }
+    .kpi-box { padding: 10px 11px; }
+    .kpi-big { font-size: 19px; }
+    .dual { gap: 10px; margin-bottom: 12px; }
+    .dual-col { padding: 11px 13px; }
+    .dual-col p { font-size: 11px; }
+    .fig { padding: 12px 14px 10px; margin: 12px 0; break-inside: avoid; }
+    .dual, .iss-card, .node-card, .kpi-strip, .grid-3, .tri-card { break-inside: avoid; }
+    .ch-head { break-after: avoid; }
+    .iss-card { padding: 10px 12px; margin-bottom: 8px; }
+    .fix-card { break-inside: avoid; padding: 10px 12px; margin-bottom: 8px; }
+    .fix-pre { font-size: 9.2px; padding: 7px 10px; }
+    .dl-grid { gap: 8px; break-inside: avoid; }
+    .iss-grid { font-size: 10.5px; gap: 8px; }
+    table { font-size: 9.2px; }
+    th, td { padding: 5px 4px; }
+    .sheet-foot { padding: 12px 4px 0; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="tip" id="tip"></div>
+
+<!-- READER TOOLBAR (Hidden on print) -->
+<div class="toolbar">
+  <div class="toolbar-in">
+    <div class="doc-id">
+      <a class="back-link" href="../../index.html">← 全部 PR</a>
+      <span class="doc-dot"></span><span>PR #1861</span>
+    </div>
+    <div class="toc-links">
+      <a class="toc-a active" href="#ch0">摘要</a>
+      <a class="toc-a" href="#ch1">01 原理</a>
+      <a class="toc-a" href="#ch2">02 锯齿</a>
+      <a class="toc-a" href="#ch3">03 假503</a>
+      <a class="toc-a" href="#ch4">04 漏账</a>
+      <a class="toc-a" href="#ch5">05 24卡</a>
+      <a class="toc-a" href="#ch6">06 整改方案</a>
+      <a class="toc-a" href="#ch7">07 详细数据</a>
+    </div>
+    <div class="tool-acts">
+      <button class="tbtn" id="themeBtn" onclick="toggleTheme()">深色</button>
+      <a class="tbtn" href="./pr1861_complete_report.pdf" download style="text-decoration:none;">下载 PDF</a>
+      <button class="tbtn tbtn-primary" onclick="window.print()">打印</button>
+    </div>
+  </div>
+</div>
+
+<!-- CENTERED PDF-LIKE PUBLICATION SHEET -->
+<div class="sheet-wrap">
+<article class="sheet">
+
+  <!-- COVER -->
+  <header class="cover" id="ch0">
+    <div class="cover-kicker">
+      <span>TECHNICAL CODE REVIEW &amp; 24-NPU BENCHMARK REPORT · MINDIE-MOTOR</span>
+      <span class="verdict-stamp">评审结论：Request Changes（先修再合 · 6 项 P0 阻断）</span>
+    </div>
+    <h1>MindIE-Motor PR #1861 深度评审与 24 卡 78.6 分钟满载压测报告</h1>
+    <p class="cover-sub">
+      针对 <code>Ascend/MindIE-Motor#1861</code>（Coordinator SLO 感知调度与动态流控），本文采用<strong>「通俗讲解 × 专业剖析」双轨体例</strong>：从零讲清需求本质，并以 24 张昇腾 910B3 真机连续满载压测数据与 3,493 项单元测试，给出客观结论与可执行修复路线。
+    </p>
+    <div class="meta-grid">
+      <div class="meta-item">评审 PR 规模<strong>58 文件 · +9,053 / -219 行</strong></div>
+      <div class="meta-item">实测物理集群（真实 IP）<strong>179.170.2.3 / 179.180.4.3 / 179.183.4.2</strong></div>
+      <div class="meta-item">集群部署规格<strong>24× 昇腾 910B3（16P + 8D）</strong></div>
+      <div class="meta-item">有效压测与单测<strong>78.6 分钟 · 67,355 请求 · 3,493 单测</strong></div>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <!-- EXECUTIVE SUMMARY -->
+    <section class="chapter" style="padding-top:30px;">
+      <div class="kpi-strip">
+        <div class="kpi-box is-green">
+          <div class="kpi-big" style="color:var(--emerald);">33.7 ms</div>
+          <div class="kpi-lbl">限流方向完全可行</div>
+          <div class="kpi-sub">锁稳上限=12 时 P95 仅 36.1ms</div>
+        </div>
+        <div class="kpi-box is-red">
+          <div class="kpi-big" style="color:var(--crimson);">+5.3% 劣化</div>
+          <div class="kpi-lbl">动态流控反而变慢（P0-2）</div>
+          <div class="kpi-sub">TPOT P95 从 68.3 涨至 71.9ms</div>
+        </div>
+        <div class="kpi-box is-red">
+          <div class="kpi-big" style="color:var(--crimson);">288 次 503</div>
+          <div class="kpi-lbl">慢卡引发假报错（P0-1/4）</div>
+          <div class="kpi-sub">健康卡 30ms 空转 · P 卡 KV ×13倍</div>
+        </div>
+        <div class="kpi-box is-red">
+          <div class="kpi-big" style="color:var(--crimson);">126 幽灵</div>
+          <div class="kpi-lbl">热关开关永久漏账（P0-3）</div>
+          <div class="kpi-sub">8 台引擎全空 0.0 时账本残留 126</div>
+        </div>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗总结 · 30 秒看懂</span>
+          <p><strong>想做的事很好：</strong>高峰期人挤进来时，在门口加个“智能限流门童”控制每张芯片同时服务的人数，让正在聊天的人看 AI 打字始终丝滑；顺便遇到某几张芯片变慢时，自动把新客引流给快芯片。</p>
+          <p><strong>为什么现在不能上线：</strong>真机满载压测证明，只要把人数真的稳住，打字速度立刻从 <code>68ms</code> 变丝滑到 <code>33.7ms</code>——<strong>方向绝对正确</strong>。但目前代码在限流公式、排队顺序、挑卡打分、热关开关和监控归零上存在 6 个硬伤，直接上线会越限越卡、狂报 503，需要按第 6 章的 5 步清单先修再合。</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业结论 · 给研发负责人</span>
+          <p><strong>静态审计 + 3,493 Linux UT + 78.6m 满载压测：</strong>PR 已合入最新 <code>upstream/master</code> 并解完 3 处 import 冲突。Linux 全量单测 <code>3,486 passed, 4 failed</code>（4 项均为 PR 原始分支遗留失败）；独立编写的 9 项缺陷复现用例 <code>9/9</code> 精准复现。</p>
+          <p><strong>核心阻断：</strong>① <code>admission.py</code> 控制律过载夹紧 <code>inflight</code> 且欠载无冷却；② Handoff 先算 Prefill 再排队致 P 卡 KV 滞留 13×；③ <code>slo_aware</code> 量纲淹没 + <code>batch=0</code> 28× 反噬 + Top-K=3 假 503；④ 热重载释放看实时开关漏 126 并发；⑤ 排队指标跳过 0ms 永不归零；⑥ 关闭态仍多耗 <code>+8.6%</code> Coordinator CPU。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 01: WHAT IS PR #1861?                                       -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch1">
+      <div class="ch-head">
+        <span class="ch-num">01</span>
+        <h2 class="ch-title">这个需求到底在做什么？通俗原理与系统架构</h2>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 餐厅类比</span>
+          <p>大模型回答问题分两步，像一家<strong>“备菜间 + 炒菜间”分离的餐厅</strong>：</p>
+          <p>• <strong>Prefill（读题室 · 16 张卡）</strong>：一口气读完用户的长问题、吐出第 1 个字。你点发送后等多久蹦出第 1 个字，叫 <strong>TTFT（首字等待）</strong>。</p>
+          <p>• <strong>Decode（打字室 · 8 张卡）</strong>：接手后一个字一个字流式往外吐答案。每吐 1 个字花多少毫秒，叫 <strong>TPOT（打字速度）</strong>——越小越丝滑（<code>38ms ≈ 每秒 26 字</code>；<code>70ms</code> 就明显卡顿）。</p>
+          <p>• <strong>PR #1861 想给总领班（Coordinator）加两大技能：</strong>① <em>动态限流门童</em>——打字变卡就降低单卡接待上限，多余的人在门口排队，保进店的人打字丝滑；② <em>智能挑快卡</em>——有卡变慢时自动避开它。</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · PD 分离与 SLO 闭环</span>
+          <p>在 <code>16P + 8D</code> PD 分离推理集群（Qwen3-8B, TP=1, MooncakeConnectorV1 RoCE, Decode 原生 ACLGraph）中，Decode 阶段高度受限于 HBM 内存带宽，单实例并发 batch 超过拐点后 TPOT 急剧劣化。</p>
+          <p>• <strong>动态准入流控（<code>slo_admission_enable</code>）：</strong>Coordinator 通过 ZMQ <code>ALLOCATE_WITH_LEASE</code> 租约跟踪每张 Decode 卡的在途 <code>inflight</code>，依据流式回报的实测 TPOT 与目标 <code>slo_tpot</code>（死区 ±5ms）动态调整每卡并发上限 <code>limit</code>，超限请求进入 <code>SloAdmissionQueue</code> 排队。</p>
+          <p>• <strong>SLO 感知路由（<code>scheduler_type=slo_aware</code>）：</strong>Worker 侧按 <code>w_load·load + w_slo·slo_violation + w_pred·predicted_tpot</code> 给 Decode 实例打分并上报 Top-K 候选，由 Scheduler 仲裁放行。</p>
+        </div>
+      </div>
+
+      <!-- ALWAYS-VISIBLE VECTOR ARCHITECTURE & BUG MAP -->
+      <div class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 1 · 请求全链路架构与 6 项 P0 缺陷触发位置总览</span>
+          <span class="fig-hint">完整静态矢量图 · 直接读懂数据流与故障点</span>
+        </div>
+        <svg viewBox="0 0 960 225" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+            </marker>
+            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#BE123C"/>
+            </marker>
+          </defs>
+          <!-- Background stage lanes -->
+          <rect x="8" y="10" width="944" height="205" rx="10" fill="var(--svg-bg)" stroke="var(--line)"/>
+
+          <!-- Box 1: Users -->
+          <rect x="24" y="56" width="120" height="96" rx="10" fill="var(--paper)" stroke="var(--line-strong)" stroke-width="1.3"/>
+          <text x="84" y="84" fill="var(--ink)" font-size="13" font-weight="800" text-anchor="middle">高峰期用户</text>
+          <text x="84" y="104" fill="var(--ink-3)" font-size="11" text-anchor="middle">448 并发流式请求</text>
+          <text x="84" y="122" fill="var(--accent)" font-size="11" font-weight="700" text-anchor="middle">期望 TPOT ≤ 38ms</text>
+          <text x="84" y="138" fill="var(--ink-3)" font-size="10.5" text-anchor="middle">（每秒 ~26 字）</text>
+
+          <line x1="144" y1="104" x2="180" y2="104" stroke="#64748B" stroke-width="1.8" marker-end="url(#arr)"/>
+
+          <!-- Box 2: Prefill (Wrongly BEFORE queue!) -->
+          <rect x="184" y="42" width="184" height="124" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+          <text x="276" y="66" fill="var(--accent)" font-size="12.5" font-weight="800" text-anchor="middle">① 备菜间 · 16× Prefill</text>
+          <text x="276" y="85" fill="var(--ink-2)" font-size="11" text-anchor="middle">179.170.2.3 (8卡) + 179.180.4.3 (8卡)</text>
+          <text x="276" y="103" fill="var(--ink-3)" font-size="10.8" text-anchor="middle">读完长问题、生成 KV Cache</text>
+          <rect x="196" y="116" width="160" height="38" rx="6" fill="var(--crimson-soft)" stroke="var(--crimson)" stroke-width="1"/>
+          <text x="276" y="132" fill="var(--crimson)" font-size="10.8" font-weight="800" text-anchor="middle">P0-1 顺序写反：先做完 Prefill</text>
+          <text x="276" y="147" fill="var(--crimson)" font-size="10.3" text-anchor="middle">再等队列 → P卡 KV 暴涨 13 倍！</text>
+
+          <line x1="368" y1="104" x2="404" y2="104" stroke="#BE123C" stroke-width="1.8" marker-end="url(#arrRed)"/>
+
+          <!-- Box 3: Coordinator Gatekeeper + Router -->
+          <rect x="404" y="20" width="300" height="184" rx="10" fill="var(--paper)" stroke="var(--crimson)" stroke-width="1.6"/>
+          <text x="554" y="42" fill="var(--ink)" font-size="11.8" font-weight="800" text-anchor="middle">② 总领班 · 8-Worker Coordinator (179.170.2.3)</text>
+
+          <rect x="418" y="53" width="272" height="38" rx="6" fill="var(--crimson-soft)" stroke="var(--crimson)" stroke-width="0.9"/>
+          <text x="428" y="69" fill="var(--crimson)" font-size="10.8" font-weight="800">P0-2 动态流控公式 (admission.py)</text>
+          <text x="428" y="83" fill="var(--ink-2)" font-size="10.2">过载夹紧 inflight 缩不动 + 欠载无冷却 6s 飙回 256</text>
+
+          <rect x="418" y="98" width="272" height="38" rx="6" fill="var(--crimson-soft)" stroke="var(--crimson)" stroke-width="0.9"/>
+          <text x="428" y="114" fill="var(--crimson)" font-size="10.8" font-weight="800">P0-4 智能选卡 (slo_aware + Top-K=3)</text>
+          <text x="428" y="128" fill="var(--ink-2)" font-size="10.2">14万字淹没打分 + 空卡 28×误判 → 爆 288 次假 503</text>
+
+          <rect x="418" y="143" width="272" height="48" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="0.9"/>
+          <text x="428" y="159" fill="var(--amber)" font-size="10.8" font-weight="800">P0-3 热重载漏账 &amp; P0-5 监控死卡</text>
+          <text x="428" y="173" fill="var(--ink-2)" font-size="10.2">热关漏 126 幽灵并发；排队均值跳过 0ms 永不归零</text>
+          <text x="428" y="185" fill="var(--ink-3)" font-size="9.8">关闭态仍多耗 +8.6% CPU</text>
+
+          <line x1="704" y1="104" x2="732" y2="104" stroke="#64748B" stroke-width="1.8" marker-end="url(#arr)"/>
+
+          <!-- Box 4: Decode -->
+          <rect x="734" y="42" width="202" height="124" rx="10" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.4"/>
+          <text x="835" y="66" fill="var(--emerald)" font-size="12.5" font-weight="800" text-anchor="middle">③ 炒菜间 · 8× Decode</text>
+          <text x="835" y="85" fill="var(--ink-2)" font-size="11" text-anchor="middle">179.183.4.2 (8卡 · ACLGraph)</text>
+          <text x="835" y="103" fill="var(--ink-3)" font-size="10.8" text-anchor="middle">逐字流式生成，决定 TPOT 速度</text>
+          <rect x="748" y="116" width="174" height="38" rx="6" fill="var(--paper)" stroke="var(--emerald)" stroke-width="1"/>
+          <text x="835" y="132" fill="var(--emerald)" font-size="10.8" font-weight="800" text-anchor="middle">真机正证（Phase 7a）</text>
+          <text x="835" y="147" fill="var(--ink-2)" font-size="10.3" text-anchor="middle">锁稳上限=12 → TPOT 33.7ms！</text>
+        </svg>
+        <div class="fig-cap">
+          <strong>读图要点：</strong>整条推理链路中，Prefill 节点与 Decode 节点算力均完全健康；所有 6 项 P0 缺陷均集中在中间层 Coordinator 的新调度与流控实现中。
+        </div>
+      </div>
+
+      <!-- ALWAYS-VISIBLE 3-STATE COMPARISON + OPTIONAL INTERACTIVE SPEED PREVIEW -->
+      <div class="grid-3">
+        <div class="tri-card c-amber">
+          <div style="font-size:12px; font-weight:800; color:var(--amber);">对照 1 · 改动前（无流控基线 Phase 1）</div>
+          <div style="font-size:22px; font-weight:850; margin:4px 0;">68.3 ms <span style="font-size:12px; font-weight:600; color:var(--ink-3);">TPOT P95</span></div>
+          <div style="font-size:12.8px; color:var(--ink-2);">448 并发全塞进 8 张卡（56 人/卡），带宽打架，所有人一起卡顿。这是 PR #1861 原本要解决的痛点。</div>
+        </div>
+        <div class="tri-card c-green">
+          <div style="font-size:12px; font-weight:800; color:var(--emerald);">对照 2 · 理想稳态（锁上限=12 Phase 7a）</div>
+          <div style="font-size:22px; font-weight:850; color:var(--emerald); margin:4px 0;">36.1 ms <span style="font-size:12px; font-weight:600; color:var(--ink-3);">TPOT P95（P50 33.7ms）</span></div>
+          <div style="font-size:12.8px; color:var(--ink-2);">单卡稳控 12 人，每秒近 30 字行云流水且吞吐高达 15.18 QPS——<strong>证明限流方向完全成立</strong>。</div>
+        </div>
+        <div class="tri-card c-red">
+          <div style="font-size:12px; font-weight:800; color:var(--crimson);">对照 3 · PR #1861 实际表现（Phase 3）</div>
+          <div style="font-size:22px; font-weight:850; color:var(--crimson); margin:4px 0;">71.9 ms <span style="font-size:12px; font-weight:600; color:var(--crimson);">反而更慢 +5.3%</span></div>
+          <div style="font-size:12.8px; color:var(--ink-2);">上限在 3↔256 剧烈震荡，62,300 次拒绝，TPOT Max 达 89.5ms，最慢首字等待暴涨至 48.5 秒。</div>
+        </div>
+      </div>
+
+      <div class="play-bar no-print">
+        <div style="flex:1; min-width:260px;">
+          <div style="font-size:12px; font-weight:800; color:var(--ink-3); margin-bottom:2px;">可选小交互 · 按真实毫秒间隔试看三种状态的打字手感（无需点开也可阅读全文）：</div>
+          <div style="font-size:13.5px; color:var(--ink); min-height:24px;" id="simLine"></div>
+        </div>
+        <div class="seg">
+          <button onclick="playType('p1', this)">无流控 68ms</button>
+          <button class="active" onclick="playType('p7a', this)">理想流控 34ms</button>
+          <button onclick="playType('p3', this)">PR 实测 72ms</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 02: P0-2 SAWTOOTH OSCILLATION                               -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch2">
+      <div class="ch-head">
+        <span class="ch-num">02</span>
+        <h2 class="ch-title">核心缺陷 ①：动态流控上限疯狂过山车，开流控反而比不开更慢（P0-2）</h2>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 为什么越限越卡？</span>
+          <p>门童原本应该发现“屋里 56 人太卡了”，迅速把每张卡人数压到 12~24 人并稳住。但真机跑了整整 12 分钟，人数上限像心电图一样在 <strong>3 人和 256 人之间每隔 75 秒暴跌暴涨</strong>：</p>
+          <p>① <strong>挤爆时缩不动：</strong>代码强迫“新上限不能小于屋里现有人数”，结果人数根本压不下来；② <strong>一顺畅就秒放洪水：</strong>好不容易排空变快，门童没有设冷却期，<strong>短短 6 秒内就把上限从 21 翻倍冲回 256</strong>，门口排队的海量用户瞬间冲进店里，把刚变流畅的打字速度再次打崩！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 控制律源码缺陷</span>
+          <p><strong>代码位置：</strong><code>motor/coordinator/scheduler/slo/admission.py:184-201</code> 与 <code>unified_pd.py:736</code>。</p>
+          <p>• <strong>过载分支：</strong>执行 <code>new_limit = max(new_limit, inflight)</code>，而 <code>unified_pd.py:736</code> 在释放并发之前先发送 <code>REPORT_LATENCY</code>，导致实际缩容步长被当前 <code>inflight</code> 钳位，同时却清空了 TPOT 采样窗。</p>
+          <p>• <strong>欠载分支：</strong>无冷却时间且不清空观测窗口，一批 30ms 请求连续结束在几秒内多次触发二分上探，引发典型非线性极限环震荡。<strong>修复：</strong>删去 <code>inflight</code> 钳位，双分支加冷却窗，放大改为温和 AIMD 缓增。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fig" style="margin:0;">
+          <div class="fig-hdr">
+            <span class="fig-title">图 2a · TPOT P95 四组实测对比（越短越流畅）</span>
+            <span class="fig-hint">绿线 43ms = SLO 达标线</span>
+          </div>
+          <div style="padding-top:6px;">
+            <div class="hbar">
+              <div class="hbar-top"><span>Phase 1 · upstream 无流控基线 (C=448)</span><strong>68.3 ms</strong></div>
+              <div class="hbar-track"><div class="hbar-fill" style="width:76%; background:#94A3B8;"></div><div class="hbar-ref" style="left:48%;"></div></div>
+            </div>
+            <div class="hbar">
+              <div class="hbar-top"><span>Phase 2 · PR #1861 功能关闭态 (C=448)</span><strong>68.7 ms</strong></div>
+              <div class="hbar-track"><div class="hbar-fill" style="width:76.5%; background:#CBD5E1;"></div><div class="hbar-ref" style="left:48%;"></div></div>
+            </div>
+            <div class="hbar">
+              <div class="hbar-top"><span style="color:var(--crimson);"><strong>Phase 3 · PR #1861 开动态流控 (目标 38ms)</strong></span><strong style="color:var(--crimson);">71.9 ms (+5.3% 劣化)</strong></div>
+              <div class="hbar-track"><div class="hbar-fill" style="width:80%; background:var(--crimson);"></div><div class="hbar-ref" style="left:48%;"></div></div>
+            </div>
+            <div class="hbar" style="margin-bottom:6px;">
+              <div class="hbar-top"><span style="color:var(--emerald);"><strong>Phase 7a · 手动锁定单卡上限 = 12 (对照正证)</strong></span><strong style="color:var(--emerald);">36.1 ms (达标!)</strong></div>
+              <div class="hbar-track"><div class="hbar-fill" style="width:40%; background:var(--emerald);"></div><div class="hbar-ref" style="left:48%;"></div></div>
+            </div>
+            <div style="font-size:11.5px; color:var(--emerald); font-weight:700; padding-left:44%;">▲ 目标上限 43ms（38ms + 5ms 死区）</div>
+          </div>
+          <div class="fig-cap">
+            <strong>核心对比：</strong>Phase 3 不仅 TPOT P95 恶化 +5.3%、Max 恶化 +8.5%（82.4→89.5ms），最差 TTFT 还暴涨 +24.5%（38.9→48.5s）；而 Phase 7a 锁稳上限立刻压到 36.1ms，排除了硬件能力不足的可能。
+          </div>
+        </div>
+
+        <div class="fig" style="margin:0;">
+          <div class="fig-hdr">
+            <span class="fig-title">图 2b · Phase 3 12 分钟限流上限 <code>limit</code> 锯齿波形</span>
+            <span class="fig-hint">鼠标悬浮查任意秒精确值</span>
+          </div>
+          <div class="legend">
+            <span class="leg"><span class="leg-dot" style="background:var(--crimson)"></span>单卡最高 limit（反复顶满 256）</span>
+            <span class="leg"><span class="leg-dot" style="background:var(--accent)"></span>8 卡平均 limit</span>
+            <span class="leg"><span class="leg-dot" style="background:var(--emerald)"></span>8 卡平均在途 inflight</span>
+          </div>
+          <div id="chart_p3_limit"></div>
+          <div class="fig-cap">
+            <strong>读图要点：</strong>绿带（12~24）是本应收敛的稳态区；蓝线与红虚线每隔 ~75 秒反复弹回 256，累计触发 <strong>62,300 次</strong>无效流控拒绝。
+          </div>
+        </div>
+      </div>
+
+      <div class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 2c · Phase 3 开流控 vs Phase 1 无流控：12 分钟实时 TPOT P50 / P95 曲线</span>
+          <span class="fig-hint">鼠标悬浮对比同期延迟</span>
+        </div>
+        <div class="legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--crimson)"></span>Phase 3 开流控 TPOT P95 (ms)</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--amber)"></span>Phase 3 开流控 TPOT P50 (ms)</span>
+          <span class="leg"><span class="leg-dot" style="background:#94A3B8"></span>Phase 1 无流控基线 P95 (ms)</span>
+        </div>
+        <div id="chart_p3_tpot"></div>
+        <div class="fig-cap">
+          <strong>读图要点：</strong>绿底带为期望稳态目标带（38~43ms）。Phase 3 红线周期性跌落 30ms 后立刻反冲至 70~80ms，尖峰持续高于 Phase 1 灰虚线基线。
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 03: P0-1 + P0-4 ASYMMETRIC SLOW NODES & 288x 503            -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch3">
+      <div class="ch-head">
+        <span class="ch-num">03</span>
+        <h2 class="ch-title">核心缺陷 ②：慢卡躲不开、引爆 288 次假 503 与读题显存暴涨 13 倍（P0-1 + P0-4）</h2>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 明明 5 张卡很闲，为何狂报错？</span>
+          <p>我们给 <code>179.183.4.2</code> 的 3 张卡（<code>d0~d2</code>）注入后台重负载使其变慢，另 5 张卡（<code>d3~d7</code>）保持健康轻载，检验“智能挑快卡”能否绕开慢卡。结果出现极其荒诞的连环死锁：</p>
+          <p>① <strong>字数太大淹没慢卡惩罚：</strong>每张卡上挂着 14 万个字，超标惩罚分才 1~10，哪怕把权重调大 5,000 倍依然躲不开慢卡；② <strong>慢卡反而被当成“最闲的 3 张卡”：</strong>开流控后慢卡被砍低并发，字数变成全场最少，Worker 只报字数最少的前 3 张卡（恰好是已满员的 <code>d0~d2</code>），调度器直接全拒报 <strong>288 次 503</strong>，完全无视后面 5 张吐字仅 <code>30.1ms</code> 的大空闲健康卡！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 四重根因耦合</span>
+          <p>• <strong>量纲未归一化（<code>policy/slo_aware.py</code>）：</strong>4.4K 上下文下单卡 <code>active_tokens ≈ 140,000</code> 淹没无量纲 <code>slo_violation (1..10)</code> 达 5 个数量级；Phase 6b 将 <code>w_slo</code> 调至 5,000 后 P95 仍为 <code>64.3ms</code>（与默认 <code>64.1ms</code> 无异）。</p>
+          <p>• <strong>空闲卡 28 倍反噬（<code>kv_usage.py:216</code> + <code>predictor.py:147</code>）：</strong><code>0 &lt; batch</code> 丢弃空卡，命中线性外推 <code>0.2181×prompt+29.961 = 923ms</code>（忙卡仅 32ms）。</p>
+          <p>• <strong>Top-K=3 假 503（<code>scheduler_server.py</code>）+ Handoff 顺序（<code>unified_pd.py:980</code>）：</strong>Worker Top-3 全被限流拒收后不回退扫其余实例；且请求先跑完 Prefill 再进 Decode 队列，使 16 卡 Prefill KV 均值从 <code>2.1%</code> 暴涨 <strong>13 倍至 <code>27.5%</code></strong>。</p>
+        </div>
+      </div>
+
+      <!-- ALWAYS-VISIBLE 4-STEP CHAIN + 8 DECODE CARD MATRIX -->
+      <div class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 3a · “Top-K=3 假 503 死锁”全链路发生机理与 8 张 Decode 卡实景状态</span>
+          <span class="fig-hint">全展开图示 · 179.183.4.2 实测现场还原</span>
+        </div>
+        <div class="flow-4">
+          <div class="fstep">
+            <div class="fstep-n">STEP 1 · 注入慢卡</div>
+            <h4>3 慢 5 快非对称集群</h4>
+            <p>d0~d2 注入重负载（TPOT 65ms+）；d3~d7 保持轻载健康（TPOT ~30ms）。</p>
+          </div>
+          <div class="fstep">
+            <div class="fstep-n">STEP 2 · P0-1 显存滞留</div>
+            <h4>先读完题再排队</h4>
+            <p>请求先占住 16 卡 Prefill 显存再进 Decode 队列，P 卡 KV 均值暴涨 <strong>13 倍（2.1%→27.5%）</strong>。</p>
+          </div>
+          <div class="fstep">
+            <div class="fstep-n">STEP 3 · 反向选卡</div>
+            <h4>慢卡字数反成最少</h4>
+            <p>d0~d2 被限流砍低并发后字数最少，Worker 按字数只把满员的 <strong>[d0, d1, d2]</strong> 报为 Top-3。</p>
+          </div>
+          <div class="fstep is-boom">
+            <div class="fstep-n">STEP 4 · 假 503 爆发</div>
+            <h4>全拒狂报 288 次 503</h4>
+            <p>Scheduler 见 Top-3 全满直接抛 503（10s 炸 165 次），无视 5 张 <strong>30.1ms</strong> 的健康空卡！</p>
+          </div>
+        </div>
+        <div class="d8">
+          <div class="d8-c slow"><strong>d0</strong><br/>慢卡满员<br/><span style="color:var(--crimson);font-weight:800;">占 Top-1 → 503</span></div>
+          <div class="d8-c slow"><strong>d1</strong><br/>慢卡满员<br/><span style="color:var(--crimson);font-weight:800;">占 Top-2 → 503</span></div>
+          <div class="d8-c slow"><strong>d2</strong><br/>慢卡满员<br/><span style="color:var(--crimson);font-weight:800;">占 Top-3 → 503</span></div>
+          <div class="d8-c fast"><strong>d3</strong><br/>健康 30ms<br/><span style="color:var(--emerald);font-weight:700;">落选被无视</span></div>
+          <div class="d8-c fast"><strong>d4</strong><br/>健康 30ms<br/><span style="color:var(--emerald);font-weight:700;">落选被无视</span></div>
+          <div class="d8-c fast"><strong>d5</strong><br/>健康 30ms<br/><span style="color:var(--emerald);font-weight:700;">落选被无视</span></div>
+          <div class="d8-c fast"><strong>d6</strong><br/>健康 30ms<br/><span style="color:var(--emerald);font-weight:700;">落选被无视</span></div>
+          <div class="d8-c fast"><strong>d7</strong><br/>健康 30ms<br/><span style="color:var(--emerald);font-weight:700;">落选被无视</span></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fig" style="margin:0;">
+          <div class="fig-hdr">
+            <span class="fig-title">图 3b · Phase 6a 每 10 秒 503 爆发与实时延迟曲线</span>
+            <span class="fig-hint">鼠标悬浮查第 60s 爆发瞬间</span>
+          </div>
+          <div class="legend">
+            <span class="leg"><span class="leg-dot" style="background:var(--crimson)"></span>10s 内 503 报错数</span>
+            <span class="leg"><span class="leg-dot" style="background:var(--amber)"></span>实时 TPOT P50 (ms)</span>
+            <span class="leg"><span class="leg-dot" style="background:var(--accent)"></span>吞吐 QPS × 4</span>
+          </div>
+          <div id="chart_p6a_503"></div>
+          <div class="fig-cap">
+            <strong>读图要点：</strong>第 60 秒瞬间爆发 <strong>165 个 503</strong>（红柱），同一时刻黄线 TPOT 仅 <strong>30.1ms</strong>（低于 38ms 健康线），直接证伪“资源真的用尽”。
+          </div>
+        </div>
+
+        <div class="fig" style="margin:0;">
+          <div class="fig-hdr">
+            <span class="fig-title">图 3c · 非对称慢卡三组对照（调权 5000 倍仍无效）</span>
+            <span class="fig-hint">Phase 5b vs 6b vs 6a</span>
+          </div>
+          <div style="padding-top:6px;">
+            <div class="hbar">
+              <div class="hbar-top"><span>Phase 5b · slo_aware 默认权重 (1:1:1) · 慢卡并发 <strong>47.8</strong></span><strong>TPOT P95 64.1 ms</strong></div>
+              <div class="hbar-track"><div class="hbar-fill" style="width:78%; background:#94A3B8;"></div></div>
+            </div>
+            <div class="hbar">
+              <div class="hbar-top"><span>Phase 6b · SLO 权重暴力 <strong>×5,000 倍</strong> · 慢卡并发 <strong>48.5</strong></span><strong>TPOT P95 64.3 ms</strong></div>
+              <div class="hbar-track"><div class="hbar-fill" style="width:78.5%; background:var(--violet);"></div></div>
+            </div>
+            <div class="hbar">
+              <div class="hbar-top"><span style="color:var(--crimson);"><strong>Phase 6a · slo_aware + 开流控（288 次 503 / QPS -10%）</strong></span><strong style="color:var(--crimson);">P95 71.7 / P99 77.5 ms</strong></div>
+              <div class="hbar-track"><div class="hbar-fill" style="width:94%; background:var(--crimson);"></div></div>
+            </div>
+            <div style="margin-top:16px; padding-top:12px; border-top:1px dashed var(--line);">
+              <div class="hbar" style="margin-bottom:8px;">
+                <div class="hbar-top"><span>16 卡 Prefill 平均 KV 占用 · 正常态 (Phase 5b)</span><strong>2.1%</strong></div>
+                <div class="hbar-track"><div class="hbar-fill" style="width:4%; background:var(--emerald);"></div></div>
+              </div>
+              <div class="hbar" style="margin-bottom:0;">
+                <div class="hbar-top"><span style="color:var(--crimson);"><strong>16 卡 Prefill 平均 KV 占用 · 开流控排队 (Phase 6a)</strong></span><strong style="color:var(--crimson);">27.5%（暴涨 13 倍！）</strong></div>
+                <div class="hbar-track"><div class="hbar-fill" style="width:55%; background:var(--crimson);"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="fig-cap">
+            <strong>结论：</strong>未做归一化仅靠调参治标不治本；必须归一化 + 修 <code>batch=0</code> 空卡误判 + 调度器全拒回退扫描 + 前置排队。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 04: P0-3 + P0-5 HOT RELOAD LEAK & STUCK METRIC              -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch4">
+      <div class="ch-head">
+        <span class="ch-num">04</span>
+        <h2 class="ch-title">核心缺陷 ③：热关开关漏出 126 个幽灵并发 + 排队监控永不归零（P0-3 + P0-5）</h2>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 运维最怕的两大暗坑</span>
+          <p>• <strong>幽灵并发（P0-3）：</strong>就像客人进门在远程花名册签了到，运维中途热关开关后，客人走的时候改去本地本子划名——远程花名册上的 <strong>126 个人永远消不掉</strong>！等下次重新打开流控，这 126 个幽灵会永久霸占名额甚至锁死集群。</p>
+          <p>• <strong>监控死卡（P0-5）：</strong>算排队平均等待时间时，代码跳过了所有“根本没排队”的顺畅请求。于是只要历史上堵过哪怕 1 秒，后面彻底风平浪静一整天，大屏依然显示严重排队，按文档配自动扩容会<strong>无限加机器不缩容</strong>。</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 状态机分裂与采样过滤</span>
+          <p>• <strong>通道分裂（<code>scheduler_client.py:2291-2308, 2827-2834</code>）：</strong>释放并发时按当前实时开关 <code>_use_rpc_allocate()</code> 路由而非按分配来源；同时 <code>writer.py:230-247</code> 在 <code>False→True</code> 时清空 SHM tokens。Phase 7c 单向热关排空 15s 后，8 台引擎 <code>vllm:num_requests_running=0.0</code>，Coordinator 仍永久残留 <code>126.0</code>。</p>
+          <p>• <strong>指标失真（<code>scheduler_server.py:285-287</code>）：</strong><code>if queue_wait_ms &gt; 0</code> 过滤零等待样本，致 Phase 4 恢复 3 分钟仍死卡 <code>0.856s</code>（Phase 7a 死卡 <code>8.891s</code>）；文档推荐的 <code>motor:slo_prefill_scheduled_total</code> 全程 27,967 次分配恒为 <code>0.0</code>。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="fig" style="margin:0;">
+          <div class="fig-hdr">
+            <span class="fig-title">图 4a · Phase 7a 死冻 48 秒与 Phase 7c 排空后 126 幽灵核账</span>
+            <span class="fig-hint">鼠标悬浮查热关瞬间</span>
+          </div>
+          <div class="legend">
+            <span class="leg"><span class="leg-dot" style="background:var(--crimson)"></span>8 卡总 inflight（t=150s 起死冻在 101）</span>
+            <span class="leg"><span class="leg-dot" style="background:var(--accent)"></span>8 卡总限流上限 limit</span>
+          </div>
+          <div id="chart_p7a_leak"></div>
+          <div style="margin-top:12px; padding:12px 14px; border-radius:8px; background:var(--crimson-soft); border:1px solid color-mix(in srgb, var(--crimson) 30%, transparent);">
+            <div style="font-size:12.5px; font-weight:800; color:var(--crimson); margin-bottom:6px;">Phase 7c 单向热关（True→False）排空 15 秒后 · 8 卡逐卡对账（179.183.4.2）</div>
+            <div class="d8" id="ghost8" style="grid-template-columns:repeat(4,1fr);"></div>
+          </div>
+        </div>
+
+        <div class="fig" style="margin:0;">
+          <div class="fig-hdr">
+            <span class="fig-title">图 4b · Phase 4 波峰恢复 3 分钟后排队监控死卡 0.856s</span>
+            <span class="fig-hint">鼠标悬浮查恢复期读数</span>
+          </div>
+          <div class="legend">
+            <span class="leg"><span class="leg-dot" style="background:var(--violet)"></span>motor:slo_queue_wait_seconds (s)</span>
+            <span class="leg"><span class="leg-dot" style="background:var(--emerald)"></span>8 卡总 inflight ÷ 100</span>
+          </div>
+          <div id="chart_p4_qw"></div>
+          <div class="note green">
+            <strong>客观正面肯定（Phase 4 强断验证）：</strong>我们在 Phase 4 主动制造了 <strong>601 次流式中途客户端强行断连</strong>，排空后 8 张 Decode 卡 <code>inflight</code> 全部精准归零（<code>0.0</code>），<code>/dev/shm/motor-alloc-*</code> <strong>0 残留</strong>——证明正常请求异常断连的租约回收链路写得非常稳健，真正漏账的只是热重载切换开关！
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 05: 24-NPU 78.6-MINUTE HARDWARE SATURATION                  -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch5">
+      <div class="ch-head">
+        <span class="ch-num">05</span>
+        <h2 class="ch-title">24 张昇腾 910B3 连续 78.6 分钟满载压测水位与控制面开销</h2>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 为什么这份压测极有说服力？</span>
+          <p>很多代码问题在轻负载跑几分钟根本测不出来。本次压测直接拉起 <strong>3 台 8 卡物理机（24 张芯片）</strong>连续高强运行 <strong>78.6 分钟</strong>，把 1.5 TB 总显存占满了 <strong>1.40 TB（91.5%）</strong>，机柜峰值功耗飙到 <strong>7.76 千瓦</strong>，打字卡算力全程满跑，处理了 6.7 万条真实问答（2.77 亿字），彻底还原生产极端高峰现场。</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 硬件遥测与控制面实测</span>
+          <p>宿主机每 5 秒采集 <code>npu-smi info</code>，24/24 卡全程零 OOM、零掉卡；Decode 节点 <code>179.183.4.2</code> 在线 KV Cache 峰值达 <strong>99.4%</strong>（瞬时 210 万活 Token）、AICore 78.6 分钟均值 <strong>77.5%</strong> / P90 <strong>100%</strong>。同时在 <code>179.170.2.3</code> 观测到：PR 关闭态（Phase 2）8-Worker Coordinator CPU 仍多耗 <strong>+8.6%</strong>（<code>192.1% → 208.6%</code>）；短请求高 QPS（31.4 QPS）下 Lease RPC 让 TPOT P95 抖动增加 <strong>+24.5%</strong>。</p>
+        </div>
+      </div>
+
+      <div class="grid-3" id="nodeCards" style="margin-bottom:18px;"></div>
+
+      <div class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 5 · 78.6 分钟全程 24 卡硬件遥测曲线（按真实物理机 IP）</span>
+          <div class="seg no-print">
+            <button class="active" onclick="switchNpu('aic', this)">算力 AICore (%)</button>
+            <button onclick="switchNpu('pwr', this)">整机功耗 (W)</button>
+            <button onclick="switchNpu('hbm', this)">显存 HBM (%)</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--emerald)"></span>179.183.4.2（8× Decode · ACLGraph）</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--accent)"></span>179.170.2.3（8× Prefill + 8-Worker Coord）</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--violet)"></span>179.180.4.3（8× Prefill · 跨机 RoCE）</span>
+        </div>
+        <div id="chart_npu"></div>
+        <div class="fig-cap">
+          <strong>读图要点：</strong>鼠标悬浮任意分钟可查三台节点实采数值，右上角可切换查看算力、功耗与显存曲线。两台 Prefill 节点（<code>179.170.2.3</code>、<code>179.180.4.3</code>）每次批量首字脉冲均打满 100% AICore、峰值功耗 ~2,925W/机；Decode 节点持续满载 77.5% 均值。
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 06: FULL CODE REVIEW + REMEDIATION PATCHES + ACCEPTANCE     -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch6">
+      <div class="ch-head">
+        <span class="ch-num">06</span>
+        <h2 class="ch-title">全量代码评审结论、逐项代码整改意见与合入验收红线</h2>
+      </div>
+
+      <!-- 5-Step Fix Roadmap (Always Visible) -->
+      <div class="note" style="margin-top:0; margin-bottom:22px;">
+        <strong>给研发团队的 5 步快速修复路线：</strong>
+        <strong>① 重构控制律</strong>（删 <code>max(new_limit, inflight)</code>，双分支加冷却窗，放大改 AIMD 缓增）→
+        <strong>② 前置 PD 排队</strong>（先拿 Decode 准入令牌再触发 Prefill）→
+        <strong>③ 修好 slo_aware</strong>（负载与违约分归一化、修 <code>batch=0</code> 28× 误判、Top-K 全拒回退扫描其余健康卡）→
+        <strong>④ 补牢账本与监控</strong>（按 <code>AllocationReceipt</code> 原路释放、0ms 排队记入均值、关闭态热路径短路）→
+        <strong>⑤ 过门禁与拆分</strong>（修绿 4 项失败单测、修正文档 <code>aigw_model→aigw</code>、拆为 2~3 个独立可回滚小 PR 后合入）。
+      </div>
+
+      <!-- ALL 13 REVIEW CARDS FULLY EXPANDED -->
+      <h3 style="margin:0 0 12px; font-size:16.5px; font-weight:800;">6.1 全部评审结论明细（6×P0 阻断 · 5 组 P1 高风险 · 2 项正向验证 · 全部直接展开）</h3>
+      <div id="allIssues"></div>
+
+      <!-- CONCRETE CODE-LEVEL REMEDIATION GUIDE -->
+      <h3 style="margin:28px 0 12px; font-size:16.5px; font-weight:800;">6.2 逐项代码级修改整改意见（精准文件位置与参考改法）</h3>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <strong>整改 1 · 重构动态准入控制律（解决 P0-2 锯齿震荡）</strong>
+          <code>motor/coordinator/scheduler/slo/admission.py:184-201 &amp; unified_pd.py:736</code>
+        </div>
+        <div style="font-size:13px; color:var(--ink-2);">
+          ① <strong>解除过载钳位：</strong>删除 <code>new_limit = max(new_limit, inflight)</code>，允许目标上限低于当前在途并发（自然排空存量、只拦截增量）；② <strong>双侧加冷却与重置窗口：</strong>每次调大/调小后记录 <code>last_adjust_ts</code>（建议冷却 3~5s）并清空历史 TPOT 窗口；③ <strong>温和 AIMD 缓增：</strong>欠载放开改为加性步进 <code>min(max_limit, limit + max(1, int(limit * 0.05)))</code>；④ 在 <code>unified_pd.py</code> 改为先释放工作负载再上报最终时延。
+        </div>
+        <pre class="fix-pre">- if tpot &gt; target + deadband:
+-     new_limit = max(min_limit, (limit + min_limit) // 2)
+-     new_limit = max(new_limit, inflight)   # ❌ 过载缩不动，还清空窗口
+- elif tpot &lt; target - deadband:
+-     new_limit = min(max_limit, (limit + max_limit) // 2)  # ❌ 无冷却、不清空，6s 冲顶 256
++ if now - state.last_adjust_ts &lt; cooldown_s:
++     return state.limit
++ if tpot &gt; target + deadband:
++     new_limit = max(min_limit, int(limit * 0.75))         # ✅ 允许 limit &lt; inflight 自然排空
++     state.reset_window(now)
++ elif tpot &lt; target - deadband and inflight &gt;= int(limit * 0.8):
++     new_limit = min(max_limit, limit + max(1, int(limit * 0.05)))  # ✅ 仅在接近满载且流畅时 AIMD 缓增
++     state.reset_window(now)</pre>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <strong>整改 2 · 前置 Handoff Decode 排队顺序（解决 P0-1 P 卡 KV 暴涨 13 倍与超时扣光）</strong>
+          <code>motor/coordinator/router/strategies/unified_pd.py:980-986, 1298-1306, 2207-2216</code>
+        </div>
+        <div style="font-size:13px; color:var(--ink-2);">
+          在 Handoff 路径中，将 Decode 准入排队（<code>SloAdmissionQueue.acquire</code>）提前至 <strong>触发 Prefill 之前</strong>，仅在拿到 Decode 租约或准入令牌后再向 Prefill 节点发请求；若确需保留两阶段调度，则必须在排队超阈值前早拒，且 <code>decode_first_token_timeout</code> 必须从 Prefill 完成且正式下发 Decode 起算，不得扣除队列等待时间。
+        </div>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <strong>整改 3 · 修复 slo_aware 选卡三连坑（解决 P0-4 慢卡躲不开与 288 次假 503）</strong>
+          <code>policy/slo_aware.py · kv_usage.py:216 · predictor.py:147 · scheduler_server.py</code>
+        </div>
+        <div style="font-size:13px; color:var(--ink-2);">
+          ① <strong>量纲归一化：</strong>将 <code>load_score</code>（<code>active_tokens / max(cluster_max_tokens, 1)</code>）、<code>slo_violation</code>（<code>clip(tpot/target - 1, 0, 2)</code>）、<code>pred_norm</code> 统一映射到 <code>[0, 1]</code> 再加权求和；<br/>
+          ② <strong>修复空闲卡 28 倍反噬：</strong>在 <code>kv_usage.py:216</code> 保留 <code>batch == 0</code> 端点，并在 <code>predictor.py:147</code> 对空闲卡直接返回基准空载 TPOT（例如 <code>base_tpot_ms</code>），禁止套用 <code>0.2181 × prompt_tokens + 29.961</code>；<br/>
+          ③ <strong>消除 Top-K=3 假 503：</strong>在 <code>scheduler_server.py</code> 仲裁分配时，若 Worker 上报的 Top-K 候选全部触发流控上限，必须自动回退扫描全集群其余 <code>inflight &lt; limit</code> 的健康 Decode 实例，确认全集群均满员后再入队或拒绝；<br/>
+          ④ <strong>修复暗冲突（P1-9）：</strong>在 <code>scheduler_server.py:340, 1987</code> 对 <code>ROLE_P</code> 与 <code>ROLE_D</code> 分别获取对应策略并注入预测器与热更新权重。
+        </div>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <strong>整改 4 · 绑定释放通道防热重载漏账 + 修复监控永不归零（解决 P0-3 / P0-5 / P1-1 / P1-3）</strong>
+          <code>scheduler_client.py:2291 · writer.py:230 · scheduler_server.py:285 · base.py:781</code>
+        </div>
+        <div style="font-size:13px; color:var(--ink-2);">
+          ① <strong>原路释放账本：</strong>在 <code>AllocationReceipt</code> 增加不可变字段 <code>allocated_via_rpc: bool</code>，释放时严格依据该字段走 RPC 或 SHM 原路释放（彻底杜绝热重载开关与 <code>role="both"</code> 漏账）；<code>writer.py:230</code> 在 <code>False→True</code> 时禁止清零 SHM 在途字数；<br/>
+          ② <strong>排队监控归零：</strong>移除 <code>scheduler_server.py:285</code> 的 <code>if queue_wait_ms &gt; 0</code> 跳过逻辑，将 0ms 无排队样本纳入时间衰减滑动均值（建议窗口 15~30s）；补齐 <code>motor:slo_prefill_scheduled_total</code> 记账或从文档 HPA 指南中移除；<br/>
+          ③ <strong>消除关闭态 +8.6% CPU 损耗：</strong>在 <code>base.py:781</code> SSE 流式热路径入口加开关短路，当 <code>not slo_admission_enable and not slo_aware_enabled</code> 时跳过逐 Token <code>json.loads()</code> 与 2 次 <code>REPORT_LATENCY</code> RPC。
+        </div>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <strong>整改 5 · 门禁单测、文档勘误与 PR 拆分建议（解决 P0-6 / P1-5）</strong>
+          <code>tests/coordinator/ · metric_computer.py:704 · docs/zh/user_guide/configuration/config_reference.md</code>
+        </div>
+        <div style="font-size:13px; color:var(--ink-2);">
+          ① 修复 <code>test_slo_aware_policy.py</code>（×3）与 <code>test_scheduler_allocate_arbitration.py</code>（×1）共 4 个自带失败单测，并将本次发现的 9 项回归用例合入 CI；<br/>
+          ② 回退或单独评审 <code>metric_computer.py:704-708</code> 对 cached prompt tokens 的扣减改动；<br/>
+          ③ 将配置文档 615/760/845 行中的错误键名 <code>"aigw_model"</code> 全部更正为 <code>"aigw"</code>；<br/>
+          ④ 建议将 58 文件 / +9,053 行超大单体 PR 拆分为 <strong>PR-A（slo_aware 归一化与空卡修复）</strong>、<strong>PR-B（租约通道绑定、监控与关闭态短路）</strong>、<strong>PR-C（AIMD 稳态流控与前置排队）</strong> 分批合入。
+        </div>
+      </div>
+
+      <h3 style="margin:24px 0 10px; font-size:15.5px; font-weight:800;">6.3 合入前真机复测验收红线（Definition of Done）</h3>
+      <table>
+        <thead>
+          <tr><th>验收项</th><th>对应缺陷</th><th>本次实测结果（不通过）</th><th>合入前必须达标红线</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1. 过载稳速流控（Phase 3, C=448）</strong></td><td>P0-2</td><td class="c-bad">limit 3↔256 震荡，TPOT P95 71.9ms (+5.3%)</td><td class="c-good">limit 收敛稳定，TPOT P95 ≤ 43ms（≤ 38+5ms）</td></tr>
+          <tr><td><strong>2. 非对称慢卡绕行（Phase 6a）</strong></td><td>P0-1 / P0-4</td><td class="c-bad">288 次 503，P 卡 KV 27.5% (×13倍)</td><td class="c-good">HTTP 503 = 0，P 卡 KV 均值 ≤ 5%，慢卡流量明显下降</td></tr>
+          <tr><td><strong>3. 在线热关开关排空（Phase 7c）</strong></td><td>P0-3</td><td class="c-bad">vLLM 0.0 时 Coordinator 永久漏 126.0</td><td class="c-good">热关排空后 8 卡 inflight 全部精准归 0.0</td></tr>
+          <tr><td><strong>4. 恢复期监控归零（Phase 4）</strong></td><td>P0-5</td><td class="c-bad">无排队恢复 3 分钟仍死卡 0.856s</td><td class="c-good">恢复无排队 30s 内指标衰减至 &lt; 0.05s</td></tr>
+          <tr><td><strong>5. 默认关闭零影响（Phase 2）</strong></td><td>P1-1</td><td class="c-warn">8-Worker CPU 多耗 +8.6%</td><td class="c-good">关闭态 CPU 差异 ≤ ±1.5%，QPS 差异 ≤ ±0.5%</td></tr>
+          <tr><td><strong>6. Linux 单元测试门禁</strong></td><td>P0-6</td><td class="c-bad">4 failed（原分支自带失败）</td><td class="c-good">pytest tests/coordinator/ 0 failed + 9 项回归全绿</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 07: FULL DETAILED DATA TABLES, UT AUDIT & FILE DOWNLOADS    -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch7">
+      <div class="ch-head">
+        <span class="ch-num">07</span>
+        <h2 class="ch-title">全量详细实验数据、节点硬件明细、单测账单与附件下载</h2>
+      </div>
+
+      <!-- 7.1A Core Latency & Throughput Table -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin:0 0 10px;">
+        <h3 style="margin:0; font-size:15.8px; font-weight:800;">7.1 全量 12 阶段核心吞吐与时延分位表（点击任意列头排序）</h3>
+        <button class="tbtn no-print" onclick="exportCSV()">导出完整 CSV（含全部字段）</button>
+      </div>
+      <div style="overflow-x:auto; margin-bottom:22px;">
+        <table id="tblPhases"></table>
+      </div>
+
+      <!-- 7.1B Extended Control-Plane, KV Cache & Token Throughput Table -->
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">7.2 全量 12 阶段控制面、KV 显存与 Token 吞吐明细表</h3>
+      <div style="overflow-x:auto; margin-bottom:24px;">
+        <table id="tblPhasesExt"></table>
+      </div>
+
+      <!-- 7.2 Hardware Telemetry Table -->
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">7.3 3 台 8 卡昇腾 910B3 物理节点 78.6 分钟详细硬件遥测表</h3>
+      <div style="overflow-x:auto; margin-bottom:24px;">
+        <table id="tblHwFull"></table>
+      </div>
+
+      <!-- 7.3 Unit Test Audit -->
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">7.4 Linux 容器单元测试门禁与 9 项缺陷独立复现单测账单</h3>
+      <div class="dual" style="margin-bottom:22px;">
+        <div class="dual-col" style="background:var(--crimson-soft); border-color:color-mix(in srgb, var(--crimson) 25%, var(--line));">
+          <span class="dual-tag" style="background:color-mix(in srgb, var(--crimson) 15%, transparent); color:var(--crimson);">PR 原分支自带 4 个失败单测（3,486 passed / 4 failed）</span>
+          <p><strong>1–3. <code>test_slo_aware_policy.py</code>（3 failed）：</strong>修改了 <code>kv_usage</code> 接口返回 <code>(batch, kv_blocks)</code>，但未同步更新自家测试 Mock，直接报错。</p>
+          <p><strong>4. <code>test_scheduler_allocate_arbitration.py</code>（1 failed）：</strong>构造混合引擎家族测试参数，违背主干新增的单引擎家族强校验。</p>
+          <p style="font-size:12.2px; color:var(--ink-3);">环境：<code>179.170.2.3</code> 容器内 Python 3.12.16 · pytest 8.4.2，在 raw PR head <code>d54fbfc41a</code> 与合并后分支均稳定复现。</p>
+        </div>
+        <div class="dual-col" style="background:var(--emerald-soft); border-color:color-mix(in srgb, var(--emerald) 25%, var(--line));">
+          <span class="dual-tag" style="background:color-mix(in srgb, var(--emerald) 15%, transparent); color:var(--emerald);">独立编写 9 项缺陷定向复现单测（9 / 9 PASSED）</span>
+          <p>在 <code>test_pr1861_review_repros.py</code> 中编写 9 个零依赖确定性复现用例，100% 稳定复现以下缺陷：<strong>过载缩容钳位与欠载无冷却冲顶</strong>（P0-2）、<strong>热关漏账与热开清 SHM</strong>（P0-3）、<strong>14万字量纲淹没 + batch=0 28× 反噬 + Top-K=3 假 503</strong>（P0-4）、<strong>0ms 跳过致排队指标永不归零</strong>（P0-5）、<strong>role="both" 漏账 / 缩容预测器内存泄漏 / Decode 策略丢失注入</strong>（P1）。</p>
+        </div>
+      </div>
+
+      <!-- 7.4 Download Hub -->
+      <h3 style="margin:0 0 8px; font-size:15.8px; font-weight:800;">7.5 完整报告、原始数据、复现单测与高清图表下载</h3>
+      <div style="font-size:13px; color:var(--ink-3); margin-bottom:10px;">以下全部配套材料均随本页面一同归档，点击即可在线查看或直接下载：</div>
+      <div class="dl-grid">
+        <a class="dl-card" href="./pr1861_complete_report.pdf" download>
+          <strong>A4 高清矢量 PDF 报告</strong>
+          <span>pr1861_complete_report.pdf · 适合发群/评审会投屏归档</span>
+        </a>
+        <a class="dl-card" href="./data/pr1861_12phases.csv" download>
+          <strong>12 阶段全字段压测 CSV 表</strong>
+          <span>data/pr1861_12phases.csv · Excel / Pandas 直接分析</span>
+        </a>
+        <a class="dl-card" href="./data/analytics_master.json" target="_blank">
+          <strong>原始聚合遥测数据集 JSON</strong>
+          <span>data/analytics_master.json (399 KB) · 含全部 3s/10s 时序</span>
+        </a>
+        <a class="dl-card" href="./data/test_pr1861_review_repros.py" target="_blank">
+          <strong>9 项缺陷独立复现单测脚本</strong>
+          <span>data/test_pr1861_review_repros.py · pytest 直接运行复现</span>
+        </a>
+        <a class="dl-card" href="./docs/pr1861_code_review_report.md" target="_blank">
+          <strong>58 文件逐行代码深度评审 MD</strong>
+          <span>docs/pr1861_code_review_report.md · 完整源码评审记录</span>
+        </a>
+        <a class="dl-card" href="./docs/pr1861_24npu_benchmark_report.md" target="_blank">
+          <strong>24 卡 78.6 分钟原始压测报告 MD</strong>
+          <span>docs/pr1861_24npu_benchmark_report.md · 全相位实测详录</span>
+        </a>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="sheet-foot">
+    <span>MindIE-Motor PR #1861 独立代码评审与 24 卡 78.6 分钟满载压测报告</span>
+    <span>测试物理集群：179.170.2.3（8P+Coord）· 179.180.4.3（8P）· 179.183.4.2（8D ACLGraph）</span>
+  </footer>
+
+</article>
+</div>
+
+<script>
+const D = {"totals": {"phases": 12, "active_wall_s": 4412.5, "active_wall_min": 73.5, "requests_total": 67355, "requests_ok": 66443, "requests_err": 311, "requests_client_cancel": 601, "prompt_tokens_total": 262040502, "completion_tokens_total": 14766688}, "summaries": {"p1_upstream_baseline": {"total": 9317, "ok": 9317, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 9317}, "wall_s": 623.56, "qps": 14.942, "input_tok_s": 70300.8, "output_tok_s": 3825.1, "prompt_tokens_total": 43836819, "completion_tokens_total": 2385152, "ttft_ms": {"mean": 13784.51, "p50": 14219.81, "p90": 24372.1, "p95": 26858.55, "p99": 31294.7, "max": 38911.72}, "tpot_ms": {"mean": 56.18, "p50": 58.89, "p90": 66.17, "p95": 68.32, "p99": 73.76, "max": 82.44}, "e2e_ms": {"mean": 29257.39, "p50": 29023.81, "p95": 44987.23, "p99": 49990.55}, "phase": "p1_upstream_baseline", "duration_target_s": 600, "concurrency_max": 448, "prompt_tokens_target": 2600, "max_tokens": 256, "wave": ""}, "p2_pr1861_disabled": {"total": 7305, "ok": 7305, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 7305}, "wall_s": 495.14, "qps": 14.753, "input_tok_s": 69415.2, "output_tok_s": 3776.9, "prompt_tokens_total": 34370048, "completion_tokens_total": 1870080, "ttft_ms": {"mean": 14315.02, "p50": 14592.02, "p90": 24739.55, "p95": 27362.76, "p99": 32023.97, "max": 36276.12}, "tpot_ms": {"mean": 56.36, "p50": 58.68, "p90": 66.25, "p95": 68.69, "p99": 73.84, "max": 77.8}, "e2e_ms": {"mean": 29976.35, "p50": 30111.26, "p95": 45518.63, "p99": 50608.34}, "phase": "p2_pr1861_disabled", "duration_target_s": 480, "concurrency_max": 448, "prompt_tokens_target": 2600, "max_tokens": 256, "wave": ""}, "p3_pr1861_admission": {"total": 11321, "ok": 11321, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 11321}, "wall_s": 748.74, "qps": 15.12, "input_tok_s": 71143.1, "output_tok_s": 3870.7, "prompt_tokens_total": 53267526, "completion_tokens_total": 2898176, "ttft_ms": {"mean": 13891.72, "p50": 14227.38, "p90": 24872.32, "p95": 27812.62, "p99": 33041.31, "max": 48450.8}, "tpot_ms": {"mean": 56.2, "p50": 59.16, "p90": 67.66, "p95": 71.94, "p99": 77.81, "max": 89.48}, "e2e_ms": {"mean": 29215.6, "p50": 28698.43, "p95": 45838.75, "p99": 51389.94}, "phase": "p3_pr1861_admission", "duration_target_s": 720, "concurrency_max": 448, "prompt_tokens_target": 2600, "max_tokens": 256, "wave": ""}, "p4_wave_disconnect_recovery": {"total": 7246, "ok": 6644, "errors": 1, "client_cancelled": 601, "status_counts": {"client_cancel": 601, "200": 6644, "0": 1}, "wall_s": 609.62, "qps": 10.899, "input_tok_s": 51276.8, "output_tok_s": 2790.0, "prompt_tokens_total": 31259624, "completion_tokens_total": 1700864, "ttft_ms": {"mean": 8640.04, "p50": 4867.44, "p90": 22795.8, "p95": 26781.78, "p99": 32508.71, "max": 39064.18}, "tpot_ms": {"mean": 45.87, "p50": 46.21, "p90": 66.13, "p95": 68.75, "p99": 73.84, "max": 86.21}, "e2e_ms": {"mean": 20975.09, "p50": 20172.67, "p95": 43897.88, "p99": 50888.0}, "phase": "p4_wave_disconnect_recovery", "duration_target_s": 600, "concurrency_max": 480, "prompt_tokens_target": 2600, "max_tokens": 256, "wave": "180:64,240:480,180:64"}, "p5a_slo_aware_homo": {"total": 4533, "ok": 4533, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 4533}, "wall_s": 310.22, "qps": 14.612, "input_tok_s": 63494.1, "output_tok_s": 3740.7, "prompt_tokens_total": 19697439, "completion_tokens_total": 1160448, "ttft_ms": {"mean": 9628.37, "p50": 10449.34, "p90": 17652.1, "p95": 19457.76, "p99": 22031.83, "max": 25604.34}, "tpot_ms": {"mean": 44.53, "p50": 46.47, "p90": 50.58, "p95": 52.33, "p99": 55.03, "max": 58.7}, "e2e_ms": {"mean": 21471.41, "p50": 22128.31, "p95": 32776.91, "p99": 36212.38}, "phase": "p5a_slo_aware_homo", "duration_target_s": 300, "concurrency_max": 320, "prompt_tokens_target": 2400, "max_tokens": 256, "wave": ""}, "p5b_slo_aware_asym": {"total": 4245, "ok": 4245, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 4245}, "wall_s": 321.56, "qps": 13.201, "input_tok_s": 57363.3, "output_tok_s": 3379.5, "prompt_tokens_total": 18445953, "completion_tokens_total": 1086720, "ttft_ms": {"mean": 7310.48, "p50": 6674.75, "p90": 16279.89, "p95": 17526.43, "p99": 20261.15, "max": 25385.11}, "tpot_ms": {"mean": 44.07, "p50": 41.33, "p90": 63.36, "p95": 64.09, "p99": 65.19, "max": 66.01}, "e2e_ms": {"mean": 18670.57, "p50": 18144.51, "p95": 31752.11, "p99": 35071.5}, "phase": "p5b_slo_aware_asym", "duration_target_s": 300, "concurrency_max": 256, "prompt_tokens_target": 2400, "max_tokens": 256, "wave": ""}, "p6a_slo_aware_adm_asym": {"total": 4693, "ok": 4403, "errors": 290, "client_cancelled": 0, "status_counts": {"200": 4405, "503": 288}, "wall_s": 370.25, "qps": 11.892, "input_tok_s": 51675.1, "output_tok_s": 3044.3, "prompt_tokens_total": 19132783, "completion_tokens_total": 1127168, "ttft_ms": {"mean": 9683.99, "p50": 7352.74, "p90": 21208.08, "p95": 27670.56, "p99": 36479.41, "max": 45916.04}, "tpot_ms": {"mean": 46.68, "p50": 45.93, "p90": 65.83, "p95": 71.71, "p99": 77.48, "max": 79.23}, "e2e_ms": {"mean": 21777.9, "p50": 20389.68, "p95": 39581.8, "p99": 51114.8}, "phase": "p6a_slo_aware_adm_asym", "duration_target_s": 360, "concurrency_max": 288, "prompt_tokens_target": 2400, "max_tokens": 256, "wave": ""}, "p6b_slo_aware_tuned_asym": {"total": 4152, "ok": 4152, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 4152}, "wall_s": 317.38, "qps": 13.082, "input_tok_s": 56847.1, "output_tok_s": 3349.1, "prompt_tokens_total": 18041918, "completion_tokens_total": 1062912, "ttft_ms": {"mean": 7481.36, "p50": 7164.91, "p90": 16334.04, "p95": 17530.03, "p99": 19669.47, "max": 25697.7}, "tpot_ms": {"mean": 44.3, "p50": 41.54, "p90": 63.64, "p95": 64.32, "p99": 65.22, "max": 66.65}, "e2e_ms": {"mean": 18916.23, "p50": 18557.34, "p95": 32088.92, "p99": 34976.53}, "phase": "p6b_slo_aware_tuned_asym", "duration_target_s": 300, "concurrency_max": 256, "prompt_tokens_target": 2400, "max_tokens": 256, "wave": ""}, "p7a_hot_reload_live": {"total": 3878, "ok": 3858, "errors": 20, "client_cancelled": 0, "status_counts": {"200": 3858, "503": 20}, "wall_s": 254.24, "qps": 15.175, "input_tok_s": 60566.9, "output_tok_s": 3884.8, "prompt_tokens_total": 15398335, "completion_tokens_total": 987648, "ttft_ms": {"mean": 3560.64, "p50": 1429.47, "p90": 8820.97, "p95": 11599.14, "p99": 22776.65, "max": 30258.69}, "tpot_ms": {"mean": 33.31, "p50": 33.74, "p90": 35.91, "p95": 36.13, "p99": 36.49, "max": 37.11}, "e2e_ms": {"mean": 12081.87, "p50": 10050.65, "p95": 19937.29, "p99": 30985.98}, "phase": "p7a_hot_reload_live", "duration_target_s": 240, "concurrency_max": 192, "prompt_tokens_target": 2200, "max_tokens": 256, "wave": ""}, "p7b_cp_cas": {"total": 4877, "ok": 4877, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 4877}, "wall_s": 155.34, "qps": 31.396, "input_tok_s": 16954.2, "output_tok_s": 1004.7, "prompt_tokens_total": 2633670, "completion_tokens_total": 156064, "ttft_ms": {"mean": 5879.95, "p50": 6620.94, "p90": 9682.16, "p95": 10016.38, "p99": 10630.23, "max": 11251.32}, "tpot_ms": {"mean": 46.22, "p50": 38.69, "p90": 76.14, "p95": 97.68, "p99": 149.83, "max": 175.55}, "e2e_ms": {"mean": 8010.51, "p50": 8407.63, "p95": 13450.21, "p99": 15098.72}, "phase": "p7b_cp_cas", "duration_target_s": 150, "concurrency_max": 256, "prompt_tokens_target": 256, "max_tokens": 32, "wave": ""}, "p7b_cp_rpc_lease": {"total": 4874, "ok": 4874, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 4874}, "wall_s": 154.85, "qps": 31.475, "input_tok_s": 16997.0, "output_tok_s": 1007.2, "prompt_tokens_total": 2632034, "completion_tokens_total": 155968, "ttft_ms": {"mean": 5867.28, "p50": 6640.74, "p90": 9726.87, "p95": 10078.69, "p99": 10630.54, "max": 11419.41}, "tpot_ms": {"mean": 47.4, "p50": 39.05, "p90": 76.41, "p95": 121.59, "p99": 158.04, "max": 173.87}, "e2e_ms": {"mean": 7990.24, "p50": 8340.06, "p95": 13563.55, "p99": 15139.92}, "phase": "p7b_cp_rpc_lease", "duration_target_s": 150, "concurrency_max": 256, "prompt_tokens_target": 256, "max_tokens": 32, "wave": ""}, "p7c_oneway_hot_disable": {"total": 914, "ok": 914, "errors": 0, "client_cancelled": 0, "status_counts": {"200": 914}, "wall_s": 51.55, "qps": 17.73, "input_tok_s": 64485.1, "output_tok_s": 3404.1, "prompt_tokens_total": 3324353, "completion_tokens_total": 175488, "ttft_ms": {"mean": 606.38, "p50": 569.67, "p90": 734.05, "p95": 795.65, "p99": 920.66, "max": 4884.87}, "tpot_ms": {"mean": 31.22, "p50": 31.14, "p90": 33.43, "p95": 33.86, "p99": 34.22, "max": 34.46}, "e2e_ms": {"mean": 6575.57, "p50": 6545.23, "p95": 7095.06, "p99": 7302.09}, "phase": "p7c_oneway_hot_disable", "duration_target_s": 45, "concurrency_max": 128, "prompt_tokens_target": 2000, "max_tokens": 192, "wave": ""}}, "coord_stats": {"p1_upstream_baseline": {"samples": 212, "coord_cpu_mean": 192.1, "coord_cpu_p95": 271.6, "coord_cpu_max": 861.0, "coord_rss_mb_mean": 1480.0, "shm_markers_max": 0, "d_kv_mean": 46.2, "d_kv_max": 98.5, "p_kv_mean": 7.5, "p_kv_max": 38.4, "d_run_mean": 196, "d_wait_mean": 5.0, "d_slow_avg_run": 24.5, "d_fast_avg_run": 24.5, "limit_range": [null, null]}, "p2_pr1861_disabled": {"samples": 169, "coord_cpu_mean": 208.6, "coord_cpu_p95": 291.7, "coord_cpu_max": 930.2, "coord_rss_mb_mean": 1479.9, "shm_markers_max": 0, "d_kv_mean": 44.4, "d_kv_max": 96.2, "p_kv_mean": 8.2, "p_kv_max": 43.0, "d_run_mean": 186.1, "d_wait_mean": 7.2, "d_slow_avg_run": 23.2, "d_fast_avg_run": 23.3, "limit_range": [null, null]}, "p3_pr1861_admission": {"samples": 255, "coord_cpu_mean": 208.5, "coord_cpu_p95": 241.6, "coord_cpu_max": 782.0, "coord_rss_mb_mean": 1497.3, "shm_markers_max": 2, "d_kv_mean": 46.9, "d_kv_max": 99.2, "p_kv_mean": 7.8, "p_kv_max": 41.4, "d_run_mean": 199.3, "d_wait_mean": 8.5, "d_slow_avg_run": 24.2, "d_fast_avg_run": 25.3, "limit_range": [3.0, 256.0]}, "p4_wave_disconnect_recovery": {"samples": 210, "coord_cpu_mean": 151.5, "coord_cpu_p95": 167.1, "coord_cpu_max": 651.4, "coord_rss_mb_mean": 1458.6, "shm_markers_max": 1, "d_kv_mean": 27.8, "d_kv_max": 99.4, "p_kv_mean": 4.0, "p_kv_max": 44.4, "d_run_mean": 118.1, "d_wait_mean": 3.9, "d_slow_avg_run": 14.8, "d_fast_avg_run": 14.7, "limit_range": [6.0, 256.0]}, "p5a_slo_aware_homo": {"samples": 103, "coord_cpu_mean": 206.4, "coord_cpu_p95": 284.6, "coord_cpu_max": 342.1, "coord_rss_mb_mean": 1464.4, "shm_markers_max": 0, "d_kv_mean": 35.7, "d_kv_max": 67.6, "p_kv_mean": 4.6, "p_kv_max": 29.8, "d_run_mean": 162.2, "d_wait_mean": 5.1, "d_slow_avg_run": 20.2, "d_fast_avg_run": 20.3, "limit_range": [256.0, 256.0]}, "p5b_slo_aware_asym": {"samples": 111, "coord_cpu_mean": 188.7, "coord_cpu_p95": 189.4, "coord_cpu_max": 664.4, "coord_rss_mb_mean": 1491.9, "shm_markers_max": 1, "d_kv_mean": 33.2, "d_kv_max": 57.2, "p_kv_mean": 2.1, "p_kv_max": 17.2, "d_run_mean": 228.7, "d_wait_mean": 2.3, "d_slow_avg_run": 47.8, "d_fast_avg_run": 17.1, "limit_range": [256.0, 256.0]}, "p6a_slo_aware_adm_asym": {"samples": 130, "coord_cpu_mean": 182.1, "coord_cpu_p95": 263.1, "coord_cpu_max": 680.4, "coord_rss_mb_mean": 1454.1, "shm_markers_max": 1, "d_kv_mean": 31.0, "d_kv_max": 64.5, "p_kv_mean": 27.5, "p_kv_max": 49.5, "d_run_mean": 214.4, "d_wait_mean": 3.9, "d_slow_avg_run": 40.5, "d_fast_avg_run": 18.6, "limit_range": [1.0, 256.0]}, "p6b_slo_aware_tuned_asym": {"samples": 110, "coord_cpu_mean": 201.3, "coord_cpu_p95": 286.2, "coord_cpu_max": 773.0, "coord_rss_mb_mean": 1451.5, "shm_markers_max": 1, "d_kv_mean": 33.8, "d_kv_max": 56.8, "p_kv_mean": 27.0, "p_kv_max": 49.2, "d_run_mean": 232.9, "d_wait_mean": 1.9, "d_slow_avg_run": 48.5, "d_fast_avg_run": 17.5, "limit_range": [256.0, 256.0]}, "p7a_hot_reload_live": {"samples": 95, "coord_cpu_mean": 224.5, "coord_cpu_p95": 290.3, "coord_cpu_max": 667.9, "coord_rss_mb_mean": 1452.3, "shm_markers_max": 0, "d_kv_mean": 23.1, "d_kv_max": 37.4, "p_kv_mean": 8.5, "p_kv_max": 21.4, "d_run_mean": 114.6, "d_wait_mean": 2.8, "d_slow_avg_run": 14.6, "d_fast_avg_run": 14.2, "limit_range": [12.0, 64.0]}, "p7b_cp_cas": {"samples": 56, "coord_cpu_mean": 163.9, "coord_cpu_p95": 429.6, "coord_cpu_max": 687.4, "coord_rss_mb_mean": 1400.8, "shm_markers_max": 0, "d_kv_mean": 0.5, "d_kv_max": 4.4, "p_kv_mean": 2.1, "p_kv_max": 3.6, "d_run_mean": 12.4, "d_wait_mean": 6, "d_slow_avg_run": 1.3, "d_fast_avg_run": 1.7, "limit_range": [null, null]}, "p7b_cp_rpc_lease": {"samples": 53, "coord_cpu_mean": 147.8, "coord_cpu_p95": 260.9, "coord_cpu_max": 369.5, "coord_rss_mb_mean": 1411.9, "shm_markers_max": 1, "d_kv_mean": 1.1, "d_kv_max": 6.3, "p_kv_mean": 2.0, "p_kv_max": 3.1, "d_run_mean": 34.1, "d_wait_mean": 5.1, "d_slow_avg_run": 4.5, "d_fast_avg_run": 4.1, "limit_range": [256.0, 256.0]}, "p7c_oneway_hot_disable": {"samples": 28, "coord_cpu_mean": 239.7, "coord_cpu_p95": 352.1, "coord_cpu_max": 409.2, "coord_rss_mb_mean": 1509.5, "shm_markers_max": 0, "d_kv_mean": 11.7, "d_kv_max": 22.7, "p_kv_mean": 0.6, "p_kv_max": 3.4, "d_run_mean": 64.3, "d_wait_mean": 1.7, "d_slow_avg_run": 8.0, "d_fast_avg_run": 8.0, "limit_range": [64.0, 64.0]}}, "npu_stats": {"179.170.2.3": {"samples": 943, "duration_min": 78.6, "aicore_mean_pct": 26.4, "aicore_p90_pct": 100.0, "aicore_peak_avg_pct": 100.0, "aicore_peak_card_pct": 100, "hbm_mean_pct": 92.9, "hbm_gb_mean": 475.4, "hbm_gb_max": 475.5, "power_w_mean": 1345.4, "power_w_max": 2920.6, "temp_c_max": 75}, "179.180.4.3": {"samples": 943, "duration_min": 78.6, "aicore_mean_pct": 28.1, "aicore_p90_pct": 100.0, "aicore_peak_avg_pct": 100.0, "aicore_peak_card_pct": 100, "hbm_mean_pct": 92.8, "hbm_gb_mean": 475.1, "hbm_gb_max": 475.2, "power_w_mean": 1392.5, "power_w_max": 2924.5, "temp_c_max": 78}, "179.183.4.2": {"samples": 944, "duration_min": 78.6, "aicore_mean_pct": 77.5, "aicore_p90_pct": 100.0, "aicore_peak_avg_pct": 100.0, "aicore_peak_card_pct": 100, "hbm_mean_pct": 88.7, "hbm_gb_mean": 454.2, "hbm_gb_max": 456.0, "power_w_mean": 1537.8, "power_w_max": 1912.5, "temp_c_max": 70}}, "p3_trace": [{"t": 0.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 2.0, "inf_sum": 16.0, "rejs": 0.0, "qw": 0.0}, {"t": 3.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 12.6, "inf_sum": 101.0, "rejs": 0.0, "qw": 0.0}, {"t": 6.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 35.5, "inf_sum": 284.0, "rejs": 0.0, "qw": 0.0}, {"t": 9.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 48.2, "inf_sum": 386.0, "rejs": 0.0, "qw": 0.0}, {"t": 12.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 53.8, "inf_sum": 430.0, "rejs": 0.0, "qw": 0.0}, {"t": 15.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 50.5, "inf_sum": 404.0, "rejs": 0.0, "qw": 0.0}, {"t": 18.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 41.2, "inf_sum": 330.0, "rejs": 0.0, "qw": 0.0}, {"t": 21.0, "lim_mean": 248.0, "lim_min": 192.0, "lim_max": 256.0, "inf_mean": 34.4, "inf_sum": 275.0, "rejs": 0.0, "qw": 0.0}, {"t": 24.0, "lim_mean": 18.5, "lim_min": 15.0, "lim_max": 28.0, "inf_mean": 17.8, "inf_sum": 142.0, "rejs": 3.0, "qw": 0.0}, {"t": 27.0, "lim_mean": 12.2, "lim_min": 9.0, "lim_max": 15.0, "inf_mean": 3.1, "inf_sum": 25.0, "rejs": 3.0, "qw": 0.0}, {"t": 30.0, "lim_mean": 15.2, "lim_min": 10.0, "lim_max": 20.0, "inf_mean": 0.2, "inf_sum": 2.0, "rejs": 3.0, "qw": 0.0}, {"t": 33.0, "lim_mean": 15.8, "lim_min": 10.0, "lim_max": 23.0, "inf_mean": 2.1, "inf_sum": 17.0, "rejs": 3.0, "qw": 0.0}, {"t": 36.0, "lim_mean": 15.8, "lim_min": 10.0, "lim_max": 23.0, "inf_mean": 7.8, "inf_sum": 62.0, "rejs": 3.0, "qw": 0.0}, {"t": 39.0, "lim_mean": 15.8, "lim_min": 10.0, "lim_max": 23.0, "inf_mean": 15.0, "inf_sum": 120.0, "rejs": 112.0, "qw": 0.0}, {"t": 42.0, "lim_mean": 28.1, "lim_min": 20.0, "lim_max": 39.0, "inf_mean": 28.1, "inf_sum": 225.0, "rejs": 4842.0, "qw": 0.0}, {"t": 45.0, "lim_mean": 49.6, "lim_min": 44.0, "lim_max": 56.0, "inf_mean": 48.6, "inf_sum": 389.0, "rejs": 8309.0, "qw": 0.0}, {"t": 48.0, "lim_mean": 71.8, "lim_min": 44.0, "lim_max": 105.0, "inf_mean": 54.6, "inf_sum": 437.0, "rejs": 8776.0, "qw": 0.0}, {"t": 51.0, "lim_mean": 120.8, "lim_min": 44.0, "lim_max": 182.0, "inf_mean": 53.5, "inf_sum": 428.0, "rejs": 8822.0, "qw": 0.0}, {"t": 54.0, "lim_mean": 182.6, "lim_min": 91.0, "lim_max": 256.0, "inf_mean": 52.4, "inf_sum": 419.0, "rejs": 8854.0, "qw": 0.707}, {"t": 57.0, "lim_mean": 224.8, "lim_min": 101.0, "lim_max": 256.0, "inf_mean": 47.6, "inf_sum": 381.0, "rejs": 8854.0, "qw": 0.944}, {"t": 60.0, "lim_mean": 99.2, "lim_min": 23.0, "lim_max": 191.0, "inf_mean": 37.1, "inf_sum": 297.0, "rejs": 8856.0, "qw": 2.082}, {"t": 63.0, "lim_mean": 14.4, "lim_min": 5.0, "lim_max": 19.0, "inf_mean": 14.0, "inf_sum": 112.0, "rejs": 8876.0, "qw": 1.141}, {"t": 66.0, "lim_mean": 36.5, "lim_min": 6.0, "lim_max": 158.0, "inf_mean": 1.9, "inf_sum": 15.0, "rejs": 8878.0, "qw": 1.275}, {"t": 69.0, "lim_mean": 40.5, "lim_min": 9.0, "lim_max": 163.0, "inf_mean": 0.6, "inf_sum": 5.0, "rejs": 8878.0, "qw": 1.275}, {"t": 72.0, "lim_mean": 42.4, "lim_min": 10.0, "lim_max": 163.0, "inf_mean": 1.9, "inf_sum": 15.0, "rejs": 8878.0, "qw": 1.275}, {"t": 75.0, "lim_mean": 42.8, "lim_min": 10.0, "lim_max": 163.0, "inf_mean": 3.9, "inf_sum": 31.0, "rejs": 8878.0, "qw": 1.275}, {"t": 78.0, "lim_mean": 46.8, "lim_min": 14.0, "lim_max": 166.0, "inf_mean": 17.1, "inf_sum": 137.0, "rejs": 8960.0, "qw": 1.275}, {"t": 81.0, "lim_mean": 52.9, "lim_min": 17.0, "lim_max": 168.0, "inf_mean": 26.6, "inf_sum": 213.0, "rejs": 9223.0, "qw": 1.275}, {"t": 84.0, "lim_mean": 69.2, "lim_min": 35.0, "lim_max": 212.0, "inf_mean": 37.2, "inf_sum": 298.0, "rejs": 9598.0, "qw": 1.275}, {"t": 87.0, "lim_mean": 95.8, "lim_min": 60.0, "lim_max": 234.0, "inf_mean": 54.8, "inf_sum": 438.0, "rejs": 9775.0, "qw": 1.275}, {"t": 90.0, "lim_mean": 170.4, "lim_min": 72.0, "lim_max": 256.0, "inf_mean": 53.1, "inf_sum": 425.0, "rejs": 9775.0, "qw": 1.275}, {"t": 93.0, "lim_mean": 213.0, "lim_min": 140.0, "lim_max": 256.0, "inf_mean": 51.1, "inf_sum": 409.0, "rejs": 9775.0, "qw": 1.275}, {"t": 96.0, "lim_mean": 119.4, "lim_min": 47.0, "lim_max": 192.0, "inf_mean": 43.1, "inf_sum": 345.0, "rejs": 9775.0, "qw": 1.275}, {"t": 99.0, "lim_mean": 97.6, "lim_min": 26.0, "lim_max": 254.0, "inf_mean": 36.5, "inf_sum": 292.0, "rejs": 9779.0, "qw": 1.275}, {"t": 102.0, "lim_mean": 14.8, "lim_min": 7.0, "lim_max": 28.0, "inf_mean": 5.9, "inf_sum": 47.0, "rejs": 9791.0, "qw": 1.275}, {"t": 105.0, "lim_mean": 22.8, "lim_min": 5.0, "lim_max": 42.0, "inf_mean": 0.9, "inf_sum": 7.0, "rejs": 9791.0, "qw": 1.275}, {"t": 108.0, "lim_mean": 27.0, "lim_min": 5.0, "lim_max": 51.0, "inf_mean": 0.1, "inf_sum": 1.0, "rejs": 9791.0, "qw": 1.275}, {"t": 111.0, "lim_mean": 27.1, "lim_min": 5.0, "lim_max": 51.0, "inf_mean": 2.1, "inf_sum": 17.0, "rejs": 9791.0, "qw": 1.275}, {"t": 114.0, "lim_mean": 27.1, "lim_min": 5.0, "lim_max": 51.0, "inf_mean": 13.5, "inf_sum": 108.0, "rejs": 9954.0, "qw": 1.275}, {"t": 117.0, "lim_mean": 31.6, "lim_min": 6.0, "lim_max": 60.0, "inf_mean": 24.9, "inf_sum": 199.0, "rejs": 10270.0, "qw": 1.275}, {"t": 120.0, "lim_mean": 40.1, "lim_min": 11.0, "lim_max": 66.0, "inf_mean": 36.2, "inf_sum": 290.0, "rejs": 10550.0, "qw": 1.275}, {"t": 123.0, "lim_mean": 47.2, "lim_min": 14.0, "lim_max": 66.0, "inf_mean": 47.2, "inf_sum": 378.0, "rejs": 11160.0, "qw": 1.275}, {"t": 126.0, "lim_mean": 86.8, "lim_min": 28.0, "lim_max": 134.0, "inf_mean": 54.4, "inf_sum": 435.0, "rejs": 13602.0, "qw": 1.275}, {"t": 129.0, "lim_mean": 160.4, "lim_min": 36.0, "lim_max": 253.0, "inf_mean": 52.9, "inf_sum": 423.0, "rejs": 13655.0, "qw": 1.275}, {"t": 132.0, "lim_mean": 195.8, "lim_min": 83.0, "lim_max": 256.0, "inf_mean": 50.5, "inf_sum": 404.0, "rejs": 13673.0, "qw": 1.275}, {"t": 135.0, "lim_mean": 91.9, "lim_min": 37.0, "lim_max": 176.0, "inf_mean": 40.5, "inf_sum": 324.0, "rejs": 13680.0, "qw": 1.275}, {"t": 138.0, "lim_mean": 91.1, "lim_min": 16.0, "lim_max": 256.0, "inf_mean": 19.6, "inf_sum": 157.0, "rejs": 13698.0, "qw": 1.294}, {"t": 141.0, "lim_mean": 119.9, "lim_min": 19.0, "lim_max": 256.0, "inf_mean": 9.4, "inf_sum": 75.0, "rejs": 13698.0, "qw": 1.792}, {"t": 144.0, "lim_mean": 133.5, "lim_min": 22.0, "lim_max": 256.0, "inf_mean": 2.8, "inf_sum": 22.0, "rejs": 13698.0, "qw": 1.747}, {"t": 147.0, "lim_mean": 142.1, "lim_min": 54.0, "lim_max": 256.0, "inf_mean": 0.9, "inf_sum": 7.0, "rejs": 13698.0, "qw": 1.657}, {"t": 150.0, "lim_mean": 142.2, "lim_min": 54.0, "lim_max": 256.0, "inf_mean": 6.6, "inf_sum": 53.0, "rejs": 13698.0, "qw": 1.657}, {"t": 153.0, "lim_mean": 144.0, "lim_min": 63.0, "lim_max": 256.0, "inf_mean": 15.4, "inf_sum": 123.0, "rejs": 13698.0, "qw": 1.657}, {"t": 156.0, "lim_mean": 147.0, "lim_min": 68.0, "lim_max": 256.0, "inf_mean": 23.4, "inf_sum": 187.0, "rejs": 13698.0, "qw": 1.657}, {"t": 159.0, "lim_mean": 152.2, "lim_min": 70.0, "lim_max": 256.0, "inf_mean": 33.8, "inf_sum": 270.0, "rejs": 13698.0, "qw": 1.657}, {"t": 162.0, "lim_mean": 198.4, "lim_min": 140.0, "lim_max": 256.0, "inf_mean": 53.6, "inf_sum": 429.0, "rejs": 13698.0, "qw": 1.657}, {"t": 165.0, "lim_mean": 246.2, "lim_min": 228.0, "lim_max": 256.0, "inf_mean": 51.0, "inf_sum": 408.0, "rejs": 13698.0, "qw": 1.657}, {"t": 168.0, "lim_mean": 255.9, "lim_min": 255.0, "lim_max": 256.0, "inf_mean": 47.5, "inf_sum": 380.0, "rejs": 13698.0, "qw": 1.657}, {"t": 171.0, "lim_mean": 256.0, "lim_min": 256.0, "lim_max": 256.0, "inf_mean": 41.2, "inf_sum": 330.0, "rejs": 13698.0, "qw": 1.657}, {"t": 174.0, "lim_mean": 12.4, "lim_min": 9.0, "lim_max": 16.0, "inf_mean": 7.8, "inf_sum": 62.0, "rejs": 13698.0, "qw": 1.657}, {"t": 177.0, "lim_mean": 12.4, "lim_min": 9.0, "lim_max": 16.0, "inf_mean": 2.1, "inf_sum": 17.0, "rejs": 13698.0, "qw": 1.657}, {"t": 180.0, "lim_mean": 13.0, "lim_min": 10.0, "lim_max": 16.0, "inf_mean": 0.5, "inf_sum": 4.0, "rejs": 13698.0, "qw": 1.657}, {"t": 183.0, "lim_mean": 13.2, "lim_min": 11.0, "lim_max": 16.0, "inf_mean": 0.4, "inf_sum": 3.0, "rejs": 13698.0, "qw": 1.657}, {"t": 186.0, "lim_mean": 13.4, "lim_min": 11.0, "lim_max": 16.0, "inf_mean": 8.5, "inf_sum": 68.0, "rejs": 13698.0, "qw": 1.657}, {"t": 189.0, "lim_mean": 13.5, "lim_min": 11.0, "lim_max": 16.0, "inf_mean": 13.2, "inf_sum": 106.0, "rejs": 14072.0, "qw": 1.657}, {"t": 192.0, "lim_mean": 19.0, "lim_min": 13.0, "lim_max": 28.0, "inf_mean": 19.0, "inf_sum": 152.0, "rejs": 16340.0, "qw": 1.657}, {"t": 195.0, "lim_mean": 25.5, "lim_min": 16.0, "lim_max": 32.0, "inf_mean": 25.0, "inf_sum": 200.0, "rejs": 20248.0, "qw": 1.657}, {"t": 198.0, "lim_mean": 73.4, "lim_min": 52.0, "lim_max": 105.0, "inf_mean": 54.4, "inf_sum": 435.0, "rejs": 24405.0, "qw": 1.657}, {"t": 201.0, "lim_mean": 101.0, "lim_min": 63.0, "lim_max": 135.0, "inf_mean": 55.2, "inf_sum": 442.0, "rejs": 24422.0, "qw": 1.627}, {"t": 204.0, "lim_mean": 139.0, "lim_min": 63.0, "lim_max": 255.0, "inf_mean": 53.8, "inf_sum": 430.0, "rejs": 24422.0, "qw": 1.396}, {"t": 207.0, "lim_mean": 163.5, "lim_min": 64.0, "lim_max": 256.0, "inf_mean": 52.9, "inf_sum": 423.0, "rejs": 24422.0, "qw": 0.874}, {"t": 210.0, "lim_mean": 161.6, "lim_min": 77.0, "lim_max": 256.0, "inf_mean": 46.8, "inf_sum": 374.0, "rejs": 24422.0, "qw": 1.426}, {"t": 213.0, "lim_mean": 19.1, "lim_min": 13.0, "lim_max": 29.0, "inf_mean": 19.0, "inf_sum": 152.0, "rejs": 24434.0, "qw": 2.06}, {"t": 216.0, "lim_mean": 11.4, "lim_min": 4.0, "lim_max": 16.0, "inf_mean": 9.8, "inf_sum": 78.0, "rejs": 24434.0, "qw": 2.662}, {"t": 219.0, "lim_mean": 24.1, "lim_min": 5.0, "lim_max": 62.0, "inf_mean": 4.1, "inf_sum": 33.0, "rejs": 24446.0, "qw": 2.662}, {"t": 222.0, "lim_mean": 39.1, "lim_min": 9.0, "lim_max": 64.0, "inf_mean": 1.0, "inf_sum": 8.0, "rejs": 24446.0, "qw": 2.662}, {"t": 225.0, "lim_mean": 40.8, "lim_min": 9.0, "lim_max": 64.0, "inf_mean": 2.1, "inf_sum": 17.0, "rejs": 24446.0, "qw": 2.662}, {"t": 228.0, "lim_mean": 40.8, "lim_min": 9.0, "lim_max": 64.0, "inf_mean": 4.5, "inf_sum": 36.0, "rejs": 24446.0, "qw": 2.662}, {"t": 231.0, "lim_mean": 47.2, "lim_min": 10.0, "lim_max": 96.0, "inf_mean": 12.6, "inf_sum": 101.0, "rejs": 24480.0, "qw": 2.662}, {"t": 234.0, "lim_mean": 62.6, "lim_min": 18.0, "lim_max": 112.0, "inf_mean": 27.5, "inf_sum": 220.0, "rejs": 24663.0, "qw": 2.662}, {"t": 237.0, "lim_mean": 77.5, "lim_min": 35.0, "lim_max": 124.0, "inf_mean": 38.4, "inf_sum": 307.0, "rejs": 24833.0, "qw": 2.662}, {"t": 240.0, "lim_mean": 99.4, "lim_min": 60.0, "lim_max": 128.0, "inf_mean": 54.6, "inf_sum": 437.0, "rejs": 25039.0, "qw": 2.662}, {"t": 243.0, "lim_mean": 144.5, "lim_min": 60.0, "lim_max": 240.0, "inf_mean": 55.2, "inf_sum": 442.0, "rejs": 25039.0, "qw": 2.662}, {"t": 246.0, "lim_mean": 231.4, "lim_min": 120.0, "lim_max": 256.0, "inf_mean": 51.5, "inf_sum": 412.0, "rejs": 25039.0, "qw": 2.662}, {"t": 249.0, "lim_mean": 211.2, "lim_min": 128.0, "lim_max": 256.0, "inf_mean": 42.9, "inf_sum": 343.0, "rejs": 25039.0, "qw": 2.662}, {"t": 252.0, "lim_mean": 62.2, "lim_min": 29.0, "lim_max": 232.0, "inf_mean": 32.8, "inf_sum": 262.0, "rejs": 25039.0, "qw": 2.662}, {"t": 255.0, "lim_mean": 13.9, "lim_min": 10.0, "lim_max": 25.0, "inf_mean": 13.0, "inf_sum": 104.0, "rejs": 25039.0, "qw": 2.662}, {"t": 258.0, "lim_mean": 21.5, "lim_min": 5.0, "lim_max": 45.0, "inf_mean": 0.1, "inf_sum": 1.0, "rejs": 25039.0, "qw": 2.662}, {"t": 261.0, "lim_mean": 21.6, "lim_min": 5.0, "lim_max": 45.0, "inf_mean": 0.4, "inf_sum": 3.0, "rejs": 25039.0, "qw": 2.662}, {"t": 264.0, "lim_mean": 21.6, "lim_min": 5.0, "lim_max": 45.0, "inf_mean": 2.1, "inf_sum": 17.0, "rejs": 25039.0, "qw": 2.662}, {"t": 267.0, "lim_mean": 21.6, "lim_min": 5.0, "lim_max": 45.0, "inf_mean": 4.8, "inf_sum": 38.0, "rejs": 25040.0, "qw": 2.662}, {"t": 270.0, "lim_mean": 28.4, "lim_min": 6.0, "lim_max": 57.0, "inf_mean": 24.1, "inf_sum": 193.0, "rejs": 25470.0, "qw": 2.662}, {"t": 273.0, "lim_mean": 34.9, "lim_min": 11.0, "lim_max": 59.0, "inf_mean": 34.9, "inf_sum": 279.0, "rejs": 25967.0, "qw": 2.662}, {"t": 276.0, "lim_mean": 42.9, "lim_min": 14.0, "lim_max": 60.0, "inf_mean": 42.0, "inf_sum": 336.0, "rejs": 26483.0, "qw": 2.662}, {"t": 279.0, "lim_mean": 65.9, "lim_min": 14.0, "lim_max": 90.0, "inf_mean": 55.2, "inf_sum": 442.0, "rejs": 29126.0, "qw": 2.662}, {"t": 282.0, "lim_mean": 177.0, "lim_min": 56.0, "lim_max": 239.0, "inf_mean": 52.6, "inf_sum": 421.0, "rejs": 29168.0, "qw": 2.662}, {"t": 285.0, "lim_mean": 204.0, "lim_min": 111.0, "lim_max": 255.0, "inf_mean": 50.8, "inf_sum": 406.0, "rejs": 29168.0, "qw": 2.582}, {"t": 288.0, "lim_mean": 179.8, "lim_min": 29.0, "lim_max": 255.0, "inf_mean": 44.6, "inf_sum": 357.0, "rejs": 29170.0, "qw": 2.582}, {"t": 291.0, "lim_mean": 106.5, "lim_min": 13.0, "lim_max": 255.0, "inf_mean": 33.1, "inf_sum": 265.0, "rejs": 29177.0, "qw": 2.522}, {"t": 294.0, "lim_mean": 51.4, "lim_min": 14.0, "lim_max": 256.0, "inf_mean": 11.1, "inf_sum": 89.0, "rejs": 29187.0, "qw": 1.099}, {"t": 297.0, "lim_mean": 63.9, "lim_min": 12.0, "lim_max": 256.0, "inf_mean": 3.6, "inf_sum": 29.0, "rejs": 29187.0, "qw": 1.269}, {"t": 300.0, "lim_mean": 87.1, "lim_min": 12.0, "lim_max": 256.0, "inf_mean": 0.6, "inf_sum": 5.0, "rejs": 29187.0, "qw": 1.239}, {"t": 303.0, "lim_mean": 87.4, "lim_min": 14.0, "lim_max": 256.0, "inf_mean": 1.9, "inf_sum": 15.0, "rejs": 29187.0, "qw": 1.239}, {"t": 306.0, "lim_mean": 87.9, "lim_min": 14.0, "lim_max": 256.0, "inf_mean": 12.5, "inf_sum": 100.0, "rejs": 29187.0, "qw": 1.239}, {"t": 309.0, "lim_mean": 93.0, "lim_min": 18.0, "lim_max": 256.0, "inf_mean": 21.6, "inf_sum": 173.0, "rejs": 29290.0, "qw": 1.239}, {"t": 312.0, "lim_mean": 101.6, "lim_min": 27.0, "lim_max": 256.0, "inf_mean": 28.8, "inf_sum": 230.0, "rejs": 29410.0, "qw": 1.239}, {"t": 315.0, "lim_mean": 116.2, "lim_min": 37.0, "lim_max": 256.0, "inf_mean": 43.9, "inf_sum": 351.0, "rejs": 29646.0, "qw": 1.239}, {"t": 318.0, "lim_mean": 184.2, "lim_min": 109.0, "lim_max": 256.0, "inf_mean": 53.4, "inf_sum": 427.0, "rejs": 29808.0, "qw": 1.239}, {"t": 321.0, "lim_mean": 212.1, "lim_min": 111.0, "lim_max": 256.0, "inf_mean": 51.8, "inf_sum": 414.0, "rejs": 29808.0, "qw": 1.239}, {"t": 324.0, "lim_mean": 238.8, "lim_min": 151.0, "lim_max": 256.0, "inf_mean": 47.8, "inf_sum": 382.0, "rejs": 29808.0, "qw": 1.239}, {"t": 327.0, "lim_mean": 249.2, "lim_min": 204.0, "lim_max": 256.0, "inf_mean": 41.5, "inf_sum": 332.0, "rejs": 29808.0, "qw": 1.239}, {"t": 330.0, "lim_mean": 10.9, "lim_min": 7.0, "lim_max": 21.0, "inf_mean": 7.5, "inf_sum": 60.0, "rejs": 29818.0, "qw": 1.239}, {"t": 333.0, "lim_mean": 11.9, "lim_min": 5.0, "lim_max": 20.0, "inf_mean": 2.0, "inf_sum": 16.0, "rejs": 29818.0, "qw": 1.239}, {"t": 336.0, "lim_mean": 14.9, "lim_min": 7.0, "lim_max": 23.0, "inf_mean": 0.5, "inf_sum": 4.0, "rejs": 29818.0, "qw": 1.239}, {"t": 339.0, "lim_mean": 16.1, "lim_min": 7.0, "lim_max": 23.0, "inf_mean": 0.1, "inf_sum": 1.0, "rejs": 29818.0, "qw": 1.239}, {"t": 342.0, "lim_mean": 16.9, "lim_min": 7.0, "lim_max": 23.0, "inf_mean": 9.6, "inf_sum": 77.0, "rejs": 29845.0, "qw": 1.239}, {"t": 345.0, "lim_mean": 16.9, "lim_min": 7.0, "lim_max": 23.0, "inf_mean": 15.6, "inf_sum": 125.0, "rejs": 29946.0, "qw": 1.239}, {"t": 348.0, "lim_mean": 22.1, "lim_min": 13.0, "lim_max": 33.0, "inf_mean": 22.1, "inf_sum": 177.0, "rejs": 31730.0, "qw": 1.239}, {"t": 351.0, "lim_mean": 34.1, "lim_min": 24.0, "lim_max": 46.0, "inf_mean": 34.1, "inf_sum": 273.0, "rejs": 34574.0, "qw": 1.239}, {"t": 354.0, "lim_mean": 91.4, "lim_min": 28.0, "lim_max": 132.0, "inf_mean": 54.1, "inf_sum": 433.0, "rejs": 37717.0, "qw": 1.239}, {"t": 357.0, "lim_mean": 147.8, "lim_min": 90.0, "lim_max": 180.0, "inf_mean": 53.0, "inf_sum": 424.0, "rejs": 37726.0, "qw": 1.179}, {"t": 360.0, "lim_mean": 171.2, "lim_min": 90.0, "lim_max": 250.0, "inf_mean": 52.1, "inf_sum": 417.0, "rejs": 37726.0, "qw": 1.179}, {"t": 363.0, "lim_mean": 228.0, "lim_min": 144.0, "lim_max": 255.0, "inf_mean": 47.9, "inf_sum": 383.0, "rejs": 37726.0, "qw": 0.965}, {"t": 366.0, "lim_mean": 76.9, "lim_min": 19.0, "lim_max": 256.0, "inf_mean": 30.6, "inf_sum": 245.0, "rejs": 37733.0, "qw": 1.951}, {"t": 369.0, "lim_mean": 43.0, "lim_min": 10.0, "lim_max": 256.0, "inf_mean": 12.1, "inf_sum": 97.0, "rejs": 37741.0, "qw": 0.995}, {"t": 372.0, "lim_mean": 42.6, "lim_min": 7.0, "lim_max": 256.0, "inf_mean": 6.6, "inf_sum": 53.0, "rejs": 37741.0, "qw": 1.086}, {"t": 375.0, "lim_mean": 46.6, "lim_min": 7.0, "lim_max": 256.0, "inf_mean": 2.5, "inf_sum": 20.0, "rejs": 37745.0, "qw": 1.327}, {"t": 378.0, "lim_mean": 48.0, "lim_min": 9.0, "lim_max": 256.0, "inf_mean": 2.6, "inf_sum": 21.0, "rejs": 37745.0, "qw": 1.327}, {"t": 381.0, "lim_mean": 48.0, "lim_min": 9.0, "lim_max": 256.0, "inf_mean": 5.8, "inf_sum": 46.0, "rejs": 37745.0, "qw": 1.327}, {"t": 384.0, "lim_mean": 48.4, "lim_min": 9.0, "lim_max": 256.0, "inf_mean": 13.2, "inf_sum": 106.0, "rejs": 37833.0, "qw": 1.327}, {"t": 387.0, "lim_mean": 55.2, "lim_min": 15.0, "lim_max": 256.0, "inf_mean": 22.6, "inf_sum": 181.0, "rejs": 38200.0, "qw": 1.327}, {"t": 390.0, "lim_mean": 71.9, "lim_min": 35.0, "lim_max": 256.0, "inf_mean": 49.5, "inf_sum": 396.0, "rejs": 39155.0, "qw": 1.327}, {"t": 393.0, "lim_mean": 87.4, "lim_min": 39.0, "lim_max": 256.0, "inf_mean": 54.9, "inf_sum": 439.0, "rejs": 39439.0, "qw": 1.327}, {"t": 396.0, "lim_mean": 121.8, "lim_min": 60.0, "lim_max": 256.0, "inf_mean": 54.9, "inf_sum": 439.0, "rejs": 39465.0, "qw": 1.327}, {"t": 399.0, "lim_mean": 154.9, "lim_min": 78.0, "lim_max": 256.0, "inf_mean": 54.0, "inf_sum": 432.0, "rejs": 39465.0, "qw": 1.327}, {"t": 402.0, "lim_mean": 152.8, "lim_min": 39.0, "lim_max": 256.0, "inf_mean": 45.8, "inf_sum": 366.0, "rejs": 39468.0, "qw": 1.327}, {"t": 405.0, "lim_mean": 123.6, "lim_min": 23.0, "lim_max": 256.0, "inf_mean": 33.8, "inf_sum": 270.0, "rejs": 39473.0, "qw": 1.327}, {"t": 408.0, "lim_mean": 25.2, "lim_min": 5.0, "lim_max": 78.0, "inf_mean": 15.6, "inf_sum": 125.0, "rejs": 39478.0, "qw": 1.327}, {"t": 411.0, "lim_mean": 50.0, "lim_min": 5.0, "lim_max": 245.0, "inf_mean": 7.9, "inf_sum": 63.0, "rejs": 39478.0, "qw": 1.327}, {"t": 414.0, "lim_mean": 68.6, "lim_min": 5.0, "lim_max": 252.0, "inf_mean": 1.9, "inf_sum": 15.0, "rejs": 39478.0, "qw": 1.327}, {"t": 417.0, "lim_mean": 72.5, "lim_min": 6.0, "lim_max": 252.0, "inf_mean": 2.0, "inf_sum": 16.0, "rejs": 39478.0, "qw": 1.327}, {"t": 420.0, "lim_mean": 72.5, "lim_min": 6.0, "lim_max": 252.0, "inf_mean": 5.2, "inf_sum": 42.0, "rejs": 39478.0, "qw": 1.327}, {"t": 423.0, "lim_mean": 76.4, "lim_min": 6.0, "lim_max": 252.0, "inf_mean": 12.5, "inf_sum": 100.0, "rejs": 39539.0, "qw": 1.327}, {"t": 426.0, "lim_mean": 89.8, "lim_min": 12.0, "lim_max": 255.0, "inf_mean": 34.6, "inf_sum": 277.0, "rejs": 39780.0, "qw": 1.327}, {"t": 429.0, "lim_mean": 99.0, "lim_min": 23.0, "lim_max": 256.0, "inf_mean": 47.5, "inf_sum": 380.0, "rejs": 39990.0, "qw": 1.327}, {"t": 432.0, "lim_mean": 131.2, "lim_min": 23.0, "lim_max": 256.0, "inf_mean": 54.8, "inf_sum": 438.0, "rejs": 40176.0, "qw": 1.327}, {"t": 435.0, "lim_mean": 172.2, "lim_min": 45.0, "lim_max": 256.0, "inf_mean": 53.2, "inf_sum": 426.0, "rejs": 40192.0, "qw": 1.327}, {"t": 438.0, "lim_mean": 244.2, "lim_min": 186.0, "lim_max": 256.0, "inf_mean": 46.0, "inf_sum": 368.0, "rejs": 40192.0, "qw": 1.327}, {"t": 441.0, "lim_mean": 239.0, "lim_min": 192.0, "lim_max": 256.0, "inf_mean": 41.2, "inf_sum": 330.0, "rejs": 40192.0, "qw": 1.327}, {"t": 444.0, "lim_mean": 56.1, "lim_min": 27.0, "lim_max": 248.0, "inf_mean": 30.2, "inf_sum": 242.0, "rejs": 40195.0, "qw": 1.327}, {"t": 447.0, "lim_mean": 40.8, "lim_min": 10.0, "lim_max": 252.0, "inf_mean": 11.4, "inf_sum": 91.0, "rejs": 40199.0, "qw": 1.327}, {"t": 450.0, "lim_mean": 46.6, "lim_min": 12.0, "lim_max": 256.0, "inf_mean": 1.2, "inf_sum": 10.0, "rejs": 40199.0, "qw": 1.327}, {"t": 453.0, "lim_mean": 48.1, "lim_min": 12.0, "lim_max": 256.0, "inf_mean": 0.2, "inf_sum": 2.0, "rejs": 40199.0, "qw": 1.327}, {"t": 456.0, "lim_mean": 48.1, "lim_min": 12.0, "lim_max": 256.0, "inf_mean": 2.6, "inf_sum": 21.0, "rejs": 40199.0, "qw": 1.327}, {"t": 459.0, "lim_mean": 48.1, "lim_min": 12.0, "lim_max": 256.0, "inf_mean": 6.9, "inf_sum": 55.0, "rejs": 40199.0, "qw": 1.327}, {"t": 462.0, "lim_mean": 54.4, "lim_min": 21.0, "lim_max": 256.0, "inf_mean": 23.4, "inf_sum": 187.0, "rejs": 40457.0, "qw": 1.327}, {"t": 465.0, "lim_mean": 61.0, "lim_min": 24.0, "lim_max": 256.0, "inf_mean": 34.6, "inf_sum": 277.0, "rejs": 41023.0, "qw": 1.327}, {"t": 468.0, "lim_mean": 73.2, "lim_min": 45.0, "lim_max": 256.0, "inf_mean": 52.8, "inf_sum": 422.0, "rejs": 41606.0, "qw": 1.327}, {"t": 471.0, "lim_mean": 111.4, "lim_min": 84.0, "lim_max": 256.0, "inf_mean": 53.8, "inf_sum": 430.0, "rejs": 41747.0, "qw": 1.327}, {"t": 474.0, "lim_mean": 206.4, "lim_min": 101.0, "lim_max": 256.0, "inf_mean": 49.6, "inf_sum": 397.0, "rejs": 41747.0, "qw": 1.327}, {"t": 477.0, "lim_mean": 248.5, "lim_min": 224.0, "lim_max": 256.0, "inf_mean": 44.2, "inf_sum": 354.0, "rejs": 41747.0, "qw": 1.327}, {"t": 480.0, "lim_mean": 233.2, "lim_min": 80.0, "lim_max": 256.0, "inf_mean": 36.5, "inf_sum": 292.0, "rejs": 41747.0, "qw": 1.327}, {"t": 483.0, "lim_mean": 192.1, "lim_min": 15.0, "lim_max": 256.0, "inf_mean": 15.4, "inf_sum": 123.0, "rejs": 41748.0, "qw": 1.327}, {"t": 486.0, "lim_mean": 199.2, "lim_min": 21.0, "lim_max": 256.0, "inf_mean": 6.4, "inf_sum": 51.0, "rejs": 41748.0, "qw": 1.327}, {"t": 489.0, "lim_mean": 198.5, "lim_min": 21.0, "lim_max": 256.0, "inf_mean": 5.4, "inf_sum": 43.0, "rejs": 41750.0, "qw": 1.327}, {"t": 492.0, "lim_mean": 198.2, "lim_min": 21.0, "lim_max": 256.0, "inf_mean": 7.1, "inf_sum": 57.0, "rejs": 41761.0, "qw": 1.327}, {"t": 495.0, "lim_mean": 196.5, "lim_min": 21.0, "lim_max": 256.0, "inf_mean": 8.1, "inf_sum": 65.0, "rejs": 41776.0, "qw": 1.327}, {"t": 498.0, "lim_mean": 197.2, "lim_min": 20.0, "lim_max": 256.0, "inf_mean": 22.1, "inf_sum": 177.0, "rejs": 41830.0, "qw": 1.327}, {"t": 501.0, "lim_mean": 197.9, "lim_min": 20.0, "lim_max": 256.0, "inf_mean": 32.8, "inf_sum": 262.0, "rejs": 41987.0, "qw": 1.327}, {"t": 504.0, "lim_mean": 200.9, "lim_min": 20.0, "lim_max": 256.0, "inf_mean": 44.9, "inf_sum": 359.0, "rejs": 42099.0, "qw": 1.327}, {"t": 507.0, "lim_mean": 213.4, "lim_min": 81.0, "lim_max": 256.0, "inf_mean": 53.5, "inf_sum": 428.0, "rejs": 42214.0, "qw": 1.327}, {"t": 510.0, "lim_mean": 241.0, "lim_min": 182.0, "lim_max": 256.0, "inf_mean": 50.9, "inf_sum": 407.0, "rejs": 42214.0, "qw": 1.327}, {"t": 513.0, "lim_mean": 244.2, "lim_min": 182.0, "lim_max": 256.0, "inf_mean": 44.2, "inf_sum": 354.0, "rejs": 42214.0, "qw": 1.327}, {"t": 516.0, "lim_mean": 238.6, "lim_min": 182.0, "lim_max": 256.0, "inf_mean": 39.5, "inf_sum": 316.0, "rejs": 42214.0, "qw": 1.327}, {"t": 519.0, "lim_mean": 70.1, "lim_min": 18.0, "lim_max": 255.0, "inf_mean": 26.8, "inf_sum": 214.0, "rejs": 42215.0, "qw": 1.327}, {"t": 522.0, "lim_mean": 15.2, "lim_min": 5.0, "lim_max": 30.0, "inf_mean": 2.2, "inf_sum": 18.0, "rejs": 42215.0, "qw": 1.327}, {"t": 525.0, "lim_mean": 20.9, "lim_min": 3.0, "lim_max": 53.0, "inf_mean": 0.4, "inf_sum": 3.0, "rejs": 42215.0, "qw": 1.327}, {"t": 528.0, "lim_mean": 21.0, "lim_min": 3.0, "lim_max": 53.0, "inf_mean": 0.9, "inf_sum": 7.0, "rejs": 42215.0, "qw": 1.327}, {"t": 531.0, "lim_mean": 21.6, "lim_min": 3.0, "lim_max": 53.0, "inf_mean": 3.2, "inf_sum": 26.0, "rejs": 42223.0, "qw": 1.327}, {"t": 534.0, "lim_mean": 23.6, "lim_min": 3.0, "lim_max": 53.0, "inf_mean": 16.9, "inf_sum": 135.0, "rejs": 42470.0, "qw": 1.327}, {"t": 537.0, "lim_mean": 29.2, "lim_min": 8.0, "lim_max": 59.0, "inf_mean": 25.8, "inf_sum": 206.0, "rejs": 42919.0, "qw": 1.327}, {"t": 540.0, "lim_mean": 38.0, "lim_min": 8.0, "lim_max": 60.0, "inf_mean": 36.4, "inf_sum": 291.0, "rejs": 44292.0, "qw": 1.327}, {"t": 543.0, "lim_mean": 56.2, "lim_min": 8.0, "lim_max": 90.0, "inf_mean": 54.1, "inf_sum": 433.0, "rejs": 46274.0, "qw": 1.327}, {"t": 546.0, "lim_mean": 118.0, "lim_min": 35.0, "lim_max": 180.0, "inf_mean": 55.2, "inf_sum": 442.0, "rejs": 46372.0, "qw": 1.327}, {"t": 549.0, "lim_mean": 169.8, "lim_min": 35.0, "lim_max": 254.0, "inf_mean": 53.9, "inf_sum": 431.0, "rejs": 46393.0, "qw": 1.327}, {"t": 552.0, "lim_mean": 149.1, "lim_min": 35.0, "lim_max": 254.0, "inf_mean": 52.0, "inf_sum": 416.0, "rejs": 46414.0, "qw": 1.327}, {"t": 555.0, "lim_mean": 146.8, "lim_min": 32.0, "lim_max": 256.0, "inf_mean": 45.1, "inf_sum": 361.0, "rejs": 46448.0, "qw": 1.327}, {"t": 558.0, "lim_mean": 48.5, "lim_min": 11.0, "lim_max": 256.0, "inf_mean": 15.2, "inf_sum": 122.0, "rejs": 46465.0, "qw": 0.714}, {"t": 561.0, "lim_mean": 61.2, "lim_min": 7.0, "lim_max": 256.0, "inf_mean": 7.8, "inf_sum": 62.0, "rejs": 46465.0, "qw": 0.744}, {"t": 564.0, "lim_mean": 97.4, "lim_min": 13.0, "lim_max": 256.0, "inf_mean": 1.4, "inf_sum": 11.0, "rejs": 46467.0, "qw": 0.875}, {"t": 567.0, "lim_mean": 102.5, "lim_min": 13.0, "lim_max": 256.0, "inf_mean": 0.6, "inf_sum": 5.0, "rejs": 46467.0, "qw": 0.875}, {"t": 570.0, "lim_mean": 104.0, "lim_min": 13.0, "lim_max": 256.0, "inf_mean": 4.6, "inf_sum": 37.0, "rejs": 46467.0, "qw": 0.875}, {"t": 573.0, "lim_mean": 105.0, "lim_min": 14.0, "lim_max": 256.0, "inf_mean": 13.4, "inf_sum": 107.0, "rejs": 46467.0, "qw": 0.875}, {"t": 576.0, "lim_mean": 107.2, "lim_min": 14.0, "lim_max": 256.0, "inf_mean": 22.8, "inf_sum": 182.0, "rejs": 46546.0, "qw": 0.875}, {"t": 579.0, "lim_mean": 115.4, "lim_min": 25.0, "lim_max": 256.0, "inf_mean": 33.5, "inf_sum": 268.0, "rejs": 46651.0, "qw": 0.875}, {"t": 582.0, "lim_mean": 150.5, "lim_min": 70.0, "lim_max": 256.0, "inf_mean": 54.4, "inf_sum": 435.0, "rejs": 46970.0, "qw": 0.875}, {"t": 585.0, "lim_mean": 186.1, "lim_min": 111.0, "lim_max": 256.0, "inf_mean": 53.4, "inf_sum": 427.0, "rejs": 46970.0, "qw": 0.875}, {"t": 588.0, "lim_mean": 207.9, "lim_min": 111.0, "lim_max": 256.0, "inf_mean": 51.5, "inf_sum": 412.0, "rejs": 46970.0, "qw": 0.875}, {"t": 591.0, "lim_mean": 237.9, "lim_min": 111.0, "lim_max": 256.0, "inf_mean": 44.9, "inf_sum": 359.0, "rejs": 46970.0, "qw": 0.875}, {"t": 594.0, "lim_mean": 82.2, "lim_min": 22.0, "lim_max": 256.0, "inf_mean": 27.9, "inf_sum": 223.0, "rejs": 46971.0, "qw": 0.875}, {"t": 597.0, "lim_mean": 11.5, "lim_min": 5.0, "lim_max": 14.0, "inf_mean": 6.8, "inf_sum": 54.0, "rejs": 46974.0, "qw": 0.875}, {"t": 600.0, "lim_mean": 15.8, "lim_min": 3.0, "lim_max": 25.0, "inf_mean": 1.2, "inf_sum": 10.0, "rejs": 46974.0, "qw": 0.875}, {"t": 603.0, "lim_mean": 19.5, "lim_min": 3.0, "lim_max": 27.0, "inf_mean": 0.4, "inf_sum": 3.0, "rejs": 46974.0, "qw": 0.875}, {"t": 606.0, "lim_mean": 19.9, "lim_min": 3.0, "lim_max": 30.0, "inf_mean": 3.5, "inf_sum": 28.0, "rejs": 46984.0, "qw": 0.875}, {"t": 609.0, "lim_mean": 20.1, "lim_min": 3.0, "lim_max": 30.0, "inf_mean": 8.5, "inf_sum": 68.0, "rejs": 47025.0, "qw": 0.875}, {"t": 612.0, "lim_mean": 21.2, "lim_min": 3.0, "lim_max": 30.0, "inf_mean": 16.9, "inf_sum": 135.0, "rejs": 47169.0, "qw": 0.875}, {"t": 615.0, "lim_mean": 29.1, "lim_min": 8.0, "lim_max": 45.0, "inf_mean": 25.8, "inf_sum": 206.0, "rejs": 47668.0, "qw": 0.875}, {"t": 618.0, "lim_mean": 50.2, "lim_min": 8.0, "lim_max": 60.0, "inf_mean": 50.2, "inf_sum": 402.0, "rejs": 50600.0, "qw": 0.875}, {"t": 621.0, "lim_mean": 93.0, "lim_min": 18.0, "lim_max": 113.0, "inf_mean": 54.8, "inf_sum": 438.0, "rejs": 51231.0, "qw": 0.875}, {"t": 624.0, "lim_mean": 152.0, "lim_min": 35.0, "lim_max": 210.0, "inf_mean": 53.6, "inf_sum": 429.0, "rejs": 51235.0, "qw": 0.875}, {"t": 627.0, "lim_mean": 195.2, "lim_min": 35.0, "lim_max": 244.0, "inf_mean": 51.6, "inf_sum": 413.0, "rejs": 51255.0, "qw": 0.875}, {"t": 630.0, "lim_mean": 156.0, "lim_min": 32.0, "lim_max": 255.0, "inf_mean": 42.0, "inf_sum": 336.0, "rejs": 51286.0, "qw": 0.794}, {"t": 633.0, "lim_mean": 42.9, "lim_min": 19.0, "lim_max": 158.0, "inf_mean": 25.8, "inf_sum": 206.0, "rejs": 51296.0, "qw": 0.603}, {"t": 636.0, "lim_mean": 45.8, "lim_min": 12.0, "lim_max": 256.0, "inf_mean": 11.4, "inf_sum": 91.0, "rejs": 51298.0, "qw": 0.884}, {"t": 639.0, "lim_mean": 59.4, "lim_min": 14.0, "lim_max": 256.0, "inf_mean": 3.5, "inf_sum": 28.0, "rejs": 51298.0, "qw": 1.397}, {"t": 642.0, "lim_mean": 74.2, "lim_min": 16.0, "lim_max": 256.0, "inf_mean": 0.5, "inf_sum": 4.0, "rejs": 51298.0, "qw": 1.568}, {"t": 645.0, "lim_mean": 74.4, "lim_min": 16.0, "lim_max": 256.0, "inf_mean": 2.6, "inf_sum": 21.0, "rejs": 51298.0, "qw": 1.568}, {"t": 648.0, "lim_mean": 74.4, "lim_min": 16.0, "lim_max": 256.0, "inf_mean": 9.0, "inf_sum": 72.0, "rejs": 51298.0, "qw": 1.568}, {"t": 651.0, "lim_mean": 80.4, "lim_min": 16.0, "lim_max": 256.0, "inf_mean": 17.1, "inf_sum": 137.0, "rejs": 51309.0, "qw": 1.568}, {"t": 654.0, "lim_mean": 99.4, "lim_min": 30.0, "lim_max": 256.0, "inf_mean": 34.0, "inf_sum": 272.0, "rejs": 51458.0, "qw": 1.568}, {"t": 657.0, "lim_mean": 116.6, "lim_min": 56.0, "lim_max": 256.0, "inf_mean": 55.0, "inf_sum": 440.0, "rejs": 51674.0, "qw": 1.568}, {"t": 660.0, "lim_mean": 146.1, "lim_min": 63.0, "lim_max": 256.0, "inf_mean": 54.0, "inf_sum": 432.0, "rejs": 51674.0, "qw": 1.568}, {"t": 663.0, "lim_mean": 194.4, "lim_min": 120.0, "lim_max": 256.0, "inf_mean": 52.2, "inf_sum": 418.0, "rejs": 51674.0, "qw": 1.568}, {"t": 666.0, "lim_mean": 254.8, "lim_min": 248.0, "lim_max": 256.0, "inf_mean": 43.1, "inf_sum": 345.0, "rejs": 51674.0, "qw": 1.568}, {"t": 669.0, "lim_mean": 99.8, "lim_min": 48.0, "lim_max": 256.0, "inf_mean": 32.8, "inf_sum": 262.0, "rejs": 51674.0, "qw": 1.568}, {"t": 672.0, "lim_mean": 24.4, "lim_min": 8.0, "lim_max": 127.0, "inf_mean": 12.4, "inf_sum": 99.0, "rejs": 51675.0, "qw": 1.568}, {"t": 675.0, "lim_mean": 8.9, "lim_min": 3.0, "lim_max": 12.0, "inf_mean": 3.0, "inf_sum": 24.0, "rejs": 51678.0, "qw": 1.568}, {"t": 678.0, "lim_mean": 16.4, "lim_min": 4.0, "lim_max": 23.0, "inf_mean": 0.4, "inf_sum": 3.0, "rejs": 51678.0, "qw": 1.568}, {"t": 681.0, "lim_mean": 16.5, "lim_min": 4.0, "lim_max": 23.0, "inf_mean": 2.2, "inf_sum": 18.0, "rejs": 51678.0, "qw": 1.568}, {"t": 684.0, "lim_mean": 16.5, "lim_min": 4.0, "lim_max": 23.0, "inf_mean": 6.4, "inf_sum": 51.0, "rejs": 51702.0, "qw": 1.568}, {"t": 687.0, "lim_mean": 17.1, "lim_min": 4.0, "lim_max": 23.0, "inf_mean": 14.5, "inf_sum": 116.0, "rejs": 51816.0, "qw": 1.568}, {"t": 690.0, "lim_mean": 26.5, "lim_min": 10.0, "lim_max": 36.0, "inf_mean": 26.5, "inf_sum": 212.0, "rejs": 55607.0, "qw": 1.568}, {"t": 693.0, "lim_mean": 38.2, "lim_min": 10.0, "lim_max": 49.0, "inf_mean": 38.2, "inf_sum": 306.0, "rejs": 59085.0, "qw": 1.568}, {"t": 696.0, "lim_mean": 71.6, "lim_min": 18.0, "lim_max": 98.0, "inf_mean": 55.2, "inf_sum": 442.0, "rejs": 61560.0, "qw": 1.568}, {"t": 699.0, "lim_mean": 138.4, "lim_min": 39.0, "lim_max": 182.0, "inf_mean": 53.5, "inf_sum": 428.0, "rejs": 61598.0, "qw": 1.548}, {"t": 702.0, "lim_mean": 189.6, "lim_min": 60.0, "lim_max": 255.0, "inf_mean": 52.8, "inf_sum": 422.0, "rejs": 61623.0, "qw": 1.538}, {"t": 705.0, "lim_mean": 216.1, "lim_min": 60.0, "lim_max": 255.0, "inf_mean": 51.6, "inf_sum": 413.0, "rejs": 61623.0, "qw": 1.347}, {"t": 708.0, "lim_mean": 131.1, "lim_min": 47.0, "lim_max": 255.0, "inf_mean": 46.9, "inf_sum": 375.0, "rejs": 61623.0, "qw": 1.075}, {"t": 711.0, "lim_mean": 45.1, "lim_min": 23.0, "lim_max": 158.0, "inf_mean": 30.4, "inf_sum": 243.0, "rejs": 61630.0, "qw": 1.718}, {"t": 714.0, "lim_mean": 16.1, "lim_min": 8.0, "lim_max": 30.0, "inf_mean": 5.4, "inf_sum": 43.0, "rejs": 61647.0, "qw": 1.893}, {"t": 717.0, "lim_mean": 30.0, "lim_min": 6.0, "lim_max": 67.0, "inf_mean": 0.9, "inf_sum": 7.0, "rejs": 61647.0, "qw": 1.893}, {"t": 720.0, "lim_mean": 30.6, "lim_min": 6.0, "lim_max": 67.0, "inf_mean": 0.6, "inf_sum": 5.0, "rejs": 61647.0, "qw": 1.893}, {"t": 723.0, "lim_mean": 31.6, "lim_min": 6.0, "lim_max": 67.0, "inf_mean": 2.1, "inf_sum": 17.0, "rejs": 61647.0, "qw": 1.893}, {"t": 726.0, "lim_mean": 33.4, "lim_min": 6.0, "lim_max": 67.0, "inf_mean": 14.0, "inf_sum": 112.0, "rejs": 61759.0, "qw": 1.893}, {"t": 729.0, "lim_mean": 41.2, "lim_min": 11.0, "lim_max": 102.0, "inf_mean": 24.4, "inf_sum": 195.0, "rejs": 61921.0, "qw": 1.893}, {"t": 732.0, "lim_mean": 50.0, "lim_min": 14.0, "lim_max": 102.0, "inf_mean": 33.0, "inf_sum": 264.0, "rejs": 62091.0, "qw": 1.893}, {"t": 735.0, "lim_mean": 63.4, "lim_min": 25.0, "lim_max": 128.0, "inf_mean": 43.1, "inf_sum": 345.0, "rejs": 62300.0, "qw": 1.893}, {"t": 738.0, "lim_mean": 167.9, "lim_min": 56.0, "lim_max": 253.0, "inf_mean": 33.8, "inf_sum": 270.0, "rejs": 62300.0, "qw": 1.893}, {"t": 741.0, "lim_mean": 215.1, "lim_min": 111.0, "lim_max": 256.0, "inf_mean": 29.2, "inf_sum": 234.0, "rejs": 62300.0, "qw": 1.893}, {"t": 744.0, "lim_mean": 255.9, "lim_min": 255.0, "lim_max": 256.0, "inf_mean": 17.2, "inf_sum": 138.0, "rejs": 62300.0, "qw": 1.893}, {"t": 747.0, "lim_mean": 255.9, "lim_min": 255.0, "lim_max": 256.0, "inf_mean": 0.4, "inf_sum": 3.0, "rejs": 62300.0, "qw": 1.893}, {"t": 750.0, "lim_mean": 255.9, "lim_min": 255.0, "lim_max": 256.0, "inf_mean": 0.0, "inf_sum": 0.0, "rejs": 62300.0, "qw": 1.893}], "p3_ts": [{"t": 10.3, "tpot50": 34.2, "tpot95": 36.8, "qps": 0.29}, {"t": 21.1, "tpot50": 49.2, "tpot95": 57.9, "qps": 16.38}, {"t": 32.6, "tpot50": 60.6, "tpot95": 65.5, "qps": 28.5}, {"t": 42.6, "tpot50": 30.6, "tpot95": 42.6, "qps": 1.99}, {"t": 52.8, "tpot50": 40.3, "tpot95": 49.4, "qps": 10.59}, {"t": 66.7, "tpot50": 62.2, "tpot95": 67.4, "qps": 20.29}, {"t": 76.8, "tpot50": 65.7, "tpot95": 77.3, "qps": 19.7}, {"t": 87.0, "tpot50": 32.7, "tpot95": 40.6, "qps": 5.53}, {"t": 98.2, "tpot50": 56.9, "tpot95": 61.7, "qps": 14.71}, {"t": 109.7, "tpot50": 62.7, "tpot95": 73.5, "qps": 29.47}, {"t": 119.7, "tpot50": 32.1, "tpot95": 55.4, "qps": 3.1}, {"t": 129.9, "tpot50": 47.3, "tpot95": 54.8, "qps": 8.27}, {"t": 143.0, "tpot50": 62.1, "tpot95": 69.7, "qps": 22.88}, {"t": 153.0, "tpot50": 53.8, "tpot95": 71.6, "qps": 17.28}, {"t": 163.2, "tpot50": 35.6, "tpot95": 41.4, "qps": 4.98}, {"t": 175.2, "tpot50": 55.6, "tpot95": 60.3, "qps": 18.01}, {"t": 185.4, "tpot50": 61.7, "tpot95": 65.2, "qps": 25.63}, {"t": 195.4, "tpot50": 31.0, "tpot95": 33.1, "qps": 3.19}, {"t": 205.6, "tpot50": 39.9, "tpot95": 51.5, "qps": 10.65}, {"t": 222.0, "tpot50": 64.8, "tpot95": 76.2, "qps": 21.65}, {"t": 232.0, "tpot50": 63.9, "tpot95": 76.3, "qps": 13.8}, {"t": 242.2, "tpot50": 37.6, "tpot95": 44.3, "qps": 6.65}, {"t": 254.2, "tpot50": 58.1, "tpot95": 62.5, "qps": 16.52}, {"t": 264.4, "tpot50": 65.3, "tpot95": 74.1, "qps": 29.24}, {"t": 274.4, "tpot50": 30.7, "tpot95": 32.9, "qps": 2.3}, {"t": 284.7, "tpot50": 43.0, "tpot95": 56.2, "qps": 10.86}, {"t": 298.4, "tpot50": 62.4, "tpot95": 70.4, "qps": 23.36}, {"t": 308.4, "tpot50": 55.3, "tpot95": 78.4, "qps": 13.69}, {"t": 318.6, "tpot50": 37.6, "tpot95": 44.0, "qps": 7.11}, {"t": 330.2, "tpot50": 58.1, "tpot95": 61.5, "qps": 16.07}, {"t": 340.4, "tpot50": 64.7, "tpot95": 69.2, "qps": 28.64}, {"t": 350.4, "tpot50": 30.9, "tpot95": 33.7, "qps": 2.6}, {"t": 360.6, "tpot50": 41.0, "tpot95": 50.9, "qps": 11.03}, {"t": 376.1, "tpot50": 62.4, "tpot95": 76.7, "qps": 24.53}, {"t": 386.1, "tpot50": 56.3, "tpot95": 76.5, "qps": 8.39}, {"t": 396.2, "tpot50": 36.1, "tpot95": 47.5, "qps": 7.91}, {"t": 407.9, "tpot50": 58.5, "tpot95": 62.9, "qps": 18.75}, {"t": 418.2, "tpot50": 62.5, "tpot95": 74.4, "qps": 28.55}, {"t": 428.3, "tpot50": 30.4, "tpot95": 33.0, "qps": 1.99}, {"t": 438.6, "tpot50": 44.4, "tpot95": 53.8, "qps": 10.32}, {"t": 453.2, "tpot50": 62.0, "tpot95": 68.1, "qps": 26.43}, {"t": 463.2, "tpot50": 56.1, "tpot95": 66.7, "qps": 6.2}, {"t": 473.3, "tpot50": 39.5, "tpot95": 47.2, "qps": 9.13}, {"t": 489.4, "tpot50": 56.3, "tpot95": 69.0, "qps": 22.49}, {"t": 499.4, "tpot50": 52.9, "tpot95": 75.6, "qps": 10.69}, {"t": 509.6, "tpot50": 38.1, "tpot95": 46.3, "qps": 8.23}, {"t": 522.0, "tpot50": 58.8, "tpot95": 62.8, "qps": 19.35}, {"t": 532.0, "tpot50": 63.9, "tpot95": 76.1, "qps": 22.19}, {"t": 542.1, "tpot50": 32.5, "tpot95": 38.8, "qps": 3.97}, {"t": 552.2, "tpot50": 52.1, "tpot95": 62.8, "qps": 12.01}, {"t": 567.1, "tpot50": 65.8, "tpot95": 72.1, "qps": 25.87}, {"t": 577.2, "tpot50": 49.6, "tpot95": 79.8, "qps": 7.35}, {"t": 587.4, "tpot50": 41.9, "tpot95": 48.4, "qps": 8.59}, {"t": 602.5, "tpot50": 60.5, "tpot95": 66.0, "qps": 22.97}, {"t": 612.5, "tpot50": 61.4, "tpot95": 78.2, "qps": 11.09}, {"t": 622.6, "tpot50": 36.8, "tpot95": 46.4, "qps": 7.22}, {"t": 633.8, "tpot50": 57.7, "tpot95": 63.8, "qps": 16.6}, {"t": 644.2, "tpot50": 63.8, "tpot95": 74.4, "qps": 31.41}, {"t": 654.3, "tpot50": 30.3, "tpot95": 33.9, "qps": 1.7}, {"t": 664.6, "tpot50": 44.3, "tpot95": 51.6, "qps": 9.73}, {"t": 680.4, "tpot50": 61.4, "tpot95": 67.5, "qps": 25.75}, {"t": 690.4, "tpot50": 39.3, "tpot95": 78.1, "qps": 3.9}, {"t": 700.6, "tpot50": 41.1, "tpot95": 48.7, "qps": 11.13}, {"t": 712.5, "tpot50": 62.3, "tpot95": 65.6, "qps": 15.71}, {"t": 722.8, "tpot50": 65.9, "tpot95": 77.5, "qps": 29.99}], "p1_ts": [{"t": 10.3, "tpot50": 33.9, "tpot95": 36.1, "qps": 0.89}, {"t": 21.4, "tpot50": 48.4, "tpot95": 57.5, "qps": 15.69}, {"t": 32.7, "tpot50": 59.9, "tpot95": 67.0, "qps": 29.51}, {"t": 42.8, "tpot50": 30.7, "tpot95": 37.2, "qps": 1.49}, {"t": 53.2, "tpot50": 45.0, "tpot95": 50.1, "qps": 10.62}, {"t": 67.3, "tpot50": 59.6, "tpot95": 64.4, "qps": 27.54}, {"t": 77.4, "tpot50": 30.5, "tpot95": 57.5, "qps": 2.19}, {"t": 87.6, "tpot50": 45.1, "tpot95": 50.5, "qps": 10.61}, {"t": 102.6, "tpot50": 58.9, "tpot95": 66.8, "qps": 24.99}, {"t": 112.7, "tpot50": 51.2, "tpot95": 72.3, "qps": 5.17}, {"t": 122.9, "tpot50": 40.7, "tpot95": 47.2, "qps": 9.68}, {"t": 138.8, "tpot50": 60.5, "tpot95": 65.3, "qps": 24.04}, {"t": 148.8, "tpot50": 59.8, "tpot95": 74.8, "qps": 5.97}, {"t": 159.2, "tpot50": 41.5, "tpot95": 48.8, "qps": 10.29}, {"t": 174.2, "tpot50": 59.3, "tpot95": 67.5, "qps": 23.72}, {"t": 184.3, "tpot50": 62.1, "tpot95": 69.0, "qps": 7.07}, {"t": 194.5, "tpot50": 41.4, "tpot95": 48.3, "qps": 9.29}, {"t": 210.2, "tpot50": 62.2, "tpot95": 67.3, "qps": 22.26}, {"t": 220.2, "tpot50": 64.7, "tpot95": 71.6, "qps": 12.09}, {"t": 230.4, "tpot50": 37.4, "tpot95": 43.7, "qps": 7.07}, {"t": 243.5, "tpot50": 58.6, "tpot95": 63.8, "qps": 19.89}, {"t": 253.5, "tpot50": 63.7, "tpot95": 66.3, "qps": 21.06}, {"t": 263.7, "tpot50": 34.4, "tpot95": 39.2, "qps": 3.54}, {"t": 274.2, "tpot50": 51.6, "tpot95": 58.3, "qps": 15.19}, {"t": 287.2, "tpot50": 62.4, "tpot95": 76.8, "qps": 28.44}, {"t": 297.2, "tpot50": 30.1, "tpot95": 55.0, "qps": 3.39}, {"t": 307.6, "tpot50": 43.3, "tpot95": 49.6, "qps": 9.76}, {"t": 322.9, "tpot50": 60.4, "tpot95": 68.4, "qps": 24.15}, {"t": 332.9, "tpot50": 61.5, "tpot95": 68.7, "qps": 6.69}, {"t": 343.1, "tpot50": 41.3, "tpot95": 48.0, "qps": 8.79}, {"t": 359.2, "tpot50": 59.8, "tpot95": 71.2, "qps": 24.04}, {"t": 369.2, "tpot50": 55.3, "tpot95": 71.5, "qps": 6.4}, {"t": 379.4, "tpot50": 40.5, "tpot95": 47.7, "qps": 8.52}, {"t": 395.0, "tpot50": 61.1, "tpot95": 67.7, "qps": 22.86}, {"t": 405.0, "tpot50": 63.2, "tpot95": 67.7, "qps": 9.39}, {"t": 415.3, "tpot50": 40.8, "tpot95": 48.0, "qps": 9.1}, {"t": 430.4, "tpot50": 61.6, "tpot95": 65.8, "qps": 20.73}, {"t": 440.4, "tpot50": 63.7, "tpot95": 78.7, "qps": 17.9}, {"t": 450.5, "tpot50": 36.2, "tpot95": 41.5, "qps": 5.43}, {"t": 461.3, "tpot50": 55.1, "tpot95": 59.9, "qps": 15.47}, {"t": 471.7, "tpot50": 61.8, "tpot95": 67.0, "qps": 30.3}, {"t": 481.7, "tpot50": 30.7, "tpot95": 33.5, "qps": 1.69}, {"t": 492.0, "tpot50": 45.6, "tpot95": 53.4, "qps": 11.17}, {"t": 507.0, "tpot50": 61.4, "tpot95": 67.8, "qps": 25.8}, {"t": 517.0, "tpot50": 49.3, "tpot95": 75.7, "qps": 3.9}, {"t": 527.2, "tpot50": 41.0, "tpot95": 49.4, "qps": 8.85}, {"t": 543.6, "tpot50": 60.9, "tpot95": 73.0, "qps": 24.66}, {"t": 553.6, "tpot50": 56.3, "tpot95": 73.1, "qps": 6.19}, {"t": 563.9, "tpot50": 43.0, "tpot95": 49.4, "qps": 10.25}, {"t": 580.2, "tpot50": 60.3, "tpot95": 72.6, "qps": 23.26}, {"t": 590.2, "tpot50": 56.6, "tpot95": 72.7, "qps": 5.8}, {"t": 600.5, "tpot50": 43.2, "tpot95": 49.0, "qps": 10.03}], "p4_trace": [{"t": 0.0, "lim_mean": 256.0, "inf_sum": 16.0, "qw": 0.0}, {"t": 3.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.0}, {"t": 6.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 9.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.0}, {"t": 12.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.0}, {"t": 15.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 18.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 21.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 24.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 27.0, "lim_mean": 256.0, "inf_sum": 57.0, "qw": 0.0}, {"t": 30.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 33.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 36.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 39.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.0}, {"t": 42.0, "lim_mean": 256.0, "inf_sum": 58.0, "qw": 0.0}, {"t": 45.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 48.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 51.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 54.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.0}, {"t": 57.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 60.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 63.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 66.0, "lim_mean": 256.0, "inf_sum": 56.0, "qw": 0.0}, {"t": 69.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 72.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 75.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 78.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.0}, {"t": 81.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.0}, {"t": 84.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 87.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 90.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 93.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 96.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.0}, {"t": 99.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 102.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 105.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 108.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 111.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 114.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 117.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 120.0, "lim_mean": 256.0, "inf_sum": 56.0, "qw": 0.0}, {"t": 123.0, "lim_mean": 256.0, "inf_sum": 57.0, "qw": 0.0}, {"t": 126.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.0}, {"t": 129.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.0}, {"t": 132.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.0}, {"t": 135.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 138.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 141.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 144.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 147.0, "lim_mean": 256.0, "inf_sum": 57.0, "qw": 0.0}, {"t": 150.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.0}, {"t": 153.0, "lim_mean": 256.0, "inf_sum": 56.0, "qw": 0.0}, {"t": 156.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 159.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 162.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 165.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 168.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 171.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 174.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.0}, {"t": 177.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.0}, {"t": 180.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.0}, {"t": 183.0, "lim_mean": 256.0, "inf_sum": 78.0, "qw": 0.0}, {"t": 186.0, "lim_mean": 256.0, "inf_sum": 245.0, "qw": 0.0}, {"t": 189.0, "lim_mean": 256.0, "inf_sum": 325.0, "qw": 0.0}, {"t": 192.0, "lim_mean": 256.0, "inf_sum": 422.0, "qw": 0.0}, {"t": 195.0, "lim_mean": 256.0, "inf_sum": 467.0, "qw": 0.0}, {"t": 198.0, "lim_mean": 256.0, "inf_sum": 411.0, "qw": 0.0}, {"t": 201.0, "lim_mean": 256.0, "inf_sum": 391.0, "qw": 0.0}, {"t": 204.0, "lim_mean": 164.0, "inf_sum": 321.0, "qw": 0.0}, {"t": 207.0, "lim_mean": 26.8, "inf_sum": 211.0, "qw": 0.0}, {"t": 210.0, "lim_mean": 41.4, "inf_sum": 11.0, "qw": 0.0}, {"t": 213.0, "lim_mean": 46.0, "inf_sum": 8.0, "qw": 0.0}, {"t": 216.0, "lim_mean": 48.8, "inf_sum": 6.0, "qw": 0.0}, {"t": 219.0, "lim_mean": 48.8, "inf_sum": 25.0, "qw": 0.0}, {"t": 222.0, "lim_mean": 50.2, "inf_sum": 114.0, "qw": 0.0}, {"t": 225.0, "lim_mean": 64.8, "inf_sum": 195.0, "qw": 0.0}, {"t": 228.0, "lim_mean": 79.4, "inf_sum": 279.0, "qw": 0.0}, {"t": 231.0, "lim_mean": 102.0, "inf_sum": 403.0, "qw": 0.0}, {"t": 234.0, "lim_mean": 199.2, "inf_sum": 451.0, "qw": 0.0}, {"t": 237.0, "lim_mean": 226.9, "inf_sum": 438.0, "qw": 0.0}, {"t": 240.0, "lim_mean": 255.9, "inf_sum": 384.0, "qw": 0.0}, {"t": 243.0, "lim_mean": 101.9, "inf_sum": 302.0, "qw": 0.0}, {"t": 246.0, "lim_mean": 10.8, "inf_sum": 59.0, "qw": 0.0}, {"t": 249.0, "lim_mean": 18.2, "inf_sum": 10.0, "qw": 0.0}, {"t": 252.0, "lim_mean": 22.6, "inf_sum": 1.0, "qw": 0.0}, {"t": 255.0, "lim_mean": 22.8, "inf_sum": 4.0, "qw": 0.0}, {"t": 258.0, "lim_mean": 22.8, "inf_sum": 70.0, "qw": 0.0}, {"t": 261.0, "lim_mean": 23.0, "inf_sum": 108.0, "qw": 0.0}, {"t": 264.0, "lim_mean": 29.0, "inf_sum": 181.0, "qw": 0.0}, {"t": 267.0, "lim_mean": 43.2, "inf_sum": 257.0, "qw": 0.0}, {"t": 270.0, "lim_mean": 97.9, "inf_sum": 447.0, "qw": 0.0}, {"t": 273.0, "lim_mean": 129.9, "inf_sum": 437.0, "qw": 0.0}, {"t": 276.0, "lim_mean": 184.2, "inf_sum": 434.0, "qw": 0.0}, {"t": 279.0, "lim_mean": 248.4, "inf_sum": 382.0, "qw": 0.0}, {"t": 282.0, "lim_mean": 38.8, "inf_sum": 232.0, "qw": 0.0}, {"t": 285.0, "lim_mean": 10.0, "inf_sum": 48.0, "qw": 0.0}, {"t": 288.0, "lim_mean": 12.9, "inf_sum": 8.0, "qw": 0.0}, {"t": 291.0, "lim_mean": 15.0, "inf_sum": 2.0, "qw": 0.0}, {"t": 294.0, "lim_mean": 15.6, "inf_sum": 21.0, "qw": 0.0}, {"t": 297.0, "lim_mean": 16.0, "inf_sum": 59.0, "qw": 0.0}, {"t": 300.0, "lim_mean": 16.1, "inf_sum": 102.0, "qw": 0.0}, {"t": 303.0, "lim_mean": 21.4, "inf_sum": 157.0, "qw": 0.0}, {"t": 306.0, "lim_mean": 47.2, "inf_sum": 375.0, "qw": 0.0}, {"t": 309.0, "lim_mean": 75.1, "inf_sum": 458.0, "qw": 0.0}, {"t": 312.0, "lim_mean": 86.5, "inf_sum": 461.0, "qw": 0.0}, {"t": 315.0, "lim_mean": 132.0, "inf_sum": 459.0, "qw": 0.587}, {"t": 318.0, "lim_mean": 179.9, "inf_sum": 410.0, "qw": 1.021}, {"t": 321.0, "lim_mean": 190.4, "inf_sum": 354.0, "qw": 1.517}, {"t": 324.0, "lim_mean": 24.4, "inf_sum": 186.0, "qw": 1.458}, {"t": 327.0, "lim_mean": 16.4, "inf_sum": 74.0, "qw": 1.67}, {"t": 330.0, "lim_mean": 37.0, "inf_sum": 2.0, "qw": 1.67}, {"t": 333.0, "lim_mean": 37.1, "inf_sum": 4.0, "qw": 1.67}, {"t": 336.0, "lim_mean": 37.1, "inf_sum": 18.0, "qw": 1.67}, {"t": 339.0, "lim_mean": 37.5, "inf_sum": 43.0, "qw": 1.67}, {"t": 342.0, "lim_mean": 49.1, "inf_sum": 181.0, "qw": 1.67}, {"t": 345.0, "lim_mean": 52.6, "inf_sum": 259.0, "qw": 1.67}, {"t": 348.0, "lim_mean": 74.4, "inf_sum": 342.0, "qw": 1.67}, {"t": 351.0, "lim_mean": 95.4, "inf_sum": 444.0, "qw": 1.67}, {"t": 354.0, "lim_mean": 211.8, "inf_sum": 421.0, "qw": 1.67}, {"t": 357.0, "lim_mean": 230.0, "inf_sum": 391.0, "qw": 1.67}, {"t": 360.0, "lim_mean": 233.1, "inf_sum": 342.0, "qw": 1.67}, {"t": 363.0, "lim_mean": 111.6, "inf_sum": 253.0, "qw": 1.67}, {"t": 366.0, "lim_mean": 15.8, "inf_sum": 14.0, "qw": 1.67}, {"t": 369.0, "lim_mean": 19.5, "inf_sum": 2.0, "qw": 1.67}, {"t": 372.0, "lim_mean": 20.0, "inf_sum": 2.0, "qw": 1.67}, {"t": 375.0, "lim_mean": 20.4, "inf_sum": 17.0, "qw": 1.67}, {"t": 378.0, "lim_mean": 21.0, "inf_sum": 105.0, "qw": 1.67}, {"t": 381.0, "lim_mean": 25.5, "inf_sum": 168.0, "qw": 1.67}, {"t": 384.0, "lim_mean": 32.1, "inf_sum": 247.0, "qw": 1.67}, {"t": 387.0, "lim_mean": 46.1, "inf_sum": 340.0, "qw": 1.67}, {"t": 390.0, "lim_mean": 105.8, "inf_sum": 452.0, "qw": 1.67}, {"t": 393.0, "lim_mean": 144.5, "inf_sum": 452.0, "qw": 1.67}, {"t": 396.0, "lim_mean": 216.0, "inf_sum": 394.0, "qw": 1.67}, {"t": 399.0, "lim_mean": 189.8, "inf_sum": 357.0, "qw": 1.67}, {"t": 402.0, "lim_mean": 19.1, "inf_sum": 139.0, "qw": 0.856}, {"t": 405.0, "lim_mean": 17.1, "inf_sum": 44.0, "qw": 0.856}, {"t": 408.0, "lim_mean": 25.1, "inf_sum": 8.0, "qw": 0.856}, {"t": 411.0, "lim_mean": 33.1, "inf_sum": 2.0, "qw": 0.856}, {"t": 414.0, "lim_mean": 33.1, "inf_sum": 39.0, "qw": 0.856}, {"t": 417.0, "lim_mean": 33.6, "inf_sum": 108.0, "qw": 0.856}, {"t": 420.0, "lim_mean": 36.9, "inf_sum": 172.0, "qw": 0.856}, {"t": 423.0, "lim_mean": 42.8, "inf_sum": 249.0, "qw": 0.856}, {"t": 426.0, "lim_mean": 88.9, "inf_sum": 407.0, "qw": 0.856}, {"t": 429.0, "lim_mean": 126.5, "inf_sum": 380.0, "qw": 0.856}, {"t": 432.0, "lim_mean": 157.8, "inf_sum": 359.0, "qw": 0.856}, {"t": 435.0, "lim_mean": 233.4, "inf_sum": 297.0, "qw": 0.856}, {"t": 438.0, "lim_mean": 230.0, "inf_sum": 99.0, "qw": 0.856}, {"t": 441.0, "lim_mean": 199.8, "inf_sum": 18.0, "qw": 0.856}, {"t": 444.0, "lim_mean": 201.8, "inf_sum": 18.0, "qw": 0.856}, {"t": 447.0, "lim_mean": 203.2, "inf_sum": 52.0, "qw": 0.856}, {"t": 450.0, "lim_mean": 203.2, "inf_sum": 61.0, "qw": 0.856}, {"t": 453.0, "lim_mean": 208.8, "inf_sum": 57.0, "qw": 0.856}, {"t": 456.0, "lim_mean": 215.5, "inf_sum": 64.0, "qw": 0.856}, {"t": 459.0, "lim_mean": 215.5, "inf_sum": 62.0, "qw": 0.856}, {"t": 462.0, "lim_mean": 231.1, "inf_sum": 56.0, "qw": 0.856}, {"t": 465.0, "lim_mean": 231.9, "inf_sum": 63.0, "qw": 0.856}, {"t": 468.0, "lim_mean": 235.9, "inf_sum": 63.0, "qw": 0.856}, {"t": 471.0, "lim_mean": 238.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 474.0, "lim_mean": 248.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 477.0, "lim_mean": 252.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 480.0, "lim_mean": 255.5, "inf_sum": 59.0, "qw": 0.856}, {"t": 483.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.856}, {"t": 486.0, "lim_mean": 256.0, "inf_sum": 57.0, "qw": 0.856}, {"t": 489.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 492.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 495.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.856}, {"t": 498.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.856}, {"t": 501.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 504.0, "lim_mean": 256.0, "inf_sum": 57.0, "qw": 0.856}, {"t": 507.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 510.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 513.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 516.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 519.0, "lim_mean": 256.0, "inf_sum": 58.0, "qw": 0.856}, {"t": 522.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 525.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 528.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.856}, {"t": 531.0, "lim_mean": 256.0, "inf_sum": 58.0, "qw": 0.856}, {"t": 534.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 537.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 540.0, "lim_mean": 256.0, "inf_sum": 57.0, "qw": 0.856}, {"t": 543.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.856}, {"t": 546.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 549.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 552.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 555.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 558.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 561.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 564.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 567.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 570.0, "lim_mean": 256.0, "inf_sum": 63.0, "qw": 0.856}, {"t": 573.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 576.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 579.0, "lim_mean": 256.0, "inf_sum": 64.0, "qw": 0.856}, {"t": 582.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 585.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 588.0, "lim_mean": 256.0, "inf_sum": 60.0, "qw": 0.856}, {"t": 591.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 594.0, "lim_mean": 256.0, "inf_sum": 62.0, "qw": 0.856}, {"t": 597.0, "lim_mean": 256.0, "inf_sum": 61.0, "qw": 0.856}, {"t": 600.0, "lim_mean": 256.0, "inf_sum": 59.0, "qw": 0.856}, {"t": 603.0, "lim_mean": 256.0, "inf_sum": 50.0, "qw": 0.856}, {"t": 606.0, "lim_mean": 256.0, "inf_sum": 14.0, "qw": 0.856}, {"t": 609.0, "lim_mean": 256.0, "inf_sum": 0.0, "qw": 0.856}, {"t": 612.0, "lim_mean": 256.0, "inf_sum": 0.0, "qw": 0.856}, {"t": 615.0, "lim_mean": 256.0, "inf_sum": 0.0, "qw": 0.856}, {"t": 618.0, "lim_mean": 0.0, "inf_sum": 0, "qw": 0.0}, {"t": 621.0, "lim_mean": 0.0, "inf_sum": 0, "qw": 0.0}, {"t": 624.0, "lim_mean": 0.0, "inf_sum": 0, "qw": 0.0}, {"t": 627.0, "lim_mean": 0.0, "inf_sum": 0, "qw": 0.0}], "p7a_trace": [{"t": 0.0, "lim_mean": 64.0, "inf_sum": 16.0, "qw": 0.0}, {"t": 3.0, "lim_mean": 64.0, "inf_sum": 127.0, "qw": 0.0}, {"t": 6.0, "lim_mean": 64.0, "inf_sum": 192.0, "qw": 0.0}, {"t": 9.0, "lim_mean": 64.0, "inf_sum": 162.0, "qw": 0.0}, {"t": 12.0, "lim_mean": 64.0, "inf_sum": 72.0, "qw": 0.0}, {"t": 15.0, "lim_mean": 64.0, "inf_sum": 54.0, "qw": 0.0}, {"t": 18.0, "lim_mean": 64.0, "inf_sum": 81.0, "qw": 0.0}, {"t": 21.0, "lim_mean": 64.0, "inf_sum": 190.0, "qw": 0.0}, {"t": 24.0, "lim_mean": 64.0, "inf_sum": 191.0, "qw": 0.0}, {"t": 27.0, "lim_mean": 64.0, "inf_sum": 187.0, "qw": 0.0}, {"t": 30.0, "lim_mean": 64.0, "inf_sum": 104.0, "qw": 0.0}, {"t": 33.0, "lim_mean": 64.0, "inf_sum": 107.0, "qw": 0.0}, {"t": 36.0, "lim_mean": 64.0, "inf_sum": 121.0, "qw": 0.0}, {"t": 39.0, "lim_mean": 64.0, "inf_sum": 186.0, "qw": 0.0}, {"t": 42.0, "lim_mean": 64.0, "inf_sum": 188.0, "qw": 0.0}, {"t": 45.0, "lim_mean": 64.0, "inf_sum": 168.0, "qw": 0.0}, {"t": 48.0, "lim_mean": 64.0, "inf_sum": 107.0, "qw": 0.0}, {"t": 51.0, "lim_mean": 64.0, "inf_sum": 104.0, "qw": 0.0}, {"t": 54.0, "lim_mean": 64.0, "inf_sum": 115.0, "qw": 0.0}, {"t": 57.0, "lim_mean": 64.0, "inf_sum": 191.0, "qw": 0.0}, {"t": 60.0, "lim_mean": 64.0, "inf_sum": 191.0, "qw": 0.0}, {"t": 63.0, "lim_mean": 64.0, "inf_sum": 178.0, "qw": 0.0}, {"t": 66.0, "lim_mean": 64.0, "inf_sum": 134.0, "qw": 0.0}, {"t": 69.0, "lim_mean": 64.0, "inf_sum": 161.0, "qw": 0.0}, {"t": 72.0, "lim_mean": 64.0, "inf_sum": 176.0, "qw": 0.0}, {"t": 75.0, "lim_mean": 64.0, "inf_sum": 175.0, "qw": 0.0}, {"t": 78.0, "lim_mean": 64.0, "inf_sum": 186.0, "qw": 0.0}, {"t": 81.0, "lim_mean": 64.0, "inf_sum": 180.0, "qw": 0.0}, {"t": 84.0, "lim_mean": 64.0, "inf_sum": 180.0, "qw": 0.0}, {"t": 87.0, "lim_mean": 64.0, "inf_sum": 185.0, "qw": 0.0}, {"t": 90.0, "lim_mean": 64.0, "inf_sum": 180.0, "qw": 0.0}, {"t": 93.0, "lim_mean": 64.0, "inf_sum": 182.0, "qw": 0.0}, {"t": 96.0, "lim_mean": 64.0, "inf_sum": 185.0, "qw": 0.0}, {"t": 99.0, "lim_mean": 64.0, "inf_sum": 180.0, "qw": 0.0}, {"t": 102.0, "lim_mean": 12.0, "inf_sum": 128.0, "qw": 0.0}, {"t": 105.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 0.0}, {"t": 108.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 0.0}, {"t": 111.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 1.137}, {"t": 114.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 2.067}, {"t": 117.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 2.999}, {"t": 120.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 4.947}, {"t": 123.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 6.552}, {"t": 126.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 6.371}, {"t": 129.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 6.822}, {"t": 132.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 7.063}, {"t": 135.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 8.046}, {"t": 138.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 8.276}, {"t": 141.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 7.203}, {"t": 144.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 7.605}, {"t": 147.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 5.007}, {"t": 150.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 4.896}, {"t": 153.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 7.275}, {"t": 156.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 7.659}, {"t": 159.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 11.105}, {"t": 162.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 11.096}, {"t": 165.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 168.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 171.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 174.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 177.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 180.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 183.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 186.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 189.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 192.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 195.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 198.0, "lim_mean": 12.0, "inf_sum": 101.0, "qw": 10.784}, {"t": 201.0, "lim_mean": 12.0, "inf_sum": 97.0, "qw": 10.784}, {"t": 204.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 10.784}, {"t": 207.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 10.784}, {"t": 210.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 8.607}, {"t": 213.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 2.613}, {"t": 216.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 1.626}, {"t": 219.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 4.103}, {"t": 222.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 4.104}, {"t": 225.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 4.033}, {"t": 228.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 5.036}, {"t": 231.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 5.497}, {"t": 234.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 6.4}, {"t": 237.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 5.958}, {"t": 240.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 5.719}, {"t": 243.0, "lim_mean": 12.0, "inf_sum": 96.0, "qw": 5.649}, {"t": 246.0, "lim_mean": 12.0, "inf_sum": 73.0, "qw": 5.458}, {"t": 249.0, "lim_mean": 12.0, "inf_sum": 35.0, "qw": 5.136}, {"t": 252.0, "lim_mean": 12.0, "inf_sum": 11.0, "qw": 7.898}, {"t": 255.0, "lim_mean": 12.0, "inf_sum": 0.0, "qw": 8.891}, {"t": 258.0, "lim_mean": 12.0, "inf_sum": 0.0, "qw": 8.891}, {"t": 261.0, "lim_mean": 12.0, "inf_sum": 0.0, "qw": 8.891}, {"t": 264.0, "lim_mean": 12.0, "inf_sum": 0.0, "qw": 8.891}, {"t": 267.0, "lim_mean": 12.0, "inf_sum": 0.0, "qw": 8.891}, {"t": 270.0, "lim_mean": 12.0, "inf_sum": 0.0, "qw": 8.891}], "p6a_ts": [{"t": 10.2, "ok": 4, "err": 0, "tpot50": 34.4, "tpot95": 34.6, "qps": 0.4}, {"t": 20.6, "ok": 198, "err": 0, "tpot50": 44.4, "tpot95": 66.5, "qps": 19.08}, {"t": 30.7, "ok": 155, "err": 0, "tpot50": 58.5, "tpot95": 68.9, "qps": 15.33}, {"t": 40.7, "ok": 18, "err": 0, "tpot50": 29.7, "tpot95": 38.2, "qps": 1.8}, {"t": 50.7, "ok": 38, "err": 18, "tpot50": 28.7, "tpot95": 42.1, "qps": 3.8}, {"t": 61.0, "ok": 58, "err": 165, "tpot50": 30.1, "tpot95": 47.1, "qps": 5.62}, {"t": 71.1, "ok": 115, "err": 0, "tpot50": 35.1, "tpot95": 39.2, "qps": 11.41}, {"t": 81.3, "ok": 135, "err": 0, "tpot50": 45.1, "tpot95": 63.1, "qps": 13.23}, {"t": 91.6, "ok": 209, "err": 0, "tpot50": 46.2, "tpot95": 64.4, "qps": 20.32}, {"t": 101.7, "ok": 85, "err": 2, "tpot50": 34.7, "tpot95": 66.3, "qps": 8.44}, {"t": 111.8, "ok": 108, "err": 0, "tpot50": 47.9, "tpot95": 51.2, "qps": 10.65}, {"t": 122.1, "ok": 266, "err": 0, "tpot50": 53.2, "tpot95": 76.8, "qps": 25.84}, {"t": 132.2, "ok": 33, "err": 0, "tpot50": 31.0, "tpot95": 47.7, "qps": 3.29}, {"t": 142.5, "ok": 99, "err": 0, "tpot50": 46.5, "tpot95": 49.7, "qps": 9.62}, {"t": 152.7, "ok": 227, "err": 0, "tpot50": 49.8, "tpot95": 75.6, "qps": 22.28}, {"t": 162.7, "ok": 69, "err": 0, "tpot50": 31.7, "tpot95": 66.7, "qps": 6.9}, {"t": 172.7, "ok": 47, "err": 0, "tpot50": 30.4, "tpot95": 42.5, "qps": 4.68}, {"t": 182.9, "ok": 87, "err": 22, "tpot50": 31.0, "tpot95": 51.3, "qps": 8.56}, {"t": 193.4, "ok": 124, "err": 0, "tpot50": 52.4, "tpot95": 53.7, "qps": 11.81}, {"t": 203.5, "ok": 232, "err": 0, "tpot50": 52.8, "tpot95": 78.6, "qps": 22.87}, {"t": 213.6, "ok": 28, "err": 0, "tpot50": 33.0, "tpot95": 45.6, "qps": 2.77}, {"t": 224.1, "ok": 163, "err": 0, "tpot50": 50.5, "tpot95": 61.1, "qps": 15.6}, {"t": 234.2, "ok": 198, "err": 0, "tpot50": 51.0, "tpot95": 72.9, "qps": 19.5}, {"t": 244.2, "ok": 48, "err": 0, "tpot50": 28.7, "tpot95": 62.1, "qps": 4.8}, {"t": 254.2, "ok": 36, "err": 0, "tpot50": 29.6, "tpot95": 43.2, "qps": 3.6}, {"t": 264.4, "ok": 68, "err": 83, "tpot50": 30.1, "tpot95": 49.1, "qps": 6.67}, {"t": 275.3, "ok": 201, "err": 0, "tpot50": 49.1, "tpot95": 51.5, "qps": 18.41}, {"t": 285.4, "ok": 143, "err": 0, "tpot50": 44.2, "tpot95": 73.0, "qps": 14.22}, {"t": 295.5, "ok": 80, "err": 0, "tpot50": 38.2, "tpot95": 66.6, "qps": 7.92}, {"t": 305.8, "ok": 162, "err": 0, "tpot50": 43.8, "tpot95": 65.3, "qps": 15.66}, {"t": 316.1, "ok": 200, "err": 0, "tpot50": 44.9, "tpot95": 67.4, "qps": 19.55}, {"t": 326.1, "ok": 86, "err": 0, "tpot50": 31.8, "tpot95": 61.3, "qps": 8.54}, {"t": 336.4, "ok": 90, "err": 0, "tpot50": 47.6, "tpot95": 49.6, "qps": 8.77}, {"t": 346.6, "ok": 255, "err": 0, "tpot50": 51.3, "tpot95": 74.8, "qps": 24.99}, {"t": 356.7, "ok": 43, "err": 0, "tpot50": 31.5, "tpot95": 46.2, "qps": 4.25}, {"t": 366.9, "ok": 149, "err": 0, "tpot50": 45.9, "tpot95": 57.2, "qps": 14.68}], "npu_series": {"179.170.2.3": [{"m": 0.0, "aic": 0.0, "hbm": 92.8, "pwr": 743}, {"m": 0.42, "aic": 4.9, "hbm": 92.8, "pwr": 996}, {"m": 0.83, "aic": 100.0, "hbm": 92.8, "pwr": 2906}, {"m": 1.25, "aic": 0.0, "hbm": 92.8, "pwr": 758}, {"m": 1.67, "aic": 0.0, "hbm": 92.9, "pwr": 774}, {"m": 2.09, "aic": 100.0, "hbm": 92.9, "pwr": 2908}, {"m": 2.5, "aic": 0.0, "hbm": 92.9, "pwr": 760}, {"m": 2.92, "aic": 5.5, "hbm": 92.9, "pwr": 1011}, {"m": 3.34, "aic": 95.6, "hbm": 92.9, "pwr": 2646}, {"m": 3.75, "aic": 9.0, "hbm": 92.9, "pwr": 1003}, {"m": 4.17, "aic": 0.0, "hbm": 92.9, "pwr": 767}, {"m": 4.59, "aic": 17.8, "hbm": 92.9, "pwr": 1216}, {"m": 5.0, "aic": 8.0, "hbm": 92.9, "pwr": 876}, {"m": 5.42, "aic": 0.0, "hbm": 92.9, "pwr": 775}, {"m": 5.84, "aic": 37.5, "hbm": 92.9, "pwr": 1414}, {"m": 6.25, "aic": 75.0, "hbm": 92.9, "pwr": 2391}, {"m": 6.67, "aic": 0.0, "hbm": 92.9, "pwr": 772}, {"m": 7.09, "aic": 27.5, "hbm": 92.9, "pwr": 1583}, {"m": 7.51, "aic": 69.4, "hbm": 92.9, "pwr": 2179}, {"m": 7.92, "aic": 0.0, "hbm": 92.9, "pwr": 773}, {"m": 8.34, "aic": 37.2, "hbm": 92.9, "pwr": 1294}, {"m": 8.76, "aic": 100.0, "hbm": 92.9, "pwr": 2912}, {"m": 9.17, "aic": 0.0, "hbm": 92.9, "pwr": 773}, {"m": 9.59, "aic": 12.5, "hbm": 92.9, "pwr": 1196}, {"m": 10.01, "aic": 100.0, "hbm": 92.9, "pwr": 2919}, {"m": 10.43, "aic": 25.0, "hbm": 92.9, "pwr": 1356}, {"m": 10.84, "aic": 100.0, "hbm": 92.9, "pwr": 2898}, {"m": 11.26, "aic": 0.0, "hbm": 92.9, "pwr": 768}, {"m": 11.68, "aic": 0.0, "hbm": 92.9, "pwr": 794}, {"m": 12.09, "aic": 100.0, "hbm": 92.9, "pwr": 2913}, {"m": 12.51, "aic": 31.4, "hbm": 92.9, "pwr": 1278}, {"m": 12.93, "aic": 0.0, "hbm": 92.9, "pwr": 782}, {"m": 13.34, "aic": 25.0, "hbm": 92.9, "pwr": 1426}, {"m": 13.76, "aic": 100.0, "hbm": 92.9, "pwr": 2910}, {"m": 14.18, "aic": 0.0, "hbm": 92.9, "pwr": 774}, {"m": 14.6, "aic": 0.0, "hbm": 92.9, "pwr": 971}, {"m": 15.01, "aic": 100.0, "hbm": 92.9, "pwr": 2911}, {"m": 15.43, "aic": 0.0, "hbm": 92.9, "pwr": 769}, {"m": 15.85, "aic": 12.5, "hbm": 92.9, "pwr": 1011}, {"m": 16.26, "aic": 100.0, "hbm": 92.9, "pwr": 2898}, {"m": 16.68, "aic": 0.0, "hbm": 92.9, "pwr": 767}, {"m": 17.1, "aic": 0.0, "hbm": 92.9, "pwr": 782}, {"m": 17.51, "aic": 100.0, "hbm": 92.9, "pwr": 2912}, {"m": 17.93, "aic": 0.0, "hbm": 92.9, "pwr": 766}, {"m": 18.35, "aic": 0.0, "hbm": 92.9, "pwr": 770}, {"m": 18.77, "aic": 0.0, "hbm": 92.9, "pwr": 1006}, {"m": 19.18, "aic": 0.0, "hbm": 92.9, "pwr": 764}, {"m": 19.6, "aic": 0.0, "hbm": 92.9, "pwr": 1000}, {"m": 20.02, "aic": 29.6, "hbm": 92.9, "pwr": 1375}, {"m": 20.43, "aic": 54.2, "hbm": 92.9, "pwr": 1633}, {"m": 20.85, "aic": 0.0, "hbm": 92.9, "pwr": 788}, {"m": 21.27, "aic": 100.0, "hbm": 92.9, "pwr": 2917}, {"m": 21.68, "aic": 17.1, "hbm": 92.9, "pwr": 1211}, {"m": 22.1, "aic": 12.5, "hbm": 92.9, "pwr": 1020}, {"m": 22.52, "aic": 97.0, "hbm": 92.9, "pwr": 2320}, {"m": 22.93, "aic": 0.0, "hbm": 92.9, "pwr": 806}, {"m": 23.35, "aic": 25.0, "hbm": 92.9, "pwr": 1208}, {"m": 23.77, "aic": 100.0, "hbm": 92.9, "pwr": 2917}, {"m": 24.19, "aic": 0.0, "hbm": 92.9, "pwr": 775}, {"m": 24.6, "aic": 25.0, "hbm": 92.9, "pwr": 1193}, {"m": 25.02, "aic": 100.0, "hbm": 92.9, "pwr": 2915}, {"m": 25.44, "aic": 24.4, "hbm": 92.9, "pwr": 1268}, {"m": 25.85, "aic": 39.4, "hbm": 92.9, "pwr": 1632}, {"m": 26.27, "aic": 100.0, "hbm": 92.9, "pwr": 2910}, {"m": 26.69, "aic": 0.0, "hbm": 92.9, "pwr": 776}, {"m": 27.1, "aic": 14.8, "hbm": 92.9, "pwr": 1238}, {"m": 27.52, "aic": 100.0, "hbm": 92.9, "pwr": 2913}, {"m": 27.94, "aic": 0.0, "hbm": 92.9, "pwr": 775}, {"m": 28.36, "aic": 12.5, "hbm": 92.9, "pwr": 1082}, {"m": 28.77, "aic": 100.0, "hbm": 92.9, "pwr": 2906}, {"m": 29.19, "aic": 0.0, "hbm": 92.9, "pwr": 773}, {"m": 29.61, "aic": 25.0, "hbm": 92.9, "pwr": 1186}, {"m": 30.02, "aic": 42.5, "hbm": 92.9, "pwr": 1971}, {"m": 30.44, "aic": 0.0, "hbm": 92.9, "pwr": 772}, {"m": 30.86, "aic": 31.0, "hbm": 92.9, "pwr": 1397}, {"m": 31.27, "aic": 25.0, "hbm": 92.9, "pwr": 1289}, {"m": 31.69, "aic": 0.0, "hbm": 92.9, "pwr": 769}, {"m": 32.11, "aic": 12.5, "hbm": 92.9, "pwr": 945}, {"m": 32.53, "aic": 43.9, "hbm": 92.9, "pwr": 1622}, {"m": 32.94, "aic": 8.8, "hbm": 92.9, "pwr": 1117}, {"m": 33.36, "aic": 0.0, "hbm": 92.9, "pwr": 974}, {"m": 33.78, "aic": 34.2, "hbm": 92.9, "pwr": 1434}, {"m": 34.19, "aic": 25.0, "hbm": 92.9, "pwr": 1292}, {"m": 34.61, "aic": 25.0, "hbm": 92.9, "pwr": 1276}, {"m": 35.03, "aic": 100.0, "hbm": 92.9, "pwr": 2906}, {"m": 35.44, "aic": 0.0, "hbm": 92.9, "pwr": 769}, {"m": 35.86, "aic": 0.0, "hbm": 92.9, "pwr": 1141}, {"m": 36.28, "aic": 25.0, "hbm": 92.9, "pwr": 1280}, {"m": 36.7, "aic": 0.0, "hbm": 92.9, "pwr": 776}, {"m": 37.11, "aic": 100.0, "hbm": 92.9, "pwr": 2904}, {"m": 37.53, "aic": 0.0, "hbm": 92.9, "pwr": 771}, {"m": 37.95, "aic": 0.0, "hbm": 92.9, "pwr": 809}, {"m": 38.36, "aic": 100.0, "hbm": 92.9, "pwr": 2916}, {"m": 38.78, "aic": 0.0, "hbm": 92.9, "pwr": 774}, {"m": 39.2, "aic": 0.0, "hbm": 92.9, "pwr": 912}, {"m": 39.61, "aic": 0.0, "hbm": 92.9, "pwr": 779}, {"m": 40.03, "aic": 0.0, "hbm": 92.9, "pwr": 834}, {"m": 40.45, "aic": 24.4, "hbm": 92.9, "pwr": 1281}, {"m": 40.86, "aic": 21.5, "hbm": 92.9, "pwr": 1082}, {"m": 41.28, "aic": 15.1, "hbm": 92.9, "pwr": 916}, {"m": 41.7, "aic": 34.2, "hbm": 92.9, "pwr": 1535}, {"m": 42.12, "aic": 0.0, "hbm": 92.9, "pwr": 756}, {"m": 42.53, "aic": 100.0, "hbm": 92.9, "pwr": 2906}, {"m": 42.95, "aic": 64.1, "hbm": 92.9, "pwr": 2321}, {"m": 43.37, "aic": 23.2, "hbm": 92.9, "pwr": 1090}, {"m": 43.78, "aic": 0.0, "hbm": 92.9, "pwr": 813}, {"m": 44.2, "aic": 0.0, "hbm": 92.9, "pwr": 920}, {"m": 44.62, "aic": 29.6, "hbm": 92.9, "pwr": 1468}, {"m": 45.03, "aic": 9.6, "hbm": 92.9, "pwr": 980}, {"m": 45.45, "aic": 0.0, "hbm": 92.9, "pwr": 845}, {"m": 45.87, "aic": 100.0, "hbm": 92.9, "pwr": 2904}, {"m": 46.29, "aic": 20.9, "hbm": 92.9, "pwr": 1172}, {"m": 46.7, "aic": 0.0, "hbm": 92.9, "pwr": 770}, {"m": 47.12, "aic": 0.0, "hbm": 92.9, "pwr": 764}, {"m": 47.54, "aic": 0.0, "hbm": 92.9, "pwr": 766}, {"m": 47.95, "aic": 0.0, "hbm": 92.9, "pwr": 778}, {"m": 48.37, "aic": 12.5, "hbm": 92.9, "pwr": 843}, {"m": 48.79, "aic": 12.5, "hbm": 92.9, "pwr": 1301}, {"m": 49.2, "aic": 25.0, "hbm": 92.9, "pwr": 1168}, {"m": 49.62, "aic": 0.0, "hbm": 92.9, "pwr": 770}, {"m": 50.04, "aic": 54.4, "hbm": 92.9, "pwr": 1819}, {"m": 50.46, "aic": 100.0, "hbm": 92.9, "pwr": 2914}, {"m": 50.87, "aic": 37.5, "hbm": 92.9, "pwr": 1410}, {"m": 51.29, "aic": 12.5, "hbm": 92.9, "pwr": 884}, {"m": 51.71, "aic": 0.0, "hbm": 92.9, "pwr": 763}, {"m": 52.12, "aic": 0.0, "hbm": 92.9, "pwr": 800}, {"m": 52.54, "aic": 14.8, "hbm": 92.9, "pwr": 1151}, {"m": 52.96, "aic": 0.0, "hbm": 92.9, "pwr": 762}, {"m": 53.37, "aic": 0.0, "hbm": 92.9, "pwr": 776}, {"m": 53.79, "aic": 100.0, "hbm": 92.9, "pwr": 2908}, {"m": 54.21, "aic": 0.0, "hbm": 92.9, "pwr": 824}, {"m": 54.63, "aic": 37.5, "hbm": 92.9, "pwr": 1588}, {"m": 55.04, "aic": 12.5, "hbm": 92.9, "pwr": 1182}, {"m": 55.46, "aic": 0.0, "hbm": 92.9, "pwr": 829}, {"m": 55.88, "aic": 100.0, "hbm": 92.9, "pwr": 2903}, {"m": 56.29, "aic": 0.0, "hbm": 92.9, "pwr": 955}, {"m": 56.71, "aic": 47.2, "hbm": 92.9, "pwr": 1769}, {"m": 57.13, "aic": 49.9, "hbm": 92.9, "pwr": 2070}, {"m": 57.54, "aic": 10.1, "hbm": 92.9, "pwr": 1079}, {"m": 57.96, "aic": 36.6, "hbm": 92.9, "pwr": 1365}, {"m": 58.38, "aic": 2.9, "hbm": 92.9, "pwr": 1080}, {"m": 58.8, "aic": 32.2, "hbm": 92.9, "pwr": 1539}, {"m": 59.21, "aic": 0.0, "hbm": 92.9, "pwr": 832}, {"m": 59.63, "aic": 0.0, "hbm": 92.9, "pwr": 820}, {"m": 60.05, "aic": 0.0, "hbm": 92.9, "pwr": 840}, {"m": 60.46, "aic": 12.0, "hbm": 92.9, "pwr": 916}, {"m": 60.88, "aic": 5.1, "hbm": 92.9, "pwr": 982}, {"m": 61.3, "aic": 25.0, "hbm": 92.9, "pwr": 1341}, {"m": 61.71, "aic": 25.0, "hbm": 92.9, "pwr": 1158}, {"m": 62.13, "aic": 76.0, "hbm": 92.9, "pwr": 2425}, {"m": 62.55, "aic": 100.0, "hbm": 92.9, "pwr": 2902}, {"m": 62.97, "aic": 17.0, "hbm": 92.9, "pwr": 1468}, {"m": 63.38, "aic": 32.5, "hbm": 92.9, "pwr": 1308}, {"m": 63.8, "aic": 0.0, "hbm": 92.9, "pwr": 834}, {"m": 64.22, "aic": 12.5, "hbm": 92.9, "pwr": 950}, {"m": 64.63, "aic": 25.0, "hbm": 92.9, "pwr": 1455}, {"m": 65.05, "aic": 0.0, "hbm": 92.9, "pwr": 832}, {"m": 65.47, "aic": 37.5, "hbm": 92.9, "pwr": 1443}, {"m": 65.88, "aic": 12.5, "hbm": 92.9, "pwr": 1184}, {"m": 66.3, "aic": 25.0, "hbm": 92.9, "pwr": 1182}, {"m": 66.72, "aic": 28.4, "hbm": 92.9, "pwr": 1629}, {"m": 67.13, "aic": 25.0, "hbm": 92.9, "pwr": 1343}, {"m": 67.55, "aic": 17.4, "hbm": 92.9, "pwr": 992}, {"m": 67.97, "aic": 40.0, "hbm": 92.9, "pwr": 1865}, {"m": 68.39, "aic": 23.9, "hbm": 92.9, "pwr": 1400}, {"m": 68.8, "aic": 35.4, "hbm": 92.9, "pwr": 1265}, {"m": 69.22, "aic": 0.0, "hbm": 92.9, "pwr": 825}, {"m": 69.64, "aic": 0.0, "hbm": 92.9, "pwr": 800}, {"m": 70.05, "aic": 3.2, "hbm": 92.9, "pwr": 834}, {"m": 70.47, "aic": 2.0, "hbm": 92.9, "pwr": 890}, {"m": 70.89, "aic": 0.0, "hbm": 92.9, "pwr": 790}, {"m": 71.3, "aic": 0.4, "hbm": 92.9, "pwr": 789}, {"m": 71.72, "aic": 2.8, "hbm": 92.9, "pwr": 828}, {"m": 72.14, "aic": 1.6, "hbm": 92.9, "pwr": 795}, {"m": 72.56, "aic": 0.0, "hbm": 92.9, "pwr": 783}, {"m": 72.97, "aic": 4.4, "hbm": 92.9, "pwr": 802}, {"m": 73.39, "aic": 3.5, "hbm": 92.9, "pwr": 855}, {"m": 73.81, "aic": 1.6, "hbm": 92.9, "pwr": 832}, {"m": 74.22, "aic": 0.0, "hbm": 92.9, "pwr": 782}, {"m": 74.64, "aic": 0.9, "hbm": 92.9, "pwr": 801}, {"m": 75.06, "aic": 4.4, "hbm": 92.9, "pwr": 847}, {"m": 75.47, "aic": 0.0, "hbm": 92.9, "pwr": 780}, {"m": 75.89, "aic": 0.0, "hbm": 92.9, "pwr": 779}, {"m": 76.31, "aic": 0.0, "hbm": 92.9, "pwr": 779}, {"m": 76.72, "aic": 0.0, "hbm": 92.9, "pwr": 778}, {"m": 77.14, "aic": 0.0, "hbm": 92.9, "pwr": 747}, {"m": 77.56, "aic": 0.0, "hbm": 92.9, "pwr": 746}, {"m": 77.98, "aic": 0.0, "hbm": 92.9, "pwr": 746}, {"m": 78.39, "aic": 0.0, "hbm": 92.9, "pwr": 746}], "179.180.4.3": [{"m": 0.0, "aic": 0.0, "hbm": 92.8, "pwr": 763}, {"m": 0.42, "aic": 13.2, "hbm": 92.8, "pwr": 1128}, {"m": 0.83, "aic": 100.0, "hbm": 92.8, "pwr": 2913}, {"m": 1.25, "aic": 0.0, "hbm": 92.8, "pwr": 786}, {"m": 1.67, "aic": 12.5, "hbm": 92.8, "pwr": 1070}, {"m": 2.09, "aic": 100.0, "hbm": 92.8, "pwr": 2918}, {"m": 2.5, "aic": 0.0, "hbm": 92.8, "pwr": 803}, {"m": 2.92, "aic": 0.0, "hbm": 92.8, "pwr": 806}, {"m": 3.34, "aic": 96.5, "hbm": 92.8, "pwr": 2765}, {"m": 3.75, "aic": 4.0, "hbm": 92.8, "pwr": 1201}, {"m": 4.17, "aic": 12.5, "hbm": 92.8, "pwr": 1074}, {"m": 4.59, "aic": 37.5, "hbm": 92.8, "pwr": 1536}, {"m": 5.0, "aic": 14.8, "hbm": 92.8, "pwr": 1197}, {"m": 5.42, "aic": 0.0, "hbm": 92.8, "pwr": 816}, {"m": 5.84, "aic": 22.9, "hbm": 92.8, "pwr": 1224}, {"m": 6.26, "aic": 70.8, "hbm": 92.8, "pwr": 2601}, {"m": 6.67, "aic": 0.0, "hbm": 92.8, "pwr": 802}, {"m": 7.09, "aic": 29.2, "hbm": 92.8, "pwr": 1357}, {"m": 7.51, "aic": 95.9, "hbm": 92.8, "pwr": 2862}, {"m": 7.92, "aic": 0.0, "hbm": 92.8, "pwr": 796}, {"m": 8.34, "aic": 12.5, "hbm": 92.8, "pwr": 1076}, {"m": 8.76, "aic": 100.0, "hbm": 92.8, "pwr": 2908}, {"m": 9.17, "aic": 0.0, "hbm": 92.8, "pwr": 785}, {"m": 9.59, "aic": 5.2, "hbm": 92.8, "pwr": 998}, {"m": 10.01, "aic": 100.0, "hbm": 92.8, "pwr": 2917}, {"m": 10.43, "aic": 12.5, "hbm": 92.8, "pwr": 990}, {"m": 10.84, "aic": 100.0, "hbm": 92.8, "pwr": 2908}, {"m": 11.26, "aic": 0.0, "hbm": 92.8, "pwr": 778}, {"m": 11.68, "aic": 0.0, "hbm": 92.8, "pwr": 797}, {"m": 12.09, "aic": 100.0, "hbm": 92.8, "pwr": 2917}, {"m": 12.51, "aic": 9.1, "hbm": 92.8, "pwr": 848}, {"m": 12.93, "aic": 0.0, "hbm": 92.8, "pwr": 787}, {"m": 13.34, "aic": 0.0, "hbm": 92.8, "pwr": 834}, {"m": 13.76, "aic": 100.0, "hbm": 92.8, "pwr": 2911}, {"m": 14.18, "aic": 0.0, "hbm": 92.8, "pwr": 783}, {"m": 14.6, "aic": 0.0, "hbm": 92.8, "pwr": 861}, {"m": 15.01, "aic": 100.0, "hbm": 92.8, "pwr": 2913}, {"m": 15.43, "aic": 0.0, "hbm": 92.8, "pwr": 784}, {"m": 15.85, "aic": 0.8, "hbm": 92.8, "pwr": 1004}, {"m": 16.26, "aic": 100.0, "hbm": 92.8, "pwr": 2914}, {"m": 16.68, "aic": 0.0, "hbm": 92.8, "pwr": 784}, {"m": 17.1, "aic": 12.5, "hbm": 92.8, "pwr": 1031}, {"m": 17.51, "aic": 100.0, "hbm": 92.8, "pwr": 2917}, {"m": 17.93, "aic": 22.1, "hbm": 92.8, "pwr": 1157}, {"m": 18.35, "aic": 0.0, "hbm": 92.8, "pwr": 790}, {"m": 18.77, "aic": 30.1, "hbm": 92.8, "pwr": 1448}, {"m": 19.18, "aic": 0.0, "hbm": 92.8, "pwr": 780}, {"m": 19.6, "aic": 0.0, "hbm": 92.8, "pwr": 787}, {"m": 20.02, "aic": 0.0, "hbm": 92.8, "pwr": 995}, {"m": 20.43, "aic": 21.2, "hbm": 92.8, "pwr": 1232}, {"m": 20.85, "aic": 0.0, "hbm": 92.8, "pwr": 999}, {"m": 21.27, "aic": 100.0, "hbm": 92.8, "pwr": 2775}, {"m": 21.68, "aic": 28.8, "hbm": 92.8, "pwr": 1270}, {"m": 22.1, "aic": 0.0, "hbm": 92.8, "pwr": 799}, {"m": 22.52, "aic": 72.9, "hbm": 92.8, "pwr": 2285}, {"m": 22.94, "aic": 0.0, "hbm": 92.8, "pwr": 802}, {"m": 23.35, "aic": 0.0, "hbm": 92.8, "pwr": 814}, {"m": 23.77, "aic": 100.0, "hbm": 92.8, "pwr": 2919}, {"m": 24.19, "aic": 0.0, "hbm": 92.8, "pwr": 785}, {"m": 24.6, "aic": 12.5, "hbm": 92.8, "pwr": 1059}, {"m": 25.02, "aic": 100.0, "hbm": 92.8, "pwr": 2914}, {"m": 25.44, "aic": 18.2, "hbm": 92.8, "pwr": 1034}, {"m": 25.85, "aic": 12.5, "hbm": 92.8, "pwr": 1132}, {"m": 26.27, "aic": 100.0, "hbm": 92.8, "pwr": 2910}, {"m": 26.69, "aic": 0.0, "hbm": 92.8, "pwr": 787}, {"m": 27.11, "aic": 12.5, "hbm": 92.8, "pwr": 1020}, {"m": 27.52, "aic": 100.0, "hbm": 92.8, "pwr": 2911}, {"m": 27.94, "aic": 0.0, "hbm": 92.8, "pwr": 787}, {"m": 28.36, "aic": 34.1, "hbm": 92.8, "pwr": 1595}, {"m": 28.77, "aic": 100.0, "hbm": 92.8, "pwr": 2914}, {"m": 29.19, "aic": 0.0, "hbm": 92.8, "pwr": 789}, {"m": 29.61, "aic": 32.6, "hbm": 92.8, "pwr": 1605}, {"m": 30.02, "aic": 87.5, "hbm": 92.8, "pwr": 2311}, {"m": 30.44, "aic": 0.0, "hbm": 92.8, "pwr": 806}, {"m": 30.86, "aic": 35.2, "hbm": 92.8, "pwr": 1653}, {"m": 31.28, "aic": 12.5, "hbm": 92.8, "pwr": 1218}, {"m": 31.69, "aic": 0.0, "hbm": 92.8, "pwr": 786}, {"m": 32.11, "aic": 0.0, "hbm": 92.8, "pwr": 1055}, {"m": 32.53, "aic": 49.1, "hbm": 92.8, "pwr": 1717}, {"m": 32.94, "aic": 18.4, "hbm": 92.8, "pwr": 1156}, {"m": 33.36, "aic": 19.4, "hbm": 92.8, "pwr": 1446}, {"m": 33.78, "aic": 25.0, "hbm": 92.8, "pwr": 1328}, {"m": 34.19, "aic": 7.2, "hbm": 92.8, "pwr": 998}, {"m": 34.61, "aic": 13.1, "hbm": 92.8, "pwr": 943}, {"m": 35.03, "aic": 100.0, "hbm": 92.8, "pwr": 2918}, {"m": 35.45, "aic": 0.0, "hbm": 92.8, "pwr": 788}, {"m": 35.86, "aic": 25.0, "hbm": 92.8, "pwr": 1385}, {"m": 36.28, "aic": 45.1, "hbm": 92.8, "pwr": 1720}, {"m": 36.7, "aic": 0.0, "hbm": 92.8, "pwr": 794}, {"m": 37.11, "aic": 100.0, "hbm": 92.8, "pwr": 2912}, {"m": 37.53, "aic": 0.0, "hbm": 92.8, "pwr": 788}, {"m": 37.95, "aic": 0.0, "hbm": 92.8, "pwr": 825}, {"m": 38.37, "aic": 100.0, "hbm": 92.8, "pwr": 2918}, {"m": 38.78, "aic": 0.0, "hbm": 92.8, "pwr": 790}, {"m": 39.2, "aic": 0.0, "hbm": 92.8, "pwr": 797}, {"m": 39.62, "aic": 0.0, "hbm": 92.8, "pwr": 787}, {"m": 40.03, "aic": 0.0, "hbm": 92.8, "pwr": 820}, {"m": 40.45, "aic": 40.0, "hbm": 92.8, "pwr": 1240}, {"m": 40.87, "aic": 30.9, "hbm": 92.8, "pwr": 1157}, {"m": 41.28, "aic": 12.5, "hbm": 92.8, "pwr": 960}, {"m": 41.7, "aic": 44.9, "hbm": 92.8, "pwr": 1683}, {"m": 42.12, "aic": 0.0, "hbm": 92.8, "pwr": 777}, {"m": 42.54, "aic": 100.0, "hbm": 92.8, "pwr": 2906}, {"m": 42.95, "aic": 84.2, "hbm": 92.8, "pwr": 2573}, {"m": 43.37, "aic": 5.8, "hbm": 92.8, "pwr": 995}, {"m": 43.79, "aic": 0.0, "hbm": 92.8, "pwr": 781}, {"m": 44.2, "aic": 0.0, "hbm": 92.8, "pwr": 794}, {"m": 44.62, "aic": 5.9, "hbm": 92.8, "pwr": 1004}, {"m": 45.04, "aic": 23.9, "hbm": 92.8, "pwr": 1322}, {"m": 45.45, "aic": 18.4, "hbm": 92.8, "pwr": 1132}, {"m": 45.87, "aic": 100.0, "hbm": 92.8, "pwr": 2912}, {"m": 46.29, "aic": 50.0, "hbm": 92.8, "pwr": 1719}, {"m": 46.71, "aic": 24.4, "hbm": 92.8, "pwr": 1137}, {"m": 47.12, "aic": 0.0, "hbm": 92.8, "pwr": 794}, {"m": 47.54, "aic": 0.0, "hbm": 92.8, "pwr": 794}, {"m": 47.96, "aic": 0.0, "hbm": 92.8, "pwr": 847}, {"m": 48.37, "aic": 25.0, "hbm": 92.8, "pwr": 1311}, {"m": 48.79, "aic": 25.0, "hbm": 92.8, "pwr": 1196}, {"m": 49.21, "aic": 32.4, "hbm": 92.8, "pwr": 1320}, {"m": 49.62, "aic": 42.9, "hbm": 92.8, "pwr": 1490}, {"m": 50.04, "aic": 14.6, "hbm": 92.8, "pwr": 1129}, {"m": 50.46, "aic": 100.0, "hbm": 92.8, "pwr": 2907}, {"m": 50.88, "aic": 30.8, "hbm": 92.8, "pwr": 1531}, {"m": 51.29, "aic": 21.1, "hbm": 92.8, "pwr": 1274}, {"m": 51.71, "aic": 24.8, "hbm": 92.8, "pwr": 1260}, {"m": 52.13, "aic": 12.5, "hbm": 92.8, "pwr": 1061}, {"m": 52.54, "aic": 25.0, "hbm": 92.8, "pwr": 1260}, {"m": 52.96, "aic": 0.0, "hbm": 92.8, "pwr": 786}, {"m": 53.38, "aic": 8.4, "hbm": 92.8, "pwr": 1157}, {"m": 53.79, "aic": 100.0, "hbm": 92.8, "pwr": 2817}, {"m": 54.21, "aic": 12.5, "hbm": 92.8, "pwr": 1302}, {"m": 54.63, "aic": 0.0, "hbm": 92.8, "pwr": 881}, {"m": 55.05, "aic": 39.0, "hbm": 92.8, "pwr": 1755}, {"m": 55.46, "aic": 2.2, "hbm": 92.8, "pwr": 1004}, {"m": 55.88, "aic": 100.0, "hbm": 92.8, "pwr": 2910}, {"m": 56.3, "aic": 25.0, "hbm": 92.8, "pwr": 1285}, {"m": 56.71, "aic": 37.5, "hbm": 92.8, "pwr": 1439}, {"m": 57.13, "aic": 88.5, "hbm": 92.8, "pwr": 2744}, {"m": 57.55, "aic": 35.1, "hbm": 92.8, "pwr": 1576}, {"m": 57.96, "aic": 64.1, "hbm": 92.8, "pwr": 2253}, {"m": 58.38, "aic": 12.5, "hbm": 92.8, "pwr": 1111}, {"m": 58.8, "aic": 37.5, "hbm": 92.8, "pwr": 1253}, {"m": 59.22, "aic": 0.0, "hbm": 92.8, "pwr": 854}, {"m": 59.63, "aic": 0.0, "hbm": 92.8, "pwr": 840}, {"m": 60.05, "aic": 25.0, "hbm": 92.8, "pwr": 1143}, {"m": 60.47, "aic": 12.5, "hbm": 92.8, "pwr": 1284}, {"m": 60.88, "aic": 53.2, "hbm": 92.8, "pwr": 1813}, {"m": 61.3, "aic": 23.1, "hbm": 92.8, "pwr": 1386}, {"m": 61.72, "aic": 25.0, "hbm": 92.8, "pwr": 1221}, {"m": 62.13, "aic": 22.5, "hbm": 92.8, "pwr": 1042}, {"m": 62.55, "aic": 100.0, "hbm": 92.8, "pwr": 2908}, {"m": 62.97, "aic": 10.1, "hbm": 92.8, "pwr": 1054}, {"m": 63.39, "aic": 0.0, "hbm": 92.8, "pwr": 839}, {"m": 63.8, "aic": 0.0, "hbm": 92.8, "pwr": 1049}, {"m": 64.22, "aic": 0.0, "hbm": 92.8, "pwr": 847}, {"m": 64.64, "aic": 0.0, "hbm": 92.8, "pwr": 843}, {"m": 65.05, "aic": 0.0, "hbm": 92.8, "pwr": 836}, {"m": 65.47, "aic": 35.4, "hbm": 92.8, "pwr": 1549}, {"m": 65.89, "aic": 12.5, "hbm": 92.8, "pwr": 1097}, {"m": 66.3, "aic": 33.8, "hbm": 92.8, "pwr": 1381}, {"m": 66.72, "aic": 49.9, "hbm": 92.8, "pwr": 1956}, {"m": 67.14, "aic": 0.0, "hbm": 92.8, "pwr": 866}, {"m": 67.55, "aic": 25.0, "hbm": 92.8, "pwr": 1582}, {"m": 67.97, "aic": 51.6, "hbm": 92.8, "pwr": 1945}, {"m": 68.39, "aic": 3.1, "hbm": 92.8, "pwr": 879}, {"m": 68.81, "aic": 4.4, "hbm": 92.8, "pwr": 872}, {"m": 69.22, "aic": 0.0, "hbm": 92.8, "pwr": 842}, {"m": 69.64, "aic": 0.0, "hbm": 92.8, "pwr": 814}, {"m": 70.06, "aic": 0.0, "hbm": 92.8, "pwr": 818}, {"m": 70.47, "aic": 4.6, "hbm": 92.8, "pwr": 986}, {"m": 70.89, "aic": 0.0, "hbm": 92.8, "pwr": 804}, {"m": 71.31, "aic": 4.4, "hbm": 92.8, "pwr": 902}, {"m": 71.72, "aic": 3.5, "hbm": 92.8, "pwr": 836}, {"m": 72.14, "aic": 0.0, "hbm": 92.8, "pwr": 812}, {"m": 72.56, "aic": 0.0, "hbm": 92.8, "pwr": 799}, {"m": 72.98, "aic": 0.6, "hbm": 92.8, "pwr": 816}, {"m": 73.39, "aic": 2.2, "hbm": 92.8, "pwr": 814}, {"m": 73.81, "aic": 0.0, "hbm": 92.8, "pwr": 807}, {"m": 74.23, "aic": 0.0, "hbm": 92.8, "pwr": 798}, {"m": 74.64, "aic": 0.5, "hbm": 92.8, "pwr": 806}, {"m": 75.06, "aic": 18.8, "hbm": 92.8, "pwr": 1031}, {"m": 75.48, "aic": 0.0, "hbm": 92.8, "pwr": 798}, {"m": 75.89, "aic": 0.0, "hbm": 92.8, "pwr": 797}, {"m": 76.31, "aic": 0.0, "hbm": 92.8, "pwr": 797}, {"m": 76.73, "aic": 0.0, "hbm": 92.8, "pwr": 797}, {"m": 77.15, "aic": 0.0, "hbm": 92.8, "pwr": 774}, {"m": 77.56, "aic": 0.0, "hbm": 92.8, "pwr": 774}, {"m": 77.98, "aic": 0.0, "hbm": 92.8, "pwr": 774}, {"m": 78.4, "aic": 0.0, "hbm": 92.8, "pwr": 773}], "179.183.4.2": [{"m": 0.0, "aic": 0.0, "hbm": 88.2, "pwr": 763}, {"m": 0.42, "aic": 100.0, "hbm": 88.2, "pwr": 1777}, {"m": 0.83, "aic": 100.0, "hbm": 88.2, "pwr": 1716}, {"m": 1.25, "aic": 33.0, "hbm": 88.2, "pwr": 1154}, {"m": 1.67, "aic": 100.0, "hbm": 88.2, "pwr": 1834}, {"m": 2.08, "aic": 100.0, "hbm": 88.2, "pwr": 1733}, {"m": 2.5, "aic": 12.2, "hbm": 88.2, "pwr": 909}, {"m": 2.92, "aic": 100.0, "hbm": 88.2, "pwr": 1810}, {"m": 3.34, "aic": 100.0, "hbm": 88.2, "pwr": 1812}, {"m": 3.75, "aic": 54.6, "hbm": 88.3, "pwr": 1406}, {"m": 4.17, "aic": 100.0, "hbm": 88.3, "pwr": 1809}, {"m": 4.59, "aic": 100.0, "hbm": 88.3, "pwr": 1822}, {"m": 5.0, "aic": 63.8, "hbm": 88.3, "pwr": 1432}, {"m": 5.42, "aic": 100.0, "hbm": 88.3, "pwr": 1799}, {"m": 5.84, "aic": 100.0, "hbm": 88.3, "pwr": 1812}, {"m": 6.26, "aic": 85.5, "hbm": 88.3, "pwr": 1540}, {"m": 6.67, "aic": 87.6, "hbm": 88.3, "pwr": 1559}, {"m": 7.09, "aic": 100.0, "hbm": 88.3, "pwr": 1818}, {"m": 7.51, "aic": 87.5, "hbm": 88.3, "pwr": 1478}, {"m": 7.92, "aic": 77.1, "hbm": 88.3, "pwr": 1517}, {"m": 8.34, "aic": 100.0, "hbm": 88.3, "pwr": 1822}, {"m": 8.76, "aic": 97.4, "hbm": 88.3, "pwr": 1701}, {"m": 9.17, "aic": 61.5, "hbm": 88.3, "pwr": 1388}, {"m": 9.59, "aic": 100.0, "hbm": 88.3, "pwr": 1830}, {"m": 10.01, "aic": 100.0, "hbm": 88.3, "pwr": 1775}, {"m": 10.42, "aic": 53.6, "hbm": 88.3, "pwr": 1380}, {"m": 10.84, "aic": 100.0, "hbm": 88.3, "pwr": 1639}, {"m": 11.26, "aic": 35.4, "hbm": 88.3, "pwr": 1174}, {"m": 11.68, "aic": 100.0, "hbm": 88.3, "pwr": 1830}, {"m": 12.09, "aic": 100.0, "hbm": 88.3, "pwr": 1732}, {"m": 12.51, "aic": 46.0, "hbm": 88.3, "pwr": 1372}, {"m": 12.93, "aic": 100.0, "hbm": 88.3, "pwr": 1796}, {"m": 13.34, "aic": 100.0, "hbm": 88.3, "pwr": 1818}, {"m": 13.76, "aic": 85.4, "hbm": 88.3, "pwr": 1509}, {"m": 14.18, "aic": 50.0, "hbm": 88.3, "pwr": 1308}, {"m": 14.6, "aic": 100.0, "hbm": 88.3, "pwr": 1822}, {"m": 15.01, "aic": 100.0, "hbm": 88.3, "pwr": 1746}, {"m": 15.43, "aic": 20.1, "hbm": 88.3, "pwr": 1022}, {"m": 15.85, "aic": 100.0, "hbm": 88.3, "pwr": 1827}, {"m": 16.26, "aic": 100.0, "hbm": 88.3, "pwr": 1757}, {"m": 16.68, "aic": 0.0, "hbm": 88.3, "pwr": 798}, {"m": 17.1, "aic": 100.0, "hbm": 88.3, "pwr": 1824}, {"m": 17.51, "aic": 100.0, "hbm": 88.3, "pwr": 1792}, {"m": 17.93, "aic": 32.0, "hbm": 88.3, "pwr": 1181}, {"m": 18.35, "aic": 100.0, "hbm": 88.3, "pwr": 1788}, {"m": 18.76, "aic": 100.0, "hbm": 88.3, "pwr": 1805}, {"m": 19.18, "aic": 0.0, "hbm": 88.3, "pwr": 783}, {"m": 19.6, "aic": 100.0, "hbm": 88.3, "pwr": 1767}, {"m": 20.02, "aic": 100.0, "hbm": 88.3, "pwr": 1809}, {"m": 20.43, "aic": 57.9, "hbm": 88.4, "pwr": 1404}, {"m": 20.85, "aic": 100.0, "hbm": 88.4, "pwr": 1809}, {"m": 21.27, "aic": 100.0, "hbm": 88.4, "pwr": 1754}, {"m": 21.68, "aic": 51.8, "hbm": 88.4, "pwr": 1391}, {"m": 22.1, "aic": 100.0, "hbm": 88.4, "pwr": 1801}, {"m": 22.52, "aic": 100.0, "hbm": 88.4, "pwr": 1813}, {"m": 22.93, "aic": 45.8, "hbm": 88.4, "pwr": 1281}, {"m": 23.35, "aic": 100.0, "hbm": 88.5, "pwr": 1817}, {"m": 23.77, "aic": 96.8, "hbm": 88.5, "pwr": 1696}, {"m": 24.19, "aic": 67.8, "hbm": 88.5, "pwr": 1468}, {"m": 24.6, "aic": 100.0, "hbm": 88.5, "pwr": 1812}, {"m": 25.02, "aic": 99.1, "hbm": 88.5, "pwr": 1741}, {"m": 25.44, "aic": 74.9, "hbm": 88.5, "pwr": 1498}, {"m": 25.85, "aic": 100.0, "hbm": 88.5, "pwr": 1819}, {"m": 26.27, "aic": 96.2, "hbm": 88.5, "pwr": 1656}, {"m": 26.69, "aic": 68.8, "hbm": 88.5, "pwr": 1480}, {"m": 27.1, "aic": 100.0, "hbm": 88.5, "pwr": 1830}, {"m": 27.52, "aic": 100.0, "hbm": 88.5, "pwr": 1695}, {"m": 27.94, "aic": 65.1, "hbm": 88.5, "pwr": 1434}, {"m": 28.36, "aic": 100.0, "hbm": 88.5, "pwr": 1816}, {"m": 28.77, "aic": 91.0, "hbm": 88.6, "pwr": 1580}, {"m": 29.19, "aic": 89.9, "hbm": 88.6, "pwr": 1559}, {"m": 29.61, "aic": 100.0, "hbm": 88.6, "pwr": 1798}, {"m": 30.02, "aic": 77.2, "hbm": 88.6, "pwr": 1443}, {"m": 30.44, "aic": 92.4, "hbm": 88.6, "pwr": 1570}, {"m": 30.86, "aic": 100.0, "hbm": 88.6, "pwr": 1788}, {"m": 31.27, "aic": 57.1, "hbm": 88.7, "pwr": 1425}, {"m": 31.69, "aic": 3.2, "hbm": 88.7, "pwr": 823}, {"m": 32.11, "aic": 83.1, "hbm": 88.7, "pwr": 1462}, {"m": 32.53, "aic": 85.9, "hbm": 88.7, "pwr": 1501}, {"m": 32.94, "aic": 84.9, "hbm": 88.7, "pwr": 1533}, {"m": 33.36, "aic": 88.0, "hbm": 88.7, "pwr": 1561}, {"m": 33.78, "aic": 85.9, "hbm": 88.7, "pwr": 1550}, {"m": 34.19, "aic": 91.8, "hbm": 88.7, "pwr": 1554}, {"m": 34.61, "aic": 89.1, "hbm": 88.7, "pwr": 1554}, {"m": 35.03, "aic": 95.5, "hbm": 88.7, "pwr": 1606}, {"m": 35.44, "aic": 100.0, "hbm": 88.7, "pwr": 1680}, {"m": 35.86, "aic": 100.0, "hbm": 88.7, "pwr": 1814}, {"m": 36.28, "aic": 66.6, "hbm": 88.7, "pwr": 1422}, {"m": 36.7, "aic": 100.0, "hbm": 88.7, "pwr": 1789}, {"m": 37.11, "aic": 100.0, "hbm": 88.7, "pwr": 1754}, {"m": 37.53, "aic": 6.0, "hbm": 88.7, "pwr": 860}, {"m": 37.95, "aic": 100.0, "hbm": 88.7, "pwr": 1822}, {"m": 38.36, "aic": 100.0, "hbm": 88.7, "pwr": 1728}, {"m": 38.78, "aic": 36.1, "hbm": 88.7, "pwr": 1182}, {"m": 39.2, "aic": 100.0, "hbm": 88.7, "pwr": 1818}, {"m": 39.61, "aic": 95.1, "hbm": 88.7, "pwr": 1565}, {"m": 40.03, "aic": 92.1, "hbm": 88.7, "pwr": 1553}, {"m": 40.45, "aic": 90.1, "hbm": 88.7, "pwr": 1544}, {"m": 40.87, "aic": 88.6, "hbm": 88.7, "pwr": 1542}, {"m": 41.28, "aic": 91.1, "hbm": 88.7, "pwr": 1551}, {"m": 41.7, "aic": 86.0, "hbm": 88.7, "pwr": 1507}, {"m": 42.12, "aic": 14.9, "hbm": 88.7, "pwr": 966}, {"m": 42.53, "aic": 100.0, "hbm": 88.7, "pwr": 1715}, {"m": 42.95, "aic": 82.6, "hbm": 88.7, "pwr": 1484}, {"m": 43.37, "aic": 58.0, "hbm": 88.7, "pwr": 1385}, {"m": 43.78, "aic": 62.5, "hbm": 88.7, "pwr": 1417}, {"m": 44.2, "aic": 95.4, "hbm": 88.7, "pwr": 1605}, {"m": 44.62, "aic": 100.0, "hbm": 88.7, "pwr": 1787}, {"m": 45.04, "aic": 100.0, "hbm": 88.7, "pwr": 1776}, {"m": 45.45, "aic": 100.0, "hbm": 88.7, "pwr": 1797}, {"m": 45.87, "aic": 100.0, "hbm": 88.7, "pwr": 1691}, {"m": 46.29, "aic": 72.9, "hbm": 88.7, "pwr": 1485}, {"m": 46.7, "aic": 45.8, "hbm": 88.7, "pwr": 1307}, {"m": 47.12, "aic": 90.4, "hbm": 88.7, "pwr": 1568}, {"m": 47.54, "aic": 100.0, "hbm": 88.7, "pwr": 1770}, {"m": 47.95, "aic": 98.8, "hbm": 89.0, "pwr": 1688}, {"m": 48.37, "aic": 100.0, "hbm": 89.0, "pwr": 1742}, {"m": 48.79, "aic": 100.0, "hbm": 89.0, "pwr": 1796}, {"m": 49.21, "aic": 100.0, "hbm": 89.0, "pwr": 1814}, {"m": 49.62, "aic": 100.0, "hbm": 89.0, "pwr": 1813}, {"m": 50.04, "aic": 100.0, "hbm": 89.0, "pwr": 1803}, {"m": 50.46, "aic": 85.8, "hbm": 89.0, "pwr": 1691}, {"m": 50.87, "aic": 87.2, "hbm": 89.0, "pwr": 1603}, {"m": 51.29, "aic": 89.5, "hbm": 89.0, "pwr": 1630}, {"m": 51.71, "aic": 98.9, "hbm": 89.0, "pwr": 1708}, {"m": 52.12, "aic": 100.0, "hbm": 89.0, "pwr": 1759}, {"m": 52.54, "aic": 100.0, "hbm": 89.0, "pwr": 1794}, {"m": 52.96, "aic": 6.1, "hbm": 89.0, "pwr": 862}, {"m": 53.38, "aic": 100.0, "hbm": 89.0, "pwr": 1793}, {"m": 53.79, "aic": 77.4, "hbm": 89.0, "pwr": 1552}, {"m": 54.21, "aic": 100.0, "hbm": 89.0, "pwr": 1766}, {"m": 54.63, "aic": 99.8, "hbm": 89.0, "pwr": 1704}, {"m": 55.04, "aic": 100.0, "hbm": 89.0, "pwr": 1814}, {"m": 55.46, "aic": 100.0, "hbm": 89.0, "pwr": 1817}, {"m": 55.88, "aic": 92.1, "hbm": 89.0, "pwr": 1627}, {"m": 56.29, "aic": 100.0, "hbm": 89.0, "pwr": 1786}, {"m": 56.71, "aic": 100.0, "hbm": 89.0, "pwr": 1810}, {"m": 57.13, "aic": 89.4, "hbm": 89.0, "pwr": 1646}, {"m": 57.55, "aic": 86.0, "hbm": 89.0, "pwr": 1651}, {"m": 57.96, "aic": 95.8, "hbm": 89.0, "pwr": 1669}, {"m": 58.38, "aic": 99.0, "hbm": 89.0, "pwr": 1761}, {"m": 58.8, "aic": 100.0, "hbm": 89.0, "pwr": 1825}, {"m": 59.21, "aic": 93.6, "hbm": 89.0, "pwr": 1735}, {"m": 59.63, "aic": 0.0, "hbm": 89.0, "pwr": 784}, {"m": 60.05, "aic": 96.2, "hbm": 89.0, "pwr": 1659}, {"m": 60.46, "aic": 100.0, "hbm": 89.0, "pwr": 1756}, {"m": 60.88, "aic": 100.0, "hbm": 89.0, "pwr": 1776}, {"m": 61.3, "aic": 100.0, "hbm": 89.0, "pwr": 1796}, {"m": 61.72, "aic": 100.0, "hbm": 89.0, "pwr": 1806}, {"m": 62.13, "aic": 100.0, "hbm": 89.0, "pwr": 1779}, {"m": 62.55, "aic": 100.0, "hbm": 89.0, "pwr": 1709}, {"m": 62.97, "aic": 83.4, "hbm": 89.0, "pwr": 1597}, {"m": 63.38, "aic": 87.0, "hbm": 89.1, "pwr": 1610}, {"m": 63.8, "aic": 92.8, "hbm": 89.1, "pwr": 1642}, {"m": 64.22, "aic": 100.0, "hbm": 89.1, "pwr": 1742}, {"m": 64.63, "aic": 100.0, "hbm": 89.1, "pwr": 1792}, {"m": 65.05, "aic": 0.0, "hbm": 89.1, "pwr": 790}, {"m": 65.47, "aic": 87.6, "hbm": 89.1, "pwr": 1517}, {"m": 65.88, "aic": 100.0, "hbm": 89.1, "pwr": 1752}, {"m": 66.3, "aic": 99.5, "hbm": 89.1, "pwr": 1700}, {"m": 66.72, "aic": 100.0, "hbm": 89.1, "pwr": 1737}, {"m": 67.14, "aic": 97.2, "hbm": 89.1, "pwr": 1634}, {"m": 67.55, "aic": 97.4, "hbm": 89.1, "pwr": 1619}, {"m": 67.97, "aic": 90.6, "hbm": 89.1, "pwr": 1588}, {"m": 68.39, "aic": 100.0, "hbm": 89.1, "pwr": 1745}, {"m": 68.8, "aic": 100.0, "hbm": 89.1, "pwr": 1665}, {"m": 69.22, "aic": 100.0, "hbm": 89.1, "pwr": 1677}, {"m": 69.64, "aic": 0.0, "hbm": 89.1, "pwr": 783}, {"m": 70.06, "aic": 54.2, "hbm": 89.1, "pwr": 1371}, {"m": 70.47, "aic": 67.2, "hbm": 89.1, "pwr": 1473}, {"m": 70.89, "aic": 0.0, "hbm": 89.1, "pwr": 775}, {"m": 71.31, "aic": 41.5, "hbm": 89.1, "pwr": 1392}, {"m": 71.72, "aic": 47.8, "hbm": 89.1, "pwr": 1326}, {"m": 72.14, "aic": 36.2, "hbm": 89.1, "pwr": 1246}, {"m": 72.56, "aic": 0.0, "hbm": 89.1, "pwr": 772}, {"m": 72.97, "aic": 62.8, "hbm": 89.1, "pwr": 1390}, {"m": 73.39, "aic": 50.2, "hbm": 89.1, "pwr": 1350}, {"m": 73.81, "aic": 49.9, "hbm": 89.1, "pwr": 1358}, {"m": 74.23, "aic": 0.0, "hbm": 89.1, "pwr": 772}, {"m": 74.64, "aic": 42.4, "hbm": 89.1, "pwr": 1290}, {"m": 75.06, "aic": 30.8, "hbm": 89.1, "pwr": 1138}, {"m": 75.48, "aic": 0.0, "hbm": 89.1, "pwr": 769}, {"m": 75.89, "aic": 0.0, "hbm": 89.1, "pwr": 763}, {"m": 76.31, "aic": 0.0, "hbm": 89.1, "pwr": 760}, {"m": 76.73, "aic": 0.0, "hbm": 89.1, "pwr": 759}, {"m": 77.14, "aic": 0.0, "hbm": 89.1, "pwr": 758}, {"m": 77.56, "aic": 0.0, "hbm": 89.1, "pwr": 758}, {"m": 77.98, "aic": 0.0, "hbm": 89.1, "pwr": 757}, {"m": 78.4, "aic": 0.0, "hbm": 89.1, "pwr": 756}]}};
+const ISSUES = [{"id": "P0-1", "sev": "P0", "cat": "PD 排队顺序倒置", "title": "Handoff 模式下先跑完 Prefill 再进 Decode 队列，长期钉死读题显存并耗光超时", "plain": "相当于把菜全炒好装盘放凉，再把客人拦在门口等空桌。请求在队列里干等期间，Prefill 节点显存被死死占用无法回收，还会把首字超时时间扣光。", "pro": "unified_pd.py:980-986, 2207-2216, 1298-1306 先执行 Prefill/Encode 再进入最长 300s 的 SloAdmissionQueue，且未扣除队列等待时长。Phase 6a 实测 16 卡 Prefill KV 均值从 2.1% 暴涨 13 倍至 27.5%（峰值 49.5%）。", "fix": "将 Decode 准入排队前置到 Prefill 触发之前，拿到准入租约后再启动 Prefill；超时计时与排队等待解耦。"}, {"id": "P0-2", "sev": "P0", "cat": "控制律双缺陷", "title": "动态流控过载缩不动 + 欠载无冷却 6 秒冲顶 256，引发剧烈锯齿震荡", "plain": "店里太挤想限人数时被旧人数卡住缩不下来；一旦稍微空一点，门童又没设冷却期，6 秒内直接放开到 256 人把洪水再次灌进来，导致打字比不开流控更慢。", "pro": "admission.py:189 过载分支执行 max(new_limit, inflight)（且 unified_pd.py:736 在释放前先报时延）阻塞缩容并清空窗口；admission.py:194-201 欠载分支无冷却且不重置窗口。Phase 3 实测 limit 在 [3, 256] 每 ~75s 震荡，TPOT P95 反劣化 +5.3%（68.3→71.9ms）、Max +8.5%（89.5ms）。", "fix": "删除 max(new_limit, inflight) 夹紧；调大/调小均加冷却周期（3~5s）并清空观测窗；放大改用温和 AIMD 缓增（+1 或 +5%）。"}, {"id": "P0-3", "sev": "P0", "cat": "热重载状态泄漏", "title": "在线热关流控开关永久泄漏 126 个幽灵并发，热开时清空 SHM 在途字数", "plain": "客人进门在远程账本记名，热关开关后离店改去本地账本消名，远程账本人数永远减不掉；下次再开流控，这些幽灵用户会永久占坑甚至锁死服务。", "pro": "scheduler_client.py:2291-2308, 2827-2834 释放时读取当前 _use_rpc_allocate() 而非进门通道；writer.py:230-247 在 False→True 时清零 SHM tokens。Phase 7c 单向热关排空 15s 后，179.183.4.2 全部 8 台 vLLM 运行数为 0.0，Coordinator 账本永久残留 126.0（[16,16,16,14,16,16,16,16]）。", "fix": "在 AllocationReceipt 上持久化分配通道（rpc/shm），释放严格按进门通道原路回收；禁止热切时暴力清空 SHM 在途负载。"}, {"id": "P0-4", "sev": "P0", "cat": "智能选卡三连坑", "title": "slo_aware 量纲淹没 + 空闲卡 28 倍反噬 + Top-K=3 引爆 288 次假 503", "plain": "① 单卡 14 万字数把 1~10 的超标分彻底淹没；② 完全空闲的卡反被公式算成 923ms 超级慢卡；③ 慢卡被限流后字数最少、霸占 Top-3 名单，调度器全拒狂报 503，完全无视后面 5 张大空闲健康卡。", "pro": "policy/slo_aware.py 未归一化 active_tokens(~140k) 与 slo_violation(1..10)；kv_usage.py:216 过滤 batch=0 使空闲卡落入 predictor.py:147 线性公式（923ms vs 32ms = 28×）；Worker 仅传 Top-3 候选给 Scheduler。Phase 6b 权×5000 仍无效（P95 64.3ms）；Phase 6a 爆发 288 次 503（6.14% 失败），健康卡仅 30.1ms。", "fix": "负载分与 SLO 违约分统一归一化至 [0,1]；空闲卡（batch=0）赋最优基准延迟；Top-K 全拒时 Scheduler 回退扫描其余健康实例。"}, {"id": "P0-5", "sev": "P0", "cat": "监控指标失效", "title": "排队等待指标永不归零（误导 HPA 无限扩容）+ Prefill 扩容计数恒为 0", "plain": "统计排队均值时跳过了所有“无需排队”的正常请求，导致历史上只要堵过 1 秒，后面彻底空闲一整天监控依然显示严重堵车，按文档配自动扩容会无限买机器。", "pro": "scheduler_server.py:285-287 跳过 queue_wait_ms == 0 样本。Phase 4 恢复低载 C=64 无排队跑满 3 分钟并排空后，motor:slo_queue_wait_seconds 仍死卡 0.856s；Phase 7a 死卡 8.891s；全程 27,967 次分配中 motor:slo_prefill_scheduled_total 恒为 0.0。", "fix": "将 0ms 排队样本纳入滑动时间窗均值（或按时间衰减归零）；补齐 Prefill 调度计数或修正文档 HPA 指标建议。"}, {"id": "P0-6", "sev": "P0", "cat": "CI 单测与越界改动", "title": "PR 原始分支自带 4 个失败单测 + 未说明地修改了前缀缓存 Token 计算", "plain": "直接跑 PR 自带的单元测试就挂 4 个；同时代码悄悄减掉了命中缓存的输入字数，可能把 Decode 所需显存低估最多 10 倍。", "pro": "Linux 容器（Python 3.12.16, pytest 8.4.2）执行 tests/coordinator/：3,486 passed, 4 failed（test_slo_aware_policy.py ×3 未更新 batch/kv_blocks mock；test_scheduler_allocate_arbitration.py ×1 违背单引擎家族校验）；metric_computer.py:704-708 静默扣减 cached prompt tokens。", "fix": "修绿全部 4 项单测；回退或单独评审 metric_computer.py 对缓存 Token 的扣减逻辑。"}, {"id": "P1-1", "sev": "P1", "cat": "关闭态隐性开销", "title": "默认关闭所有新功能时，8-Worker 协调器仍多消耗 +8.6% CPU", "plain": "哪怕把开关全关掉，系统还是在每个字返回时做多余的解析和发消息，白白多吃将近一成 CPU。", "pro": "Phase 1 (upstream 基线) 8-Worker CPU 均值 192.1% vs Phase 2 (PR 关闭态) 208.6%（+8.6%），QPS -1.26%（14.94→14.75），源于 SSE 逐 Token 热路径无条件 json.loads() + 2× REPORT_LATENCY。", "fix": "在流式热路径入口加开关短路判断，关闭态实现零 JSON 解析、零多余 RPC。"}, {"id": "P1-2", "sev": "P1", "cat": "高 QPS 尾延迟", "title": "短请求高 QPS（31.4 QPS）下，Lease RPC 导致 TPOT P95 增加 +24.5%", "plain": "短问题高峰期，走远程租约接口虽然每秒处理条数没掉，但最慢 5% 用户的吐字抖动变大了四分之一。", "pro": "Phase 7b 对照：SHM CAS (31.40 QPS, TPOT P95 97.7ms) vs ALLOCATE_WITH_LEASE RPC (31.48 QPS, TPOT P95 121.6ms, +24.5%)。", "fix": "精简 ZMQ RPC 序列化与锁粒度，降低高 QPS 下的控制面排队抖动。"}, {"id": "P1-3", "sev": "P1", "cat": "混部角色漏账", "title": "遗留 role='both' 混部节点存在分配/释放通道分裂风险", "plain": "非 PD 分离的混合部署模式下，请求可能出现和热重载类似的账本漏减。", "pro": "scheduler_client.py 路由分支未以 AllocationReceipt 绑定释放路径，已被 test_pr1861_review_repros.py 9/9 独立单测复现。", "fix": "与 P0-3 统一收口，按进门凭证原路释放。"}, {"id": "P1-4", "sev": "P1", "cat": "指标双计数 & 协程", "title": "队列重试重复累计等待时长 + 热路径无界创建 asyncio.Task", "plain": "重试排队会把等待时间算两遍；高频上报无限制开后台任务，下游抖动时容易堆积内存。", "pro": "slo/queue.py 重试出队多次记账；unified_pd.py 异步热路径直接 create_task 缺乏有界背压控制。", "fix": "仅在最终出队记账一次；时延上报改用有界队列 + 单消费者批量冲刷。"}, {"id": "P1-5", "sev": "P1", "cat": "文档与 PR 拆分", "title": "配置文档写错 JSON 键名 'aigw_model'（应为 'aigw'）+ 9,053 行单体 PR 过重", "plain": "照文档抄配置会因键名拼错完全不生效；58 个文件打包成一个大 PR 难以灰度与回滚。", "pro": "docs 示例键名与实际 config schema 不符；PR 跨越路由、租约、SHM、控制律、监控、文档 6 大模块，且与主干存在 3 处 import 冲突。", "fix": "修正文档配置键名，并将 PR 拆分为 2~3 个独立可测、可单独回滚的小 PR 分批合入。"}, {"id": "OK-1", "sev": "OK", "cat": "正向验证 · 方向可行", "title": "锁定单卡并发上限=12 时，TPOT 稳压在 33.7ms / P95 36.1ms（完美达标）", "plain": "只要门童真的把人数稳住，AI 打字立刻从卡顿的 68ms 变成行云流水的 34ms，证明业务思路完全正确。", "pro": "Phase 7a 实测（3,858 请求，15.18 QPS）：TPOT Mean 33.3ms / P50 33.7ms / P95 36.1ms / Max 37.1ms，全部低于 38ms SLO 线。", "fix": "保留限流框架，重构动态调整公式即可在生产落地。"}, {"id": "OK-2", "sev": "OK", "cat": "正向验证 · 断连稳健", "title": "601 次流式中途客户端强断：排空后 0 幽灵并发泄漏、/dev/shm 0 残留", "plain": "用户聊到一半突然关网页或断网，系统能精准把占用的名额收回来，不会越用越少。", "pro": "Phase 4 主动注入 601 次中途断连 + Phase 7b 4,874 次高 QPS 租约 RPC，排空后 8 卡 inflight 均精准归 0.0，/dev/shm/motor-alloc-* 0 残留。", "fix": "正常断连的租约回收链路实现稳健，继续保持。"}];
+
+function toggleTheme() {
+  const r = document.documentElement;
+  const dk = r.getAttribute('data-theme') === 'dark';
+  r.setAttribute('data-theme', dk ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dk ? '深色' : '浅色';
+}
+
+// Scroll spy for top toolbar
+const tocA = document.querySelectorAll('.toc-a');
+const chEls = ['ch0','ch1','ch2','ch3','ch4','ch5','ch6','ch7'].map(id => document.getElementById(id));
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 110;
+  let idx = 0;
+  chEls.forEach((el, i) => { if (el && el.offsetTop <= y) idx = i; });
+  tocA.forEach((a, i) => a.classList.toggle('active', i === idx));
+}, { passive: true });
+
+// Optional subtle typing preview bar (all real data already visible above!)
+let tmr = null;
+const SIM_TXT = {
+  p1:  { ms: 68.3, txt: '【无流控 68.3ms/字】448 人挤进 8 张卡，显存带宽打架，每个字都一顿一顿的，明显卡顿……' },
+  p7a: { ms: 33.7, txt: '【理想限流 33.7ms/字】每张卡稳控 12 人，每秒近 30 字行云流水，丝滑流畅且保持 15.18 QPS 高吞吐！' },
+  p3:  { ms: 71.9, txt: '【PR #1861 实测 71.9ms/字】上限在 3↔256 剧烈过山车，反而比不开流控更慢 +5.3%，最差达 89.5ms！' }
+};
+function playType(k, btn) {
+  if (tmr) clearInterval(tmr);
+  if (btn) { btn.parentElement.querySelectorAll('button').forEach(b => b.className = ''); btn.className = 'active'; }
+  const m = SIM_TXT[k], el = document.getElementById('simLine');
+  el.textContent = '';
+  let i = 0;
+  tmr = setInterval(() => {
+    if (i < m.txt.length) el.textContent += m.txt[i++];
+    else clearInterval(tmr);
+  }, Math.round(m.ms * 1.35));
+}
+playType('p7a', null);
+
+// =========================================================================
+// CLEAN PUBLICATION SVG CHART ENGINE (INTERACTIVE HOVER CROSSHAIR + TOOLTIP)
+// =========================================================================
+const tip = document.getElementById('tip');
+function renderChart(elId, series, opts) {
+  const W = opts.W || 470, H = opts.H || 235;
+  const pad = { l: 44, r: 14, t: 16, b: 26 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  let xmin = opts.xmin ?? Infinity, xmax = opts.xmax ?? -Infinity;
+  let ymin = opts.ymin ?? 0, ymax = opts.ymax ?? -Infinity;
+  series.forEach(s => s.pts.forEach(p => {
+    if (opts.xmin === undefined) xmin = Math.min(xmin, p[0]);
+    if (opts.xmax === undefined) xmax = Math.max(xmax, p[0]);
+    if (opts.ymax === undefined) ymax = Math.max(ymax, p[1]);
+  }));
+  (opts.bars || []).forEach(b => b.pts.forEach(p => { if (opts.ymax === undefined) ymax = Math.max(ymax, p[1]); }));
+  if (ymax <= ymin) ymax = ymin + 1;
+  const sx = x => pad.l + ((x - xmin) / Math.max(1e-6, xmax - xmin)) * iw;
+  const sy = y => pad.t + ih - ((y - ymin) / Math.max(1e-6, ymax - ymin)) * ih;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="user-select:none;">`;
+  svg += `<rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" rx="5" fill="var(--svg-bg)" stroke="var(--line)"/>`;
+
+  (opts.bands || []).forEach(b => {
+    const y1 = sy(Math.min(ymax, b.y2)), y2 = sy(Math.max(ymin, b.y1));
+    svg += `<rect x="${pad.l}" y="${y1.toFixed(1)}" width="${iw}" height="${Math.max(0, y2-y1).toFixed(1)}" fill="${b.color}" opacity="0.14"/>`;
+  });
+  (opts.vlines || []).forEach(v => {
+    if (v.x2 !== undefined) {
+      const x1 = sx(v.x), x2 = sx(v.x2);
+      svg += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2-x1).toFixed(1)}" height="${ih}" fill="${v.color}" opacity="0.09"/>`;
+    }
+  });
+
+  for (let i = 0; i <= 4; i++) {
+    const yv = ymin + (ymax - ymin) * i / 4, yy = sy(yv);
+    svg += `<line x1="${pad.l}" y1="${yy.toFixed(1)}" x2="${W-pad.r}" y2="${yy.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${pad.l-6}" y="${(yy+3.5).toFixed(1)}" fill="var(--ink-3)" font-size="10" text-anchor="end">${yv.toFixed(opts.ydec ?? 0)}${opts.yunit||''}</text>`;
+  }
+  for (let i = 0; i <= 5; i++) {
+    const xv = xmin + (xmax - xmin) * i / 5, xx = sx(xv);
+    svg += `<text x="${xx.toFixed(1)}" y="${H-6}" fill="var(--ink-3)" font-size="10" text-anchor="middle">${xv.toFixed(0)}${opts.xunit||''}</text>`;
+  }
+
+  (opts.bars || []).forEach(b => {
+    b.pts.forEach(p => {
+      if (p[1] <= 0) return;
+      const xx = sx(p[0]), yy = sy(p[1]), base = sy(ymin), bh = Math.max(1, base - yy);
+      svg += `<rect x="${(xx-4).toFixed(1)}" y="${yy.toFixed(1)}" width="8" height="${bh.toFixed(1)}" rx="2" fill="${b.color}" opacity="0.82"/>`;
+      if (p[1] >= 18) svg += `<text x="${xx.toFixed(1)}" y="${(yy-4).toFixed(1)}" fill="${b.color}" font-size="9.8" font-weight="800" text-anchor="middle">${Math.round(p[1])}</text>`;
+    });
+  });
+
+  series.forEach(s => {
+    if (!s.pts.length) return;
+    const d = s.pts.map((p, i) => (i ? 'L' : 'M') + sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join(' ');
+    if (s.area) {
+      const lx = sx(s.pts[s.pts.length-1][0]).toFixed(1), fx = sx(s.pts[0][0]).toFixed(1), by = sy(ymin).toFixed(1);
+      svg += `<path d="${d} L${lx},${by} L${fx},${by} Z" fill="${s.color}" opacity="0.08"/>`;
+    }
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.1}" stroke-dasharray="${s.dash||''}" stroke-linejoin="round" opacity="${s.op||1}"/>`;
+  });
+
+  (opts.hlines || []).forEach(hl => {
+    const yy = sy(hl.y);
+    svg += `<line x1="${pad.l}" y1="${yy.toFixed(1)}" x2="${W-pad.r}" y2="${yy.toFixed(1)}" stroke="${hl.color}" stroke-dasharray="5,4" stroke-width="1.4"/>`;
+    const lw = hl.label.length * 8.2 + 14;
+    svg += `<rect x="${(W-pad.r-lw-4).toFixed(1)}" y="${(yy-18).toFixed(1)}" width="${lw.toFixed(1)}" height="15" rx="4" fill="var(--paper)" stroke="${hl.color}" stroke-width="0.85"/>`;
+    svg += `<text x="${W-pad.r-10}" y="${(yy-7).toFixed(1)}" fill="${hl.color}" font-size="9.8" font-weight="700" text-anchor="end">${hl.label}</text>`;
+  });
+  (opts.vlines || []).forEach(vl => {
+    const xx = sx(vl.x);
+    svg += `<line x1="${xx.toFixed(1)}" y1="${pad.t}" x2="${xx.toFixed(1)}" y2="${pad.t+ih}" stroke="${vl.color}" stroke-dasharray="4,3" stroke-width="1.3"/>`;
+    const anch = vl.anchor || 'start', dx = anch === 'end' ? -5 : 5;
+    svg += `<text x="${(xx+dx).toFixed(1)}" y="${pad.t + (vl.dy || 13)}" fill="${vl.color}" font-size="9.8" font-weight="800" text-anchor="${anch}">${vl.label}</text>`;
+  });
+
+  svg += `<line class="xhair" x1="-10" y1="${pad.t}" x2="-10" y2="${pad.t+ih}" stroke="var(--accent)" stroke-width="1.1" stroke-dasharray="3,2" style="display:none;"/>`;
+  series.forEach((s, si) => {
+    svg += `<circle class="xdot-${si}" cx="-10" cy="-10" r="3.8" fill="${s.color}" stroke="#fff" stroke-width="1.5" style="display:none;"/>`;
+  });
+  svg += `<rect class="hz" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair;"/>`;
+  svg += `</svg>`;
+
+  const host = document.getElementById(elId);
+  host.innerHTML = svg;
+  const svgEl = host.querySelector('svg');
+  const hz = svgEl.querySelector('.hz');
+  const xhair = svgEl.querySelector('.xhair');
+  hz.addEventListener('mousemove', e => {
+    const rect = svgEl.getBoundingClientRect();
+    const mx = ((e.clientX - rect.left) / rect.width) * W;
+    const xVal = xmin + ((mx - pad.l) / iw) * (xmax - xmin);
+    if (xVal < xmin || xVal > xmax) return;
+    xhair.setAttribute('x1', mx.toFixed(1)); xhair.setAttribute('x2', mx.toFixed(1)); xhair.style.display = 'block';
+    const near = pts => { let b=null, bd=Infinity; for (const p of pts) { const d=Math.abs(p[0]-xVal); if (d<bd){bd=d;b=p;} } return b; };
+    let rows = [`<div style="font-weight:800; margin-bottom:3px; border-bottom:1px solid rgba(148,163,184,0.3); padding-bottom:3px;">${xVal.toFixed(opts.xdec ?? 0)}${opts.xunit||''}</div>`];
+    (opts.bars || []).forEach(b => { const p = near(b.pts); if (p) rows.push(`<div><span style="color:${b.color}">■</span> ${b.name}: <strong>${p[1].toFixed(0)}</strong></div>`); });
+    series.forEach((s, si) => {
+      const p = near(s.pts), dot = svgEl.querySelector('.xdot-'+si);
+      if (p) {
+        dot.setAttribute('cx', sx(p[0]).toFixed(1)); dot.setAttribute('cy', sy(p[1]).toFixed(1)); dot.style.display = 'block';
+        const val = s.scale ? (p[1]/s.scale).toFixed(2) : p[1].toFixed(opts.valdec ?? 1);
+        rows.push(`<div><span style="color:${s.color}">●</span> ${s.name}: <strong>${val}${s.unit || opts.yunit || ''}</strong></div>`);
+      }
+    });
+    tip.innerHTML = rows.join(''); tip.style.display = 'block';
+    tip.style.left = Math.min(window.innerWidth - 280, e.clientX + 16) + 'px';
+    tip.style.top = Math.max(12, e.clientY - 18) + 'px';
+  });
+  hz.addEventListener('mouseleave', () => {
+    xhair.style.display = 'none';
+    series.forEach((_, si) => svgEl.querySelector('.xdot-'+si).style.display = 'none');
+    tip.style.display = 'none';
+  });
+}
+
+// Render ALL Charts Immediately (No hidden tabs!)
+renderChart('chart_p3_limit', [
+  { name: "单卡最高 limit", color: "#BE123C", w: 1.3, dash: "4,3", op: 0.85, pts: D.p3_trace.map(p => [p.t, p.lim_max]) },
+  { name: "8卡平均 limit", color: "#1D4ED8", w: 2.2, area: true, pts: D.p3_trace.map(p => [p.t, p.lim_mean]) },
+  { name: "8卡平均 inflight", color: "#047857", w: 1.7, pts: D.p3_trace.map(p => [p.t, p.inf_mean]) },
+], { H: 225, xunit: "秒", ymax: 282, bands: [{ y1: 12, y2: 24, color: "#047857" }], hlines: [{ y: 256, color: "#B45309", label: "初始上限 256" }] });
+
+renderChart('chart_p3_tpot', [
+  { name: "Phase 1 无流控 P95", color: "#94A3B8", w: 1.6, dash: "4,3", unit: "ms", pts: D.p1_ts.map(p => [p.t, p.tpot95]) },
+  { name: "Phase 3 开流控 P95", color: "#BE123C", w: 2.2, unit: "ms", pts: D.p3_ts.map(p => [p.t, p.tpot95]) },
+  { name: "Phase 3 开流控 P50", color: "#B45309", w: 1.7, unit: "ms", pts: D.p3_ts.map(p => [p.t, p.tpot50]) },
+], { W: 920, H: 220, xunit: "秒", yunit: "ms", ymin: 20, ymax: 86, bands: [{ y1: 38, y2: 43, color: "#047857" }], hlines: [{ y: 43, color: "#047857", label: "SLO 上限 43ms" }] });
+
+renderChart('chart_p6a_503', [
+  { name: "吞吐 QPS", color: "#1D4ED8", w: 1.9, scale: 4, unit: " req/s", pts: D.p6a_ts.map(p => [p.t, p.qps * 4]) },
+  { name: "实时 TPOT P50", color: "#B45309", w: 2.0, unit: "ms", pts: D.p6a_ts.map(p => [p.t, p.tpot50]) },
+], { H: 230, xunit: "秒", ymax: 188, bars: [{ name: "10s 内 503 报错", color: "#BE123C", pts: D.p6a_ts.map(p => [p.t, p.err]) }], hlines: [{ y: 38, color: "#047857", label: "健康线 38ms" }] });
+
+renderChart('chart_p7a_leak', [
+  { name: "8卡总 limit", color: "#1D4ED8", w: 1.8, dash: "5,3", pts: D.p7a_trace.map(p => [p.t, p.lim_mean * 8]) },
+  { name: "8卡总 inflight", color: "#BE123C", w: 2.3, area: true, pts: D.p7a_trace.map(p => [p.t, p.inf_sum]) },
+], { H: 195, xunit: "秒", ymax: 540, vlines: [{ x: 100, color: "#B45309", label: "限流96", anchor: "end", dy: 26 }, { x: 150, x2: 200, color: "#BE123C", label: "热关→死冻101", dy: 26 }] });
+
+const ghosts = [16, 16, 16, 14, 16, 16, 16, 16];
+document.getElementById('ghost8').innerHTML = ghosts.map((v, i) =>
+  `<div class="d8-c" style="background:var(--paper);"><strong>d${i}</strong><br/><span style="color:var(--emerald);">真:0</span><br/><span style="color:var(--crimson);font-weight:800;">账:${v}</span></div>`
+).join('');
+
+renderChart('chart_p4_qw', [
+  { name: "8卡总并发 ÷ 100", color: "#047857", w: 1.6, op: 0.78, pts: D.p4_trace.map(p => [p.t, p.inf_sum / 100]) },
+  { name: "排队等待监控 (s)", color: "#6D28D9", w: 2.5, unit: "s", pts: D.p4_trace.map(p => [p.t, p.qw]) },
+], { H: 215, xunit: "秒", ydec: 1, valdec: 3, ymax: 4.8, vlines: [{ x: 180, color: "#BE123C", label: "C=480 波峰" }, { x: 420, x2: 620, color: "#047857", label: "低载无排队期" }] });
+
+// Node hardware cards (Real IPs ONLY)
+const NODES = [
+  { ip: "179.183.4.2", role: "8× Decode (原生 ACLGraph)", col: "#047857", kv: "在线 KV 峰值 99.4%（210 万 Token）" },
+  { ip: "179.170.2.3", role: "8× Prefill + 8-Worker 协调器", col: "#1D4ED8", kv: "在线 KV 峰值 49.5%（P0-1 滞留）" },
+  { ip: "179.180.4.3", role: "8× Prefill（跨机 RoCE）", col: "#6D28D9", kv: "在线 KV 峰值 49.5%（P0-1 滞留）" },
+];
+document.getElementById('nodeCards').innerHTML = NODES.map(n => {
+  const s = D.npu_stats[n.ip];
+  return `<div class="node-card">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+      <span class="node-ip" style="color:${n.col};">${n.ip}</span>
+      <span style="font-size:11.5px; font-weight:700; color:var(--emerald);">8/8 健康</span>
+    </div>
+    <div style="font-size:12px; color:var(--ink-3); margin-bottom:10px;">${n.role}</div>
+    <div style="display:flex; justify-content:space-between; font-size:12.2px;"><span>显存 HBM</span><strong>${s.hbm_gb_mean} GB (${s.hbm_mean_pct}%)</strong></div>
+    <div class="node-bar"><div class="node-fill" style="width:${s.hbm_mean_pct}%; background:${n.col};"></div></div>
+    <div style="display:flex; justify-content:space-between; font-size:12.2px;"><span>算力 AICore 均值 / P90</span><strong>${s.aicore_mean_pct}% / 100%</strong></div>
+    <div class="node-bar"><div class="node-fill" style="width:${s.aicore_mean_pct}%; background:${n.col};"></div></div>
+    <div style="font-size:11.8px; color:var(--ink-3);">峰值功耗 ${s.power_w_max.toFixed(0)}W · 最高温 ${s.temp_c_max}°C<br/>${n.kv}</div>
+  </div>`;
+}).join('');
+
+function switchNpu(m, btn) {
+  if (btn) { btn.parentElement.querySelectorAll('button').forEach(b => b.className = ''); btn.className = 'active'; }
+  const cfg = {
+    aic: { yunit: "%", ymax: 108, valdec: 1, hl: [{ y: 77.5, color: "#047857", label: "Decode 均值 77.5%" }] },
+    pwr: { yunit: "W", ymax: 3200, valdec: 0, hl: [{ y: 1538, color: "#047857", label: "Decode 均值 1,538W" }] },
+    hbm: { yunit: "%", ymax: 100, valdec: 1, hl: [{ y: 90, color: "#1D4ED8", label: "90% 显存配额" }] },
+  }[m];
+  renderChart('chart_npu', [
+    { name: "179.170.2.3 (8P)", color: "#60A5FA", w: 1.3, op: 0.78, pts: D.npu_series["179.170.2.3"].map(p => [p.m, p[m]]) },
+    { name: "179.180.4.3 (8P)", color: "#A78BFA", w: 1.3, op: 0.78, pts: D.npu_series["179.180.4.3"].map(p => [p.m, p[m]]) },
+    { name: "179.183.4.2 (8D)", color: "#047857", w: 2.3, area: true, pts: D.npu_series["179.183.4.2"].map(p => [p.m, p[m]]) },
+  ], {
+    W: 920, H: 255, xunit: "分", xdec: 1, yunit: cfg.yunit, ymax: cfg.ymax, valdec: cfg.valdec,
+    hlines: cfg.hl,
+    vlines: [
+      { x: 10.5, color: "#94A3B8", label: "P2" },
+      { x: 19, color: "#BE123C", label: "P3 开流控" },
+      { x: 32, color: "#94A3B8", label: "P4 波峰" },
+      { x: 42.5, color: "#1D4ED8", label: "P5/P6 非对称" },
+      { x: 66, color: "#B45309", label: "P7 热重载" },
+    ]
+  });
+}
+switchNpu('aic', null);
+
+// Render ALL Review Issues FULLY EXPANDED (zero clicks required!)
+document.getElementById('allIssues').innerHTML = ISSUES.map(it => `
+  <div class="iss-card s-${it.sev}">
+    <div class="iss-top">
+      <span class="badge b-${it.sev}">${it.id} · ${it.cat}</span>
+      <strong style="font-size:14.2px;">${it.title}</strong>
+    </div>
+    <div class="iss-grid">
+      <div><strong>通俗解释（业务影响）</strong>${it.plain}</div>
+      <div><strong>专业剖析（源码与实测铁证）</strong>${it.pro}</div>
+      <div><strong>修复建议</strong>${it.fix}</div>
+    </div>
+  </div>
+`).join('');
+
+// Sortable 12-Phase Full Table + CSV Export
+const PHASE_ROWS = [
+  ["p1_upstream_baseline", "Phase 1 · upstream 基线", "纯净对照组（448 并发）"],
+  ["p2_pr1861_disabled", "Phase 2 · PR 默认关闭", "吞吐 -1.26%，CPU 多耗 +8.6%"],
+  ["p3_pr1861_admission", "Phase 3 · PR 动态流控 (38ms)", "P0-2：锯齿震荡，TPOT P95 +5.3%"],
+  ["p4_wave_disconnect_recovery", "Phase 4 · 波峰波谷 + 601 强断", "断连 0 漏；P0-5 死卡 0.856s"],
+  ["p5a_slo_aware_homo", "Phase 5a · slo_aware 同构", "同构均衡 20.2 vs 20.3"],
+  ["p5b_slo_aware_asym", "Phase 5b · slo_aware 慢卡默认", "P0-4：慢卡 47.8 vs 快卡 17.1"],
+  ["p6a_slo_aware_adm_asym", "Phase 6a · slo_aware + 流控", "P0-4+P0-1：288×503，P 卡 KV ×13"],
+  ["p6b_slo_aware_tuned_asym", "Phase 6b · slo_aware 权×5000", "P0-4：调权无效 P95 64.3ms"],
+  ["p7a_hot_reload_live", "Phase 7a · 锁上限12 + 热重载", "33.7ms 达标；热关死冻 101"],
+  ["p7b_cp_cas", "Phase 7b-1 · 短请求 SHM CAS", "高 QPS 31.4 基线（0 错）"],
+  ["p7b_cp_rpc_lease", "Phase 7b-2 · 短请求 Lease RPC", "吞吐平，TPOT P95 +24.5%"],
+  ["p7c_oneway_hot_disable", "Phase 7c · 单向热关排空", "P0-3：vLLM 0.0，账本漏 126.0"],
+].map(([k, name, note]) => {
+  const s = D.summaries[k], c = D.coord_stats[k] || {};
+  return {
+    key: k, name, note, wall_s: s.wall_s, ok: s.ok, err: s.errors, cancel: s.client_cancelled,
+    qps: s.qps, in_tok_s: s.input_tok_s, out_tok_s: s.output_tok_s,
+    tpot_mean: s.tpot_ms.mean, tpot50: s.tpot_ms.p50, tpot95: s.tpot_ms.p95, tpot99: s.tpot_ms.p99, tpotmax: s.tpot_ms.max,
+    ttft50: s.ttft_ms.p50/1000, ttft95: s.ttft_ms.p95/1000, ttftmax: s.ttft_ms.max/1000,
+    cpu: c.coord_cpu_mean || 0, cpu95: c.coord_cpu_p95 || 0,
+    pkv: c.p_kv_mean || 0, dkv: c.d_kv_max || 0,
+    slow_run: c.d_slow_avg_run || 0, fast_run: c.d_fast_avg_run || 0,
+    lim_range: (c.limit_range && c.limit_range[0] !== null) ? `${c.limit_range[0]}–${c.limit_range[1]}` : '关闭'
+  };
+});
+
+let sortCol = 'key', sortAsc = true;
+const COLS = [
+  ['name','阶段'],['wall_s','时长(s)'],['ok','成功'],['err','报错'],
+  ['qps','QPS'],['tpot50','TPOT P50'],['tpot95','TPOT P95'],['tpot99','TPOT P99'],
+  ['tpotmax','TPOT Max'],['ttft50','TTFT P50'],['ttft95','TTFT P95']
+];
+function sortPhases(col) {
+  if (sortCol === col) sortAsc = !sortAsc; else { sortCol = col; sortAsc = true; }
+  renderTable();
+}
+function renderTable() {
+  const rows = [...PHASE_ROWS].sort((a, b) => typeof a[sortCol] === 'string'
+    ? (sortAsc ? a[sortCol].localeCompare(b[sortCol]) : b[sortCol].localeCompare(a[sortCol]))
+    : (sortAsc ? a[sortCol] - b[sortCol] : b[sortCol] - a[sortCol]));
+  document.getElementById('tblPhases').innerHTML =
+    '<thead><tr>' + COLS.map(([c, l]) => `<th onclick="sortPhases('${c}')">${l} ${sortCol===c?(sortAsc?'▲':'▼'):''}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr>
+      <td><strong>${r.name}</strong></td>
+      <td>${r.wall_s.toFixed(0)}</td>
+      <td>${r.ok.toLocaleString()}</td>
+      <td class="${r.err>10?'c-bad':''}">${r.err}</td>
+      <td><strong>${r.qps.toFixed(2)}</strong></td>
+      <td class="${r.tpot50<=38?'c-good':''}">${r.tpot50.toFixed(1)}ms</td>
+      <td class="${r.tpot95>=70?'c-bad':(r.tpot95<=40?'c-good':'')}">${r.tpot95.toFixed(1)}ms</td>
+      <td>${r.tpot99.toFixed(1)}ms</td>
+      <td>${r.tpotmax.toFixed(1)}ms</td>
+      <td>${r.ttft50.toFixed(1)}s</td>
+      <td>${r.ttft95.toFixed(1)}s</td>
+    </tr>`).join('') + '</tbody>';
+}
+renderTable();
+
+// 7.2 Extended Control-Plane, KV Cache & Token Throughput Table
+document.getElementById('tblPhasesExt').innerHTML =
+  `<thead><tr><th>阶段</th><th>输入 tok/s</th><th>输出 tok/s</th><th>Coord CPU 均/P95</th><th>P卡 KV 均</th><th>D卡 KV 峰</th><th>慢/快卡并发</th><th>limit 区间</th><th>关键结论</th></tr></thead><tbody>` +
+  PHASE_ROWS.map(r => `<tr>
+    <td><strong>${r.name}</strong></td>
+    <td>${Math.round(r.in_tok_s).toLocaleString()}</td>
+    <td>${Math.round(r.out_tok_s).toLocaleString()}</td>
+    <td class="${r.cpu>205?'c-warn':''}">${r.cpu.toFixed(1)}% / ${r.cpu95.toFixed(0)}%</td>
+    <td class="${r.pkv>20?'c-bad':''}">${r.pkv.toFixed(1)}%</td>
+    <td>${r.dkv.toFixed(1)}%</td>
+    <td>${r.slow_run.toFixed(1)} / ${r.fast_run.toFixed(1)}</td>
+    <td><code>${r.lim_range}</code></td>
+    <td style="text-align:left; font-size:12px;">${r.note}</td>
+  </tr>`).join('') + `</tbody>`;
+
+// 7.3 Full Hardware Telemetry Table
+document.getElementById('tblHwFull').innerHTML =
+  `<thead><tr><th>物理节点 IP</th><th>部署角色</th><th>采样数(5s)</th><th>HBM 均值 (GB / %)</th><th>AICore 均 / P90 / 峰</th><th>功耗 均 / 峰 (W)</th><th>最高温</th></tr></thead><tbody>` +
+  NODES.map(n => {
+    const s = D.npu_stats[n.ip];
+    return `<tr>
+      <td><strong>${n.ip}</strong></td>
+      <td style="text-align:left;">${n.role}</td>
+      <td>${s.samples}</td>
+      <td><strong>${s.hbm_gb_mean} GB</strong> (${s.hbm_mean_pct}%)</td>
+      <td><strong>${s.aicore_mean_pct}%</strong> / ${s.aicore_p90_pct}% / ${s.aicore_peak_card_pct}%</td>
+      <td>${s.power_w_mean.toFixed(0)} / <strong>${s.power_w_max.toFixed(0)} W</strong></td>
+      <td>${s.temp_c_max}°C</td>
+    </tr>`;
+  }).join('') + `</tbody>`;
+
+function exportCSV() {
+  const allCols = [
+    ['name','阶段'],['wall_s','时长_s'],['ok','成功数'],['err','报错数'],['cancel','客户端断连'],
+    ['qps','QPS'],['in_tok_s','输入tok_s'],['out_tok_s','输出tok_s'],
+    ['tpot_mean','TPOT均值_ms'],['tpot50','TPOT_P50_ms'],['tpot95','TPOT_P95_ms'],['tpot99','TPOT_P99_ms'],['tpotmax','TPOT_Max_ms'],
+    ['ttft50','TTFT_P50_s'],['ttft95','TTFT_P95_s'],['ttftmax','TTFT_Max_s'],
+    ['cpu','CoordCPU均值_pct'],['cpu95','CoordCPU_P95_pct'],['pkv','P卡KV均值_pct'],['dkv','D卡KV峰值_pct'],
+    ['slow_run','慢卡并发'],['fast_run','快卡并发'],['lim_range','limit区间'],['note','关键结论']
+  ];
+  const head = allCols.map(c => c[1]).join(',');
+  const lines = PHASE_ROWS.map(r => allCols.map(([k]) => `"${String(r[k]).replace(/"/g,'""')}"`).join(','));
+  const blob = new Blob(['\uFEFF' + [head, ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'pr1861_12phases.csv'; a.click();
+}
+</script>
+</body>
+</html>
