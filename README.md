@@ -18,7 +18,7 @@ pr-reviewer/
 └── reports/
     └── mindie-motor-pr-1861/
         ├── index.html                   # 交互式 PDF 风格完整报告（含整改方案与详细数据）
-        ├── pr1861_complete_report.pdf   # A4 高清矢量 PDF 报告
+        ├── pr1861_complete_report.pdf   # 10 页 A4 矢量 PDF 报告
         ├── charts/                      # 7 张 Retina PNG 实测图表
         ├── docs/                        # 完整 Markdown 评审与压测文档
         └── data/                        # analytics_master.json + CSV + 复现单测脚本
