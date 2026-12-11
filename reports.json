@@ -1,5 +1,78 @@
 [
   {
+    "id": "mindie-motor-pr-1622",
+    "repo": "Ascend/MindIE-Motor",
+    "pr_number": 1622,
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "PR #1622 宿主机 DaemonSet KV 池化方案三与 Motor 9-Span 全链路追踪 24 卡实测",
+    "date": "2026-12-11",
+    "verdict": "Approved (推荐方案三)",
+    "verdict_type": "approved",
+    "p0_count": 2,
+    "p1_count": 4,
+    "ut_summary": "9-Span 9,667 单 0 错 · 700,980 次跨机 RDMA GET 0 失败",
+    "hardware": "24× 昇腾 910B3 (12P+12D) + 192 GiB MemCache · 179.171.2.2 / 179.180.4.2 / 179.171.2.3",
+    "duration_min": 81.0,
+    "requests_total": 32841,
+    "hbm_tb": 1.5,
+    "summary": "24 卡 81 分钟连续压测 32,841 请求 / 5.55 亿 Tokens，三机 8 卡齐峰 100% AI Core / 6,197 W / 显存全程钉死 90.3% (1,387 GB)。在线实杀 4 张 Prefill 卡后，方案三（宿主机独立 MemCache DaemonSet）恢复期 QPS 达 8.76 vs 3.12（2.81×）、TTFT P50 降 83.1%、报错降 76.1%，10–20s 满血回弹；同时现场捕获 vllm-p4 假健康僵死 P0 死锁，并验证 9-Span OTel + P0/P1 修复比原版 3-Span 反快 7.6%。",
+    "report_path": "./reports/mindie-motor-pr-1622/",
+    "pdf_path": "./reports/mindie-motor-pr-1622/pr1622_complete_report.pdf",
+    "remediation_anchor": "./reports/mindie-motor-pr-1622/#ch7",
+    "data_anchor": "./reports/mindie-motor-pr-1622/#ch8",
+    "quick_links": [
+      {"label": "实杀 4 卡恢复曲线", "href": "./reports/mindie-motor-pr-1622/#ch2"},
+      {"label": "4 条真实 Trace 物流单", "href": "./reports/mindie-motor-pr-1622/#ch4"},
+      {"label": "监控排障与指标速查", "href": "./reports/mindie-motor-pr-1622/#ch6"},
+      {"label": "环境与原始数据", "href": "./reports/mindie-motor-pr-1622/#ch8"}
+    ],
+    "tags": [
+      "PR #1622 方案三",
+      "9-Span Trace",
+      "24卡 81分钟压测",
+      "192G MemCache",
+      "vllm-p4 僵死 Bug"
+    ]
+  },
+  {
+    "id": "kv-pooling-requirements-eval",
+    "repo": "KV-Product",
+    "pr_number": "32 Reqs",
+    "badge_text": "KV-Product · 32 项需求全景实测",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "KV 池化 32 项需求全景审计与 16 卡 80 分钟核心调度/容灾实测（R11 / D01 / D05 / D11+E08 / D02）",
+    "date": "2026-12-11",
+    "verdict": "Verified (7+3/32 真机实测)",
+    "verdict_type": "approved",
+    "p0_count": 3,
+    "p1_count": 3,
+    "ut_summary": "32/32 Linux 补丁与单测全审计 · 7 端到端 + 3 内核真机实测 · 交付 2 份现场修复补丁",
+    "hardware": "16× 昇腾 (8×910B3 + 8×910B2, 8P+8D) + 128 GiB MemCache · 179.180.4.2 / 179.180.4.4",
+    "duration_min": 80.0,
+    "requests_total": 29851,
+    "hbm_tb": 1.0,
+    "summary": "16 卡 80 分钟 13 阶段对称满载压测（峰值 92.8% AI Core / 4,475 W / 258,839 次 RDMA GET 0 失败）：R11 双活在实杀断服 90s 期间 QPS +56.8%、TTFT -83.3%、0 报错；捕获原版 D01 100% 空转 Bug，加 5 行补丁后短单 TTFT 5,476→235ms（快 23.3×）；自研 D11+软版 E08 融合 0 报错实现短/长/P95/QPS 全维度共赢；修正 D01→D05 顺序坑后跑出全场最高 8.033 QPS (+18.2%)；同时实测证伪原版 D02 (+10.8%) 并重写 2.05µs 无锁原子选主。",
+    "report_path": "./reports/kv-pooling-requirements-eval/",
+    "pdf_path": "./reports/kv-pooling-requirements-eval/kv_requirements_complete_report.pdf",
+    "remediation_anchor": "./reports/kv-pooling-requirements-eval/#ch3",
+    "data_anchor": "./reports/kv-pooling-requirements-eval/#ch8",
+    "quick_links": [
+      {"label": "32 项诚实进度矩阵", "href": "./reports/kv-pooling-requirements-eval/#ch1"},
+      {"label": "R11 实杀断服容灾", "href": "./reports/kv-pooling-requirements-eval/#ch2"},
+      {"label": "D01 捉虫与修复补丁", "href": "./reports/kv-pooling-requirements-eval/#ch3"},
+      {"label": "自研 D11+E08 与 D02 证伪", "href": "./reports/kv-pooling-requirements-eval/#ch5"},
+      {"label": "补丁与原始数据", "href": "./reports/kv-pooling-requirements-eval/#ch8"}
+    ],
+    "tags": [
+      "R11 双活容灾",
+      "D01 5行修复快23x",
+      "D05 晚绑定WSPT",
+      "D11+E08 融合全胜",
+      "D02 证伪",
+      "16卡 80分钟压测"
+    ]
+  },
+  {
     "id": "mindie-motor-pr-1861",
     "repo": "Ascend/MindIE-Motor",
     "pr_number": 1861,
@@ -20,6 +93,11 @@
     "pdf_path": "./reports/mindie-motor-pr-1861/pr1861_complete_report.pdf",
     "remediation_anchor": "./reports/mindie-motor-pr-1861/#ch6",
     "data_anchor": "./reports/mindie-motor-pr-1861/#ch7",
+    "quick_links": [
+      {"label": "答疑：为何短测看似能限流", "href": "./reports/mindie-motor-pr-1861/#faq-p02"},
+      {"label": "环境配置与测试脚本", "href": "./reports/mindie-motor-pr-1861/#ch8"},
+      {"label": "修改整改方案", "href": "./reports/mindie-motor-pr-1861/#ch6"}
+    ],
     "tags": [
       "SLO 动态流控",
       "PD 分离",

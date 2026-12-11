@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MindIE-Motor PR #1622 · KV 池化方案三、9-Span 追踪与 24 卡 81 分钟满载实测报告</title>
+<style>
+  :root {
+    --desk: #ECEFF4;
+    --paper: #FFFFFF;
+    --paper-soft: #F8FAFC;
+    --paper-tint: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --ink-3: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --crimson: #BE123C;
+    --crimson-soft: #FFF1F2;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-soft: #F5F3FF;
+    --grid: #E2E8F0;
+    --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.94);
+    --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] .toolbar { background: rgba(17,24,39,0.92); }
+  [data-theme="dark"] {
+    --desk: #070B14;
+    --paper: #0F172A;
+    --paper-soft: #162033;
+    --paper-tint: #1E293B;
+    --line: #23304A;
+    --line-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --ink-3: #94A3B8;
+    --accent: #60A5FA;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185;
+    --crimson-soft: rgba(244, 63, 94, 0.14);
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA;
+    --violet-soft: rgba(139, 92, 246, 0.14);
+    --grid: #1E2D47;
+    --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96);
+    --tip-ink: #0F172A;
+    --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--paper-tint);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Minimal Top Utility Bar (PDF Reader Toolbar) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 0 28px; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .doc-id {
+    font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: 0.01em;
+    display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  }
+  .doc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); }
+  .doc-dot.is-amber { background: var(--amber); }
+  .toc-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+  .toc-a {
+    text-decoration: none; color: var(--ink-3); font-size: 12.4px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+  }
+  .toc-a:hover, .toc-a.active { color: var(--ink); background: var(--paper-tint); }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tbtn {
+    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 8px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tbtn-primary:hover { opacity: 0.88; color: var(--paper); }
+  .back-link {
+    text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Centered Publication Paper Sheet */
+  .sheet-wrap { padding: 28px 18px 64px; }
+  .sheet {
+    max-width: 1080px; margin: 0 auto;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--paper-shadow); overflow: hidden;
+  }
+
+  /* Cover Masthead */
+  .cover {
+    padding: 46px 56px 38px;
+    border-bottom: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(29,78,216,0.035) 0%, var(--paper) 100%);
+  }
+  .cover-kicker {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+  .verdict-stamp {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .verdict-stamp.is-green {
+    background: var(--emerald-soft); color: var(--emerald);
+    border: 1px solid rgba(4,120,87,0.35);
+  }
+  .verdict-stamp.is-amber {
+    background: var(--amber-soft); color: var(--amber);
+    border: 1px solid rgba(180,83,9,0.35);
+  }
+  .cover h1 { margin: 0 0 10px; font-size: 29px; font-weight: 850; line-height: 1.28; letter-spacing: -0.025em; }
+  .cover-sub { margin: 0 0 26px; font-size: 15.5px; color: var(--ink-2); max-width: 840px; }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .meta-item { font-size: 12.2px; color: var(--ink-3); }
+  .meta-item strong { display: block; font-size: 14.2px; color: var(--ink); margin-top: 2px; font-weight: 800; }
+
+  /* Body & Chapters */
+  .body { padding: 0 56px 56px; }
+  .chapter { padding: 40px 0 34px; border-bottom: 1px solid var(--line); scroll-margin-top: 66px; }
+  .chapter:last-child { border-bottom: none; padding-bottom: 0; }
+  .ch-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .ch-num {
+    font-size: 13px; font-weight: 900; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 10px; border-radius: 6px; letter-spacing: 0.06em; flex-shrink: 0;
+  }
+  .ch-title { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+  .sub-h { margin: 22px 0 10px; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+
+  /* Executive KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 24px; }
+  .kpi-box {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; border-top: 3px solid var(--accent);
+  }
+  .kpi-box.is-red { border-top-color: var(--crimson); }
+  .kpi-box.is-green { border-top-color: var(--emerald); }
+  .kpi-box.is-amber { border-top-color: var(--amber); }
+  .kpi-box.is-violet { border-top-color: var(--violet); }
+  .kpi-big { font-size: 25px; font-weight: 850; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi-lbl { font-size: 12.8px; font-weight: 700; color: var(--ink-2); margin-top: 5px; }
+  .kpi-sub { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Dual-Layer Explanation Box */
+  .dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dual-col { border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line); min-width: 0; }
+  .dual-plain { background: var(--amber-soft); border-color: rgba(180,83,9,0.24); }
+  .dual-pro { background: var(--accent-soft); border-color: rgba(29,78,216,0.22); }
+  .dual-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.8px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 9px; border-radius: 5px; margin-bottom: 10px;
+  }
+  .dual-plain .dual-tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+  .dual-pro .dual-tag { background: rgba(29,78,216,0.14); color: var(--accent); }
+  .dual-col p { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+  .dual-col p:last-child { margin-bottom: 0; }
+
+  /* Figure Container */
+  .fig {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+    padding: 20px 22px 18px; margin: 20px 0; min-width: 0;
+  }
+  .fig.no-break-wrap { break-inside: auto !important; }
+  .fig-hdr {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .fig-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .fig-hint { font-size: 11.8px; color: var(--ink-3); font-weight: 600; }
+  .fig-cap { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--ink-2); }
+  .fig-cap strong { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* 3-State Cards & Node Cards */
+  .tri-card { border: 1px solid var(--line); border-radius: 10px; padding: 15px 16px; background: var(--paper-soft); }
+  .tri-card.c-amber { border-top: 3px solid var(--amber); }
+  .tri-card.c-green { border-top: 3px solid var(--emerald); background: var(--emerald-soft); }
+  .tri-card.c-red { border-top: 3px solid var(--crimson); background: var(--crimson-soft); }
+  .node-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper-soft); }
+  .node-ip { font-size: 16.5px; font-weight: 850; }
+  .node-bar { height: 7px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+  .node-fill { height: 100%; border-radius: 999px; }
+
+  /* Horizontal Comparison Bars */
+  .bg-grp { margin-bottom: 14px; }
+  .bg-grp:last-child { margin-bottom: 0; }
+  .bg-ttl { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+  .hbar { margin-bottom: 9px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 12.6px; margin-bottom: 4px; color: var(--ink-2); }
+  .hbar-track { height: 11px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 999px; }
+
+  /* Callout Notes */
+  .note {
+    padding: 13px 16px; border-radius: 9px; font-size: 13.3px; color: var(--ink-2); margin-top: 14px;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft);
+  }
+  .note.red { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .note.green { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .note.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+
+  /* Legend & SVG Hover Tooltip */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2.5px; }
+  .leg-dash { width: 14px; height: 0; border-top: 2.5px dashed currentColor; }
+  svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: var(--tip-bg); color: var(--tip-ink);
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28); max-width: 300px;
+  }
+
+  /* Expanded Issue / FAQ / Trace Cards */
+  .iss-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 10px; padding: 15px 18px; margin-bottom: 12px; background: var(--paper);
+    break-inside: avoid;
+  }
+  .iss-card.s-P1 { border-left-color: var(--amber); }
+  .iss-card.s-OK { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .iss-card.s-BLUE { border-left-color: var(--accent); }
+  .iss-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap; }
+  .b-P0 { background: var(--crimson-soft); color: var(--crimson); }
+  .b-P1 { background: var(--amber-soft); color: var(--amber); }
+  .b-OK { background: var(--emerald-soft); color: var(--emerald); }
+  .b-BLUE { background: var(--accent-soft); color: var(--accent); }
+  .b-GRAY { background: var(--paper-tint); color: var(--ink-3); }
+  .iss-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px;
+    font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .iss-grid > div { min-width: 0; overflow-wrap: anywhere; }
+  .iss-grid > div > strong:first-child { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
+
+  /* Expanded Inline OTel Trace Cards */
+  .tr-card {
+    border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px;
+    margin-bottom: 16px; background: var(--paper); break-inside: avoid;
+  }
+  .tr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tr-kicker { font-size: 11.2px; font-weight: 700; color: var(--ink-3); }
+  .tr-head h4 { margin: 3px 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); }
+  .tr-head p { margin: 0; font-size: 12.8px; color: var(--ink-2); }
+  .tr-badge { background: var(--paper-soft); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; text-align: right; flex-shrink: 0; }
+  .tr-strip { background: var(--paper-soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; }
+  .tr-bar-bg { height: 13px; border-radius: 5px; overflow: hidden; display: flex; border: 1px solid var(--line-strong); margin: 5px 0 6px; }
+  .tr-leg { display: flex; flex-wrap: wrap; gap: 11px; font-size: 11.5px; color: var(--ink-2); }
+  .tr-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .tr-row {
+    display: grid; grid-template-columns: 22px minmax(220px, 1.5fr) minmax(140px, 1fr) 72px;
+    gap: 10px; align-items: center; padding: 5px 8px; margin-bottom: 4px;
+    border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line);
+  }
+  .tr-idx { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .tr-gantt { height: 12px; background: var(--paper-tint); border-radius: 4px; position: relative; overflow: hidden; }
+  .tr-gbar { position: absolute; top: 2px; bottom: 2px; border-radius: 2.5px; }
+
+  /* Academic Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    color: var(--ink-3); font-weight: 700; background: var(--paper-soft);
+    border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); white-space: nowrap;
+  }
+  tr:hover td { background: var(--paper-soft); }
+  tr.row-hi td { background: var(--emerald-soft); }
+  tr.row-blue td { background: var(--accent-soft); }
+  .c-bad { color: var(--crimson); font-weight: 800; }
+  .c-good { color: var(--emerald); font-weight: 800; }
+  .c-warn { color: var(--amber); font-weight: 800; }
+  .tbl-ch8 td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; width: 145px; }
+  .tbl-ch8 td:nth-child(2) { width: 42%; color: var(--ink-2); }
+  .tbl-ch8 td:nth-child(3) { color: var(--ink-2); }
+
+  /* Code Remediation Blocks & Resource Download Cards */
+  .fix-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; margin-bottom: 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .fix-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .fix-pre {
+    margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
+    background: #0F172A; color: #E2E8F0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .dl-card {
+    display: block; text-decoration: none; color: var(--ink); min-width: 0;
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
+    transition: border-color 0.15s, transform 0.15s; overflow-wrap: anywhere;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
+  .dl-card span { display: block; font-size: 11.8px; color: var(--ink-3); overflow-wrap: anywhere; }
+
+  .sheet-foot {
+    padding: 20px 56px 28px; background: var(--paper-soft); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  @media screen and (max-width: 900px) {
+    .cover, .body, .sheet-foot { padding-left: 20px; padding-right: 20px; }
+    .meta-grid, .kpi-strip, .dual, .grid-2, .grid-3, .iss-grid, .dl-grid { grid-template-columns: 1fr; }
+    .tr-row { grid-template-columns: 22px 1fr 68px; }
+    .tr-gantt { display: none; }
+  }
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  @media print {
+    .toolbar, .no-print { display: none !important; }
+    body { background: #fff; font-size: 11px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-wrap { padding: 0; }
+    .sheet { border: none; box-shadow: none; max-width: 100%; border-radius: 0; }
+    .cover { padding: 14px 4px 16px; }
+    .cover h1 { font-size: 21px; }
+    .cover-sub { font-size: 12px; margin-bottom: 14px; }
+    .body { padding: 0 4px 10px; }
+    .chapter { padding: 18px 0 14px; }
+    .ch-title { font-size: 16px; }
+    .kpi-strip { gap: 8px; margin: 12px 0 14px; }
+    .kpi-box { padding: 10px 11px; }
+    .kpi-big { font-size: 19px; }
+    .dual { gap: 10px; margin-bottom: 12px; }
+    .dual-col { padding: 11px 13px; }
+    .dual-col p { font-size: 11px; }
+    .fig { padding: 12px 14px 10px; margin: 12px 0; break-inside: avoid; }
+    .dual, .iss-card, .node-card, .kpi-strip, .grid-3, .tri-card, .fix-card, .tr-card { break-inside: avoid; }
+    .ch-head { break-after: avoid; }
+    .fix-pre { font-size: 9.2px; padding: 7px 10px; }
+    .dl-grid { gap: 8px; break-inside: avoid; }
+    .iss-grid { font-size: 10.5px; gap: 8px; }
+    table { font-size: 9.2px; }
+    th, td { padding: 5px 4px; }
+    .sheet-foot { padding: 12px 4px 0; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="tip" id="tip"></div>
+
+<!-- READER TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-in">
+    <div class="doc-id">
+      <a class="back-link" href="../../index.html">← 全部报告</a>
+      <span class="doc-dot"></span><span>PR #1622 · 24卡</span>
+    </div>
+    <div class="toc-links">
+      <a class="toc-a active" href="#ch0">摘要</a>
+      <a class="toc-a" href="#ch1">01 原理</a>
+      <a class="toc-a" href="#ch2">02 杀卡</a>
+      <a class="toc-a" href="#ch3">03 9-Span</a>
+      <a class="toc-a" href="#ch4">04 Trace</a>
+      <a class="toc-a" href="#ch5">05 满载</a>
+      <a class="toc-a" href="#ch6">06 排障</a>
+      <a class="toc-a" href="#ch7">07 优化</a>
+      <a class="toc-a" href="#ch8">08 数据</a>
+    </div>
+    <div class="tool-acts">
+      <button class="tbtn" id="themeBtn" onclick="toggleTheme()">深色</button>
+      <a class="tbtn" href="./pr1622_complete_report.pdf" download>下载 PDF</a>
+      <button class="tbtn tbtn-primary" onclick="window.print()">打印</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-wrap">
+<article class="sheet">
+
+  <!-- COVER -->
+  <header class="cover" id="ch0">
+    <div class="cover-kicker">
+      <span>TECHNICAL REVIEW &amp; 24-NPU SUSTAINED BENCHMARK · MINDIE-MOTOR &amp; MEMCACHE</span>
+      <span class="verdict-stamp is-green">评审结论：强烈推荐方案三上线（Approved · 补 2 项防僵死加固）</span>
+    </div>
+    <h1>MindIE-Motor PR #1622（DaemonSet KV 池化）与 9-Span 追踪 24 卡 81 分钟满载实测报告</h1>
+    <p class="cover-sub">
+      不用懂底层代码也能看懂：每一章左侧为<strong>「大白话解读」</strong>（30 秒看清发生了什么），右侧为<strong>「研发专业剖析」</strong>（精确 Span 耗时、硬件遥测与源码根因）；零隐藏按钮，一路下滑即可通读。
+    </p>
+    <div class="meta-grid">
+      <div class="meta-item">实测物理机（真实 IP）<strong>179.171.2.2 / 179.180.4.2 / 179.171.2.3</strong></div>
+      <div class="meta-item">测试硬件规格<strong>24 张昇腾 910B3（12P + 12D · 1.5 TB）</strong></div>
+      <div class="meta-item">跨机共享冷库<strong>192 GiB MemCache（3×64G RDMA）</strong></div>
+      <div class="meta-item">满载压测总量<strong>81 分钟 · 32,841 请求 · 5.55 亿 Tokens</strong></div>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <!-- 1-MINUTE PLAIN SUMMARY -->
+    <section class="chapter" style="padding-top:28px;">
+      <div class="fig" style="margin-top:0; border-color: rgba(29,78,216,0.28); background: var(--accent-soft);">
+        <div class="fig-hdr">
+          <span class="fig-title">先花 1 分钟看懂整份报告（用最直白的话讲清 4 件事）</span>
+          <span class="fig-hint">看懂这 4 点，后面所有曲线与 Trace 物流单一眼就通</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; font-size:13.8px; color:var(--ink-2);">
+          <div style="background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:13px 15px;">
+            <strong style="color:var(--ink); display:block; margin-bottom:4px;">1. PR #1622 到底想解决什么痛点？</strong>
+            大模型对话很依赖把算好的上下文半成品（KV 缓存）存下来。如果缓存绑在推理引擎 Pod 里面，一旦 K8s 缩容、升级或杀掉几张卡，几十 GB 热点缓存瞬间清空，所有老用户被迫从头重算，全集群立刻卡成 PPT。<strong>PR #1622 方案三</strong>把共享内存大冷库独立放到宿主机 DaemonSet 里，杀卡换新卡时缓存 1 字节不丢！
+          </div>
+          <div style="background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:13px 15px;">
+            <strong style="color:var(--emerald); display:block; margin-bottom:4px;">2. 24 卡真机实杀 4 张卡后，效果有多明显？</strong>
+            <strong>天壤之别！</strong>在 96 并发高压下在线砍掉 4 张 Prefill 卡再重建：<strong>旧方案（丢缓存）</strong>整整 5 分钟趴在 3.1 QPS、首字飙顶 102 秒，还把 4 号卡当场卡成“假健康植物人”；<strong>方案三（宿主机保池）</strong>新卡上线仅 <strong>10–20 秒</strong> 就弹回 9–10 QPS、首字降回 1.1–2.6 秒（恢复期吞吐 <strong>2.81×</strong>、延迟 <strong>-83.1%</strong>、报错 <strong>-76.1%</strong>）！
+          </div>
+          <div style="background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:13px 15px;">
+            <strong style="color:var(--accent); display:block; margin-bottom:4px;">3. 我们给 Motor 补齐 9-Span 追踪后抓到了什么大坑？</strong>
+            开满 9 个监控探头叠加 P0/P1 修复后，比 3-Span 原版反而<strong>再快了 7.6%</strong>，且一下照亮了两个藏得很深的真黑洞：<strong>① 前厅分词 <code>tokenize</code> 耗时 55–103ms（占调度 95%），下游 vLLM 竟然又重做一遍；② 温命中 70.7% 的首字等待卡在炒菜卡交接排队（566ms）！</strong>
+          </div>
+          <div style="background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:13px 15px;">
+            <strong style="color:var(--crimson); display:block; margin-bottom:4px;">4. 为什么监控里看到中间一段算力才 43%？卡没跑满吗？</strong>
+            <strong>不是没跑满，是缓存立了大功！</strong>全 81 分钟 24 张卡显存一直钉死 <strong>90.3% (1,387 GB)</strong>。中间高命中期 74.1% 算力直接被缓存省掉，吞吐反而是全天最高的 <strong>26.5 万字/秒</strong>；到最后 C=144 冷压期，三机齐飙 <strong>100% AI Core / 全群均 90.3% / 6,197 W</strong> 彻底拉爆！
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box is-green">
+          <div class="kpi-big" style="color:var(--emerald);">2.81× / -83%</div>
+          <div class="kpi-lbl">PR #1622 杀卡恢复碾压</div>
+          <div class="kpi-sub">恢复期 QPS 3.12→8.76 · 首字 15.5→2.6s</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-big" style="color:var(--accent);">-85.6% P95</div>
+          <div class="kpi-lbl">9-Span 追踪 + KV 亲和</div>
+          <div class="kpi-sub">9,667 单 0 错 · 比 3-Span 原版反快 7.6%</div>
+        </div>
+        <div class="kpi-box is-violet">
+          <div class="kpi-big" style="color:var(--violet);">700,980 次</div>
+          <div class="kpi-lbl">192G MemCache 零失败</div>
+          <div class="kpi-sub">跨机 RDMA GET 100% 成功 · 峰 177.3 GiB</div>
+        </div>
+        <div class="kpi-box is-amber">
+          <div class="kpi-big" style="color:var(--amber);">90.3% / 6.2kW</div>
+          <div class="kpi-lbl">24 卡真机满载铁证</div>
+          <div class="kpi-sub">三机 8 卡全峰 100% · 显存全程稳钉 1.39 TB</div>
+        </div>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">名词速译 · 全文只用记住这 4 个词</span>
+          <p>• <strong>切配卡（Prefill）与炒菜卡（Decode）</strong>：24 张卡拆成两班——12 张专门一口气读完 2 万字长问题做成半成品（KV 缓存），12 张专门稳稳往外流式吐字。</p>
+          <p>• <strong>L1 案板（HBM）与 L2 大冷库（MemCache）</strong>：厨师手边显存是 L1（0.14 秒秒出）；三台宿主机拼成的 192 GiB 共享内存池是 L2（换厨师也不丢菜）。</p>
+          <p>• <strong>首字延迟（TTFT）与字间延迟（TPOT）</strong>：TTFT 是点完菜等多久吃第 1 口；TPOT 是后面每个字蹦出来顺不顺口（80ms ≈ 每秒 12.5 字，很稳）。</p>
+          <p>• <strong>Trace（快递物流单）</strong>：记录每条请求从网关到切配再到炒菜每一站花了多少毫秒，专治“不知道到底卡在哪”。</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业结论 · 给研发负责人</span>
+          <p><strong>24× Ascend 910B3（12P+12D）+ 192 GiB MemCache 81 分钟全量验证：</strong>累计完成 <code>32,841</code> 请求、<code>5.55 亿</code> prompt tokens，L1+L2 综合前缀复用率 <code>74.08%</code>（L1 58.21% + L2 37.97%），<code>700,980</code> 次跨机 <code>device_rdma</code> GET <code>0</code> 失败。</p>
+          <p><strong>生产落地结论：</strong>① <strong>PR #1622 方案三</strong>（宿主机独立 DaemonSet LocalService）完全碾压随 Pod 迁移，建议立刻上线；② 必须同步补齐 <strong>AscendStoreConnector GET 2s 硬超时</strong> + <strong>Motor EngineCore 心跳真活性探针</strong>（根治现场捕获的 <code>vllm-p4</code> 假健康死锁）；③ <strong>9-Span OTel</strong> 负开销增益可全量开启，下一步 P0 直攻 <code>prompt_token_ids</code> 零重复分词透传与 <code>E03</code> INT8 量化扩容 2×。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 01: ARCHITECTURE & SCHEME COMPARISON -->
+    <section class="chapter" id="ch1">
+      <div class="ch-head"><span class="ch-num">01</span><h2 class="ch-title">PR #1622 方案对比与 24 卡 + 192 GiB MemCache 架构原理</h2></div>
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 为什么“把冷库搬出 Pod”是唯一正解？</span>
+          <p>缩容或升级就像餐厅换班。如果把配菜全堆在厨师围裙口袋里（绑定引擎 Pod），厨师一下班菜全倒进垃圾桶，或者得停下来花好几分钟把菜一盘盘搬给别人（方案一/二，搬运期间堵死通道）。</p>
+          <p><strong>方案三（DaemonSet 池化）</strong>直接把 192 GiB 公共大冷库架在三台宿主机上，和引擎进程彻底解耦：<strong>4 个厨师哪怕当场断电重启，冷库里的配菜 1 克不丢</strong>，新厨师穿好围裙 10 秒钟直接从冷库拿菜满速出餐！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 存储与计算生命周期解耦</span>
+          <p>每台宿主机独立运行 64 GiB <code>LocalService</code>，经 <code>MetaService (179.171.2.2:50088)</code> 组成 192 GiB 统一 RDMA 池；Prefill 引擎以 <code>MultiConnector[MooncakeConnectorV1, AscendStoreConnector(memcache, device_rdma)]</code> 接入。</p>
+          <p>Pod 缩容/重建期间，MemCache 池 <strong>0ms 迁出、0 字节失效、0 额外搬运带宽</strong>；重建引擎注册就绪后通过 <code>kv-conductor</code> 全局视图立即命中 L2 DRAM 池。</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="tri-card c-red">
+          <span class="badge b-P0">旧架构 · 随 Pod 销毁丢 KV</span>
+          <h4 style="margin:8px 0 6px;font-size:14.5px">缩容即引发全群重算雪崩</h4>
+          <p style="margin:0;font-size:12.8px;color:var(--ink-2)">杀 4 卡后 5 分钟死卡 <code>3.12 QPS</code>，TTFT P50 飙到 <code>15.5s</code>（峰值 <code>102s</code>），强清瞬间更触发 <code>vllm-p4</code> 假健康僵死。</p>
+        </div>
+        <div class="tri-card c-amber">
+          <span class="badge b-P1">方案一/二 · 优雅迁移 Drain</span>
+          <h4 style="margin:8px 0 6px;font-size:14.5px">强依赖优雅退出，怕 OOM/宕机</h4>
+          <p style="margin:0;font-size:12.8px;color:var(--ink-2)">需在删 Pod 前耗费数十秒搬运 HBM/DRAM KV，抢占网络带宽，且遇到 <code>SIGKILL</code> / 硬件故障完全无法执行迁出。</p>
+        </div>
+        <div class="tri-card c-green">
+          <span class="badge b-OK">方案三 · 宿主机 DaemonSet 解耦（胜出）</span>
+          <h4 style="margin:8px 0 6px;font-size:14.5px">0ms 迁出 · 重建 10–20s 满血回弹</h4>
+          <p style="margin:0;font-size:12.8px;color:var(--ink-2)">重启 4 卡期间冷库 100% 存活，恢复期 QPS <code>8.76 (2.81×)</code>、TTFT <code>2.62s (-83.1%)</code>、报错直降 <code>-76.1%</code>，无惧突然宕机！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 02: PR #1622 LIVE KILL RECOVERY -->
+    <section class="chapter" id="ch2">
+      <div class="ch-head"><span class="ch-num">02</span><h2 class="ch-title">PR #1622 在线实杀 4 张 Prefill 卡混沌对比 &amp; p4 僵尸 Bug 实证</h2></div>
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 怎么一眼看懂下面这两张对比曲线？</span>
+          <p>左图是<strong>每秒出餐数（越高越好 ↑）</strong>，右图是<strong>客人首字等待时间（越低越好 ↓）</strong>。我们在第 240 秒同时砍掉 <code>p0..p3</code> 四张切配卡，第 431 秒让 4 张新卡上岗。</p>
+          <p>看 <code>431s</code> 之后的绿色曲线（方案三）：<strong>仅仅 10–20 秒就垂直弹回 9–10 QPS、等待降回 1.1 秒</strong>；再看红线（丢缓存）：新卡明明上岗了，却因为冷库被清空、又被僵死的 4 号卡拖累，整整爬不起来！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · C=96 / 20.7K Tokens / 540s 严格同构对照</span>
+          <p>两组实验均在 <code>179.171.2.2</code> 上于 <code>t=240s</code> 对 <code>vllm-p0..p3</code> 执行实时终止并重启恢复：Before (<code>p1a</code>) 模拟随 Pod 丢弃 MemCache；After (<code>p1b</code>) 保持宿主机 192 GiB MemCache DaemonSet 存活。</p>
+          <p>故障后全段 (250–540s) 方案三有效吞吐 <code>5.53 vs 2.89 QPS (+91.3%)</code>，恢复耗时从 <code>355.4s</code> 缩短至 <code>191.1s (-46.2%)</code>。</p>
+        </div>
+      </div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 2a · PR #1622 在线杀 4 卡恢复对比（左：10s 滚动吞吐 QPS ↑ · 右：10s 滚动 TTFT P50 ↓，悬停看明细）</span>
+          <div class="legend" style="margin:0">
+            <span class="leg"><i class="leg-dot" style="background:#BE123C"></i>Before p1a (随 Pod 丢 KV)</span>
+            <span class="leg"><i class="leg-dot" style="background:#047857"></i>After p1b (方案三保池)</span>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div id="c-pr1622-qps"></div>
+          <div id="c-pr1622-ttft"></div>
+        </div>
+        <figcaption class="fig-cap"><strong>核心结论：</strong>重建恢复期 (440–540s)，方案三 QPS 达 <strong>8.76 vs 3.12 (2.81×)</strong>，TTFT P50 <strong>2,620 vs 15,527 ms (-83.1%)</strong>，缩容顶压期报错从 40 次骤降至 <strong>4 次 (-90%)</strong>。</figcaption>
+      </figure>
+
+      <div style="overflow-x:auto;margin:16px 0">
+        <table>
+          <thead>
+            <tr><th>时间窗口</th><th>Before QPS</th><th>After QPS (方案三)</th><th>Before TTFT P50</th><th>After TTFT P50</th><th>报错数 (Bef/Aft)</th><th>一句话结论</th></tr>
+          </thead>
+          <tbody class="mono">
+            <tr><td>故障前稳态 (40–240s)</td><td>9.44</td><td>8.44</td><td>1,906 ms</td><td>2,848 ms</td><td>0 / 8</td><td style="font-family:inherit">12P 稳态基准</td></tr>
+            <tr><td>缩容顶压期 (250–430s)</td><td>2.76</td><td class="c-good">3.65 (+32%)</td><td>7,424 ms</td><td>14,857 ms</td><td>40 / <span class="c-good">4</span></td><td style="font-family:inherit" class="c-good">报错直降 90%</td></tr>
+            <tr class="row-hi"><td style="font-family:inherit;font-weight:800">★ 重建恢复期 (440–540s)</td><td class="c-bad">3.12</td><td class="c-good">8.76 (2.81×)</td><td class="c-bad">15,527 ms</td><td class="c-good">2,620 (-83.1%)</td><td>18 / <span class="c-good">2</span></td><td style="font-family:inherit" class="c-good">10–20s 满血弹回！</td></tr>
+            <tr><td>故障后全段 (250–540s)</td><td>2.89</td><td class="c-good">5.53 (+91.3%)</td><td>10,395 ms</td><td>10,370 ms</td><td>58 / <span class="c-good">6</span></td><td style="font-family:inherit" class="c-good">成功单量近翻倍</td></tr>
+            <tr><td>全程 540s 总计</td><td>4.75</td><td class="c-good">5.81 (+22.3%)</td><td>P95 19.3s</td><td class="c-good">P95 15.7s</td><td>67 / <span class="c-good">16 (-76%)</span></td><td style="font-family:inherit">总恢复耗时 -46.2% (355→191s)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="iss-card">
+        <div class="iss-top">
+          <span class="badge b-P0">P0 · 现场意外捕获真实生产级 Bug</span>
+          <strong style="font-size:14.5px">vllm-p4 假健康僵死死锁（179.171.2.2:18104）</strong>
+        </div>
+        <div class="iss-grid">
+          <div><strong>现场现象（大白话）</strong><code>p1a</code> 暴力清 MemCache 瞬间，正在冷库拿菜的 4 号厨师当场冻住成“植物人”（锁住 7.9% 显存、心跳停跳），可按他门铃 <code>/health</code> 竟然一直回复 <strong>200 OK</strong>，网关继续往他身上派单引发雪崩！</div>
+          <div><strong>底层根因（专业证据）</strong><code>AscendStoreConnector</code> 同步 <code>GET</code> 缺少硬超时熔断，存储重建瞬间阻塞 vLLM <code>EngineCore</code> 主循环；而 FastAPI HTTP 进程仍存活响应 <code>/health</code>（证据日志见 <code>p4_zombie_bug_evidence.log</code>）。</div>
+          <div><strong>必补加固方案</strong>① 坚决用 <strong>PR #1622 方案三</strong> 避免清空存储；② <code>AscendStoreConnector.get()</code> 加 <strong>2s 硬超时</strong>超时直接降级本地重算；③ Motor 健康检查升级为 <strong>EngineCore 心跳活性探针</strong>。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 03: MOTOR 9-SPAN TRACE -->
+    <section class="chapter" id="ch3">
+      <div class="ch-head"><span class="ch-num">03</span><h2 class="ch-title">Motor 9-Span 全链路追踪 + P0/P1 修复：探头翻 3 倍反而快 7.6%</h2></div>
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 加满监控探头会不会拖慢系统？</span>
+          <p>很多人担心“全链路打点太细，会不会拖慢吞吐？”我们在 24 张卡、112 并发下连续跑了 <strong>9,667 条零报错请求</strong> 三方对照：相比瞎派单（轮询），KV 亲和把最慢 5% 的等待直接砍掉 <strong>85.6%</strong>；更惊喜的是，把探头从 3 个扩满到 9 个并修掉两处小毛病后，<strong>不仅没变慢，反而比原版 3-Span 又快了 7.6%</strong>！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 负开销可观测性实证（Phase 2a / 2b / 2c）</span>
+          <p><code>p2a</code> (Round-Robin)、<code>p2b</code> (Baseline 3-Span KVA)、<code>p2c</code> (9-Span OTel + P0/P1 修复) 同为 <code>C=112, 20.7K tokens, 300s</code>，全部 0 报错。</p>
+          <p><code>p2c</code> 将 <code>vLLM P_model P95</code> 从 <code>6,565.6 ms</code> 压至 <code>331.0 ms (-95.0%)</code>，整集群输入吞吐冲至 <code>244,268 tok/s</code>（峰值 <code>265,751 tok/s</code>），证明 9-Span 追踪开销被 P0/P1 调度修复完全覆盖并实现净增益。</p>
+        </div>
+      </div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 3a · 轮询 RR vs 原版 3-Span vs 优化 9-Span 全链路（24 卡 · C=112 · 9,667 零报错请求）</span>
+          <span class="badge b-OK">TTFT P95 -85.6% · QPS +21.4% · 相对原版再快 7.6%</span>
+        </div>
+        <div class="grid-2">
+          <div id="c-p2-ttft"></div>
+          <div id="c-p2-qps"></div>
+        </div>
+        <figcaption class="fig-cap"><strong>数据铁证：</strong>从左图可见，相比盲目轮询，9-Span 优化版将 TTFT P95 从 <code>10.37 秒</code> 砍到 <code>1.49 秒</code>；且相比原版 3-Span，TTFT P95 再降 <code>-7.6%</code>，Decode 排队 <code>D_queue</code> 再降 <code>-16.7%</code>。</figcaption>
+      </figure>
+    </section>
+
+    <!-- CH 04: ALL 4 HERO OTEL TRACES EXPANDED INLINE -->
+    <section class="chapter" id="ch4">
+      <div class="ch-head"><span class="ch-num">04</span><h2 class="ch-title">OTel 全链路 Trace 揭秘：4 张真实“快递物流单”全展开对比</h2></div>
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 无需点任何按钮，直接对比 4 张物流单</span>
+          <p>我们从 260 MB 原始链路中挑出最具代表性的 4 条请求全部展开放在下面：<strong>案例 1（老熟客命中缓存）</strong>一眼揭穿“为什么切配只要 0.14 秒，客人却要等 0.8 秒”——<strong>70.7% 时间耗在炒菜窗口交接排队，外加前厅手抄菜单（分词）花掉 55ms</strong>！<strong>案例 2–4</strong> 分别展示丢缓存雪崩、4 千字小单被大单拖慢 85 倍、以及三台机器手表差 30 秒的实景。</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 9-Span 揭示的 4 项精准瓶颈</span>
+          <p>① <code>coordinator.tokenize</code> P50=55.6–76.2ms / P99=102.7ms（占调度 91–95%），且下游 vLLM 重复分词；② 温命中 <code>vllm-d</code> 首字占 <code>70.7% (565.6ms)</code>（<code>D_queue 295ms</code> + Mooncake 拉 KV）；③ 4.1K 短热被 24.9K 长冷同批拖慢 <strong>85×</strong>（<code>82ms→6,986ms</code>）；④ <code>179.180.4.2</code> 系统时钟快 <code>+30,000ms</code>、<code>179.171.2.3</code> 快 <code>+1,916ms</code>。</p>
+        </div>
+      </div>
+
+      <div class="tr-card"><div class="tr-head"><div><div class="tr-kicker">真实 OTel 案例 1 · 9 站完整调用链 · <span class="mono">5c14d4d0cb1f277d…</span></div><h4>案例 1：老熟客命中缓存，800ms 首字到底卡在哪？（70.7% 花在炒菜交接 + 55ms 重复分词）</h4><p>p2c 优化版：20,665 tokens 命中本机 HBM Prefix，Prefill 仅 140.4ms，但 tokenize 占调度 90.7%(54.5ms)，Decode 节点 179.171.2.3 存在 +1,916ms 跨机时钟漂移且 D_queue ~400ms。</p></div><div class="tr-badge"><div style="font-size:10.5px;color:var(--ink-3);font-weight:700">端到端 / 首字 TTFT</div><div class="mono" style="font-size:14px;font-weight:800">8.34s / <span style="color:var(--accent)">800ms</span></div></div></div><div class="tr-strip"><div style="font-size:11.5px;font-weight:800">首字等待 800 ms 钱花哪儿去了：</div><div class="tr-bar-bg"><div style="width:6.8%;background:#BE123C" title="分词 tokenize: 54.5ms"></div><div style="width:0.4%;background:#047857" title="查账本 kvc: 3.3ms"></div><div style="width:17.5%;background:#1D4ED8" title="切配 Prefill: 140.4ms"></div><div style="width:70.7%;background:#6D28D9" title="炒菜交接+拉KV: 566.0ms"></div><div style="width:4.5%;background:#B45309" title="网关/排队/IPC: 35.8ms"></div></div><div class="tr-leg"><span><i style="background:#BE123C"></i>分词 tokenize <strong>55ms</strong> (6.8%)</span><span><i style="background:#047857"></i>查账本 kvc <strong>3ms</strong> (0.4%)</span><span><i style="background:#1D4ED8"></i>切配 Prefill <strong>140ms</strong> (17.5%)</span><span><i style="background:#6D28D9"></i>炒菜交接+拉KV <strong>566ms</strong> (70.7%)</span><span><i style="background:#B45309"></i>网关/排队/IPC <strong>36ms</strong> (4.5%)</span></div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">1</div><div><div style="font-size:12.2px;font-weight:700">总订单（端到端）</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">UnifiedPD_Stream · mindie-motor-coordinator · [0.0→8343.1 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:100.0%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">8.34s</div></div><div class="tr-row"><div class="tr-idx" style="background:#B45309">2</div><div><div style="font-size:12.2px;font-weight:700">前厅选切配厨师</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.schedule_p · mindie-motor-coordinator · [0.2→60.3 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:1.2%;background:#B45309"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#B45309">60.1ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#BE123C">3</div><div><div style="font-size:12.2px;font-weight:700">[瓶颈] 前厅手抄菜单（分词黑洞）</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.tokenize · mindie-motor-coordinator · [0.6→55.1 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:1.2%;background:#BE123C"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#BE123C">54.5ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">4</div><div><div style="font-size:12.2px;font-weight:700">[快] 查全局缓存账本</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">kv_conductor.query · mindie-motor-coordinator · [55.5→58.8 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.7%;width:1.2%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">3.3ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#2563EB">5</div><div><div style="font-size:12.2px;font-weight:700">派单给切配卡</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.prefill_rpc · mindie-motor-coordinator · [60.9→213.4 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.7%;width:1.8%;background:#2563EB"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#2563EB">152.5ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">6</div><div><div style="font-size:12.2px;font-weight:700">[切配] 切配实算 (vllm-p1 · 排队 0ms + 模型 74ms)</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-p1 · [69.3→209.7 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.8%;width:1.7%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">140.4ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">7</div><div><div style="font-size:12.2px;font-weight:700">[快] 选炒菜厨师</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.schedule_d · mindie-motor-coordinator · [213.8→215.2 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:2.6%;width:1.2%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">1.4ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#6D28D9">8</div><div><div style="font-size:12.2px;font-weight:700">炒菜流式吐字</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.decode_stream · mindie-motor-coordinator · [215.8→8341.9 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:2.6%;width:97.4%;background:#6D28D9"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#6D28D9">8.13s</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">9</div><div><div style="font-size:12.2px;font-weight:700">[炒菜] 炒菜吐字 (vllm-d11 · 排队 295ms + 首字 566ms + 吐字 7.54s) <span class="badge b-P1">原时钟快 +1916ms</span></div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-d11 · [225.8→8331.7 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:2.7%;width:97.2%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">8.11s</div></div></div><div class="tr-card"><div class="tr-head"><div><div class="tr-kicker">真实 OTel 案例 2 · 9 站完整调用链 · <span class="mono">c40807c65b67c459…</span></div><h4>案例 2：PR #1622 Before 丢缓存后全店瘫痪，单次首字飙到 17.2 秒！</h4><p>p1a 杀 p0..p3 并丢 KV 后：单次 Prefill 暴涨至 14,991ms、E2E 达 25,356ms，全集群陷入全量重算与排队雪崩。</p></div><div class="tr-badge"><div style="font-size:10.5px;color:var(--ink-3);font-weight:700">端到端 / 首字 TTFT</div><div class="mono" style="font-size:14px;font-weight:800">25.36s / <span style="color:var(--accent)">17,205ms</span></div></div></div><div class="tr-strip"><div style="font-size:11.5px;font-weight:800">首字等待 17,205 ms 钱花哪儿去了：</div><div class="tr-bar-bg"><div style="width:0.7%;background:#BE123C" title="分词 tokenize: 128.1ms"></div><div style="width:0.0%;background:#047857" title="查账本 kvc: 5.5ms"></div><div style="width:87.1%;background:#1D4ED8" title="切配 Prefill: 14991.2ms"></div><div style="width:8.5%;background:#6D28D9" title="炒菜交接+拉KV: 1456.0ms"></div><div style="width:3.6%;background:#B45309" title="网关/排队/IPC: 624.2ms"></div></div><div class="tr-leg"><span><i style="background:#BE123C"></i>分词 tokenize <strong>128ms</strong> (0.7%)</span><span><i style="background:#047857"></i>查账本 kvc <strong>5ms</strong> (0.0%)</span><span><i style="background:#1D4ED8"></i>切配 Prefill <strong>14991ms</strong> (87.1%)</span><span><i style="background:#6D28D9"></i>炒菜交接+拉KV <strong>1456ms</strong> (8.5%)</span><span><i style="background:#B45309"></i>网关/排队/IPC <strong>624ms</strong> (3.6%)</span></div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">1</div><div><div style="font-size:12.2px;font-weight:700">总订单（端到端）</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">UnifiedPD_Stream · mindie-motor-coordinator · [0.0→25356.2 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:100.0%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">25.36s</div></div><div class="tr-row"><div class="tr-idx" style="background:#B45309">2</div><div><div style="font-size:12.2px;font-weight:700">前厅选切配厨师</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.schedule_p · mindie-motor-coordinator · [0.2→137.2 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:1.2%;background:#B45309"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#B45309">136.9ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#BE123C">3</div><div><div style="font-size:12.2px;font-weight:700">[瓶颈] 前厅手抄菜单（分词黑洞）</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.tokenize · mindie-motor-coordinator · [0.8→128.9 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:1.2%;background:#BE123C"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#BE123C">128.1ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">4</div><div><div style="font-size:12.2px;font-weight:700">[快] 查全局缓存账本</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">kv_conductor.query · mindie-motor-coordinator · [129.4→134.8 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.5%;width:1.2%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">5.5ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#2563EB">5</div><div><div style="font-size:12.2px;font-weight:700">派单给切配卡</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.prefill_rpc · mindie-motor-coordinator · [138.8→15720.0 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.5%;width:61.4%;background:#2563EB"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#2563EB">15.58s</div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">6</div><div><div style="font-size:12.2px;font-weight:700">[切配] 切配实算 (vllm-p6 · 排队 4031ms + 模型 4492ms)</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-p6 · [704.2→15695.5 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:2.8%;width:59.1%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">14.99s</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">7</div><div><div style="font-size:12.2px;font-weight:700">[快] 选炒菜厨师</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.schedule_d · mindie-motor-coordinator · [15723.6→15725.8 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:62.0%;width:1.2%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">2.2ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#6D28D9">8</div><div><div style="font-size:12.2px;font-weight:700">炒菜流式吐字</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.decode_stream · mindie-motor-coordinator · [15726.5→25354.8 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:62.0%;width:38.0%;background:#6D28D9"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#6D28D9">9.63s</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">9</div><div><div style="font-size:12.2px;font-weight:700">[炒菜] 炒菜吐字 (vllm-d5 · 排队 1162ms + 首字 1456ms + 吐字 8.15s) <span class="badge b-P1">原时钟快 +1916ms</span></div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-d5 · [15736.5→25340.8 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:62.1%;width:37.9%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">9.60s</div></div></div><div class="tr-card"><div class="tr-head"><div><div class="tr-kicker">真实 OTel 案例 3 · 9 站完整调用链 · <span class="mono">74bcd774822cbbfe…</span></div><h4>案例 3：4 千字短热小单被 2.5 万字大单同批拖慢 85 倍（82ms → 6,986ms）！</h4><p>p3a_v2 真实捕获：一个仅 4,178 tokens 的短热请求(tokenize 12.3ms)在 vllm-p6 上与 24.9K 长冷请求同批执行，time_in_model_prefill 从 82ms 被拖慢 85× 至 6,986ms，总 TTFT 飙至 8,175ms！</p></div><div class="tr-badge"><div style="font-size:10.5px;color:var(--ink-3);font-weight:700">端到端 / 首字 TTFT</div><div class="mono" style="font-size:14px;font-weight:800">15.47s / <span style="color:var(--accent)">8,175ms</span></div></div></div><div class="tr-strip"><div style="font-size:11.5px;font-weight:800">首字等待 8,175 ms 钱花哪儿去了：</div><div class="tr-bar-bg"><div style="width:0.2%;background:#BE123C" title="分词 tokenize: 12.3ms"></div><div style="width:0.0%;background:#047857" title="查账本 kvc: 2.1ms"></div><div style="width:94.1%;background:#1D4ED8" title="切配 Prefill: 7689.3ms"></div><div style="width:5.3%;background:#6D28D9" title="炒菜交接+拉KV: 435.0ms"></div><div style="width:0.4%;background:#B45309" title="网关/排队/IPC: 36.3ms"></div></div><div class="tr-leg"><span><i style="background:#BE123C"></i>分词 tokenize <strong>12ms</strong> (0.2%)</span><span><i style="background:#047857"></i>查账本 kvc <strong>2ms</strong> (0.0%)</span><span><i style="background:#1D4ED8"></i>切配 Prefill <strong>7689ms</strong> (94.1%)</span><span><i style="background:#6D28D9"></i>炒菜交接+拉KV <strong>435ms</strong> (5.3%)</span><span><i style="background:#B45309"></i>网关/排队/IPC <strong>36ms</strong> (0.4%)</span></div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">1</div><div><div style="font-size:12.2px;font-weight:700">总订单（端到端）</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">UnifiedPD_Stream · mindie-motor-coordinator · [0.0→15471.8 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:100.0%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">15.47s</div></div><div class="tr-row"><div class="tr-idx" style="background:#B45309">2</div><div><div style="font-size:12.2px;font-weight:700">前厅选切配厨师</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.schedule_p · mindie-motor-coordinator · [0.2→16.2 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:1.2%;background:#B45309"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#B45309">16.0ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#BE123C">3</div><div><div style="font-size:12.2px;font-weight:700">[瓶颈] 前厅手抄菜单（分词黑洞）</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.tokenize · mindie-motor-coordinator · [0.6→12.9 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:1.2%;background:#BE123C"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#BE123C">12.3ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">4</div><div><div style="font-size:12.2px;font-weight:700">[快] 查全局缓存账本</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">kv_conductor.query · mindie-motor-coordinator · [13.1→15.2 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.1%;width:1.2%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">2.1ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#2563EB">5</div><div><div style="font-size:12.2px;font-weight:700">派单给切配卡</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.prefill_rpc · mindie-motor-coordinator · [16.5→7729.3 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.1%;width:49.9%;background:#2563EB"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#2563EB">7.71s</div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">6</div><div><div style="font-size:12.2px;font-weight:700">[切配] 切配实算 (vllm-p6 · 排队 0ms + 模型 6986ms)</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-p6 · [20.4→7709.7 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.1%;width:49.7%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">7.69s</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">7</div><div><div style="font-size:12.2px;font-weight:700">[快] 选炒菜厨师</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.schedule_d · mindie-motor-coordinator · [7729.5→7731.9 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:50.0%;width:1.2%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">2.4ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#6D28D9">8</div><div><div style="font-size:12.2px;font-weight:700">炒菜流式吐字</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">coordinator.decode_stream · mindie-motor-coordinator · [7732.3→15470.5 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:50.0%;width:50.0%;background:#6D28D9"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#6D28D9">7.74s</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">9</div><div><div style="font-size:12.2px;font-weight:700">[炒菜] 炒菜吐字 (vllm-d10 · 排队 237ms + 首字 435ms + 吐字 7.29s) <span class="badge b-P1">原时钟快 +1916ms</span></div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-d10 · [7742.3→15472.7 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:50.0%;width:50.0%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">7.73s</div></div></div><div class="tr-card"><div class="tr-head"><div><div class="tr-kicker">真实 OTel 案例 4 · 3 站完整调用链 · <span class="mono">360070557ae9609e…</span></div><h4>案例 4：原版 3-Span 观测盲区 + 179.180.4.2 系统时钟比主节点快 30.0 秒！</h4><p>p2b 原版 Motor：仅有 UnifiedPD_Stream + Prefill + Decode 共 3 个 Span，完全看不见 tokenize / kv_conductor / schedule_p / prefill_rpc / schedule_d 耗时分布。</p></div><div class="tr-badge"><div style="font-size:10.5px;color:var(--ink-3);font-weight:700">端到端 / 首字 TTFT</div><div class="mono" style="font-size:14px;font-weight:800">9.05s / <span style="color:var(--accent)">897ms</span></div></div></div><div class="tr-strip"><div style="font-size:11.5px;font-weight:800">首字等待 897 ms 钱花哪儿去了：</div><div class="tr-bar-bg"><div style="width:15.4%;background:#1D4ED8" title="切配 Prefill: 137.7ms"></div><div style="width:72.1%;background:#6D28D9" title="炒菜交接+拉KV: 647.0ms"></div><div style="width:12.5%;background:#B45309" title="网关/排队/IPC: 112.3ms"></div></div><div class="tr-leg"><span><i style="background:#1D4ED8"></i>切配 Prefill <strong>138ms</strong> (15.4%)</span><span><i style="background:#6D28D9"></i>炒菜交接+拉KV <strong>647ms</strong> (72.1%)</span><span><i style="background:#B45309"></i>网关/排队/IPC <strong>112ms</strong> (12.5%)</span></div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">1</div><div><div style="font-size:12.2px;font-weight:700">总订单（端到端）</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">UnifiedPD_Stream · mindie-motor-coordinator · [0.0→9054.8 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.0%;width:100.0%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">9.05s</div></div><div class="tr-row"><div class="tr-idx" style="background:#1D4ED8">2</div><div><div style="font-size:12.2px;font-weight:700">[切配] 切配实算 (vllm-p2 · 排队 0ms + 模型 71ms)</div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-p2 · [78.0→215.7 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:0.9%;width:1.5%;background:#1D4ED8"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#1D4ED8">137.7ms</div></div><div class="tr-row"><div class="tr-idx" style="background:#047857">3</div><div><div style="font-size:12.2px;font-weight:700">[炒菜] 炒菜吐字 (vllm-d3 · 排队 391ms + 首字 647ms + 吐字 8.17s) <span class="badge b-P1">原时钟快 +30000ms</span></div><div class="mono" style="font-size:10.5px;color:var(--ink-3)">llm_request · vllm-d3 · [232.7→9048.5 ms]</div></div><div class="tr-gantt"><div class="tr-gbar" style="left:2.6%;width:97.4%;background:#047857"></div></div><div class="mono" style="text-align:right;font-size:12px;font-weight:800;color:#047857">8.82s</div></div></div>
+    </section>
+
+    <!-- CH 05: 24-NPU 81-MIN HARDWARE & MEMCACHE -->
+    <section class="chapter" id="ch5">
+      <div class="ch-head"><span class="ch-num">05</span><h2 class="ch-title">24 卡 81 分钟真机满载铁证：显存、算力、功耗与 192G 冷库全曲线</h2></div>
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 怎么证明 24 张卡真的全拉满了？</span>
+          <p>看下面三张硬件曲线：<strong>紫虚线（显存）</strong>从头到尾像尺子一样稳稳画在 <strong>90.3% (1,387 GB)</strong>；<strong>右下角 192G 大冷库</strong>一直装在 153–177 GiB，完成了 <strong>700,980 次跨机读取零失败</strong>；最右侧 <code>11:29–11:34</code> (C=144 / 28K) 直接拉出一座 <strong>全群均值 90.3% 算力、三机同时 100% 满峰、总功耗 6,197 瓦</strong>的超级大山！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · P/D 算力倒挂与 C=144 极限饱和</span>
+          <p>三机 5s 宿主机 <code>npu-smi</code> + 24 引擎 vLLM <code>/metrics</code> + MetaService Prometheus 已按实测时钟差（-30s / -2s）对齐至 <code>179.171.2.2</code> CST 时间轴。</p>
+          <p>Phase 2b/2c 高命中期呈现典型 P/D 倒挂（8P 均 4–6% vs 8D 均 85%）；Phase 4c (<code>C=144, 28K, 1,755/1,755 0错</code>) 24 卡均值冲至 <code>90.3%</code>、Decode KV <code>96.63%</code>、但 <code>TPOT</code> 依然稳在 <strong>82.1 ms/tok</strong>，验证了 PD 隔离的优异抗干扰能力。</p>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:16px">
+        <div class="node-card">
+          <div style="font-size:11.5px;color:var(--ink-3);font-weight:700">节点 1 · 8 张 Prefill 卡 (p0..p7)</div>
+          <div class="node-ip mono">179.171.2.2</div>
+          <div style="font-size:12px;margin-top:6px">HBM 均/峰：<strong>91.3% / 92.8% (475 GB)</strong></div>
+          <div class="node-bar"><div class="node-fill" style="width:92.8%;background:var(--violet)"></div></div>
+          <div style="font-size:12px">活跃 AI Core：<strong>55.6%（8卡同峰 100%）</strong> · 功耗峰 <strong>2,931 W</strong></div>
+        </div>
+        <div class="node-card">
+          <div style="font-size:11.5px;color:var(--ink-3);font-weight:700">节点 2 · 4P + 4D 混部 (p8..11 + d0..3)</div>
+          <div class="node-ip mono">179.180.4.2</div>
+          <div style="font-size:12px;margin-top:6px">HBM 均/峰：<strong>90.3% / 90.3% (462 GB)</strong></div>
+          <div class="node-bar"><div class="node-fill" style="width:90.3%;background:var(--accent)"></div></div>
+          <div style="font-size:12px">活跃 AI Core：<strong>48.8%（8卡同峰 100%）</strong> · 功耗峰 <strong>2,243 W</strong></div>
+        </div>
+        <div class="node-card">
+          <div style="font-size:11.5px;color:var(--ink-3);font-weight:700">节点 3 · 8 张 Decode 卡 (d4..d11)</div>
+          <div class="node-ip mono">179.171.2.3</div>
+          <div style="font-size:12px;margin-top:6px">HBM 均/峰：<strong>87.8% / 87.8% (450 GB)</strong></div>
+          <div class="node-bar"><div class="node-fill" style="width:87.8%;background:var(--emerald)"></div></div>
+          <div style="font-size:12px">活跃 AI Core：<strong>56.9%（8卡同峰 100%）</strong> · 功耗峰 <strong>1,533 W</strong></div>
+        </div>
+      </div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 5a · 24 卡 81 分钟算力 (AI Core %) · 显存 (HBM %) · vLLM KV 水压主曲线（悬停看逐点数据）</span>
+          <div class="legend" style="margin:0">
+            <span class="leg"><i class="leg-dot" style="background:#1D4ED8"></i>24卡均 AI Core%</span>
+            <span class="leg"><i class="leg-dash" style="color:#6D28D9"></i>24卡均 HBM%</span>
+            <span class="leg"><i class="leg-dot" style="background:#EA580C"></i>Prefill 峰 KV%</span>
+            <span class="leg"><i class="leg-dot" style="background:#047857"></i>Decode 峰 KV%</span>
+          </div>
+        </div>
+        <div id="c-b1-main"></div>
+      </figure>
+
+      <div class="grid-2">
+        <figure class="fig" style="margin:0">
+          <div class="fig-hdr"><span class="fig-title">图 5b · 三机分节点 AI Core % 与总功耗 (kW)</span></div>
+          <div class="legend">
+            <span class="leg"><i class="leg-dot" style="background:#1D4ED8"></i>179.171.2.2 (8P)</span>
+            <span class="leg"><i class="leg-dot" style="background:#6D28D9"></i>179.180.4.2 (4P4D)</span>
+            <span class="leg"><i class="leg-dot" style="background:#047857"></i>179.171.2.3 (8D)</span>
+            <span class="leg"><i class="leg-dash" style="color:#B45309"></i>总功耗(kW)</span>
+          </div>
+          <div id="c-b1-nodes"></div>
+        </figure>
+        <figure class="fig" style="margin:0">
+          <div class="fig-hdr"><span class="fig-title">图 5c · 192 GiB MemCache 水位与 RDMA GET/s</span></div>
+          <div class="legend">
+            <span class="leg"><i class="leg-dot" style="background:#6D28D9"></i>已分配 (GiB)</span>
+            <span class="leg"><i class="leg-dot" style="background:#DB2777"></i>RDMA GET 速率 (/s)</span>
+          </div>
+          <div id="c-b1-mmc"></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- CH 06: MONITORING GUIDE & TROUBLESHOOTING -->
+    <section class="chapter" id="ch6">
+      <div class="ch-head"><span class="ch-num">06</span><h2 class="ch-title">运维监控怎么看？5 大高频排障答疑与 15 项核心指标速查</h2></div>
+
+      <div class="iss-card s-OK">
+        <div class="iss-top"><span class="badge b-OK">答疑 1</span><strong>Prefill 卡 AI Core 只有 5%，是不是压测没跑起来？</strong></div>
+        <div class="iss-grid">
+          <div><strong>大白话判断</strong>大概率是缓存立大功了！千万别误判成卡闲着。</div>
+          <div><strong>实测铁证</strong>Phase 2c 期间 8P 仅 4–6%，但同时刻 8D 飙到 85%、输入吞吐冲至全天最高 26.5 万 tok/s、综合命中 74.1%。</div>
+          <div><strong>行动处方</strong>把 AI Core 与 Input tok/s + 命中率联动看；若长期 12P=5% vs 12D=85%，把配比改成 6P+18D 吞吐再涨 30%。</div>
+        </div>
+      </div>
+      <div class="iss-card">
+        <div class="iss-top"><span class="badge b-P0">答疑 2</span><strong>杀 Pod 重启后为什么久久恢复不了，首字飙到 15 秒+？</strong></div>
+        <div class="iss-grid">
+          <div><strong>大白话判断</strong>缓存随 Pod 丢光引发重算雪崩，外加可能出了“假健康僵尸卡”。</div>
+          <div><strong>实测铁证</strong>PR #1622 Before 恢复期死卡 3.12 QPS、峰值 102s 并捉到 p4 假健康僵死；方案三 10–20s 满血回弹 8.76 QPS。</div>
+          <div><strong>行动处方</strong>上方案三 DaemonSet 解耦 + GET 2s 硬超时降级 + EngineCore 真心跳探针。</div>
+        </div>
+      </div>
+      <div class="iss-card s-P1">
+        <div class="iss-top"><span class="badge b-P1">答疑 3</span><strong>明明命中了缓存，为什么首字还是要等 800~1,000 ms？</strong></div>
+        <div class="iss-grid">
+          <div><strong>大白话判断</strong>70.7% 冤枉时间花在炒菜卡排队+拉 KV，前厅还重复抄了 55ms 菜单。</div>
+          <div><strong>实测铁证</strong>Trace 1 (TTFT=800ms)：tokenize 54.5ms (6.8%)、Prefill 140.4ms (17.6%)、Decode 首字 565.6ms (70.7%)。</div>
+          <div><strong>行动处方</strong>P0 透传 <code>prompt_token_ids</code> 砍 90% 调度开销；P1 做 Decode 侧异步预拉 KV（首字再降 35–45%）。</div>
+        </div>
+      </div>
+      <div class="iss-card s-BLUE">
+        <div class="iss-top"><span class="badge b-BLUE">答疑 4 &amp; 5</span><strong>192G 冷库水位 &gt;92% 淘汰狂飙怎么办？跨机 Trace 差 30 秒怎么回事？</strong></div>
+        <div class="iss-grid">
+          <div><strong>冷库扩容处方</strong>BF16 单条 20K KV 占 2.8 GB，81m 已淘汰 139.6 万次；合入已真卡验证的 <strong>E03 INT8 量化</strong>直接扩容至 372G 且重载快 1.55×。</div>
+          <div><strong>跨机时钟铁证</strong>实测 <code>179.180.4.2</code> 比主节点快 <code>+30.0s</code>、<code>179.171.2.3</code> 快 <code>+1.9s</code>，直接相减会导致瀑布图飞出时间轴。</div>
+          <div><strong>运维规范</strong>全集群强制部署 Chrony 毫秒同步（&lt;1ms），分析脚本以单机 duration 与逻辑对齐作双保险。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">15 项生产必配核心监控指标速查表</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th style="width:140px">指标名称</th><th style="width:180px">大白话含义 + 公式</th><th>为什么要关注</th><th style="width:145px">健康 / 告警阈值</th><th style="width:165px">本次 24 卡实测值</th></tr></thead>
+          <tbody>
+            <tr><td><strong>TTFT 首字延迟</strong></td><td>点完菜等多久吃第 1 口<br/><code class="mono">t_first - t_send</code></td><td>第一体感指标；拆解它可定位分词/切配/交接哪一环慢</td><td class="mono">&lt;1.5s 优 / &gt;3s 警</td><td class="mono">p2c 1.01s · p4c P99 44.9s</td></tr>
+            <tr><td><strong>TPOT 字间延迟</strong></td><td>吐字顺不顺口<br/><code class="mono">(E2E-TTFT)/(N-1)</code></td><td>检验 Decode 算力是否被高并发或 Prefill 干扰</td><td class="mono">&lt;50ms 优 / &gt;120ms 卡</td><td class="mono">全程极稳 78.0–83.8 ms</td></tr>
+            <tr><td><strong>QPS &amp; Goodput</strong></td><td>零报错真实出餐速度</td><td>裸 QPS 掩盖报错与长尾超时，Goodput 才是真容量</td><td class="mono">错 0% / Goodput&gt;95%</td><td class="mono">p2c 11.79 · p1a 跌至 2.89</td></tr>
+            <tr><td><strong>In / Out tok/s</strong></td><td>每秒吃进 / 吐出总字数</td><td>看缓存放大后的 Prefill 吞吐与 Decode 带宽极限</td><td class="mono">对照单卡理论基线</td><td class="mono">峰 265,751 in / 1,232 out</td></tr>
+            <tr><td><strong>L1 / L2 命中率</strong></td><td>案板现拿 / 冷库救回比例</td><td>决定省下多少算力与缩容后能否免重算</td><td class="mono">综合 L1+L2 &gt;70% 优</td><td class="mono">L1 58.2% · L2 38% · 综 74.1%</td></tr>
+            <tr><td><strong>vLLM KV Cache %</strong></td><td>案板上摆满了几成菜</td><td>&gt;85% 开始排队抢占，&gt;95% 随时长尾雪崩</td><td class="mono">40–80% 优 / &gt;95% 警</td><td class="mono">P 峰 95.5% · D 峰 96.6%</td></tr>
+            <tr><td><strong>MemCache 水位/淘汰</strong></td><td>冷库多满、倒掉多少旧菜</td><td>&gt;92% + 高淘汰代表急需上 E03 INT8 量化扩容</td><td class="mono">60–88% 良 / &gt;92% 扩</td><td class="mono">177.3/192G · 淘汰 139.6万</td></tr>
+            <tr><td><strong>RDMA GET 可靠性</strong></td><td>跨机取冷库稳不稳</td><td>成功率必 100%；GET/s 突飙说明 L1 亲和失明</td><td class="mono">100% / 失败&gt;0 查僵死</td><td class="mono">700,980 次 0 败 · RR 1118/s</td></tr>
+            <tr><td><strong>AI Core &amp; HBM/功耗</strong></td><td>算力忙不忙 + 显存/用电</td><td>高命中时 P 低算力是好事；功耗验真实矩阵强度</td><td class="mono">HBM 85–93% / &lt;380W</td><td class="mono">均峰 90.3% · 6,197 W</td></tr>
+            <tr><td><strong>tokenize &amp; D_queue</strong></td><td>手抄菜单 + 炒菜排队耗时</td><td>本次两大控制面/交接隐形黑洞核心指标</td><td class="mono">tok&lt;10ms / D_q&lt;150ms</td><td class="mono">tok 55–103ms · D_q 401ms</td></tr>
+            <tr><td><strong>心跳活性 &amp; NTP</strong></td><td>防假健康死锁 + 对手表</td><td>杜绝 p4 僵尸卡与跨机 30s 链路错位</td><td class="mono">心跳&lt;15s / NTP &lt;5ms</td><td class="mono">捉 p4 1 例 · 漂移 +30s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CH 07: OPTIMIZATION ROADMAP -->
+    <section class="chapter" id="ch7">
+      <div class="ch-head"><span class="ch-num">07</span><h2 class="ch-title">基于 81 分钟实测挖掘的下一代优化清单（P0 → P2）</h2></div>
+      <div class="grid-2">
+        <div class="fix-card">
+          <div class="fix-head"><strong>P0-1 · Coordinator → vLLM 零重复分词透传</strong><span class="badge b-P0">调度提速 ~90%</span></div>
+          <p style="margin:0;font-size:12.8px;color:var(--ink-2)">9-Span Trace 铁证 <code>coordinator.tokenize</code> 占调度 91–95% 且下游重复做。透传 <code>prompt_token_ids</code> 后调度从 60–103ms 压至 &lt;6ms。</p>
+        </div>
+        <div class="fix-card">
+          <div class="fix-head"><strong>P0-2 · EngineCore 心跳探针 + GET 2s 硬超时</strong><span class="badge b-P0">根治假健康死锁</span></div>
+          <p style="margin:0;font-size:12.8px;color:var(--ink-2)">防止 <code>vllm-p4</code> 式阻塞死锁却返回 <code>/health 200 OK</code>：MemCache GET 超时立刻降级本地计算并主动摘流僵死实例。</p>
+        </div>
+        <div class="fix-card">
+          <div class="fix-head"><strong>P0-3 · 方案三 + E03 NPU-INT8 量化合体</strong><span class="badge b-OK">192G → 372G</span></div>
+          <p style="margin:0;font-size:12.8px;color:var(--ink-2)">192G 池已达 92.3% 且淘汰 140 万次，接入已真卡测通的 <code>npu_kv_quant_codec.py</code> 容量翻倍、重载快 1.55×。</p>
+        </div>
+        <div class="fix-card">
+          <div class="fix-head"><strong>P1-4 · Decode 侧 KV 预分配与异步预拉取</strong><span class="badge b-BLUE">温命中 TTFT -40%</span></div>
+          <p style="margin:0;font-size:12.8px;color:var(--ink-2)">Trace 1 证实温命中 70.7% 首字等在 Decode 排队与串行 Mooncake 拉取；选定 Prefill 时并行通知 Decode 预分配收益巨大。</p>
+        </div>
+      </div>
+      <div class="note green">
+        <strong>延伸阅读（同站姊妹报告）：</strong>我们在完成这轮 24 卡 81 分钟压测后，立刻无缝拉起 16 卡（<code>179.180.4.2 + 179.180.4.4</code>）连跑 80 分钟实测了 <strong>32 项需求全景进度、R11 双活实杀、D01 捉虫快 23 倍、D05 与 D11+E08 自研融合</strong> → <a href="../kv-pooling-requirements-eval/" style="color:var(--emerald);font-weight:800">点击直达姊妹报告《KV 池化 32 项需求与 16 卡 80 分钟实测报告》↗</a>
+      </div>
+    </section>
+
+    <!-- CH 08: ENVIRONMENT, TOPOLOGY DIAGRAM & DOWNLOADS (EXACT PR1861 STYLE!) -->
+    <section class="chapter" id="ch8">
+      <div class="ch-head"><span class="ch-num">08</span><h2 class="ch-title">实验环境、3 台服务器分工示意图与完整原始数据下载</h2></div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 8a · 3 台 8 卡 Ascend 910B3 服务器分工示意图（24 卡 12P+12D + 192 GiB MemCache）</span>
+          <span class="fig-hint">绿框切配 · 蓝框混部 · 紫框炒菜 · 底部宿主机独立大冷库</span>
+        </div>
+        <svg viewBox="0 0 920 330">
+          <defs>
+            <marker id="mB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#1D4ED8"/></marker>
+            <marker id="mG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#047857"/></marker>
+            <marker id="mV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#6D28D9"/></marker>
+          </defs>
+          <rect x="8" y="42" width="142" height="128" rx="10" fill="var(--paper-soft)" stroke="var(--line-strong)" stroke-width="1.6"/>
+          <text x="79" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">模拟并发用户</text>
+          <text x="79" y="91" text-anchor="middle" font-size="11" fill="var(--ink-3)">bench_1h_24npu.py</text>
+          <text x="79" y="114" text-anchor="middle" font-size="11.5" fill="var(--ink-2)">C=64 ~ 144 持续闭环</text>
+          <text x="79" y="133" text-anchor="middle" font-size="11" fill="var(--ink-2)">4K~28K 长文 · 32,841单</text>
+          <text x="79" y="152" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">5.55 亿 Prompt Tokens</text>
+
+          <rect x="184" y="24" width="186" height="164" rx="10" fill="var(--amber-soft)" stroke="#D97706" stroke-width="1.8"/>
+          <text x="277" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="var(--amber)">总调度网关 + 账房</text>
+          <text x="277" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">179.171.2.2 (8 Worker)</text>
+          <text x="277" y="88" text-anchor="middle" font-size="10.8" fill="var(--ink-2)">① Coordinator :1025/:1026</text>
+          <text x="277" y="106" text-anchor="middle" font-size="10.8" fill="var(--ink-2)">② Rust kv-conductor :13333</text>
+          <text x="277" y="124" text-anchor="middle" font-size="10.8" fill="var(--ink-2)">③ OTLP Collector :4318</text>
+          <text x="277" y="142" text-anchor="middle" font-size="10.8" fill="var(--ink-2)">④ MetaService :50088/:50090</text>
+          <text x="277" y="168" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--emerald)">9-Span 全链路 100% 采样</text>
+
+          <rect x="408" y="12" width="228" height="90" rx="10" fill="var(--emerald-soft)" stroke="#047857" stroke-width="1.8"/>
+          <text x="522" y="34" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--emerald)">1 号机 · 179.171.2.2（8P）</text>
+          <text x="522" y="53" text-anchor="middle" font-size="11" fill="var(--ink)">8× 910B3 · 512GB · p0..p7 (:18100..18107)</text>
+          <text x="522" y="72" text-anchor="middle" font-size="10.5" fill="var(--ink-2)">MultiConnector(Mooncake+MemCache)</text>
+          <text x="522" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--crimson)">PR #1622 现场实杀 p0..p3 目标机</text>
+
+          <rect x="408" y="114" width="228" height="86" rx="10" fill="var(--accent-soft)" stroke="#1D4ED8" stroke-width="1.8"/>
+          <text x="522" y="136" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--accent)">2 号机 · 179.180.4.2（4P+4D）</text>
+          <text x="522" y="155" text-anchor="middle" font-size="11" fill="var(--ink)">8× 910B3 · p8..p11 + d0..d3</text>
+          <text x="522" y="174" text-anchor="middle" font-size="10.5" fill="var(--ink-2)">+ 64 GiB 独立 MemCache LocalService</text>
+          <text x="522" y="191" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--amber)">注意：时钟偏快 +30.0s（遥测已校正）</text>
+
+          <rect x="680" y="12" width="232" height="188" rx="10" fill="var(--violet-soft)" stroke="#6D28D9" stroke-width="1.8"/>
+          <text x="796" y="40" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--violet)">3 号机 · 179.171.2.3（8D）</text>
+          <text x="796" y="61" text-anchor="middle" font-size="11" fill="var(--ink)">8× 910B3 · 512GB · d4..d11</text>
+          <text x="796" y="81" text-anchor="middle" font-size="10.8" fill="var(--ink-2)">端口 :18204..18211 · Mooncake 接收</text>
+          <text x="796" y="112" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--emerald)">吐字极稳 78~83.8 ms/tok</text>
+          <text x="796" y="134" text-anchor="middle" font-size="10.5" fill="var(--ink-2)">C=144 / KV 96.6% 全程 0 报错</text>
+          <text x="796" y="160" text-anchor="middle" font-size="10.5" fill="var(--ink-2)">+ 64 GiB 独立 MemCache LocalService</text>
+          <text x="796" y="182" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--amber)">注意：时钟偏快 +1.9s</text>
+
+          <rect x="8" y="228" width="904" height="90" rx="11" fill="var(--paper-soft)" stroke="#6D28D9" stroke-width="2"/>
+          <text x="460" y="254" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--violet)">宿主机独立 DaemonSet 共享大冷库：192 GiB MemCache DRAM 池（3 × 64 GiB · device_rdma）</text>
+          <text x="460" y="278" text-anchor="middle" font-size="11.5" fill="var(--ink-2)">水位峰 177.3 / 192 GiB (92.3%) · 累计 700,980 次跨机 RDMA GET 0 失败 · 淘汰 1,396,070 次</text>
+          <text x="460" y="300" text-anchor="middle" font-size="11" font-weight="700" fill="var(--emerald)">引擎 Pod 被杀重建时，缓存 0ms 迁出、0 字节丢失 → PR #1622 方案三实机核心底座</text>
+
+          <line x1="150" y1="106" x2="180" y2="106" stroke="#1D4ED8" stroke-width="2" marker-end="url(#mB)"/>
+          <line x1="370" y1="68" x2="404" y2="68" stroke="#047857" stroke-width="2" marker-end="url(#mG)"/>
+          <line x1="636" y1="68" x2="676" y2="68" stroke="#6D28D9" stroke-width="2" marker-end="url(#mV)"/>
+          <line x1="522" y1="200" x2="522" y2="224" stroke="#6D28D9" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#mV)"/>
+        </svg>
+      </figure>
+
+      <h3 class="sub-h">8.1 软硬件环境与核心配置对照表（左边看人话，右边给研发复现）</h3>
+      <div style="overflow-x:auto;margin-bottom:20px">
+        <table class="tbl-ch8">
+          <thead><tr><th>配置项</th><th>大白话：干嘛的？为什么要这么配？</th><th>研发复现精确参数</th></tr></thead>
+          <tbody>
+            <tr><td>物理机与分工</td><td>3 台 8 卡昇腾 910B3 共 24 张卡（总显存 1.5 TB）：12 张专门读长文本备菜，12 张专门稳稳吐字。</td><td class="mono">179.171.2.2 (8P+Coord+Meta+KVC) · 179.180.4.2 (4P+4D) · 179.171.2.3 (8D)</td></tr>
+            <tr><td>模型与显存池</td><td>每张卡独立跑一份 80 亿参数 Qwen3-8B，划出 90% 显存当 L1 缓存池，保证显存全程吃满 1.39 TB。</td><td class="mono">Qwen3-8B · TP=1 · max_model_len=32768 · block_size=128 · gpu_memory_utilization=0.90 · enable_prefix_caching</td></tr>
+            <tr><td>L2 跨机冷库</td><td>3 台宿主机各划 64 GiB 内存经 RoCE RDMA 拼成 192 GiB 共享大冷库，与推理容器生命周期完全隔离。</td><td class="mono">MultiConnector[MooncakeConnectorV1 + AscendStoreConnector(memcache, device_rdma)] · 3×64 GiB LocalService</td></tr>
+            <tr><td>压测与遥测</td><td>4 个大阶段连压 81 分钟，宿主机每 5 秒抓 <code>npu-smi</code>、vLLM <code>/metrics</code>、MemCache 49 项指标与 100% OTLP Trace。</td><td class="mono">C=64~144 · 32,841 reqs · 260 MB OTLP Traces · 5s host pollers (NTP -30s / -2s aligned)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-h">8.2 完整报告、图表与原始数据下载</h3>
+      <div class="dl-grid">
+        <a class="dl-card" href="./pr1622_complete_report.pdf" download>
+          <strong>完整 A4 高清矢量 PDF 报告</strong>
+          <span>pr1622_complete_report.pdf · 适合发群、汇报与离线审阅</span>
+        </a>
+        <a class="dl-card" href="./docs/04_plain_language_report.md" download>
+          <strong>通俗易懂版 Markdown 报告</strong>
+          <span>含 24卡 81分钟 + 16卡 80分钟全图文解读</span>
+        </a>
+        <a class="dl-card" href="./docs/03_professional_report.md" download>
+          <strong>专业工程版 Markdown 报告</strong>
+          <span>精确原始数据表、指标公式与架构深度剖析</span>
+        </a>
+        <a class="dl-card" href="./data/dashboard_data_1h.json" download>
+          <strong>81 分钟全量汇总原始 JSON</strong>
+          <span>dashboard_data_1h.json · 全部 13 阶段聚合遥测</span>
+        </a>
+        <a class="dl-card" href="./data/extracted_traces_1h.json" download>
+          <strong>精选 OTel Trace 原始 JSON</strong>
+          <span>extracted_traces_1h.json · 6 条典型全链路 Span 原数据</span>
+        </a>
+        <a class="dl-card" href="./charts/03_pr1622_live_pod_kill_recovery.png" download>
+          <strong>2K Retina 高清 PNG 图表包</strong>
+          <span>含 PR #1622 / 24卡曲线 / Trace 拆解 / 监控速查图</span>
+        </a>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="sheet-foot">
+    <span>Ascend/MindIE-Motor PR #1622 · 24× Ascend 910B3 + 192 GiB MemCache 81 分钟实测白皮书</span>
+    <span><a href="../../index.html" style="color:var(--accent);text-decoration:none;font-weight:700">← 返回 PR Reviewer 报告库首页</a></span>
+  </footer>
+</article>
+</div>
+
+<script>
+const D = {"b1_tl":[["10:13",0.0,"init",null,null,null,null,null,null,null,0.0,4.2,null,null],["10:13",0.5,"p1a_pr16",null,null,null,null,null,null,null,55.5,31.7,null,null],["10:14",1.0,"p1a_pr16",null,null,null,null,null,null,null,50.0,63.6,null,null],["10:14",1.5,"p1a_pr16",null,null,null,null,null,null,null,31.7,63.5,null,null],["10:15",2.0,"p1a_pr16",null,null,null,null,null,null,null,39.6,63.7,null,null],["10:15",2.5,"p1a_pr16",null,null,null,null,null,null,null,47.6,63.6,null,null],["10:16",3.0,"p1a_pr16",null,null,null,null,null,null,null,31.8,63.7,null,null],["10:16",3.5,"p1a_pr16",null,null,null,null,null,null,null,31.8,71.5,null,null],["10:17",4.0,"p1a_pr16",null,null,null,null,null,null,null,23.9,63.7,null,null],["10:17",4.5,"p1a_pr16",null,null,null,null,null,null,null,75.8,63.6,null,null],["10:18",5.0,"p1a_pr16",null,null,null,null,null,null,null,75.9,31.7,null,null],["10:18",5.5,"p1a_pr16",null,null,null,null,null,null,null,67.9,23.9,null,null],["10:19",6.0,"p1a_pr16",null,null,null,null,null,null,null,55.5,23.9,null,null],["10:19",6.5,"p1a_pr16",null,null,null,null,null,null,null,55.5,23.9,null,null],["10:20",7.0,"p1a_pr16",null,null,null,null,null,null,null,47.6,23.9,null,null],["10:20",7.5,"p1a_pr16",null,null,null,null,null,null,null,71.4,31.8,null,null],["10:21",8.0,"p1a_pr16",null,null,null,null,null,null,null,71.4,23.9,null,null],["10:21",8.5,"p1a_pr16",null,null,null,null,null,null,null,52.1,31.8,null,null],["10:22",9.0,"p1a_pr16",null,null,null,null,null,null,null,73.2,23.9,null,null],["10:22",9.5,"p1a_pr16",null,null,null,null,null,null,null,95.5,39.8,null,null],["10:23",10.0,"p1a_pr16",null,null,null,null,null,null,null,7.9,15.9,null,null],["10:23",10.5,"p1a_pr16",null,null,null,null,null,null,null,7.9,0.0,null,null],["10:24",11.0,"p1a_pr16",null,null,null,null,null,null,null,7.9,0.0,null,null],["10:24",11.5,"p1b_pr16",null,null,null,null,null,null,null,51.4,55.6,null,null],["10:25",12.0,"p1b_pr16",null,null,null,null,null,null,null,55.5,55.7,null,null],["10:25",12.5,"p1b_pr16",null,null,null,null,null,null,null,31.8,63.7,null,null],["10:26",13.0,"p1b_pr16",63.9,100,90.3,5140.0,60.5,69.7,61.5,47.6,55.7,null,null],["10:26",13.5,"p1b_pr16",63.8,100,90.3,5193.0,69.0,61.1,61.0,47.5,55.8,null,null],["10:27",14.0,"p1b_pr16",56.9,100,90.3,4654.0,49.3,56.5,64.8,39.7,63.5,null,null],["10:27",14.5,"p1b_pr16",57.3,100,90.3,4620.0,49.2,58.4,64.4,87.0,63.7,null,null],["10:28",15.0,"p1b_pr16",56.0,100,85.5,4746.5,41.7,71.4,54.8,47.6,63.6,163.1,143.0],["10:28",15.5,"p1b_pr16",29.9,100,75.7,3632.5,0.0,55.0,34.7,63.4,39.6,161.3,139.3],["10:29",16.0,"p1b_pr16",28.1,100,75.7,3616.0,0.0,56.9,27.5,61.3,31.7,165.5,125.3],["10:29",16.5,"p1b_pr16",30.9,100,78.8,3760.0,0.0,61.8,31.1,67.1,23.9,159.6,87.6],["10:30",17.0,"p1b_pr16",37.1,100,81.5,4002.5,14.6,61.1,35.7,60.1,23.9,166.0,182.4],["10:30",17.5,"p1b_pr16",43.7,100,87.8,4228.0,23.0,65.3,42.9,95.2,55.6,169.4,143.4],["10:31",18.0,"p1b_pr16",48.0,100,89.5,4494.0,33.4,67.9,42.5,73.8,47.8,161.6,133.1],["10:31",18.5,"p1b_pr16",59.4,100,90.1,4840.5,53.2,61.0,64.0,68.0,63.7,168.6,246.4],["10:32",19.0,"p1b_pr16",58.4,100,90.3,4800.0,51.2,58.9,65.0,63.5,63.6,163.4,115.7],["10:32",19.5,"p1b_pr16",58.9,100,90.3,4637.0,44.6,61.6,70.4,39.6,63.5,164.0,137.5],["10:33",20.0,"p1b_pr16",33.0,100,90.3,3497.0,22.4,33.0,43.7,31.7,63.6,163.9,107.3],["10:33",20.5,"p1b_pr16",0.0,0,90.3,2266.0,0.0,0.0,0.0,7.9,0.0,167.5,0.0],["10:34",21.0,"p1b_pr16",0.0,0,90.3,2242.5,0.0,0.0,0.0,7.9,0.0,167.5,0.0],["10:34",21.5,"p2a_moto",34.7,100,90.3,4227.5,56.2,34.0,13.8,55.4,23.9,162.6,111.4],["10:35",22.0,"p2a_moto",47.8,100,90.3,4118.5,28.5,56.0,58.8,55.5,63.5,163.0,674.5],["10:35",22.5,"p2a_moto",44.8,100,90.3,4033.0,28.4,51.8,54.4,31.7,55.7,168.8,661.6],["10:36",23.0,"p2a_moto",34.8,100,90.3,3542.5,17.9,38.5,48.0,23.7,39.8,161.8,513.2],["10:36",23.5,"p2a_moto",34.0,100,90.3,3739.0,31.8,29.4,41.1,23.8,39.7,161.6,404.0],["10:37",24.0,"p2a_moto",24.4,100,90.3,3192.5,13.4,21.6,37.9,23.7,23.9,162.5,323.6],["10:37",24.5,"p2a_moto",24.8,100,90.3,3250.5,18.5,23.2,32.6,15.8,23.9,162.1,327.4],["10:38",25.0,"p2a_moto",29.9,100,90.3,3472.5,25.0,26.3,38.3,23.8,31.7,162.8,343.4],["10:38",25.5,"p2a_moto",30.5,100,90.3,3461.5,17.6,35.3,38.9,36.3,31.9,164.3,443.6],["10:39",26.0,"p2a_moto",30.3,100,90.3,3439.0,19.1,28.2,43.6,31.7,31.9,160.6,536.5],["10:39",26.5,"p2a_moto",13.8,100,90.3,2677.0,2.1,11.8,27.3,23.8,31.9,165.5,268.2],["10:40",27.0,"p2a_moto",0.0,0,90.3,2232.5,0.0,0.0,0.0,7.9,0.0,170.7,0.0],["10:40",27.5,"p2a_moto",0.0,0,90.3,2222.0,0.0,0.0,0.0,7.9,0.0,170.7,0.0],["10:41",28.0,"p2a_moto",0.0,0,90.3,2215.5,0.0,0.0,0.0,7.9,0.0,170.7,0.0],["10:41",28.5,"p2a_moto",0.0,0,90.3,2212.0,0.0,0.0,0.0,7.9,0.0,170.7,0.0],["10:42",29.0,"p2a_moto",0.0,0,90.3,2209.5,0.0,0.0,0.0,7.9,0.0,170.7,0.0],["10:42",29.5,"p2a_moto",0.0,0,90.3,2207.5,0.0,0.0,0.0,7.9,0.0,170.7,0.0],["10:43",30.0,"p2b_moto",43.1,100,88.3,3787.5,20.4,56.7,52.3,47.7,71.6,162.8,562.8],["10:43",30.5,"p2b_moto",43.1,100,86.7,3215.5,2.1,46.3,81.0,15.9,79.4,167.1,50.0],["10:44",31.0,"p2b_moto",45.1,100,87.2,3229.0,4.1,47.6,83.7,23.8,79.4,164.2,0.0],["10:44",31.5,"p2b_moto",44.7,100,87.7,3242.0,4.3,45.2,84.4,15.9,79.4,167.0,0.0],["10:45",32.0,"p2b_moto",45.0,100,89.3,3263.0,6.3,45.6,83.0,15.9,79.4,161.2,0.1],["10:45",32.5,"p2b_moto",44.0,100,90.1,3218.5,4.8,44.1,83.1,23.8,79.6,165.0,0.1],["10:46",33.0,"p2b_moto",43.6,100,90.1,3256.0,5.5,43.5,81.8,15.8,79.5,164.4,0.0],["10:46",33.5,"p2b_moto",41.8,100,90.1,3239.5,4.3,41.2,79.8,23.8,79.5,163.2,0.0],["10:47",34.0,"p2b_moto",45.2,100,90.1,3260.0,5.3,43.6,86.4,15.9,79.5,165.4,0.0],["10:47",34.5,"p2b_moto",39.5,100,90.1,3181.0,3.9,36.1,78.5,15.9,87.3,161.0,0.1],["10:48",35.0,"p2b_moto",2.4,84,90.1,2292.5,0.0,0.0,7.2,0.0,63.7,156.6,0.0],["10:48",35.5,"p2c_moto",42.3,100,90.3,3671.5,21.2,47.0,58.6,63.4,71.6,161.6,465.4],["10:49",36.0,"p2c_moto",43.5,100,90.3,3223.5,3.9,44.5,82.4,23.8,79.4,162.2,10.7],["10:49",36.5,"p2c_moto",43.7,100,90.3,3198.5,1.9,44.1,85.2,15.9,79.5,160.6,0.0],["10:50",37.0,"p2c_moto",44.8,100,90.3,3256.5,5.3,45.5,83.6,23.9,79.4,166.0,0.1],["10:50",37.5,"p2c_moto",43.9,100,90.3,3207.5,3.2,44.5,83.9,15.9,79.6,162.0,0.1],["10:51",38.0,"p2c_moto",45.5,100,90.3,3242.0,2.6,46.8,87.1,15.9,79.6,163.7,0.0],["10:51",38.5,"p2c_moto",43.2,100,90.3,3234.5,4.0,43.5,82.3,23.9,79.6,165.1,0.0],["10:52",39.0,"p2c_moto",45.4,100,90.3,3236.0,4.0,46.5,85.7,23.8,79.6,167.1,0.1],["10:52",39.5,"p2c_moto",42.4,100,90.3,3226.0,1.8,45.0,80.3,15.9,79.5,165.2,0.0],["10:53",40.0,"p2c_moto",42.0,100,90.3,3153.0,5.1,36.0,84.8,23.8,87.3,164.7,0.1],["10:53",40.5,"p2c_moto",9.2,100,90.3,2734.5,16.2,8.7,2.9,0.0,39.8,161.5,0.0],["10:54",41.0,"p3a_mixe",22.3,100,90.3,2970.5,4.8,24.9,37.2,12.7,25.8,168.4,111.2],["10:54",41.5,"p3a_mixe",23.3,50,90.3,2906.0,4.9,21.5,43.5,6.4,25.8,172.3,19.2],["10:55",42.0,"p3a_mixe",23.6,49,90.3,2902.0,3.4,24.8,42.5,6.4,25.8,154.3,6.4],["10:55",42.5,"p3a_mixe",22.2,50,90.3,2873.0,0.9,22.8,43.0,6.4,25.8,155.5,2.1],["10:56",43.0,"p3a_mixe",22.8,49,90.3,2902.0,1.0,24.1,43.0,6.4,25.8,156.8,4.3],["10:56",43.5,"p3a_mixe",22.7,50,90.3,2898.5,1.4,24.1,42.6,6.3,25.8,158.0,2.1],["10:57",44.0,"p3a_mixe",21.5,50,90.3,2878.0,1.1,21.0,42.3,6.4,25.8,159.1,2.1],["10:57",44.5,"p3a_mixe",22.5,49,90.3,2896.5,2.0,22.5,43.0,3.2,25.8,160.6,2.1],["10:58",45.0,"p3a_mixe",23.1,50,90.3,2913.5,3.6,22.4,43.2,6.3,25.8,162.0,2.1],["10:58",45.5,"p3a_mixe",18.5,50,90.3,2770.0,2.9,15.5,37.2,6.3,25.8,163.3,0.0],["10:59",46.0,"p3a_mixe",5.0,50,90.3,2368.0,0.0,7.3,7.8,6.4,25.7,163.6,132.8],["10:59",46.5,"p3b_mixe",22.8,54,90.3,2882.5,5.6,22.8,39.8,9.6,25.8,164.2,134.7],["11:00",47.0,"p3b_mixe",23.9,50,90.3,2937.5,5.0,24.0,42.7,3.2,25.8,165.2,130.4],["11:00",47.5,"p3b_mixe",23.1,50,90.3,2870.0,2.5,24.1,42.6,3.2,25.8,166.2,72.7],["11:01",48.0,"p3b_mixe",23.0,50,90.3,2912.0,5.8,20.8,42.8,3.2,25.8,167.5,42.8],["11:01",48.5,"p3b_mixe",22.8,50,90.3,2875.5,3.1,21.4,43.7,6.4,25.8,168.8,8.6],["11:02",49.0,"p3b_mixe",10.3,100,90.3,2795.0,13.8,10.1,7.0,3.2,25.8,169.6,53.6],["11:02",49.5,"p2a_moto",55.0,100,90.3,4641.0,50.5,58.1,56.4,77.1,71.5,162.6,686.4],["11:03",50.0,"p2a_moto",60.6,100,90.3,4550.0,45.3,63.6,72.9,71.3,71.4,160.2,955.4],["11:03",50.5,"p2a_moto",56.5,100,90.3,4413.0,35.8,60.9,72.6,50.9,71.5,166.7,1024.9],["11:04",51.0,"p2a_moto",60.3,100,90.3,4536.0,47.0,59.2,74.9,55.4,71.6,162.9,1118.1],["11:04",51.5,"p2a_moto",57.8,100,90.3,4480.0,43.2,54.2,76.1,63.4,71.6,159.2,985.5],["11:05",52.0,"p2a_moto",57.0,100,90.3,4336.5,45.5,51.4,73.9,55.5,79.5,163.6,1084.2],["11:05",52.5,"p2a_moto",53.0,100,90.3,4145.5,30.1,52.8,76.1,39.7,71.5,164.7,1071.4],["11:06",53.0,"p2a_moto",55.0,100,90.3,4394.5,36.8,59.0,69.1,58.7,79.4,165.6,958.5],["11:06",53.5,"p2a_moto",5.3,83,90.3,2409.0,0.0,5.4,10.6,3.2,71.6,167.8,0.0],["11:07",54.0,"p3a_mixe",49.2,100,90.3,4945.5,76.2,43.7,27.9,34.5,43.0,164.8,41.5],["11:07",54.5,"p3a_mixe",58.1,100,90.3,5284.5,76.4,55.5,42.3,22.2,35.1,160.3,57.1],["11:08",55.0,"p3a_mixe",57.3,100,90.3,5180.0,63.2,67.3,41.4,30.2,36.8,160.2,79.5],["11:08",55.5,"p3a_mixe",57.0,100,90.3,5264.5,75.0,56.9,39.3,31.8,35.6,166.3,49.0],["11:09",56.0,"p3a_mixe",54.4,100,90.3,5010.5,70.7,51.0,41.5,31.8,38.4,164.6,67.8],["11:09",56.5,"p3a_mixe",64.3,100,90.3,5652.5,86.5,63.7,42.9,25.6,32.4,169.9,51.8],["11:10",57.0,"p3a_mixe",60.1,100,90.3,5306.0,75.2,61.2,44.0,34.9,36.8,164.5,78.9],["11:10",57.5,"p3a_mixe",56.1,100,90.3,5210.0,71.3,57.2,39.6,27.1,33.5,167.9,62.9],["11:11",58.0,"p3a_mixe",8.8,100,90.3,2584.0,2.1,9.8,14.4,22.2,31.7,163.3,0.0],["11:11",58.5,"p3b_mixe",38.4,100,90.3,4257.0,51.1,36.1,28.0,34.9,31.9,168.6,42.7],["11:12",59.0,"p3b_mixe",56.9,100,90.3,5057.0,69.1,58.8,42.7,25.5,35.2,163.4,14.9],["11:12",59.5,"p3b_mixe",56.9,100,90.3,5222.0,68.6,59.2,42.8,31.7,36.6,161.5,23.5],["11:13",60.0,"p3b_mixe",56.9,100,90.3,5136.0,78.9,50.2,41.3,25.4,40.1,167.0,44.8],["11:13",60.5,"p3b_mixe",59.3,100,90.3,5518.5,82.4,57.6,38.0,35.0,37.0,163.4,26.6],["11:14",61.0,"p3b_mixe",51.2,100,90.3,4825.5,55.6,54.6,43.5,28.5,33.5,167.6,39.0],["11:14",61.5,"p3b_mixe",56.6,100,90.3,5321.0,70.1,54.2,45.7,22.3,35.2,162.0,41.0],["11:15",62.0,"p3b_mixe",63.5,100,90.3,5607.0,84.0,65.7,40.8,20.6,35.1,164.0,26.6],["11:15",62.5,"p3b_mixe",7.5,100,90.3,2588.0,4.2,7.5,10.7,22.2,31.9,169.3,1.1],["11:16",63.0,"p3c_mixe",38.3,100,90.3,4198.5,49.0,41.9,24.1,35.1,41.5,161.2,51.1],["11:16",63.5,"p3c_mixe",51.5,100,90.3,4947.5,63.0,54.1,37.5,36.6,38.5,160.2,53.3],["11:17",64.0,"p3c_mixe",57.6,100,90.3,5283.5,79.2,54.5,39.2,38.3,36.7,165.2,53.2],["11:17",64.5,"p3c_mixe",55.7,100,90.3,5088.0,70.4,54.7,42.1,20.6,38.4,166.6,62.3],["11:18",65.0,"p3c_mixe",55.8,100,90.3,5098.0,69.0,56.1,42.3,41.4,41.5,162.0,58.6],["11:18",65.5,"p3c_mixe",56.0,100,90.3,5125.0,73.8,53.2,41.1,25.4,35.2,166.6,54.3],["11:19",66.0,"p3c_mixe",63.9,100,90.3,5673.0,85.9,64.5,41.3,30.2,41.4,165.8,66.0],["11:19",66.5,"p3c_mixe",60.0,100,90.3,5338.0,76.1,60.0,43.8,28.5,38.4,162.0,58.9],["11:20",67.0,"p3c_mixe",2.9,51,90.3,2377.5,0.0,2.8,5.9,0.0,30.3,156.7,0.0],["11:20",67.5,"p4a_herd",12.9,100,90.3,2673.5,6.2,10.5,22.0,8.2,47.8,160.0,0.0],["11:21",68.0,"p4a_herd",31.1,100,90.3,3854.5,50.0,19.3,24.1,7.9,47.8,167.1,0.0],["11:21",68.5,"p4a_herd",25.1,100,90.3,3287.5,14.6,28.7,32.1,8.2,47.5,160.4,0.0],["11:22",69.0,"p4a_herd",13.9,100,90.3,2718.5,0.1,18.9,22.5,0.0,47.8,160.1,0.0],["11:22",69.5,"p4a_herd",30.1,100,90.3,3547.0,33.0,24.4,32.9,8.2,47.8,168.1,0.0],["11:23",70.0,"p4a_herd",28.5,100,90.3,3554.5,32.8,29.4,23.5,0.0,47.8,159.6,0.0],["11:23",70.5,"p4a_herd",21.8,100,90.3,3047.0,16.6,15.8,33.0,8.2,47.8,163.4,0.0],["11:24",71.0,"p4a_herd",24.6,100,90.3,3430.0,33.3,19.1,21.6,0.0,47.5,170.0,0.0],["11:24",71.5,"p4b_herd",11.2,100,90.3,2763.5,16.6,5.4,11.6,7.9,47.5,165.7,0.0],["11:25",72.0,"p4b_herd",21.6,100,90.3,3093.0,16.6,25.9,22.3,0.0,47.5,157.2,0.0],["11:25",72.5,"p4b_herd",31.0,100,90.3,3579.0,33.3,24.9,35.0,8.2,47.8,164.7,0.0],["11:26",73.0,"p4b_herd",22.1,100,90.3,3215.0,16.6,27.2,22.6,8.2,47.8,164.4,0.0],["11:26",73.5,"p4b_herd",31.8,100,90.3,3475.0,28.1,32.8,34.5,7.9,47.8,159.6,0.0],["11:27",74.0,"p4b_herd",13.8,100,90.3,2690.0,0.0,19.5,22.0,8.2,47.8,165.8,0.0],["11:27",74.5,"p4b_herd",28.8,100,90.3,3852.5,35.4,27.6,23.3,7.9,47.8,160.5,0.0],["11:28",75.0,"p4b_herd",17.4,100,90.3,2945.5,0.1,28.4,23.6,8.0,47.8,159.9,0.0],["11:28",75.5,"p4b_herd",5.5,73,90.3,2365.5,0.0,6.0,10.6,8.0,47.8,164.2,0.0],["11:29",76.0,"p4c_peak",51.3,100,90.3,5187.5,80.1,51.8,21.9,71.4,42.8,161.4,181.2],["11:29",76.5,"p4c_peak",84.2,100,90.3,6014.0,91.4,80.9,80.5,87.2,96.4,162.3,263.5],["11:30",77.0,"p4c_peak",88.3,100,90.3,6167.0,91.7,87.8,85.7,85.5,85.8,165.5,235.8],["11:30",77.5,"p4c_peak",86.3,100,90.3,6075.5,91.6,84.8,82.6,87.3,96.3,166.9,196.9],["11:31",78.0,"p4c_peak",86.7,100,90.3,5937.5,83.5,86.1,90.3,85.6,96.4,162.3,235.1],["11:31",78.5,"p4c_peak",87.5,100,90.3,6129.5,88.4,86.3,87.8,64.3,96.5,163.7,186.1],["11:32",79.0,"p4c_peak",89.1,100,90.3,5962.0,85.6,87.1,94.7,85.6,96.6,165.1,240.7],["11:32",79.5,"p4c_peak",90.3,100,90.3,6159.0,86.5,89.7,94.9,78.4,96.6,162.9,221.9],["11:33",80.0,"p4c_peak",85.0,100,90.3,6036.0,87.5,85.5,82.0,80.2,96.6,164.6,213.2],["11:33",80.5,"p4c_peak",84.8,100,90.3,6196.5,96.6,83.9,73.8,85.6,96.5,162.7,155.9],["11:34",81.0,"p4c_peak",21.4,100,90.3,2921.5,6.2,21.2,36.6,42.8,96.4,160.3,21.7],["11:34",81.5,"ALL_1H_S",0.0,0,90.3,2293.0,0.0,0.0,0.0,0.0,0.0,161.5,0.0]],"pr1622_bef":[[20,1.6,19103,19705,0],[30,9.2,25343,30485,0],[40,8.8,1245,6297,0],[50,8.9,3448,6032,0],[60,9.5,2928,6022,0],[70,9.6,2405,5656,0],[80,8.7,1278,3756,0],[90,8.4,3401,7132,0],[100,9.9,3315,7830,0],[110,9.2,1131,5092,0],[120,9.8,1137,6567,0],[130,10.3,1190,4414,0],[140,9.6,2444,5943,0],[150,9.8,2973,5717,0],[160,6.8,1250,4531,0],[170,10.4,2121,6316,0],[180,10.1,1226,3850,0],[190,9.6,1600,6090,0],[200,9.1,1181,4360,0],[210,10.1,1209,3786,0],[220,10.3,1180,4301,0],[230,9.6,2301,7518,0],[240,9.8,1072,3470,0],[250,3.3,3240,9812,0],[260,3.8,8969,14124,0],[270,2.6,10738,22150,0],[280,3.4,9219,14101,0],[290,2.5,7166,10905,0],[300,3.0,11005,17793,0],[310,2.5,7884,10348,0],[320,2.6,7650,9388,0],[330,3.7,6716,15176,0],[340,2.0,8098,15209,0],[350,3.5,5938,12867,0],[360,1.2,9471,13964,0],[370,2.2,10051,18011,0],[380,3.1,6151,19318,0],[390,3.1,6385,10342,0],[400,1.5,3418,7071,0],[410,3.1,7372,12359,0],[420,2.5,4673,7762,34],[430,2.8,6914,13183,6],[440,4.4,8004,11945,9],[450,2.5,6610,9054,0],[460,3.5,6737,13770,1],[470,2.8,7903,11955,3],[480,3.1,5863,12078,1],[490,3.5,7539,11433,0],[500,0.8,7292,13618,0],[510,3.4,10738,12599,1],[520,2.3,1861,3656,0],[530,3.0,5972,8075,3],[540,5.0,102279,177708,0],[550,1.0,8310,13596,0],[560,1.6,91282,112969,0],[570,1.1,64060,115582,0]],"pr1622_aft":[[20,2.3,18708,20243,0],[30,7.4,24278,29674,0],[40,6.6,3856,32140,0],[50,9.0,3467,6490,0],[60,9.4,3359,6665,0],[70,7.0,2649,4395,0],[80,9.1,3306,6848,0],[90,7.9,2579,5912,0],[100,8.7,3332,6014,0],[110,7.2,3244,6173,0],[120,8.7,3472,6169,0],[130,8.2,3534,6398,0],[140,8.3,1506,3958,0],[150,9.2,2576,7504,0],[160,6.6,3264,5739,0],[170,8.6,3560,8731,0],[180,9.8,1259,5218,8],[190,8.5,2275,6355,0],[200,8.8,2685,10102,0],[210,8.9,1548,11073,0],[220,9.2,1948,6060,0],[230,9.6,3462,6080,0],[240,8.0,2928,6035,0],[250,3.1,5993,9029,0],[260,4.1,8510,11885,0],[270,3.8,7809,11432,0],[280,2.4,5894,8785,0],[290,1.8,10364,11718,0],[300,3.7,9806,15903,0],[310,2.1,6219,11378,0],[320,2.4,11139,14810,0],[330,2.9,10369,20829,0],[340,2.9,5973,13258,0],[350,2.8,7021,14246,0],[360,2.9,6118,17639,1],[370,5.4,120253,129634,0],[380,2.9,13040,128128,0],[390,4.0,12985,141215,0],[400,7.1,13819,111239,0],[410,4.2,7194,10936,1],[420,6.7,11537,15702,1],[430,4.2,8237,18062,1],[440,9.4,8790,12099,1],[450,6.5,1829,6330,0],[460,9.3,3346,9094,0],[470,9.1,1274,5368,0],[480,8.4,1161,11026,0],[490,8.4,3451,9353,0],[500,10.3,1133,5242,0],[510,8.5,3185,6418,0],[520,9.7,1304,4218,0],[530,7.5,1406,5057,0],[540,9.3,1945,6623,1]]};
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? '深色' : '浅色';
+}
+
+const tipEl = document.getElementById('tip');
+function showTip(e, html) {
+  tipEl.innerHTML = html;
+  tipEl.style.display = 'block';
+  const x = Math.min(window.innerWidth - 310, e.clientX + 14);
+  const y = Math.min(window.innerHeight - 160, e.clientY + 14);
+  tipEl.style.left = Math.max(8, x) + 'px';
+  tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+function drawLineChart(elId, opts) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const W = opts.w || 920, H = opts.h || 255;
+  const pad = { t: 18, r: opts.y2Max ? 54 : 20, b: 30, l: 48 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(opts.xLabels.length, 2);
+  const xp = i => pad.l + (i / (n - 1)) * iw;
+  const yp = (v, ym, isLog) => {
+    if (v === null || v === undefined) return null;
+    if (isLog) {
+      const lv = Math.log10(Math.max(100, v)), l0 = Math.log10(500), l1 = Math.log10(ym);
+      return pad.t + ih * (1 - Math.min(1, Math.max(0, (lv - l0) / (l1 - l0))));
+    }
+    return pad.t + ih * (1 - Math.min(1, Math.max(0, v / ym)));
+  };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="user-select:none">`;
+  svg += `<rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" rx="5" fill="var(--svg-bg)"/>`;
+  (opts.bands || []).forEach((b, idx) => {
+    const x1 = xp(b.i0), x2 = xp(b.i1);
+    if (idx % 2 === 0) svg += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2-x1).toFixed(1)}" height="${ih}" fill="var(--line)" opacity="0.45"/>`;
+    if (x2 - x1 > 34) svg += `<text x="${((x1+x2)/2).toFixed(1)}" y="${pad.t+12}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink-3)">${b.label}</text>`;
+  });
+  (opts.yTicks || [0,25,50,75,100]).forEach(yv => {
+    const y = yp(yv, opts.yMax, opts.logY);
+    svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    svg += `<text x="${pad.l-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.yFmt(yv)}</text>`;
+  });
+  if (opts.y2Max && opts.y2Ticks) {
+    opts.y2Ticks.forEach(yv => {
+      const y = yp(yv, opts.y2Max, false);
+      svg += `<text x="${W-pad.r+6}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.y2Fmt(yv)}</text>`;
+    });
+  }
+  (opts.vMarkers || []).forEach(vm => {
+    const x = xp(vm.idx);
+    svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t+ih}" stroke="${vm.color}" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+    const anc = vm.align || 'start', dx = anc === 'end' ? -5 : 5;
+    svg += `<text x="${(x+dx).toFixed(1)}" y="${pad.t+(vm.dy||14)}" text-anchor="${anc}" font-size="10.2" font-weight="800" fill="${vm.color}">${vm.label}</text>`;
+  });
+  opts.series.forEach(s => {
+    let d = '', pts = [], started = false;
+    s.data.forEach((v, i) => {
+      const y = yp(v, s.y2 ? opts.y2Max : opts.yMax, s.y2 ? false : opts.logY);
+      if (y === null || isNaN(y)) { started = false; return; }
+      const x = xp(i);
+      d += (started ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : ` M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      pts.push([x, y]);
+      started = true;
+    });
+    if (s.area && pts.length > 1) {
+      const base = pad.t + ih;
+      const ad = `M ${pts[0][0].toFixed(1)} ${base} ` + pts.map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1][0].toFixed(1)} ${base} Z`;
+      svg += `<path d="${ad}" fill="${s.color}" opacity="0.11"/>`;
+    }
+    if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  (opts.callouts || []).forEach(c => {
+    svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="7" fill="var(--paper)" stroke="${c.color}" stroke-width="1.5" opacity="0.96"/>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+15}" text-anchor="middle" font-size="10.2" font-weight="800" fill="${c.color}">${c.l1}</text>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+28}" text-anchor="middle" font-size="9.5" fill="var(--ink-2)">${c.l2}</text>`;
+  });
+  const step = Math.max(1, Math.floor(n / 10));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${xp(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.xLabels[i]}</text>`;
+  }
+  svg += `<line class="ch-line" x1="0" y1="${pad.t}" x2="0" y2="${pad.t+ih}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>`;
+  svg += `<rect class="ch-zone" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+
+  const hz = el.querySelector('.ch-zone'), ch = el.querySelector('.ch-line');
+  hz.addEventListener('mousemove', e => {
+    const r = hz.getBoundingClientRect();
+    const idx = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
+    const x = xp(idx);
+    ch.setAttribute('x1', x); ch.setAttribute('x2', x); ch.setAttribute('opacity', '0.45');
+    let html = `<div style="font-weight:800;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.3);padding-bottom:3px">${opts.tipHdr(idx)}</div>`;
+    opts.series.forEach(s => {
+      const v = s.data[idx];
+      html += `<div style="display:flex;justify-content:space-between;gap:14px"><span><span style="color:${s.color}">●</span> ${s.name}</span><strong>${(v===null||v===undefined)?'—':s.fmt(v)}</strong></div>`;
+    });
+    showTip(e, html);
+  });
+  hz.addEventListener('mouseleave', () => { ch.setAttribute('opacity', '0'); hideTip(); });
+}
+
+function drawBars(elId, groups) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = groups.map(g => {
+    const mx = Math.max(...g.items.map(it => it.v), 1);
+    return `<div class="bg-grp"><div class="bg-ttl">${g.title}</div>` + g.items.map(it => {
+      const pct = Math.max(3, it.v / mx * 100);
+      return `<div class="hbar"><div class="hbar-top"><span>${it.n}</span><strong class="mono" style="color:${it.c}">${it.t}</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${it.c}"></div></div></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+}
+
+// Top nav scroll-spy
+const navAs = [...document.querySelectorAll('.toc-a')];
+const navSecs = navAs.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 110;
+  let cur = navAs[0];
+  for (let i = 0; i < navSecs.length; i++) if (navSecs[i].offsetTop <= y) cur = navAs[i];
+  navAs.forEach(a => a.classList.toggle('active', a === cur));
+}, { passive: true });
+
+
+// PR #1622 QPS & TTFT
+const s16 = []; for (let s = 20; s <= 540; s += 10) s16.push(s);
+const mBy = (arr, c) => { const m = {}; arr.forEach(r => m[r[0]] = r[c]); return s16.map(s => m[s] !== undefined ? m[s] : null); };
+const mk16 = [
+  {idx: s16.indexOf(240), label: '240s 杀4卡', color: '#BE123C', dy: 14, align: 'end'},
+  {idx: s16.indexOf(430), label: '431s 重建', color: '#047857', dy: 14, align: 'end'}
+];
+drawLineChart('c-pr1622-qps', {
+  w: 460, h: 240, xLabels: s16.map(s => s+'s'), yMax: 12, yTicks: [0,3,6,9,12], yFmt: v => v+' qps', vMarkers: mk16,
+  tipHdr: i => `PR #1622 · t=${s16[i]}s`,
+  callouts: [{x: 326, y: 50, w: 118, h: 35, color: '#047857', l1: '10s 弹回 8.76 QPS', l2: '恢复期高 2.81×'}],
+  series: [
+    {name:'Before 丢KV', data:mBy(D.pr1622_bef,1), color:'#BE123C', w:2.1, fmt:v=>v+' QPS'},
+    {name:'After 方案3', data:mBy(D.pr1622_aft,1), color:'#047857', w:2.6, area:true, fmt:v=>v+' QPS'}
+  ]
+});
+drawLineChart('c-pr1622-ttft', {
+  w: 460, h: 240, xLabels: s16.map(s => s+'s'), yMax: 150000, logY: true, yTicks: [1000,3000,10000,30000,100000], yFmt: v => (v/1000)+'s', vMarkers: mk16,
+  tipHdr: i => `PR #1622 · t=${s16[i]}s`,
+  callouts: [{x: 326, y: 156, w: 118, h: 35, color: '#047857', l1: '回落 1.1~2.6s', l2: '恢复期降 83.1%'}],
+  series: [
+    {name:'Before 丢KV', data:mBy(D.pr1622_bef,2), color:'#BE123C', w:2.1, fmt:v=>v.toLocaleString()+' ms'},
+    {name:'After 方案3', data:mBy(D.pr1622_aft,2), color:'#047857', w:2.6, fmt:v=>v.toLocaleString()+' ms'}
+  ]
+});
+
+// Phase 2 9-Span Bars
+drawBars('c-p2-ttft', [
+  {title: 'TTFT 首字延迟 P95（越短越好 ↓）', items: [
+    {n:'p2a 盲目轮询 RR', v:10367.2, c:'#64748B', t:'10,367 ms'},
+    {n:'p2b 原版 3-Span', v:1612.0, c:'#1D4ED8', t:'1,612 (-84.5%)'},
+    {n:'★ p2c 9-Span + P0/P1', v:1489.8, c:'#047857', t:'1,490 (-85.6%!)'}
+  ]},
+  {title: 'vLLM Prefill 模型实算 P95（越短越好 ↓）', items: [
+    {n:'p2a 盲目轮询 RR', v:6565.6, c:'#64748B', t:'6,566 ms'},
+    {n:'★ p2c 9-Span + P0/P1', v:331.0, c:'#047857', t:'331 (-95.0%!)'}
+  ]}
+]);
+drawBars('c-p2-qps', [
+  {title: '整集群吞吐 QPS（越高越好 ↑）', items: [
+    {n:'p2a 盲目轮询 RR', v:9.71, c:'#64748B', t:'9.71 QPS'},
+    {n:'p2b 原版 3-Span', v:11.59, c:'#1D4ED8', t:'11.59 (+19.4%)'},
+    {n:'★ p2c 9-Span + P0/P1', v:11.79, c:'#047857', t:'11.79 (+21.4%!)'}
+  ]},
+  {title: '输入吞吐 tok/s（越高越好 ↑）', items: [
+    {n:'p2a 盲目轮询 RR', v:201076, c:'#64748B', t:'201,076 /s'},
+    {n:'★ p2c 9-Span + P0/P1', v:244268, c:'#047857', t:'244,268 (+21.5%)'}
+  ]}
+]);
+
+// 24-NPU 81-Min Hardware Charts
+const pm = {p1a_pr16:"P1a丢KV",p1b_pr16:"P1b方案3",p2a_moto:"P2a轮询",p2b_moto:"P2b原版",p2c_moto:"P2c 9-Span",p3a_mixe:"P3a混合",p3b_mixe:"P3b D11",p3c_mixe:"P3c E08",p4a_herd:"P4a惊群",p4b_herd:"P4b D02",p4c_peak:"P4c满载"};
+const b1B = []; let cp = null, s0 = 0;
+D.b1_tl.forEach((r, i) => { if (r[2] !== cp) { if (cp && pm[cp]) b1B.push({i0:s0,i1:i,label:pm[cp]}); cp = r[2]; s0 = i; } });
+if (cp && pm[cp]) b1B.push({i0:s0,i1:D.b1_tl.length-1,label:pm[cp]});
+const x1 = D.b1_tl.map(r => r[0]);
+drawLineChart('c-b1-main', {
+  w: 920, h: 255, xLabels: x1, yMax: 100, yTicks: [0,25,50,75,100], yFmt: v => v+'%', bands: b1B,
+  tipHdr: i => `${D.b1_tl[i][0]} CST · ${pm[D.b1_tl[i][2]] || D.b1_tl[i][2]} · 功耗 ${D.b1_tl[i][6] || '—'}W`,
+  callouts: [
+    {x: 315, y: 146, w: 205, h: 36, color: '#1D4ED8', l1: '✓ 缓存立功省掉切配算力', l2: 'P2b/P2c 算力43% 但吞吐26.5万/s'},
+    {x: 695, y: 34, w: 196, h: 36, color: '#BE123C', l1: '峰值：C=144 满载 90.3%', l2: '24卡 6,197W · Decode KV 96.6%'}
+  ],
+  series: [
+    {name:'24卡均 AI Core%', data:D.b1_tl.map(r=>r[3]), color:'#1D4ED8', w:2.3, area:true, fmt:v=>v+'%'},
+    {name:'24卡均 HBM%', data:D.b1_tl.map(r=>r[5]), color:'#6D28D9', w:2.1, dash:'6,3', fmt:v=>v+'%'},
+    {name:'Prefill 峰 KV%', data:D.b1_tl.map(r=>r[10]), color:'#EA580C', w:1.6, fmt:v=>v+'%'},
+    {name:'Decode 峰 KV%', data:D.b1_tl.map(r=>r[11]), color:'#047857', w:1.8, fmt:v=>v+'%'}
+  ]
+});
+drawLineChart('c-b1-nodes', {
+  w: 460, h: 215, xLabels: x1, yMax: 100, y2Max: 7000, yTicks: [0,25,50,75,100], yFmt: v => v+'%', y2Ticks: [0,2000,4000,6000], y2Fmt: v => (v/1000)+'kW',
+  tipHdr: i => `${D.b1_tl[i][0]} CST · 三机分节点`,
+  series: [
+    {name:'179.171.2.2 (8P)', data:D.b1_tl.map(r=>r[7]), color:'#1D4ED8', w:1.8, fmt:v=>v+'%'},
+    {name:'179.180.4.2 (4P4D)', data:D.b1_tl.map(r=>r[8]), color:'#6D28D9', w:1.8, fmt:v=>v+'%'},
+    {name:'179.171.2.3 (8D)', data:D.b1_tl.map(r=>r[9]), color:'#047857', w:1.8, fmt:v=>v+'%'},
+    {name:'24卡总功耗', data:D.b1_tl.map(r=>r[6]), color:'#B45309', w:1.6, dash:'4,3', y2:true, fmt:v=>v+' W'}
+  ]
+});
+drawLineChart('c-b1-mmc', {
+  w: 460, h: 215, xLabels: x1, yMax: 192, y2Max: 1200, yTicks: [0,64,128,192], yFmt: v => v+'G', y2Ticks: [0,400,800,1200], y2Fmt: v => v+'/s',
+  tipHdr: i => `${D.b1_tl[i][0]} CST · 192G MemCache`,
+  callouts: [{x: 245, y: 26, w: 158, h: 35, color: '#B45309', l1: '轮询狂读冷库', l2: 'p2a 飙至 1,118/s'}],
+  series: [
+    {name:'已分配 DRAM', data:D.b1_tl.map(r=>r[12]), color:'#6D28D9', w:2.2, area:true, fmt:v=>v+' / 192 GiB'},
+    {name:'RDMA GET/s', data:D.b1_tl.map(r=>r[13]), color:'#DB2777', w:1.7, y2:true, fmt:v=>v+' req/s'}
+  ]
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Batch 3.1 Architectural Fix Patch: Run D01 Conditional Disaggregation Bypass BEFORE D05 Prefill Queue
+#
+# Root Cause (caught live on 16x Ascend 910B2/910B3 in b3_d01_d05_super_combo):
+# When D01 and D05 are enabled together, D05's `_admit_through_late_binding_queue()` in
+# `dispatch.py` intercepts ALL requests BEFORE `UnifiedPDRouter._try_conditional_disagg()`
+# evaluates whether a short request should bypass Prefill directly to Decode (`local_decode`).
+# Consequently, ~880-token short requests got trapped waiting in the Prefill queue
+# (degrading short TTFT P50 from 235 ms -> 986 ms and causing 41 HTTP 503 queue timeouts).
+#
+# Fix:
+# In `_admit_through_late_binding_queue()`, when `conditional_disagg_config.enabled` is True,
+# ensure prompt token IDs once (cached on `req_info.token_ids`) and immediately bypass the
+# Prefill late-binding queue when `len(toks) <= max_local_prefill_length`.
+#
+# Measured Result on 16x Ascend + 128 GiB MemCache (b3_d01_before_d05_true_combo):
+# - Short (~880 tok) errors: 41 -> 0 (0/1,771!)
+# - Short (~880 tok) TTFT P50: 986.1 ms -> 231.7 ms (-95.8% vs Base 5,476 ms!)
+# - Short (~880 tok) TTFT P95: 9,774.6 ms -> 359.1 ms (-97.2% vs Base!)
+# - Long (~23.8K tok) TTFT P50: 11,167.2 ms (D01 alone) -> 10,218.7 ms (-8.5%)
+# - Whole-cluster QPS: 6.795 (Base) -> 8.033 (+18.2%, all-time mixed-workload peak!)
+
+diff --git a/motor/coordinator/router/dispatch.py b/motor/coordinator/router/dispatch.py
+--- a/motor/coordinator/router/dispatch.py
++++ b/motor/coordinator/router/dispatch.py
+@@ -289,6 +289,12 @@ async def _admit_through_late_binding_queue(
+     # Internal pinned requests (e.g. precision probes) bypass the user-traffic queue.
+     if getattr(req_info, "scheduling_constraint", None) is not None:
+         return router_impl_class
++    cond_cfg = getattr(sched_cfg, "conditional_disagg_config", None)
++    if cond_cfg is not None and cond_cfg.enabled and router_impl_class is UnifiedPDRouter:
++        from motor.coordinator.scheduler.policy.kv_cache_affinity import KvCacheAffinityPolicy
++        toks = await asyncio.to_thread(KvCacheAffinityPolicy._ensure_token_ids, req_info)
++        if toks and len(toks) <= cond_cfg.max_local_prefill_length:
++            return router_impl_class
+ 
+     app_state = getattr(getattr(raw_request, "app", None), "state", None)
+     queue = getattr(app_state, "late_binding_queue", None) if app_state is not None else None

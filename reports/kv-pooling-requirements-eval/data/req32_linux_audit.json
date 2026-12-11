@@ -1,0 +1,577 @@
+[
+  {
+    "req": "D01-conditional-disaggregation",
+    "req_id": "D01",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "FAIL",
+    "python_detail": "========================= 1 failed, 31 passed in 2.12s =========================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 3.61
+  },
+  {
+    "req": "D02-inflight-prefix-coalescing-and-approx-routing",
+    "req_id": "D02",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 20 passed in 2.19s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 40.92
+  },
+  {
+    "req": "D03-worker-kv-event-consolidator",
+    "req_id": "D03",
+    "patches": [
+      "MindIE-Motor",
+      "memcache",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 18 passed in 2.05s ============================== | vllm: INFO 12-10 18:19:58 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "FAIL",
+    "rust_detail": "error[E0502]: cannot borrow `st` as immutable because it is also borrowed as mutable | error[E0499]: cannot borrow `st` as mutable more than once at a time | error: could not compile `kv-conductor` (lib) due to 6 previous errors | error: could not compile `kv-conductor` (lib test) due to 6 previous errors",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=2/3)",
+    "cpp_detail": "test_mmc_kv_event_local_sink.cpp:COMPILE_NEEDS_FULL_CMAKE(collect2: error: ld returned 1 exit status)",
+    "elapsed_s": 40.25
+  },
+  {
+    "req": "D04-ssd-frequency-admission-filter",
+    "req_id": "D04",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 13 passed in 1.39s ==============================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=5/12)",
+    "cpp_detail": "mmc_config_reload_utils.cpp:COMPILE_NEEDS_FULL_CMAKE(collect2: error: ld returned 1 exit status) ; test_mmc_config_reload_whitelist.cpp:COMPILE_NEEDS_FULL_CMAKE(collect2: error: ld returned 1 exit status) ; test_mmc_meta_config_reload.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.) ; ssd_admis",
+    "elapsed_s": 16.74
+  },
+  {
+    "req": "D05-late-binding-queue-wspt-temperature",
+    "req_id": "D05",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 29 passed in 2.35s ==============================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 4.17
+  },
+  {
+    "req": "D06-branch-sharded-indexer-and-unified-connector",
+    "req_id": "D06",
+    "patches": [
+      "MindIE-Motor",
+      "memcache",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 12 passed in 0.90s ============================== | vllm: INFO 12-10 18:21:05 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=3/4)",
+    "cpp_detail": "test_bm_proxy.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 44.05
+  },
+  {
+    "req": "D07-context-as-a-service-g4-nds",
+    "req_id": "D07",
+    "patches": [
+      "MindIE-Motor",
+      "memcache",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 13 passed in 1.81s ============================== | vllm: INFO 12-10 18:21:37 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=3/3)",
+    "cpp_detail": "test_g4_storage_backend.cpp:COMPILE_NEEDS_FULL_CMAKE(collect2: error: ld returned 1 exit status)",
+    "elapsed_s": 31.14
+  },
+  {
+    "req": "D08-prefix-grouped-hotness-drain",
+    "req_id": "D08",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 19 passed in 1.27s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=1/4)",
+    "cpp_detail": "mmc_drain_planner_test.cpp:COMPILE_NEEDS_FULL_CMAKE(collect2: error: ld returned 1 exit status) ; mmc_meta_service_http_test.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 26.73
+  },
+  {
+    "req": "D09-ub-heterogeneous-parallel-and-hw-qos",
+    "req_id": "D09",
+    "patches": [
+      "MindIE-Motor",
+      "memcache",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 12 passed in 1.93s ============================== | vllm: INFO 12-10 18:22:36 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=5/10)",
+    "cpp_detail": "test_mmc_ub_qos.cpp:COMPILE_NEEDS_FULL_CMAKE(collect2: error: ld returned 1 exit status)",
+    "elapsed_s": 32.06
+  },
+  {
+    "req": "D10-hit-aware-mrc-tco-planner",
+    "req_id": "D10",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 27 passed in 2.39s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 20.8
+  },
+  {
+    "req": "D11-ttft-virtual-clock-routing",
+    "req_id": "D11",
+    "patches": [
+      "MindIE-Motor",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 24 passed in 1.42s ============================== | vllm: INFO 12-10 18:23:23 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 26.37
+  },
+  {
+    "req": "D12-cross-prefill-hbm-p2p-and-pooling",
+    "req_id": "D12",
+    "patches": [
+      "MindIE-Motor",
+      "memcache",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 17 passed in 1.55s ============================== | vllm: INFO 12-10 18:24:07 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=2/3)",
+    "cpp_detail": "test_mmc_configuration.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 44.43
+  },
+  {
+    "req": "E01-unified-pod-level-kv-migration",
+    "req_id": "E01",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 25 passed in 2.05s ==============================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 3.66
+  },
+  {
+    "req": "E02-multi-tenant-kv-quota-and-fair-share",
+    "req_id": "E02",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 18 passed in 1.56s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=3/7)",
+    "cpp_detail": "tenant_quota_test.cpp:COMPILE_NEEDS_FULL_CMAKE(/tmp/verify_E02/memcache/test/ut/testcase/memcache/csrc/meta_service/tenant_quota_test.cpp:164:52: error: expected primary-expression before ‘<<’ token)",
+    "elapsed_s": 24.13
+  },
+  {
+    "req": "E03-kv-offload-quantization-and-compression",
+    "req_id": "E03",
+    "patches": [
+      "MindIE-Motor",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 14 passed in 1.20s ============================== | vllm: INFO 12-10 18:25:01 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 25.73
+  },
+  {
+    "req": "E04-slab-defrag-and-hot-config-reload",
+    "req_id": "E04",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 20 passed in 0.41s ==============================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=0/5)",
+    "cpp_detail": "defrag_evict_test.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.) ; mmc_meta_service_http_test.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 3.59
+  },
+  {
+    "req": "E05-preempt-offload-and-hisparse-pool-synergy",
+    "req_id": "E05",
+    "patches": [
+      "MindIE-Motor",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 14 passed in 1.26s ============================== | vllm: INFO 12-10 18:25:31 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 26.19
+  },
+  {
+    "req": "E06-kv-checksum-quarantine-and-release-warmer",
+    "req_id": "E06",
+    "patches": [
+      "MindIE-Motor",
+      "memcache",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 12 passed in 1.93s ============================== | vllm: INFO 12-10 18:26:00 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=1/2)",
+    "cpp_detail": "integrity_guard_test.cpp:COMPILE_NEEDS_FULL_CMAKE(/tmp/verify_E06/memcache/test/ut/testcase/memcache/csrc/meta_service/integrity_guard_test.cpp:87:17: error: expected primary-expression before ‘<<’ token)",
+    "elapsed_s": 29.0
+  },
+  {
+    "req": "E07-fast-kv-event-broadcast",
+    "req_id": "E07",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 15 passed in 1.04s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=4/5)",
+    "cpp_detail": "test_mmc_kv_event_publisher.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 21.85
+  },
+  {
+    "req": "E08-long-request-hot-dp-shield",
+    "req_id": "E08",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 17 passed in 1.46s ==============================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 3.2
+  },
+  {
+    "req": "R01-agent-hint-memcache-lifecycle",
+    "req_id": "R01",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 18 passed in 1.50s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=0/1)",
+    "cpp_detail": "mmc_meta_service_http_test.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 20.46
+  },
+  {
+    "req": "R02-topology-aware-remote-scoring",
+    "req_id": "R02",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 24 passed in 1.57s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 19.56
+  },
+  {
+    "req": "R03-hot-prefix-dynamic-replication",
+    "req_id": "R03",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 19 passed in 2.12s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=1/6)",
+    "cpp_detail": "mmc_meta_service_http_test.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 21.44
+  },
+  {
+    "req": "R04-decode-pool-recovery-and-buffering",
+    "req_id": "R04",
+    "patches": [
+      "MindIE-Motor",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 20 passed in 1.94s ============================== | vllm: INFO 12-10 18:27:53 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 26.7
+  },
+  {
+    "req": "R05-metaservice-snapshot-replay",
+    "req_id": "R05",
+    "patches": [
+      "MindIE-Motor",
+      "memcache",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 16 passed in 1.22s ============================== | vllm: INFO 12-10 18:28:40 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=7/12)",
+    "cpp_detail": "test_mmc_kv_event_replay.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.) ; mmc_meta_service_http_test.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 47.2
+  },
+  {
+    "req": "R06-multi-model-kv-events-and-hybrid-v1",
+    "req_id": "R06",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 13 passed in 1.23s ==============================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=2/2)",
+    "cpp_detail": "test_mmc_kv_event.cpp:COMPILE_NEEDS_FULL_CMAKE(/tmp/verify_R06/memcache/test/ut/testcase/memcache/csrc/kv_event/test_mmc_kv_event.cpp:362:39: error: expected primary-expression before ‘<<’ token) ; test_mmc_kv_event_publisher.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 22.31
+  },
+  {
+    "req": "R07-all-hardware-standalone-drain-warmup",
+    "req_id": "R07",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 19 passed in 1.47s ==============================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=3/4)",
+    "cpp_detail": "test_mmc_configuration.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.) ; test_meta_manager.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 7.2
+  },
+  {
+    "req": "R08-cpu-only-storage-pool-and-hpa",
+    "req_id": "R08",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "FAIL",
+    "python_detail": "========================= 1 failed, 26 passed in 1.56s =========================",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=2/5)",
+    "cpp_detail": "mmc_locality_distribution_test.cpp:COMPILE_NEEDS_FULL_CMAKE(      |     ^~~~~~~~~~~) ; test_local_first_strategy.cpp:COMPILE_NEEDS_FULL_CMAKE(compilation terminated.)",
+    "elapsed_s": 23.26
+  },
+  {
+    "req": "R09-epd-ecmemcache-and-skip-encode",
+    "req_id": "R09",
+    "patches": [
+      "MindIE-Motor",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 27 passed in 1.89s ============================== | vllm: INFO 12-10 18:30:15 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 42.18
+  },
+  {
+    "req": "R10-sglang-memcache-pool-and-migration",
+    "req_id": "R10",
+    "patches": [
+      "MindIE-Motor",
+      "memcache"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "PASS",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "OK",
+    "rust_cargo_test": "PASS",
+    "rust_detail": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s | test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "cpp_build_test": "NEEDS_FULL_CMAKE(headers_ok=1/1)",
+    "cpp_detail": "test_mmc_kv_event.cpp:COMPILE_NEEDS_FULL_CMAKE(/tmp/verify_R10/memcache/test/ut/testcase/memcache/csrc/kv_event/test_mmc_kv_event.cpp:269:67: error: expected primary-expression before ‘<<’ token)",
+    "elapsed_s": 22.01
+  },
+  {
+    "req": "R11-metaservice-ha-and-conductor-replicas",
+    "req_id": "R11",
+    "patches": [
+      "MindIE-Motor"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "N/A",
+    "python_tests": "PASS",
+    "python_detail": "============================== 35 passed in 1.54s ==============================",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 3.02
+  },
+  {
+    "req": "R12-unified-config-blocksize-and-observability",
+    "req_id": "R12",
+    "patches": [
+      "MindIE-Motor",
+      "vllm-ascend"
+    ],
+    "motor_apply": "PASS",
+    "mmc_apply": "N/A",
+    "vllm_apply": "PASS",
+    "python_tests": "PARTIAL_FAIL",
+    "python_detail": "============================== 22 passed in 5.18s ============================== | vllm: INFO 12-10 18:31:10 [platform.py:93] Breakable CUDAGraph on Ascend is opt-in; using VLLM_USE_BREAKABLE_CUDAGRAPH=0.",
+    "rust_cargo_test": "N/A",
+    "rust_detail": "",
+    "cpp_build_test": "N/A",
+    "cpp_detail": "",
+    "elapsed_s": 30.13
+  }
+]

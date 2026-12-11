@@ -1,0 +1,31 @@
+# D01 Production Fix Patch: Resolve String Prompts Before Conditional Disaggregation Evaluation
+#
+# Root Cause (caught live on 16x Ascend 910B2/910B3 with 9-Span OTel Trace):
+# In original req_d01, `UnifiedPDRouter._try_conditional_disagg()` calls
+# `resolve_prompt_tokens(self.req_info)` BEFORE `KvCacheAffinityPolicy` tokenizes the request.
+# Under default Coordinator mode (`render_config.enable = false`), standard OpenAI
+# `/v1/chat/completions` (`messages`) and `/v1/completions` (`prompt: str`) requests have
+# neither `token_ids` nor `tokenized_requests` populated yet, causing `resolve_prompt_tokens()`
+# to return `(None, None)` and `evaluate_conditional_disagg()` to silently fall back with
+# `routing.disagg_reason=unsupported_request` on 100% of live traffic (0% bypass rate!).
+#
+# Fix:
+# Fall back to `KvCacheAffinityPolicy._ensure_token_ids(self.req_info)` (in a worker thread)
+# when `isl is None`. `_ensure_token_ids()` caches the result on `req_info.token_ids`, so
+# requests that still take the `remote_prefill` path incur ZERO duplicate tokenization.
+
+diff --git a/motor/coordinator/router/strategies/unified_pd.py b/motor/coordinator/router/strategies/unified_pd.py
+--- a/motor/coordinator/router/strategies/unified_pd.py
++++ b/motor/coordinator/router/strategies/unified_pd.py
+@@ -1036,6 +1036,11 @@ class UnifiedPDRouter(BaseRouter):
+         tpot_tracker = get_decode_tpot_tracker()
+ 
+         token_ids, isl = resolve_prompt_tokens(self.req_info)
++        if isl is None:
++            from motor.coordinator.scheduler.policy.kv_cache_affinity import KvCacheAffinityPolicy
++            ensured = await asyncio.to_thread(KvCacheAffinityPolicy._ensure_token_ids, self.req_info)
++            if ensured:
++                token_ids, isl = ensured, len(ensured)
+         decode_instances = await self._list_unblocked_instances(PDRole.ROLE_D)
+         prefill_instances = await self._list_unblocked_instances(PDRole.ROLE_P)
+ 
