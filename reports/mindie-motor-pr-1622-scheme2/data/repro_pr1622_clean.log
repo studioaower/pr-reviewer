@@ -1,0 +1,119 @@
+(MainProcess pid=7374) INFO 12-10 17:45:08 [config][config_utils.py:591] Using default configuration (no config file specified)
+(MainProcess pid=7374) INFO 12-10 17:45:08 [config][config_utils.py:592] Configuration loading completed
+(MainProcess pid=7374) INFO 12-10 17:45:08 [config][config_utils.py:591] Using default configuration (no config file specified)
+(MainProcess pid=7374) INFO 12-10 17:45:08 [config][config_utils.py:592] Configuration loading completed
+(MainProcess pid=7374) INFO 12-10 17:45:08 [config][coordinator.py:845] Using encryption algorithm: PBKDF2_SHA256
+(MainProcess pid=7374) INFO 12-10 17:45:08 [config][config_utils.py:591] No configuration file specified, using default configuration
+(MainProcess pid=7374) INFO 12-10 17:45:08 [config][config_utils.py:592] Configuration loading completed
+test_repro_pr1622_bug1_scale_in_selects_l3_faulted_and_separated_peers (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug1_scale_in_selects_l3_faulted_and_separated_peers)
+UT-1: 缩容选宿漏查 FaultManager 硬件故障与隔离态，将热 KV 搬往 L3 故障及已隔离节点。 ... FAIL
+test_repro_pr1622_bug2_concurrent_scale_in_allows_mutual_ab_drain_collision (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug2_concurrent_scale_in_allows_mutual_ab_drain_collision)
+UT-2: 并发缩容缺乏排空租约互斥，导致即将退出的实例 A 与实例 B 发生 A<->B 互搬死锁。 ... FAIL
+test_repro_pr1622_bug3_headless_pod_eviction_deadlocks_waiting_for_live_ingress (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug3_headless_pod_eviction_deadlocks_waiting_for_live_ingress)
+UT-3: 多机 DP 实例单删 Headless 子 Pod 时死等存活 Ingress，preStop 空等 30s 卡死。 ... FAIL
+test_repro_pr1622_bug4_unrelated_prefill_role_short_circuits_decode_scale_in_planning (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug4_unrelated_prefill_role_short_circuits_decode_scale_in_planning)
+UT-4: PD 分离缩容时，已收敛的异角色 Prefill 在第 1 轮短路选宿，漏掉同角色存活 Decode 节点。 ... FAIL
+test_repro_pr1622_bug5_protocol_error_swallowed_and_spins_until_deadline_timeout (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug5_protocol_error_swallowed_and_spins_until_deadline_timeout)
+UT-5: run_directed_drain 用 except Exception 吞掉确定性协议错误，空转至超时并篡改为 TimeoutError。 ... (MainProcess pid=7374) INFO 12-10 17:45:09 [utils][kv_migration.py:44] Polling accepted Memcache drain drain-uuid-1
+ERROR
+test_repro_pr1622_bug6_benign_skipped_keys_falsely_marked_as_migration_failed (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug6_benign_skipped_keys_falsely_marked_as_migration_failed)
+UT-6: query_drain 将排空期间自然 TTL 过期/淘汰的 skipped_keys > 0 误判为 migration_failed。 ... FAIL
+test_repro_pr1622_bug7_prestop_sleeps_entire_timeout_on_http_503_unsupported_mode (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug7_prestop_sleeps_entire_timeout_on_http_503_unsupported_mode)
+UT-7: prestop.py 收到 HTTP 503 (不支持独立排空，如 A2 inprocess) 仍死睡耗尽全部超时并返回 False。 ... 2026-12-10 17:45:10,140 - WARNING - No terminal KV drain result for Pod uid-a2-inproc: status=503 body={"detail": "Standalone Memcache KV migration is not enabled"}
+FAIL
+
+======================================================================
+ERROR: test_repro_pr1622_bug5_protocol_error_swallowed_and_spins_until_deadline_timeout (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug5_protocol_error_swallowed_and_spins_until_deadline_timeout)
+UT-5: run_directed_drain 用 except Exception 吞掉确定性协议错误，空转至超时并篡改为 TimeoutError。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/motor/common/utils/kv_migration.py", line 48, in run_directed_drain
+    result = query(drain_id, remaining)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 377, in bad_query
+    raise RuntimeError("Memcache returned a different drain UUID")
+RuntimeError: Memcache returned a different drain UUID
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 381, in test_repro_pr1622_bug5_protocol_error_swallowed_and_spins_until_deadline_timeout
+    run_directed_drain(
+  File "/tmp/fork-motor/motor/common/utils/kv_migration.py", line 63, in run_directed_drain
+    raise TimeoutError("Drain %s exceeded its deadline" % drain_id) from last_error
+TimeoutError: Drain drain-uuid-1 exceeded its deadline
+
+======================================================================
+FAIL: test_repro_pr1622_bug1_scale_in_selects_l3_faulted_and_separated_peers (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug1_scale_in_selects_l3_faulted_and_separated_peers)
+UT-1: 缩容选宿漏查 FaultManager 硬件故障与隔离态，将热 KV 搬往 L3 故障及已隔离节点。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 112, in test_repro_pr1622_bug1_scale_in_selects_l3_faulted_and_separated_peers
+    self.assertEqual(plan["targets"], ["lbl-ok"])
+AssertionError: Lists differ: ['lbl-l3', 'lbl-ok', 'lbl-sep'] != ['lbl-ok']
+
+First differing element 0:
+'lbl-l3'
+'lbl-ok'
+
+First list contains 2 additional elements.
+First extra element 1:
+'lbl-ok'
+
+- ['lbl-l3', 'lbl-ok', 'lbl-sep']
++ ['lbl-ok']
+
+======================================================================
+FAIL: test_repro_pr1622_bug2_concurrent_scale_in_allows_mutual_ab_drain_collision (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug2_concurrent_scale_in_allows_mutual_ab_drain_collision)
+UT-2: 并发缩容缺乏排空租约互斥，导致即将退出的实例 A 与实例 B 发生 A<->B 互搬死锁。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 156, in test_repro_pr1622_bug2_concurrent_scale_in_allows_mutual_ab_drain_collision
+    self.assertNotIn("lbl-a", plan_b["targets"])
+AssertionError: 'lbl-a' unexpectedly found in ['lbl-a', 'lbl-c']
+
+======================================================================
+FAIL: test_repro_pr1622_bug3_headless_pod_eviction_deadlocks_waiting_for_live_ingress (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug3_headless_pod_eviction_deadlocks_waiting_for_live_ingress)
+UT-3: 多机 DP 实例单删 Headless 子 Pod 时死等存活 Ingress，preStop 空等 30s 卡死。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 247, in test_repro_pr1622_bug3_headless_pod_eviction_deadlocks_waiting_for_live_ingress
+    self.assertTrue(ready)
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_repro_pr1622_bug4_unrelated_prefill_role_short_circuits_decode_scale_in_planning (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug4_unrelated_prefill_role_short_circuits_decode_scale_in_planning)
+UT-4: PD 分离缩容时，已收敛的异角色 Prefill 在第 1 轮短路选宿，漏掉同角色存活 Decode 节点。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 359, in test_repro_pr1622_bug4_unrelated_prefill_role_short_circuits_decode_scale_in_planning
+    self.assertGreaterEqual(polls[0], 2)
+AssertionError: 1 not greater than or equal to 2
+
+======================================================================
+FAIL: test_repro_pr1622_bug6_benign_skipped_keys_falsely_marked_as_migration_failed (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug6_benign_skipped_keys_falsely_marked_as_migration_failed)
+UT-6: query_drain 将排空期间自然 TTL 过期/淘汰的 skipped_keys > 0 误判为 migration_failed。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 420, in test_repro_pr1622_bug6_benign_skipped_keys_falsely_marked_as_migration_failed
+    self.assertEqual(queried["state"], "migration_completed")
+AssertionError: 'migration_failed' != 'migration_completed'
+- migration_failed
+?           ^^^
++ migration_completed
+?           ^^^^ ++
+
+
+======================================================================
+FAIL: test_repro_pr1622_bug7_prestop_sleeps_entire_timeout_on_http_503_unsupported_mode (tests.controller.fault_tolerance.test_repro_pr1622_baseline_bugs.TestReproPr1622BaselineBugs.test_repro_pr1622_bug7_prestop_sleeps_entire_timeout_on_http_503_unsupported_mode)
+UT-7: prestop.py 收到 HTTP 503 (不支持独立排空，如 A2 inprocess) 仍死睡耗尽全部超时并返回 False。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/controller/fault_tolerance/test_repro_pr1622_baseline_bugs.py", line 454, in test_repro_pr1622_bug7_prestop_sleeps_entire_timeout_on_http_503_unsupported_mode
+    self.assertTrue(ok)
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.919s
+
+FAILED (failures=6, errors=1)

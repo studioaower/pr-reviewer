@@ -1,5 +1,59 @@
 [
   {
+    "id": "mindie-motor-pr-1622-scheme2",
+    "repo": "Ascend/MindIE-Motor + memcache",
+    "pr_number": "1622 (方案二)",
+    "badge_text": "PR #1622 + #1847 · 方案二 (一期主推)",
+    "pr_url": "https://gitcode.com/aower/memcache/pull/1",
+    "title": "PR #1622 + #1847 方案二：MemCache 存储层闭环自治排空、13 项缺陷复现与压测白皮书",
+    "date": "2026-12-11",
+    "verdict": "Approved (一期主推方案二)",
+    "verdict_type": "approved",
+    "p0_count": 13,
+    "p1_count": 4,
+    "ut_summary": "13/13 旧 PR Bug 稳定复现清零 · 方案二 111/111 全量单测 PASS（103 Py + 8 C++17）",
+    "hardware": "179.171.2.3 Linux 实机 · MindIE-Motor (!3/!4) + Ascend/memcache (!1/!2) 双仓 40 文件",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "64/128-Pod 并发缩容 + 100,000 Key / 128 Rank (4 超节点) C++17 排空压测",
+    "summary": "保留原报告 1（方案三）并新增一期主推的【方案二】完整评审：彻底剥离 K8s API/RBAC 依赖，6 跳缩减为 2 跳直达 C++ 存储控制面。64-Pod 并发缩容事故率 58.69%→0.00%，128-Pod 选宿 655→6.5ms (100.8×)，85% 满载 10 万 Key 假 OOM 从 37,020 降至 0 失败、原地裁冷省 30–50% 带宽且提速 4.04×，A5/A6/A7/A8 核心 0 行 if/else 侵入，二期升方案三 100% 复用底座。",
+    "report_path": "./reports/mindie-motor-pr-1622-scheme2/",
+    "pdf_path": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf",
+    "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch7",
+    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch8",
+    "quick_links": [
+      {
+        "label": "13 项旧 Bug 实机复现",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch2"
+      },
+      {
+        "label": "64-Pod & 10万Key 压测",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch4"
+      },
+      {
+        "label": "C++ 5步流水线与 A5 插件",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch5"
+      },
+      {
+        "label": "评审 5 大追问 & 4 笔 PR",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch7"
+      },
+      {
+        "label": "双仓补丁与原日志下载",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch8"
+      }
+    ],
+    "tags": [
+      "PR #1622 方案二",
+      "PR #1847 A5插件",
+      "MemCache C++自治排空",
+      "13项Bug复现",
+      "0 K8s依赖",
+      "10万Key 0 OOM"
+    ]
+  },
+  {
     "id": "mindie-motor-pr-1622",
     "repo": "Ascend/MindIE-Motor",
     "pr_number": 1622,
@@ -21,10 +75,22 @@
     "remediation_anchor": "./reports/mindie-motor-pr-1622/#ch7",
     "data_anchor": "./reports/mindie-motor-pr-1622/#ch8",
     "quick_links": [
-      {"label": "实杀 4 卡恢复曲线", "href": "./reports/mindie-motor-pr-1622/#ch2"},
-      {"label": "4 条真实 Trace 物流单", "href": "./reports/mindie-motor-pr-1622/#ch4"},
-      {"label": "监控排障与指标速查", "href": "./reports/mindie-motor-pr-1622/#ch6"},
-      {"label": "环境与原始数据", "href": "./reports/mindie-motor-pr-1622/#ch8"}
+      {
+        "label": "实杀 4 卡恢复曲线",
+        "href": "./reports/mindie-motor-pr-1622/#ch2"
+      },
+      {
+        "label": "4 条真实 Trace 物流单",
+        "href": "./reports/mindie-motor-pr-1622/#ch4"
+      },
+      {
+        "label": "监控排障与指标速查",
+        "href": "./reports/mindie-motor-pr-1622/#ch6"
+      },
+      {
+        "label": "环境与原始数据",
+        "href": "./reports/mindie-motor-pr-1622/#ch8"
+      }
     ],
     "tags": [
       "PR #1622 方案三",
@@ -57,11 +123,26 @@
     "remediation_anchor": "./reports/kv-pooling-requirements-eval/#ch3",
     "data_anchor": "./reports/kv-pooling-requirements-eval/#ch8",
     "quick_links": [
-      {"label": "32 项诚实进度矩阵", "href": "./reports/kv-pooling-requirements-eval/#ch1"},
-      {"label": "R11 实杀断服容灾", "href": "./reports/kv-pooling-requirements-eval/#ch2"},
-      {"label": "D01 捉虫与修复补丁", "href": "./reports/kv-pooling-requirements-eval/#ch3"},
-      {"label": "自研 D11+E08 与 D02 证伪", "href": "./reports/kv-pooling-requirements-eval/#ch5"},
-      {"label": "补丁与原始数据", "href": "./reports/kv-pooling-requirements-eval/#ch8"}
+      {
+        "label": "32 项诚实进度矩阵",
+        "href": "./reports/kv-pooling-requirements-eval/#ch1"
+      },
+      {
+        "label": "R11 实杀断服容灾",
+        "href": "./reports/kv-pooling-requirements-eval/#ch2"
+      },
+      {
+        "label": "D01 捉虫与修复补丁",
+        "href": "./reports/kv-pooling-requirements-eval/#ch3"
+      },
+      {
+        "label": "自研 D11+E08 与 D02 证伪",
+        "href": "./reports/kv-pooling-requirements-eval/#ch5"
+      },
+      {
+        "label": "补丁与原始数据",
+        "href": "./reports/kv-pooling-requirements-eval/#ch8"
+      }
     ],
     "tags": [
       "R11 双活容灾",
@@ -94,9 +175,18 @@
     "remediation_anchor": "./reports/mindie-motor-pr-1861/#ch6",
     "data_anchor": "./reports/mindie-motor-pr-1861/#ch7",
     "quick_links": [
-      {"label": "答疑：为何短测看似能限流", "href": "./reports/mindie-motor-pr-1861/#faq-p02"},
-      {"label": "环境配置与测试脚本", "href": "./reports/mindie-motor-pr-1861/#ch8"},
-      {"label": "修改整改方案", "href": "./reports/mindie-motor-pr-1861/#ch6"}
+      {
+        "label": "答疑：为何短测看似能限流",
+        "href": "./reports/mindie-motor-pr-1861/#faq-p02"
+      },
+      {
+        "label": "环境配置与测试脚本",
+        "href": "./reports/mindie-motor-pr-1861/#ch8"
+      },
+      {
+        "label": "修改整改方案",
+        "href": "./reports/mindie-motor-pr-1861/#ch6"
+      }
     ],
     "tags": [
       "SLO 动态流控",

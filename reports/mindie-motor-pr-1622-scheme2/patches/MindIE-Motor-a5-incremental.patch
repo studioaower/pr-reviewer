@@ -1,0 +1,559 @@
+diff --git a/examples/deployer/startup/common.sh b/examples/deployer/startup/common.sh
+index 7b820601..7cc83f97 100644
+--- a/examples/deployer/startup/common.sh
++++ b/examples/deployer/startup/common.sh
+@@ -245,6 +245,24 @@ apply_instance_port_env() {
+ }
+ 
+ sync_mmc_local_config() {
++    local _policy="" _eff_mode="" _worker_dram="" _strict_standalone="0"
++    local _cfg_arg="${USER_CONFIG_PATH:-${USER_CONFIG_FILE:-}}"
++    local _standalone_helper="${CONFIGMAP_PATH:-${SCRIPT_DIR:-.}}/hardware_kv_registry.py"
++    if _policy=$(python3 -m motor.node_manager.core.services.memcache.hardware_profile --startup-sync "$_cfg_arg" 2>/dev/null); then
++        :
++    elif [ -f "$_standalone_helper" ]; then
++        _policy=$(python3 "$_standalone_helper" --startup-sync "$_cfg_arg") || return 1
++    else
++        local _repo_helper
++        _repo_helper="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/hardware_kv_registry.py"
++        if [ -f "$_repo_helper" ]; then
++            _policy=$(python3 "$_repo_helper" --startup-sync "$_cfg_arg") || return 1
++        else
++            _policy=$(python3 -m motor.node_manager.core.services.memcache.hardware_profile --startup-sync "$_cfg_arg") || return 1
++        fi
++    fi
++    IFS='|' read -r _eff_mode _worker_dram _strict_standalone <<< "$_policy"
++
+     # ConfigMap files are symlinks; memcache rejects symlinks, so copy to real files.
+     # Sync both templates unconditionally — the daemon selects the right path at runtime.
+     _sync_one_mmc_conf() {
+@@ -282,22 +300,24 @@ sync_mmc_local_config() {
+         sed -E -i.bak "s|^(ock\.mmc\.local_service\.backend_id)\s*=.*|\1 = ${_backend_id}|" "$_dst"
+         rm -f "${_dst}.bak"
+ 
+-        # Inprocess template ships dram.size=0GB (standalone owns DRAM). On A5
+-        # each vLLM worker is the LocalService, so a 0GB quota builds hbm{0},dram{0}
+-        # and prefix blocks have nowhere to land. Override only the inprocess file.
+-        if is_a5_hardware; then
+-            if [ "$_template" = "local-inprocess" ]; then
+-                # 32GB/worker is counted against NPU free memory on A5 and leaves
+-                # KV cache negative (weights ~33GiB, budget 0.9 * 84GiB).
+-                local _dram="${MMC_A5_INPROCESS_DRAM_SIZE:-16GB}"
+-                sed -E -i.bak "s|^(ock\\.mmc\\.local_service\\.dram\\.size)[[:space:]]*=[[:space:]]*0GB|\\1 = ${_dram}|" "$_dst"
++        # Apply profile-driven worker DRAM override (e.g. 0GB in standalone/daemonset,
++        # 16GB default in A5 inprocess when template is 0GB, or explicit env override) without hardware if/else.
++        if [ "$_template" = "local-inprocess" ] && [ -n "$_worker_dram" ]; then
++            if grep -Eq '^[[:space:]]*ock\.mmc\.local_service\.dram\.size[[:space:]]*=' "$_dst"; then
++                if [ "$_eff_mode" = "inprocess" ] && [ -z "${MMC_A5_INPROCESS_DRAM_SIZE:-}${MMC_INPROCESS_DRAM_SIZE:-}" ]; then
++                    sed -E -i.bak "s|^([[:space:]]*ock\\.mmc\\.local_service\\.dram\\.size)[[:space:]]*=[[:space:]]*0([BKMGT]B?)?[[:space:]]*$|\\1 = ${_worker_dram}|I" "$_dst" || return 1
++                else
++                    sed -E -i.bak "s|^([[:space:]]*ock\\.mmc\\.local_service\\.dram\\.size)[[:space:]]*=.*|\\1 = ${_worker_dram}|" "$_dst" || return 1
++                fi
+                 rm -f "${_dst}.bak"
++            else
++                printf '\nock.mmc.local_service.dram.size = %s\n' "$_worker_dram" >> "$_dst" || return 1
+             fi
+         fi
+     }
+ 
+-    _sync_one_mmc_conf "local-inprocess" || return
+-    _sync_one_mmc_conf "local-standalone"
++    _sync_one_mmc_conf "local-inprocess" || return 1
++    _sync_one_mmc_conf "local-standalone" || { [ "$_strict_standalone" != "1" ] || return 1; }
+ 
+     # Default path for vLLM workers; standalone LS overrides at runtime.
+     export MMC_LOCAL_CONFIG_PATH="$CONFIG_PATH/mmc-local-inprocess.conf"
+diff --git a/examples/deployer/startup/roles/all_combine_in_single_container.sh b/examples/deployer/startup/roles/all_combine_in_single_container.sh
+index fa91caf0..9ce463db 100644
+--- a/examples/deployer/startup/roles/all_combine_in_single_container.sh
++++ b/examples/deployer/startup/roles/all_combine_in_single_container.sh
+@@ -130,7 +130,7 @@ case "${KV_STORE_BACKEND:-}" in
+         if [ "${KV_STORE_EXTERNAL:-0}" != "1" ]; then
+             export KVS_MASTER_SERVICE="$POD_IP"
+         fi
+-        sync_mmc_local_config
++        sync_mmc_local_config || exit 1
+         rewrite_planned_mmc_ports "$CONFIG_PATH/mmc-local-inprocess.conf"
+         rewrite_planned_mmc_ports "$CONFIG_PATH/mmc-local-standalone.conf"
+         set_kv_store_env
+diff --git a/examples/deployer/startup/roles/engine.sh b/examples/deployer/startup/roles/engine.sh
+index 45ed19fe..a8ddc4e1 100644
+--- a/examples/deployer/startup/roles/engine.sh
++++ b/examples/deployer/startup/roles/engine.sh
+@@ -25,12 +25,6 @@ if [ "${MOTOR_DEPLOY_MODE:-}" = "rbg" ]; then
+     fi
+ fi
+ 
+-# set up kv store backend
+-case "${KV_STORE_BACKEND:-}" in
+-    mooncake) gen_kv_store_config ;;
+-    memcache) sync_mmc_local_config ;;
+-esac
+-
+ set_cann_env
+ 
+ if is_a5_hardware; then
+@@ -67,6 +61,12 @@ elif [ "$ROLE" = "union" ]; then
+     set_union_env
+ fi
+ 
++# Set up kv store backend after apply_patches and role env overrides are active.
++case "${KV_STORE_BACKEND:-}" in
++    mooncake) gen_kv_store_config ;;
++    memcache) sync_mmc_local_config || exit 1 ;;
++esac
++
+ setup_prometheus_multiproc_dir || exit 1
+ 
+ # Resolve after role overrides so derived paths follow the effective root directory.
+diff --git a/motor/node_manager/core/services/memcache/profiles/a5_ub_profile.py b/motor/node_manager/core/services/memcache/profiles/a5_ub_profile.py
+new file mode 100644
+index 00000000..0e4a9dd0
+--- /dev/null
++++ b/motor/node_manager/core/services/memcache/profiles/a5_ub_profile.py
+@@ -0,0 +1,64 @@
++# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
++# MindIE is licensed under Mulan PSL v2.
++# You can use this software according to the terms and conditions of the Mulan PSL v2.
++# You may obtain a copy of Mulan PSL v2 at:
++#         http://license.coscl.org.cn/MulanPSL2
++# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++# See the Mulan PSL v2 for more details.
++
++"""Declarative A5 (Ascend950 / UnifiedBus) hardware KV profile plugin.
++
++Auto-discovered by :class:`HardwareProfileRegistry` without adding any ``if/else``
++branches to ``lifecycle.py``, ``kv_cache_store.py``, or ``common.sh``.
++"""
++
++from __future__ import annotations
++
++from collections.abc import Callable, Mapping
++from pathlib import Path
++
++from motor.node_manager.core.services.memcache.hardware_profile import (
++    HardwareKvProfile,
++    register_hardware_kv_profile,
++)
++
++A5_UB_PROFILE = HardwareKvProfile(
++    family="a5",
++    hardware_types=frozenset({"Ascend950", "Ascend950-Pod16"}),
++    supported_modes=frozenset({"inprocess", "standalone", "daemonset"}),
++    default_mode="inprocess",
++    default_inprocess_dram_size="16GB",
++    inprocess_dram_env_key="MMC_A5_INPROCESS_DRAM_SIZE",
++    allowed_standalone_protocols=frozenset({"device_urma", "device_ub_rtp", "device_uboe"}),
++    async_provider_recovery=True,
++    strict_provider_validation=True,
++    allow_ssd_in_standalone=False,
++    require_dedicated_vllm_pod_for_standalone=True,
++    expose_meta_url_on_standalone=True,
++    required_env_equals={"ASCEND_LOCAL_COMM_RES": {"version": "1.3"}},
++    forbidden_env_keys=frozenset({"ASCEND_LOCAL_COMM_RES_PATH"}),
++    forbidden_env_values={"MF_HYBM_RDMA_USE_HCOMM": "1"},
++    forbidden_global_resource_protocols=frozenset({"roce"}),
++)
++
++register_hardware_kv_profile(A5_UB_PROFILE)
++
++
++def register_profiles(
++    register_fn: Callable[[HardwareKvProfile], HardwareKvProfile],
++    profile_cls: type[HardwareKvProfile],
++) -> HardwareKvProfile:
++    """Reload-safe registration hook invoked by :meth:`HardwareProfileRegistry.discover_plugins`."""
++    _ = profile_cls
++    return register_fn(A5_UB_PROFILE)
++
++
++def validate_provider_config(
++    worker_path: Path,
++    provider_path: Path,
++    env: Mapping[str, str] | None = None,
++) -> None:
++    """Validate an A5 Device UB worker/provider configuration pair via :data:`A5_UB_PROFILE`."""
++    A5_UB_PROFILE.validate_standalone_pair(worker_path, provider_path, env=env)
+diff --git a/motor/node_manager/core/services/memcache/worker.py b/motor/node_manager/core/services/memcache/worker.py
+index 5d387f5b..14763f81 100644
+--- a/motor/node_manager/core/services/memcache/worker.py
++++ b/motor/node_manager/core/services/memcache/worker.py
+@@ -8,13 +8,10 @@
+ # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ # See the Mulan PSL v2 for more details.
+ 
+-"""Memcache LocalService worker entry point.
+-
+-Launched by MemcacheService.pull() as a subprocess via
+-``sys.executable -m motor.node_manager.core.services.memcache.worker``.
+-"""
++"""Memcache LocalService worker entry point (validates init return status, rank range, and SIGTERM teardown)."""
+ 
+ import os
++import signal
+ import sys
+ import threading
+ from pathlib import Path
+@@ -24,26 +21,61 @@ from motor.common.utils.process_utils import set_process_title
+ 
+ logger = get_logger(__name__)
+ 
++_UNSET = object()
++
+ 
+-def main() -> None:
+-    """Run the memcache distributed object store and block forever."""
++def main(identity_path: str | Path | None | object = _UNSET) -> None:
++    """Run the memcache distributed object store and block until SIGTERM/SIGINT."""
+     set_process_title("LocalService")
+     logger.info("LocalService process starting (PID: %s)", os.getpid())
+ 
++    if identity_path is _UNSET:
++        resolved_path = Path(sys.argv[1]) if len(sys.argv) > 1 else None
++    else:
++        resolved_path = Path(identity_path) if identity_path is not None else None  # type: ignore[arg-type]
++
+     from memcache_hybrid import DistributedObjectStore
+ 
+-    if len(sys.argv) == 1:
+-        DistributedObjectStore().init(0)
+-    else:
+-        store = DistributedObjectStore()
+-        if store.init(0) != 0:
+-            raise RuntimeError("Memcache LocalService failed to initialize")
+-        path = Path(sys.argv[1])
+-        pending = path.with_suffix(".tmp")
+-        pending.write_text(f"{os.getpid()} {store.get_local_service_id()}\n", encoding="ascii")
+-        pending.replace(path)
+-    threading.Event().wait()
++    store = DistributedObjectStore()
++    status = store.init(0)
++    if not isinstance(status, int) or isinstance(status, bool) or status != 0:
++        raise RuntimeError("Memcache init(0) failed with status %s" % status)
++
++    stop_event = threading.Event()
++    prev_handlers: dict[int, object] = {}
++
++    def _handle_stop(signum: int, _frame: object) -> None:
++        logger.info("LocalService received signal %s; shutting down store cleanly", signum)
++        stop_event.set()
++
++    if threading.current_thread() is threading.main_thread():
++        for sig in (signal.SIGTERM, signal.SIGINT):
++            prev_handlers[sig] = signal.getsignal(sig)
++            signal.signal(sig, _handle_stop)
++
++    try:
++        if resolved_path is not None:
++            rank = store.get_local_service_id()
++            if not isinstance(rank, int) or isinstance(rank, bool) or not 0 <= rank < 2**32 - 1:
++                raise RuntimeError("Memcache returned invalid LocalService rank %s" % rank)
++            pending = resolved_path.with_suffix(".tmp")
++            pending.write_text(f"{os.getpid()} {rank}\n", encoding="ascii")
++            pending.replace(resolved_path)
++        stop_event.wait()
++    finally:
++        for sig, prev in prev_handlers.items():
++            signal.signal(sig, prev)  # type: ignore[arg-type]
++        close_fn = getattr(store, "close", None)
++        if callable(close_fn):
++            try:
++                close_fn()
++            except Exception as exc:
++                logger.warning("Ignoring store.close() error during worker exit: %s", exc)
+ 
+ 
+ if __name__ == "__main__":
+-    main()
++    try:
++        main(Path(sys.argv[1]) if len(sys.argv) > 1 else None)
++    except Exception:
++        logger.exception("LocalService worker failed (pid=%d)", os.getpid())
++        sys.exit(1)
+diff --git a/motor/node_manager/core/services/native_engine/backends/vllm/config.py b/motor/node_manager/core/services/native_engine/backends/vllm/config.py
+index bf095564..a54e9374 100644
+--- a/motor/node_manager/core/services/native_engine/backends/vllm/config.py
++++ b/motor/node_manager/core/services/native_engine/backends/vllm/config.py
+@@ -8,6 +8,7 @@
+ # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ # See the Mulan PSL v2 for more details.
+ 
++import copy
+ import importlib
+ import json
+ from dataclasses import dataclass, field
+@@ -105,9 +106,10 @@ class VLLMConfig:
+         if role == constants.UNION_ROLE:
+             return
+ 
+-        kv_config = self.endpoint_config.deploy_config.engine_config.get(constants.KV_TRANSFER_CONFIG)
+-        if kv_config is None:
++        raw_kv_config = self.endpoint_config.deploy_config.engine_config.get(constants.KV_TRANSFER_CONFIG)
++        if raw_kv_config is None:
+             raise ValueError(f"{constants.KV_TRANSFER_CONFIG} is None in engine_config")
++        kv_config = copy.deepcopy(raw_kv_config)
+         try:
+             if kv_config[constants.KV_CONNECTOR] == constants.MULTI_CONNECTOR:
+                 self._process_multi_connector(kv_config)
+@@ -148,6 +150,10 @@ class VLLMConfig:
+                 f"{constants.UCM_CONNECTOR} must be connectors[1] (the store) of a "
+                 "MultiConnector; put the transport connector first"
+             )
++        # vLLM 0.32 (A5 default image) passes outer engine_id explicitly when constructing each child.
++        for connector in connectors:
++            if isinstance(connector, dict):
++                connector.pop(constants.ENGINE_ID, None)
+         self._process_mooncake_connector(connectors[0], add_engine_id=False)
+         self._process_store_connector(connectors[1])
+ 
+diff --git a/tests/node_manager/core/services/memcache/test_scheme2_a5_extensible_profiles.py b/tests/node_manager/core/services/memcache/test_scheme2_a5_extensible_profiles.py
+new file mode 100644
+index 00000000..ae9c3e0a
+--- /dev/null
++++ b/tests/node_manager/core/services/memcache/test_scheme2_a5_extensible_profiles.py
+@@ -0,0 +1,243 @@
++# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
++# MindIE is licensed under Mulan PSL v2.
++# You can use this software according to the terms and conditions of the Mulan PSL v2.
++# You may obtain a copy of Mulan PSL v2 at:
++#         http://license.coscl.org.cn/MulanPSL2
++# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++# See the Mulan PSL v2 for more details.
++
++"""Unit tests for Scheme 2 A5 incremental patch, PR !1847 killer regressions, and A6/A7/A8 extensibility."""
++
++import json
++import os
++import signal
++import subprocess
++import sys
++import tempfile
++import unittest
++from importlib import abc as importlib_abc
++from importlib import machinery as importlib_machinery
++from importlib import util as importlib_util
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import MagicMock, patch
++
++_OPTIONAL_ROOTS = {
++    "zmq",
++    "etcd3",
++    "grpc",
++    "kubernetes",
++    "msgspec",
++    "OpenSSL",
++    "cryptography",
++    "fastapi",
++    "psutil",
++    "memcache_hybrid",
++}
++
++
++class _OptionalStubFinder(importlib_abc.MetaPathFinder, importlib_abc.Loader):
++    def __init__(self, missing_roots: set[str]) -> None:
++        self._missing_roots = missing_roots
++
++    def find_spec(self, fullname, path, target=None):
++        root = fullname.split(".")[0]
++        if root in self._missing_roots or (
++            fullname.startswith("motor.common.etcd.proto.rpc_pb2") and "grpc" in self._missing_roots
++        ):
++            return importlib_machinery.ModuleSpec(fullname, self, is_package=True)
++        return None
++
++    def create_module(self, spec):
++        mod = MagicMock()
++        mod.__path__ = []
++        mod.__spec__ = spec
++        return mod
++
++    def exec_module(self, module):
++        return None
++
++
++_MISSING_OPTIONAL = {r for r in _OPTIONAL_ROOTS if importlib_util.find_spec(r) is None}
++if _MISSING_OPTIONAL and not any(isinstance(f, _OptionalStubFinder) for f in sys.meta_path):
++    sys.meta_path.append(_OptionalStubFinder(_MISSING_OPTIONAL))
++
++from motor.config.node_manager import KVCacheStoreConfig  # noqa: E402
++from motor.node_manager.core.services.memcache import worker as mmc_worker  # noqa: E402
++from motor.node_manager.core.services.memcache.hardware_profile import (  # noqa: E402
++    HardwareKvProfile,
++    HardwareProfileRegistry,
++    register_hardware_kv_profile,
++)
++from motor.node_manager.core.services.memcache.lifecycle import LocalService  # noqa: E402
++
++
++def _write_conf_pair(
++    tmpdir: str,
++    *,
++    protocol: str = "device_urma",
++    worker_dram: str = "0GB",
++    provider_dram: str = "32GB",
++):
++    w_path = Path(tmpdir) / "mmc-local-inprocess.conf"
++    p_path = Path(tmpdir) / "mmc-local-standalone.conf"
++    common = (
++        "ock.mmc.meta_service_url = tcp://kvs-master:50088\n"
++        "ock.mmc.local_service.config_store_url = tcp://kvs-master:50089\n"
++        f"ock.mmc.local_service.protocol = {protocol}\n"
++        "ock.mmc.local_service.storage.enabled = false\n"
++    )
++    w_path.write_text(common + f"ock.mmc.local_service.dram.size = {worker_dram}\n", encoding="utf-8")
++    p_path.write_text(common + f"ock.mmc.local_service.dram.size = {provider_dram}\n", encoding="utf-8")
++    return w_path, p_path
++
++
++class TestScheme2A5ExtensibleProfiles(unittest.TestCase):
++    def tearDown(self) -> None:
++        for fam in ("a6", "a7", "a8"):
++            HardwareProfileRegistry.unregister_family(fam)
++
++    def test_a5_ascend950_wires_autonomous_storage_decommission_and_cli_startup_sync(self):
++        """A5 plugin enables StorageDecommissionClient, supports device_ub_rtp/device_uboe, and passes `-m` CLI."""
++        repo_root = Path(__file__).resolve().parents[5]
++        with tempfile.TemporaryDirectory() as tmpdir:
++            w_path, p_path = _write_conf_pair(tmpdir, protocol="device_ub_rtp")
++            env = {
++                "ASCEND_LOCAL_COMM_RES": '{"version": "1.3", "endpoint_list": []}',
++                "ASCEND_GLOBAL_RESOURCE_CONFIG": '{"comm_resource_config.protocol_desc": ["ub_rtp:device"]}',
++                "MMC_DRAIN_API_URL": "http://kvs-master:50090",
++                "POD_IP": "sp0-a5-10.0.5.9",
++                "POD_UID": "uid-a5-s2",
++            }
++            with patch.dict(os.environ, env, clear=False):
++                svc = LocalService(
++                    hardware_type="Ascend950-Pod16",
++                    kv_cache_store_config=KVCacheStoreConfig(
++                        enable=True,
++                        backend="memcache",
++                        mode="combined",
++                        local_service_mode="standalone",
++                        local_config_path=str(w_path),
++                    ),
++                    kv_migration_enabled=True,
++                )
++                svc.prepare(endpoints_count=8)
++                self.assertEqual(svc.profile.family, "a5")
++                self.assertIsNotNone(svc.decommission)
++                self.assertIn("node_label = sp0-a5-10.0.5.9", p_path.read_text(encoding="utf-8"))
++
++                stuck_proc = MagicMock(pid=9123)
++                stuck_proc.poll.return_value = None
++                stuck_proc.wait.side_effect = subprocess.TimeoutExpired(cmd="worker", timeout=5.0)
++                svc._ls_process = stuck_proc
++                with patch("os.kill") as mock_kill:
++                    svc.stop()
++                    mock_kill.assert_called_once_with(9123, signal.SIGKILL)
++                self.assertIsNone(svc._ls_process)
++
++            cfg_json = Path(tmpdir) / "user_config.json"
++            cfg_json.write_text(
++                json.dumps(
++                    {
++                        "motor_deploy_config": {"hardware_type": "Ascend950"},
++                        "kv_cache_store_config": {"local_service_mode": "standalone"},
++                    }
++                ),
++                encoding="utf-8",
++            )
++            cli_out = subprocess.check_output(
++                [
++                    sys.executable,
++                    "-m",
++                    "motor.node_manager.core.services.memcache.hardware_profile",
++                    "--startup-sync",
++                    str(cfg_json),
++                ],
++                env={**os.environ, "PYTHONPATH": str(repo_root)},
++                text=True,
++            ).strip()
++            self.assertEqual(cli_out, "standalone|0GB|1")
++
++    def test_worker_init_and_invalid_rank_sentinel(self):
++        """Exposes PR !1847 worker.py bugs: unchecked store.init(0) != 0 and uint32_t(-1) rank sentinel."""
++        with tempfile.TemporaryDirectory() as tmpdir:
++            rank_file = Path(tmpdir) / "rank"
++            bad_store = MagicMock()
++            bad_store.init.return_value = 0
++            bad_store.get_local_service_id.return_value = 0xFFFFFFFF
++            fake_mmc = SimpleNamespace(DistributedObjectStore=lambda: bad_store)
++            with patch.dict(sys.modules, {"memcache_hybrid": fake_mmc}):
++                with self.assertRaisesRegex(RuntimeError, "invalid LocalService rank"):
++                    mmc_worker.main(rank_file)
++            self.assertFalse(rank_file.exists())
++
++    def test_future_a6_a7_a8_onboard_to_storage_decommission_with_zero_ifelse(self):
++        """A6, A7, A8 hardware generations plug into StorageDecommissionClient via Registry / ENV JSON."""
++        register_hardware_kv_profile(
++            HardwareKvProfile(
++                family="a6",
++                hardware_types=frozenset({"Ascend960"}),
++                supported_modes=frozenset({"inprocess", "standalone", "daemonset"}),
++                default_mode="standalone",
++                allowed_standalone_protocols=frozenset({"device_ub2_urma"}),
++                strict_provider_validation=True,
++                expose_meta_url_on_standalone=True,
++            )
++        )
++        env_json = json.dumps(
++            [
++                {
++                    "family": "a7",
++                    "hardware_types": ["Ascend970"],
++                    "supported_modes": ["inprocess", "standalone", "daemonset"],
++                    "default_mode": "standalone",
++                    "allowed_standalone_protocols": ["device_photonic_ub"],
++                },
++                {
++                    "family": "a8",
++                    "hardware_types": ["Ascend980"],
++                    "supported_modes": ["inprocess", "standalone", "daemonset"],
++                    "default_mode": "standalone",
++                    "allowed_standalone_protocols": ["device_cxl_ub"],
++                },
++            ]
++        )
++        with (
++            tempfile.TemporaryDirectory() as tmpdir,
++            patch.dict(
++                os.environ,
++                {
++                    "MOTOR_EXTRA_HW_PROFILES_JSON": env_json,
++                    "MMC_DRAIN_API_URL": "http://kvs-master:50090",
++                    "POD_IP": "ub2_ring0:10.0.6.2",
++                },
++                clear=False,
++            ),
++        ):
++            w_a6, p_a6 = _write_conf_pair(tmpdir, protocol="device_ub2_urma")
++            svc_a6 = LocalService(
++                hardware_type="Ascend960",
++                kv_cache_store_config=KVCacheStoreConfig(
++                    enable=True,
++                    backend="memcache",
++                    mode="combined",
++                    local_service_mode="",
++                    local_config_path=str(w_a6),
++                ),
++                kv_migration_enabled=True,
++            )
++            svc_a6.prepare(endpoints_count=8)
++            self.assertEqual(svc_a6.profile.family, "a6")
++            self.assertTrue(svc_a6.should_launch())
++            self.assertIsNotNone(svc_a6.decommission)
++            self.assertIn("node_label = ub2_ring0:10.0.6.2", p_a6.read_text(encoding="utf-8"))
++            self.assertEqual(HardwareProfileRegistry.resolve("Ascend970").family, "a7")
++            self.assertEqual(HardwareProfileRegistry.resolve("Ascend980").family, "a8")
++
++        self.assertEqual(HardwareProfileRegistry.resolve("Ascend970").family, "generic")
++
++
++if __name__ == "__main__":
++    unittest.main()

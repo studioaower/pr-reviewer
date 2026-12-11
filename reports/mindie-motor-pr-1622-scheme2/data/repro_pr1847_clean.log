@@ -1,0 +1,96 @@
+test_repro_pr1847_bug1_rejects_k8s_a5_ubg_agrc_iec_gib_units_and_inline_comments (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug1_rejects_k8s_a5_ubg_agrc_iec_gib_units_and_inline_comments)
+UT-1: PR !1847 一刀切拒绝 K8s A5 UBG 注入的 ASCEND_GLOBAL_RESOURCE_CONFIG、64GiB 单位与行尾注释。 ... ERROR
+test_repro_pr1847_bug2_initial_pull_failure_permanently_disables_a5_async_self_healing (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug2_initial_pull_failure_permanently_disables_a5_async_self_healing)
+UT-2: PR !1847 在 Popen 成功后才置 _restart_pending，首次启动瞬时失败后 A5 异步自愈永久失效。 ... (MainProcess pid=7389) INFO 12-10 17:45:11 [node_manager][lifecycle.py:261] Starting standalone LocalService
+FAIL
+test_repro_pr1847_bug3_stop_crashes_on_wait_timeout_and_leaks_rank_tempdir (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug3_stop_crashes_on_wait_timeout_and_leaks_rank_tempdir)
+UT-3: PR !1847 删掉了 _stop_process 的 TimeoutExpired 异常保护，卡死时崩溃并泄漏临时目录。 ... (MainProcess pid=7389) INFO 12-10 17:45:13 [node_manager][lifecycle.py:261] Starting standalone LocalService
+ERROR
+test_repro_pr1847_bug4_multiconnector_mutates_caller_shared_engine_config_in_place (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug4_multiconnector_mutates_caller_shared_engine_config_in_place)
+UT-4: PR !1847 在 VLLMConfig 中未做 deepcopy 原地 pop('engine_id')，篡改调用方共享配置字典。 ... FAIL
+test_repro_pr1847_bug5_worker_treats_boolean_false_init_status_as_success (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug5_worker_treats_boolean_false_init_status_as_success)
+UT-5: PR !1847 用 `status != 0` 校验 store.init(0)，把布尔 False (False == 0) 误判为成功。 ... (LocalService pid=7389) INFO 12-10 17:45:13 [node_manager][worker.py:31] LocalService process starting (PID: 7389)
+FAIL
+test_repro_pr1847_bug6_worker_writes_corrupt_boolean_rank_file_breaking_live_storage_rank (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug6_worker_writes_corrupt_boolean_rank_file_breaking_live_storage_rank)
+UT-6: PR !1847 用 `0 <= rank < 2**32 - 1` 校验 rank 而未排除 bool，写入损毁的 'PID True' 文件。 ... (LocalService pid=7389) INFO 12-10 17:45:13 [node_manager][worker.py:31] LocalService process starting (PID: 7389)
+FAIL
+
+======================================================================
+ERROR: test_repro_pr1847_bug1_rejects_k8s_a5_ubg_agrc_iec_gib_units_and_inline_comments (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug1_rejects_k8s_a5_ubg_agrc_iec_gib_units_and_inline_comments)
+UT-1: PR !1847 一刀切拒绝 K8s A5 UBG 注入的 ASCEND_GLOBAL_RESOURCE_CONFIG、64GiB 单位与行尾注释。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/node_manager/core/services/memcache/test_repro_pr1847_baseline_bugs.py", line 98, in test_repro_pr1847_bug1_rejects_k8s_a5_ubg_agrc_iec_gib_units_and_inline_comments
+    svc.prepare(endpoints_count=8)
+  File "/tmp/fork-motor/motor/node_manager/core/services/memcache/lifecycle.py", line 218, in prepare
+    self._validated_provider_path()
+  File "/tmp/fork-motor/motor/node_manager/core/services/memcache/lifecycle.py", line 184, in _validated_provider_path
+    validate_provider_config(worker_path, provider_path)
+  File "/tmp/fork-motor/motor/node_manager/core/services/memcache/standalone.py", line 51, in validate_provider_config
+    raise ValueError("A5 standalone requires the local Device UB profile; check ASCEND_LOCAL_COMM_RES and fabric")
+ValueError: A5 standalone requires the local Device UB profile; check ASCEND_LOCAL_COMM_RES and fabric
+
+======================================================================
+ERROR: test_repro_pr1847_bug3_stop_crashes_on_wait_timeout_and_leaks_rank_tempdir (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug3_stop_crashes_on_wait_timeout_and_leaks_rank_tempdir)
+UT-3: PR !1847 删掉了 _stop_process 的 TimeoutExpired 异常保护，卡死时崩溃并泄漏临时目录。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/node_manager/core/services/memcache/test_repro_pr1847_baseline_bugs.py", line 204, in test_repro_pr1847_bug3_stop_crashes_on_wait_timeout_and_leaks_rank_tempdir
+    svc.stop()
+  File "/tmp/fork-motor/motor/node_manager/core/services/memcache/lifecycle.py", line 287, in stop
+    self._stop_process()
+  File "/tmp/fork-motor/motor/node_manager/core/services/memcache/lifecycle.py", line 280, in _stop_process
+    self._ls_process.wait(timeout=5)
+  File "/usr/local/python3.12.16/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/python3.12.16/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/python3.12.16/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+subprocess.TimeoutExpired: Command 'memcache.worker' timed out after 5 seconds
+
+======================================================================
+FAIL: test_repro_pr1847_bug2_initial_pull_failure_permanently_disables_a5_async_self_healing (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug2_initial_pull_failure_permanently_disables_a5_async_self_healing)
+UT-2: PR !1847 在 Popen 成功后才置 _restart_pending，首次启动瞬时失败后 A5 异步自愈永久失效。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/node_manager/core/services/memcache/test_repro_pr1847_baseline_bugs.py", line 157, in test_repro_pr1847_bug2_initial_pull_failure_permanently_disables_a5_async_self_healing
+    self.assertTrue(svc.is_alive(), "A5 standalone provider never recovered after initial pull() failure")
+AssertionError: False is not true : A5 standalone provider never recovered after initial pull() failure
+
+======================================================================
+FAIL: test_repro_pr1847_bug4_multiconnector_mutates_caller_shared_engine_config_in_place (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug4_multiconnector_mutates_caller_shared_engine_config_in_place)
+UT-4: PR !1847 在 VLLMConfig 中未做 deepcopy 原地 pop('engine_id')，篡改调用方共享配置字典。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/node_manager/core/services/memcache/test_repro_pr1847_baseline_bugs.py", line 247, in test_repro_pr1847_bug4_multiconnector_mutates_caller_shared_engine_config_in_place
+    self.assertEqual(caller_engine_config, snapshot_before)
+AssertionError: {'kv_[129 chars]ctor'}, {'kv_connector': 'AscendStoreConnector[45 chars]'7'}} != {'kv_[129 chars]ctor', 'engine_id': 'child-engine-0'}, {'kv_co[63 chars]}]}}}
+Diff is 1319 characters long. Set self.maxDiff to None to see it.
+
+======================================================================
+FAIL: test_repro_pr1847_bug5_worker_treats_boolean_false_init_status_as_success (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug5_worker_treats_boolean_false_init_status_as_success)
+UT-5: PR !1847 用 `status != 0` 校验 store.init(0)，把布尔 False (False == 0) 误判为成功。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/node_manager/core/services/memcache/test_repro_pr1847_baseline_bugs.py", line 270, in test_repro_pr1847_bug5_worker_treats_boolean_false_init_status_as_success
+    with self.assertRaises(RuntimeError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_repro_pr1847_bug6_worker_writes_corrupt_boolean_rank_file_breaking_live_storage_rank (tests.node_manager.core.services.memcache.test_repro_pr1847_baseline_bugs.TestReproPr1847BaselineBugs.test_repro_pr1847_bug6_worker_writes_corrupt_boolean_rank_file_breaking_live_storage_rank)
+UT-6: PR !1847 用 `0 <= rank < 2**32 - 1` 校验 rank 而未排除 bool，写入损毁的 'PID True' 文件。
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/fork-motor/tests/node_manager/core/services/memcache/test_repro_pr1847_baseline_bugs.py", line 296, in test_repro_pr1847_bug6_worker_writes_corrupt_boolean_rank_file_breaking_live_storage_rank
+    with self.assertRaises(RuntimeError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.696s
+
+FAILED (failures=4, errors=2)

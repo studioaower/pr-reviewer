@@ -1,0 +1,46 @@
+test_a5_ascend950_wires_autonomous_storage_decommission_and_cli_startup_sync (tests.node_manager.core.services.memcache.test_scheme2_a5_extensible_profiles.TestScheme2A5ExtensibleProfiles.test_a5_ascend950_wires_autonomous_storage_decommission_and_cli_startup_sync)
+A5 plugin enables StorageDecommissionClient, supports device_ub_rtp/device_uboe, and passes `-m` CLI. ... (MainProcess pid=7442) INFO 12-10 17:45:17 [node_manager][lifecycle.py:228] Prepared mmc-local-inprocess.conf: family=a5, mode=standalone, path=/tmp/tmpztakrna_/mmc-local-inprocess.conf, endpoints=8
+(MainProcess pid=7442) WARNING 12-10 17:45:17 [node_manager][lifecycle.py:293] LocalService process 9123 did not terminate within 5s
+ok
+test_future_a6_a7_a8_onboard_to_storage_decommission_with_zero_ifelse (tests.node_manager.core.services.memcache.test_scheme2_a5_extensible_profiles.TestScheme2A5ExtensibleProfiles.test_future_a6_a7_a8_onboard_to_storage_decommission_with_zero_ifelse)
+A6, A7, A8 hardware generations plug into StorageDecommissionClient via Registry / ENV JSON. ... (MainProcess pid=7442) INFO 12-10 17:45:17 [node_manager][lifecycle.py:228] Prepared mmc-local-inprocess.conf: family=a6, mode=standalone, path=/tmp/tmpeymjnz90/mmc-local-inprocess.conf, endpoints=8
+ok
+test_worker_init_and_invalid_rank_sentinel (tests.node_manager.core.services.memcache.test_scheme2_a5_extensible_profiles.TestScheme2A5ExtensibleProfiles.test_worker_init_and_invalid_rank_sentinel)
+Exposes PR !1847 worker.py bugs: unchecked store.init(0) != 0 and uint32_t(-1) rank sentinel. ... (LocalService pid=7442) INFO 12-10 17:45:17 [node_manager][worker.py:30] LocalService process starting (PID: 7442)
+ok
+test_autonomous_targetless_drain_cordons_concurrent_nodes_and_drops_cold_keys (tests.node_manager.core.services.memcache.test_scheme2_storage_decommission.TestScheme2StorageDecommission.test_autonomous_targetless_drain_cordons_concurrent_nodes_and_drops_cold_keys)
+Concurrent D1+D2 scale-in omits target_node_labels, cordons both ranks, and moves only hot keys to D0. ... ok
+test_empty_source_pool_is_atomically_cordoned_in_metaservice (tests.node_manager.core.services.memcache.test_scheme2_storage_decommission.TestScheme2StorageDecommission.test_empty_source_pool_is_atomically_cordoned_in_metaservice)
+P1-1 fix: 0-byte rank parses hyphenated C++ `rank-3-dram` and still atomically cordons rank 3. ... ok
+test_hardware_profile_registry_wires_decommission_on_a3_and_downgrades_a2 (tests.node_manager.core.services.memcache.test_scheme2_storage_decommission.TestScheme2StorageDecommission.test_hardware_profile_registry_wires_decommission_on_a3_and_downgrades_a2)
+Strategy + Registry base: A3 standalone wires StorageDecommissionClient even if migration is disabled. ... (LocalService pid=7442) INFO 12-10 17:45:17 [node_manager][lifecycle.py:228] Prepared mmc-local-inprocess.conf: family=a3, mode=standalone, path=/tmp/tmp257ys0ge/mmc-local-inprocess.conf, endpoints=8
+ok
+test_kv_events_config_enables_kv_conductor_routing_sync_and_ipv6_safety (tests.node_manager.core.services.memcache.test_scheme2_storage_decommission.TestScheme2StorageDecommission.test_kv_events_config_enables_kv_conductor_routing_sync_and_ipv6_safety)
+memcache_meta_service.configure_kv_events clamps negative block_size and parses IPv6 URLs cleanly. ... ok
+test_prestop_fast_exits_on_inprocess_503_but_holds_on_unready_standalone (tests.node_manager.core.services.memcache.test_scheme2_storage_decommission.TestScheme2StorageDecommission.test_prestop_fast_exits_on_inprocess_503_but_holds_on_unready_standalone)
+prestop.py fast-exits on non-standalone 503, adds +2s client timeout cushion, and holds on unready 503. ... 2026-12-10 17:45:17,643 - INFO - Autonomous KV decommission not applicable for Pod uid-inproc (status=503): fast-exit
+2026-12-10 17:45:17,644 - WARNING - No terminal KV decommission response for Pod uid-unready: status=503 body={"detail":{"code":"decommission_service_unready"}}
+ok
+test_recovery_service_never_drains_on_precision_or_disabled_reconfiguration (tests.node_manager.core.services.memcache.test_scheme2_storage_decommission.TestScheme2StorageDecommission.test_recovery_service_never_drains_on_precision_or_disabled_reconfiguration)
+P0-2 killer UT: Generic recovery_service / precision recovery never triggers unexpected KV drain. ... (LocalService pid=7442) INFO 12-10 17:45:18 [config][config_utils.py:591] Using default configuration (no config file specified)
+(LocalService pid=7442) INFO 12-10 17:45:18 [config][config_utils.py:592] Configuration loading completed
+(LocalService pid=7442) INFO 12-10 17:45:18 [config][config_utils.py:591] Using default configuration (no config file specified)
+(LocalService pid=7442) INFO 12-10 17:45:18 [config][config_utils.py:592] Configuration loading completed
+(LocalService pid=7442) INFO 12-10 17:45:18 [config][coordinator.py:845] Using encryption algorithm: PBKDF2_SHA256
+(LocalService pid=7442) INFO 12-10 17:45:18 [config][config_utils.py:591] No configuration file specified, using default configuration
+(LocalService pid=7442) INFO 12-10 17:45:18 [config][config_utils.py:592] Configuration loading completed
+(LocalService pid=7442) WARNING 12-10 17:45:18 [core][recovery_service.py:61] Recovery: separate_instance id=7 reason=ccae_nan_detected
+(LocalService pid=7442) WARNING 12-10 17:45:18 [core][recovery_service.py:121] Precision recovery: terminating D instance_id=7 reason=manual_precision_clear
+(LocalService pid=7442) WARNING 12-10 17:45:18 [core][recovery_service.py:61] Recovery: separate_instance id=7 reason=manual_precision_clear
+(LocalService pid=7442) WARNING 12-10 17:45:18 [core][recovery_service.py:125] Precision recovery: terminating P instance_id=7 reason=manual_precision_clear
+(LocalService pid=7442) WARNING 12-10 17:45:18 [core][recovery_service.py:61] Recovery: separate_instance id=7 reason=manual_precision_clear
+ok
+test_single_flight_guard_prevents_premature_done_when_controller_and_prestop_overlap (tests.node_manager.core.services.memcache.test_scheme2_storage_decommission.TestScheme2StorageDecommission.test_single_flight_guard_prevents_premature_done_when_controller_and_prestop_overlap)
+P0-1 killer UT: Overlapping calls on same retiring Pod share 1 drain_job instead of false 0-key DONE. ... (LocalService pid=7442) WARNING 12-10 17:45:18 [node_manager][decommission.py:313] Transient MetaService error payload for drain_id drain-uuid-1: meta service unavailable
+(LocalService pid=7442) WARNING 12-10 17:45:18 [node_manager][decommission.py:313] Transient MetaService error payload for drain_id drain-uuid-1: meta service unavailable
+ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.353s
+
+OK

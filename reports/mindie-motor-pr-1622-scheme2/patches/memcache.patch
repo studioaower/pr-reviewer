@@ -1,0 +1,1261 @@
+From a37553e791dcb090fac0689ffb23cd191e889eef Mon Sep 17 00:00:00 2001
+From: motor_hja <studioaower@gmail.com>
+Date: Tue, 8 Dec 2026 14:12:20 +0800
+Subject: [PATCH] =?UTF-8?q?feat:=20=E6=96=B9=E6=A1=88=E4=BA=8C(=E5=AD=98?=
+ =?UTF-8?q?=E5=82=A8=E5=BA=95=E5=BA=A7)=20=E6=94=AF=E6=8C=81=20MetaService?=
+ =?UTF-8?q?=20=E5=86=B7=E5=9D=97=E5=8E=9F=E5=9C=B0=E8=A3=81=E5=89=AA?=
+ =?UTF-8?q?=E3=80=81=E6=8B=93=E6=89=91=E5=88=86=E5=B1=82=E4=B8=8E=E5=89=8D?=
+ =?UTF-8?q?=E7=BC=80=E4=BA=B2=E5=92=8C=E8=87=AA=E6=B2=BB=E6=8E=92=E7=A9=BA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+一、先用大白话讲清楚几个 Memcache 内部词（看懂代码不用猜）：
+  - MetaService (MmcMetaManager)：整个集群 KV 缓存的“总账房先生”，脑子里记着每一块
+    KV 缓存 (Key / Blob) 存在哪台机器 (Rank)、属于显卡 HBM 还是主机内存 DRAM、以及
+    最近谁刚被访问过（全局 LRU 冷热排队表）。
+  - Rank：一台机器上的一个 Memcache 存储实例编号（通过 node_label 找到它）。
+  - drainingRanks_：总账房里的“拆迁封禁黑名单”，进了这个名单的机器只许迁出、不许新写入，
+    也绝不允许别的拆迁机器把数据搬到它头上。
+  - Drain（排空）：某台机器要缩容退服前，把它内存里的 KV 缓存搬到其它健康机器上。
+
+二、为什么原来的 Memcache Drain 不够用？（大白话业务痛点）：
+  在方案二里，上层 MindIE-Motor 不再越俎代庖去查 K8s 猜目标机器（不传 target_node_labels），
+  只给 Memcache 发一句：“node-X 要退服了，你自己挑机器把有价值的缓存搬走”。
+  但回看原版 Memcache C++ 的排空实现 (mmc_meta_manager.cpp)，存在 4 个致命短板：
+    1. 冷热不分全量硬搬：哪怕退服机器上 60% 都是几小时没人碰的“僵尸冷缓存”，原代码也
+       100% 走 RDMA/SDMA 网络跨机搬一遍，白白占满带宽、拖慢退服速度；
+    2. 候选机器一锅烩、无距离概念：PrepareDrainTargetRanks 把所有存活 Rank 平铺成一维数组，
+       跨机柜慢速网络机器和同机架/同框高速直连邻居被完全同等对待；
+    3. 纯随机撒胡椒面选宿：DoDrainBlobTask 用 uniform_int_distribution 纯随机挑目标，把
+       同一段对话前缀的连续 KV 块、甚至同一个块的 TP0~TP7 分片拆得七零八落撒满全集群，
+       搬完后下游推理请求根本无法在同一台机器上凑齐前缀命中！且最多只随机撞 10 次
+       (kDrainDstMaxAttempts=10)，百节点集群部分机器满载时极易误报假性 OOM；
+    4. 多模型池事件丢模型名：搬完发 ZMQ 事件通知 kv-conductor 更新路由时，BuildEvent 死板填
+       config_.modelName；在多模型共享池（配置为空、模型名写在 <Model>@... 的 Key 里）下，
+       发出去的事件 modelName 为空，导致路由表失明。
+
+三、修改前：原版 Ascend/memcache C++ 内部排空流程图 (Original C++ Flow)：
+
+  POST /api/v1/drain_jobs {"node_label": "node-X"}
+         |
+         v
+  MmcHttpServer::RegisterDrainJobEndpoints (mmc_http_server.cpp)
+    -> MmcRestApiFacade::DrainJob          (mmc_rest_api_facade.cpp)
+      -> MmcMetaManager::SubmitDrain       (mmc_meta_manager.cpp)
+        -> 异步线程池执行 MmcMetaManager::Drain(...)
+             |
+             +--> [原步骤1] PrepareDrainSourceRanks:
+             |      globalAllocator_->TryStartDraining(srcRanks) 冻结源 Rank 进 drainingRanks_
+             |
+             +--> [原步骤2] CollectDrainTasks:
+             |      把源 Rank 上 100% 的 HBM/DRAM Blob 全量打进任务表
+             |      【短板1：毫无冷数据过滤，陈年冷缓存也全部排队跨网搬运！】
+             |
+             +--> [原步骤3] PrepareDrainTargetRanks:
+             |      剔除 srcRanks 与 drainingRanks_，输出平铺无序 vector<uint32_t>
+             |      【短板2：无硬件拓扑距离感知，跨机柜远端节点与同框高速邻居混为一谈！】
+             |
+             +--> [原步骤4] RunDrainRounds -> DrainWorker -> DoDrainBlobTask:
+             |      dstIndex = uniform_int_distribution(0, N-1)(g_drainDstRng) 纯随机抽签！
+             |      调 MoveBlob 跨网拷贝，最多只试 10 次
+             |      【短板3：同前缀块 & TP0~TP7 分片被随机打散到不同机器；百节点易假性 OOM！】
+             |
+             +--> [原步骤5] KvEventPublisher::BuildEvent:
+                    event.modelName = config_.modelName
+                    【短板4：多模型共享池 config_.modelName 为空时，ZMQ 路由事件丢失模型名！】
+
+四、修改后：新加 C++ 代码全链路流程图 (Refactored C++ Flow & Newly Added Code)：
+
+  POST /api/v1/drain_jobs
+  {"node_label": "node-X", "cold_evict_ratio": 0.3, "preserve_prefix_affinity": true}
+  (无需传 target_node_labels，存储层全权自治闭环！)
+         |
+         v
+  [改动文件1] mmc_http_server.cpp + mmc_rest_api_facade.h/.cpp + mmc_meta_mgr_proxy.h
+    - 严格校验 cold_evict_ratio 属于 [0.0, 0.95]（防 NaN/越界返回 400）及布尔开关
+    - 组装新结构体 MmcDrainOptions 透传进 SubmitDrain；响应回填 autonomous_target_selection
+         |
+         v
+  [改动文件2] MmcMetaManager::Drain (mmc_meta_manager.h/.cpp) 全新 5 步流水线：
+         |
+         +--> [第1步] PrepareDrainSourceRanks + CollectDrainTasks:
+         |      原子封禁源 Rank 进 drainingRanks_（并发退服的 A 和 B 互相把对方挡在候选池外），
+         |      首次扫描统计源节点 HBM / DRAM 各有多少个去重 Key (srcKeyCounts)。
+         |
+         +--> [第2步] PrepareDrainTargetRanks + 【新文件 mmc_drain_affinity.h】:
+         |      调 DrainTopologyDomainRegistry::Instance().ExtractRankDomain(nodeLabel, backendId)
+         |      （按优先级责任链提取拓扑域：A3 HCCS 框号[优先级50] -> IPv4 /24 同机架网段[优先级10]，
+         |        且当 nodeLabel 是普通 K8s 主机名时自动回退解析 backendId 的 IPv4 网段！）
+         |      调 PlanCandidatesByLocality 将候选数组原地切分为“双层内存布局”：
+         |        candidates: [ 同拓扑域高速邻居 (0 .. intraCount-1) | 跨域兜底节点 (intraCount .. N-1) ]
+         |      【关键安全防线】：先检查所有非空介质至少存在 >=1 台存活目标 Rank！若集群无任何存活
+         |      接收方，立刻安全终止返回 FAILED，绝不在无处可迁时提前误删源节点任何缓存！
+         |
+         +--> [第3步] 【新增核心函数】MmcMetaManager::PruneColdSourceKeysBeforeDrain:
+         |      - 通过 evictCheck_ CAS 单飞锁 + DrainEvictionGuard(最多等 500ms) 与后台淘汰线程安全互斥；
+         |      - 按 ComputeColdPruneWindow(srcKeyCounts, coldEvictRatio) 算出冷裁剪配额；
+         |      - 从 metaContainer_->GetEvictCandidateKeys 全局 LRU 最冷尾部开始扫描，调用
+         |        ReleaseKeyForDrain(key, media, srcRanks) 仅原地释放位于退服源节点上的冷块（0 字节跨网流量！），
+         |        累加新增指标 stats->coldDroppedKeys，随后重新快照剩余真正活跃的热块！（若全裁空则秒回 DONE）
+         |
+         +--> [第4步] RunDrainRounds -> DrainWorker -> DoDrainBlobTask (调用 mmc_drain_affinity.h 新算法):
+         |      - 调 ExtractDrainAffinityGroup(key)：剥离末尾 @<tp_rank> 分片号 + 截取 8 位粗粒度前缀哈希桶，
+         |        既保证同一 KV 块的 TP0~TP7 分片与相邻前缀聚簇到同一台目标机，又把不同请求均匀打散防单机踩踏；
+         |      - 调 SelectLocalizedDrainCandidateIndex(key, N, intraCount, attempt)：
+         |          * 第 0 .. intraCount-1 次尝试：100% 锁定在左半段【同拓扑域高速邻居】内做确定性哈希环探测！
+         |          * 第 >= intraCount 次尝试：仅当同域邻居全部满载 (OOM) 时，自动溢出到右半段【跨域兜底节点】！
+         |      - 若途中某目标机自己也突然进入退服 (MMC_TARGET_DRAINING)，调新增函数
+         |        RemoveDrainingCandidatePreservingLocality O(1) 剔除该节点且严密保持 intraCount 分区边界不乱！
+         |      - 最大尝试上限扩展为 max(10, candidates.size())，彻底消除百节点大集群假性 OOM！
+         |
+         +--> [第5步] 【改动文件3】KvEventPublisher::BuildEvent (mmc_kv_event_publisher.cpp) + 查询统计:
+                - 调 ResolveDynamicEventModelName(config_.modelName, objectKey)：保留显式配置模型名，
+                  并在多模型共享池下自动从 <Model>@... 提取真实模型名（跳过 dspark-prefix-v1/ucm-v1 协议头），
+                  确保 ZMQ 事件让 kv-conductor 秒级更新前缀路由；
+                - DrainStatsToJson (/api/v1/drain_jobs/query) 新增返回 cold_dropped_keys 供上层观测。
+
+五、新加与修改文件逐一对照清单：
+  1. [新增] src/memcache/csrc/meta_service/mmc_drain_affinity.h (354 行)：
+     MmcDrainOptions、DrainTopologyDomainRegistry(优先级责任链拓扑注册表 + __has_include 插件挂载钩子)、
+     ExtractDrainAffinityGroup、SelectLocalizedDrainCandidateIndex、
+     RemoveDrainingCandidatePreservingLocality、ResolveDynamicEventModelName。
+  2. [修改] src/memcache/csrc/meta_service/mmc_meta_manager.h / .cpp (+221 / -50 行)：
+     MmcDrainStats::coldDroppedKeys、PruneColdSourceKeysBeforeDrain、拓扑分层版 PrepareDrainTargetRanks
+     与同域前缀亲和版 DoDrainBlobTask。
+  3. [修改] src/memcache/csrc/meta_service/mmc_http_server.cpp、mmc_rest_api_facade.h/.cpp、mmc_meta_mgr_proxy.h：
+     REST 参数校验、MmcDrainOptions 透传与 cold_dropped_keys / autonomous_target_selection 响应字段。
+  4. [修改] src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp：多模型共享池动态模型名解析。
+  5. [新增] test/ut/testcase/memcache/csrc/meta_service/mmc_autonomous_drain_ut.cpp (160 行，5 项 C++ 单测)。
+
+六、实跑验证：
+  在 Linux C++17 环境使用 g++ -std=c++17 -Wall -Wextra -Werror 零警告编译并通过
+  mmc_autonomous_drain_ut.cpp 全部 5 项单元测试（TP 分片共址与 128 请求均匀打散防踩踏、双层同域优先
+  与跨域溢出及动态剔除边界保持、冷裁剪窗口边界、ZMQ 事件动态模型名解析、K8s 主机名回退 IPv4 网段）。
+
+Signed-off-by: motor_hja <studioaower@gmail.com>
+---
+ .../csrc/kv_event/mmc_kv_event_publisher.cpp  |   4 +
+ .../csrc/meta_service/mmc_drain_affinity.h    | 354 ++++++++++++++++++
+ .../csrc/meta_service/mmc_http_server.cpp     |  20 +-
+ .../csrc/meta_service/mmc_meta_manager.cpp    | 195 ++++++++--
+ .../csrc/meta_service/mmc_meta_manager.h      |  46 +--
+ .../csrc/meta_service/mmc_meta_mgr_proxy.h    |   4 +-
+ .../csrc/meta_service/mmc_rest_api_facade.cpp |  10 +-
+ .../csrc/meta_service/mmc_rest_api_facade.h   |   4 +-
+ .../meta_service/mmc_autonomous_drain_ut.cpp  | 160 ++++++++
+ 9 files changed, 725 insertions(+), 72 deletions(-)
+ create mode 100644 src/memcache/csrc/meta_service/mmc_drain_affinity.h
+ create mode 100644 test/ut/testcase/memcache/csrc/meta_service/mmc_autonomous_drain_ut.cpp
+
+diff --git a/src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp b/src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp
+index 7ac0e453..83207bb4 100644
+--- a/src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp
++++ b/src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp
+@@ -10,6 +10,7 @@
+  * See the Mulan PSL v2 for more details.
+ */
+ #include "mmc_kv_event_publisher.h"
++#include "meta_service/mmc_drain_affinity.h"
+ 
+ #include <algorithm>
+ #include <chrono>
+@@ -211,6 +212,9 @@ KvEvent KvEventPublisher::BuildEvent(const PendingEvent &pending)
+     event.type = pending.kind;
+     event.timestampMs = CurrentUnixTimeMs();
+     event.modelName = config_.modelName;
++    if (pending.kind != KvEventType::CLEARED) {
++        event.modelName = ResolveDynamicEventModelName(config_.modelName, pending.objectKey);
++    }
+     event.blockSize = config_.blockSize;
+     event.additionalSalt = config_.additionalSalt;
+     event.loraName = config_.loraName;
+diff --git a/src/memcache/csrc/meta_service/mmc_drain_affinity.h b/src/memcache/csrc/meta_service/mmc_drain_affinity.h
+new file mode 100644
+index 00000000..84bf3cf3
+--- /dev/null
++++ b/src/memcache/csrc/meta_service/mmc_drain_affinity.h
+@@ -0,0 +1,354 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2026-2026. All rights reserved.
++ * MemCache_Hybrid is licensed under Mulan PSL v2.
++ * You can use this software according to the terms and conditions of the Mulan PSL v2.
++ * You may obtain a copy of Mulan PSL v2 at:
++ *          http://license.coscl.org.cn/MulanPSL2
++ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++ * See the Mulan PSL v2 for more details.
++ */
++
++#ifndef MMC_DRAIN_AFFINITY_H
++#define MMC_DRAIN_AFFINITY_H
++
++#include <algorithm>
++#include <cctype>
++#include <cmath>
++#include <cstddef>
++#include <cstdint>
++#include <functional>
++#include <mutex>
++#include <string>
++#include <unordered_map>
++#include <unordered_set>
++#include <utility>
++#include <vector>
++
++namespace ock {
++namespace mmc {
++
++struct MmcDrainOptions {
++    /* Pre-drain cold LRU tail eviction ratio on source ranks in [0.0, 0.95]. 0.0 disables cold pruning. */
++    double coldEvictRatio{0.0};
++    /* Colocate TP shards & coarse prefix chunks within the local topology tier before cross-domain spillover. */
++    bool preservePrefixAffinity{true};
++};
++
++struct LocalizedCandidatePlan {
++    std::vector<uint32_t> ranks;
++    size_t intraDomainCount{0};
++};
++
++inline double ClampColdEvictRatio(double ratio)
++{
++    if (std::isnan(ratio) || ratio <= 0.0) {
++        return 0.0;
++    }
++    return std::min(ratio, 0.95);
++}
++
++inline size_t ComputeColdPruneWindow(size_t sourceMediaKeys, double coldEvictRatio)
++{
++    const double clamped = ClampColdEvictRatio(coldEvictRatio);
++    if (sourceMediaKeys == 0 || clamped <= 0.0) {
++        return 0;
++    }
++    const auto count = static_cast<size_t>(std::floor(static_cast<double>(sourceMediaKeys) * clamped));
++    return std::min(sourceMediaKeys, count);
++}
++
++inline bool IsAsciiDigits(const std::string &token)
++{
++    return !token.empty() &&
++           std::all_of(token.begin(), token.end(), [](unsigned char ch) { return std::isdigit(ch) != 0; });
++}
++
++/**
++ * Extract an affinity group key that:
++ * 1) Strips trailing `@<tp_rank>` digits so TP0..TPN shards of the same KV block colocate on one surviving node;
++ * 2) Uses a coarse 8-char prefix bucket of long block hashes (2^32 buckets) so single-model deployments spread
++ *    distinct request prefixes uniformly across all N surviving ranks (zero 1-rank stampede) while still colocating
++ *    adjacent prefix-bucket blocks.
++ */
++inline std::string ExtractDrainAffinityGroup(const std::string &objectKey)
++{
++    if (objectKey.empty()) {
++        return {};
++    }
++    std::string stripped = objectKey;
++    const auto lastAt = stripped.rfind('@');
++    if (lastAt != std::string::npos && lastAt + 1 < stripped.size()) {
++        const std::string tail = stripped.substr(lastAt + 1);
++        if (tail.size() <= 4U && IsAsciiDigits(tail)) {
++            stripped.erase(lastAt);
++        }
++    }
++    const auto hashAt = stripped.rfind('@');
++    if (hashAt != std::string::npos && hashAt + 1 < stripped.size()) {
++        const size_t hashLen = stripped.size() - (hashAt + 1);
++        constexpr size_t kCoarseHashPrefixLen = 8U;
++        if (hashLen > kCoarseHashPrefixLen) {
++            return stripped.substr(0, hashAt + 1 + kCoarseHashPrefixLen);
++        }
++    }
++    return stripped;
++}
++
++inline uint64_t Fnv1a64(const std::string &text)
++{
++    uint64_t hash = 14695981039346656037ULL;
++    for (unsigned char ch : text) {
++        hash ^= static_cast<uint64_t>(ch);
++        hash *= 1099511628211ULL;
++    }
++    return hash;
++}
++
++/**
++ * Two-tier locality-preserving deterministic candidate selector:
++ * - Probes ALL `intraDomainCount` ranks `[0, intraDomainCount)` FIRST (e.g. same A5 UB SuperPod / A3 HCCS chassis);
++ * - Spills over to `[intraDomainCount, candidateCount)` ONLY after intra-domain ranks are exhausted (OOM).
++ */
++inline size_t SelectLocalizedDrainCandidateIndex(const std::string &objectKey, size_t candidateCount,
++                                                 size_t intraDomainCount, uint32_t attempt)
++{
++    if (candidateCount <= 1U) {
++        return 0U;
++    }
++    const std::string group = ExtractDrainAffinityGroup(objectKey);
++    const uint64_t base = Fnv1a64(group.empty() ? objectKey : group);
++    const size_t localCount = std::min(intraDomainCount, candidateCount);
++    if (localCount > 0U && localCount < candidateCount) {
++        if (attempt < localCount) {
++            return static_cast<size_t>((base + attempt) % localCount);
++        }
++        const size_t crossCount = candidateCount - localCount;
++        const uint32_t crossAttempt = attempt - static_cast<uint32_t>(localCount);
++        return localCount + static_cast<size_t>((base + crossAttempt) % crossCount);
++    }
++    return static_cast<size_t>((base + attempt) % candidateCount);
++}
++
++inline size_t SelectAffinityDrainCandidateIndex(const std::string &objectKey, size_t candidateCount, uint32_t attempt)
++{
++    return SelectLocalizedDrainCandidateIndex(objectKey, candidateCount, candidateCount, attempt);
++}
++
++inline void RemoveDrainingCandidatePreservingLocality(std::vector<uint32_t> &candidates, size_t &intraDomainCount,
++                                                      size_t removeIdx)
++{
++    if (removeIdx >= candidates.size()) {
++        return;
++    }
++    if (removeIdx < intraDomainCount && intraDomainCount > 0U) {
++        const size_t lastIntra = intraDomainCount - 1U;
++        candidates[removeIdx] = candidates[lastIntra];
++        candidates[lastIntra] = candidates.back();
++        candidates.pop_back();
++        --intraDomainCount;
++    } else {
++        candidates[removeIdx] = candidates.back();
++        candidates.pop_back();
++    }
++}
++
++/**
++ * Preserve explicitly configured pool `model_name` (preventing ZMQ topic & kv-conductor model_name mismatch);
++ * dynamically extract `<model>` from `<model>@...` only when `configuredModelName` is unpinned/empty and the leading
++ * segment is not an internal UCM/DSpark wire protocol tag.
++ */
++inline std::string ResolveDynamicEventModelName(const std::string &configuredModelName, const std::string &objectKey)
++{
++    if (!configuredModelName.empty()) {
++        return configuredModelName;
++    }
++    if (!objectKey.empty()) {
++        const auto pos = objectKey.find('@');
++        if (pos != std::string::npos && pos > 0U) {
++            const std::string tag = objectKey.substr(0U, pos);
++            if (tag != "dspark-prefix-v1" && tag != "ucm-v1") {
++                return tag;
++            }
++        }
++    }
++    return configuredModelName;
++}
++
++/**
++ * Extract numbered domain prefix `<prefix>[_-]?<digits>` when terminated by `:`, `-`, `_`, or end-of-string.
++ * Prevents false positives like `"ubuntu-node-01"` matching `"ub"` or `"sp-0-node1"` colliding with `"sp-1-node2"`.
++ */
++inline std::string ExtractNumberedPrefixToken(const std::string &identity, const std::string &prefix)
++{
++    if (identity.size() <= prefix.size() || identity.rfind(prefix, 0U) != 0U) {
++        return {};
++    }
++    size_t pos = prefix.size();
++    if (identity[pos] == '-' || identity[pos] == '_') {
++        ++pos;
++    }
++    const size_t digitStart = pos;
++    while (pos < identity.size() && std::isdigit(static_cast<unsigned char>(identity[pos])) != 0) {
++        ++pos;
++    }
++    if (pos == digitStart) {
++        return {};
++    }
++    if (pos < identity.size() && identity[pos] != '-' && identity[pos] != '_' && identity[pos] != ':') {
++        return {};
++    }
++    return identity.substr(0U, pos);
++}
++
++/**
++ * Pluggable Strategy + Chain-of-Responsibility Registry for hardware topology locality domains
++ * (A2 RoCE /24 subnet, A3 HCCS chassis, A5 UB SuperPod, and future A6/A7/A8 optical/CXL fabrics).
++ */
++class DrainTopologyDomainRegistry {
++public:
++    using ExtractorFn = std::function<std::string(const std::string &)>;
++
++    struct Entry {
++        std::string family;
++        int priority{0};
++        ExtractorFn extractor;
++    };
++
++    static DrainTopologyDomainRegistry &Instance()
++    {
++        static DrainTopologyDomainRegistry instance;
++        return instance;
++    }
++
++    void Register(const std::string &family, int priority, ExtractorFn extractor)
++    {
++        std::lock_guard<std::mutex> lock(mutex_);
++        entries_.erase(
++            std::remove_if(entries_.begin(), entries_.end(), [&](const Entry &e) { return e.family == family; }),
++            entries_.end());
++        entries_.push_back(Entry{family, priority, std::move(extractor)});
++        std::sort(entries_.begin(), entries_.end(),
++                  [](const Entry &lhs, const Entry &rhs) { return lhs.priority > rhs.priority; });
++    }
++
++    bool Unregister(const std::string &family)
++    {
++        std::lock_guard<std::mutex> lock(mutex_);
++        const auto oldSize = entries_.size();
++        entries_.erase(
++            std::remove_if(entries_.begin(), entries_.end(), [&](const Entry &e) { return e.family == family; }),
++            entries_.end());
++        return entries_.size() != oldSize;
++    }
++
++    std::string ExtractDomain(const std::string &identity) const
++    {
++        if (identity.empty()) {
++            return {};
++        }
++        std::vector<Entry> snapshot;
++        {
++            std::lock_guard<std::mutex> lock(mutex_);
++            snapshot = entries_;
++        }
++        for (const auto &entry : snapshot) {
++            const std::string domain = entry.extractor(identity);
++            if (!domain.empty()) {
++                return domain;
++            }
++        }
++        return {};
++    }
++
++    std::string ExtractRankDomain(const std::string &nodeLabel, const std::string &backendId) const
++    {
++        std::string dom = ExtractDomain(nodeLabel);
++        if (dom.empty() && !backendId.empty() && backendId != nodeLabel) {
++            dom = ExtractDomain(backendId);
++        }
++        return dom;
++    }
++
++    LocalizedCandidatePlan PlanCandidatesByLocality(const std::unordered_set<std::string> &srcDomains,
++                                                    const std::unordered_map<uint32_t, std::string> &rankDomains,
++                                                    const std::vector<uint32_t> &candidates) const
++    {
++        if (srcDomains.empty() || candidates.empty()) {
++            return LocalizedCandidatePlan{candidates, 0U};
++        }
++        std::vector<uint32_t> intraDomain;
++        std::vector<uint32_t> crossDomain;
++        intraDomain.reserve(candidates.size());
++        for (uint32_t rank : candidates) {
++            const auto it = rankDomains.find(rank);
++            const std::string dom = (it != rankDomains.end()) ? it->second : std::string{};
++            if (!dom.empty() && srcDomains.count(dom) != 0U) {
++                intraDomain.push_back(rank);
++            } else {
++                crossDomain.push_back(rank);
++            }
++        }
++        const size_t intraCount = intraDomain.size();
++        if (intraCount == 0U) {
++            return LocalizedCandidatePlan{candidates, 0U};
++        }
++        intraDomain.insert(intraDomain.end(), crossDomain.begin(), crossDomain.end());
++        return LocalizedCandidatePlan{std::move(intraDomain), intraCount};
++    }
++
++    std::vector<uint32_t> OrderCandidatesByLocality(const std::unordered_set<std::string> &srcDomains,
++                                                    const std::unordered_map<uint32_t, std::string> &rankIdentities,
++                                                    const std::vector<uint32_t> &candidates) const
++    {
++        std::unordered_map<uint32_t, std::string> rankDomains;
++        rankDomains.reserve(rankIdentities.size());
++        for (const auto &kv : rankIdentities) {
++            rankDomains.emplace(kv.first, ExtractDomain(kv.second));
++        }
++        return PlanCandidatesByLocality(srcDomains, rankDomains, candidates).ranks;
++    }
++
++private:
++    DrainTopologyDomainRegistry()
++    {
++        // Built-in A3 HCCS 384-SuperNode / chassis prefix (priority 50): "hccs0-node7" -> "hccs0", "hccs-1-n2" -> "hccs-1"
++        entries_.push_back(Entry{"a3_hccs_chassis", 50, [](const std::string &id) -> std::string {
++                                     return ExtractNumberedPrefixToken(id, "hccs");
++                                 }});
++        // Built-in A2/generic IPv4 /24 ToR rack subnet fallback (priority 10)
++        entries_.push_back(Entry{"a2_roce_ipv4_subnet", 10, [](const std::string &id) -> std::string {
++                                     const auto lastDot = id.rfind('.');
++                                     if (lastDot != std::string::npos && std::count(id.begin(), id.end(), '.') == 3) {
++                                         const std::string tail = id.substr(lastDot + 1);
++                                         if (IsAsciiDigits(tail)) {
++                                             return id.substr(0, lastDot);
++                                         }
++                                     }
++                                     return {};
++                                 }});
++    }
++
++    mutable std::mutex mutex_;
++    std::vector<Entry> entries_;
++};
++
++struct DrainTopologyPluginRegistrar {
++    DrainTopologyPluginRegistrar(const std::string &family, int priority,
++                                 DrainTopologyDomainRegistry::ExtractorFn extractor)
++    {
++        DrainTopologyDomainRegistry::Instance().Register(family, priority, std::move(extractor));
++    }
++};
++
++} // namespace mmc
++} // namespace ock
++
++#if __has_include("meta_service/mmc_ub_topology_plugins.h")
++#include "meta_service/mmc_ub_topology_plugins.h"
++#elif __has_include("mmc_ub_topology_plugins.h")
++#include "mmc_ub_topology_plugins.h"
++#endif
++
++#endif // MMC_DRAIN_AFFINITY_H
+diff --git a/src/memcache/csrc/meta_service/mmc_http_server.cpp b/src/memcache/csrc/meta_service/mmc_http_server.cpp
+index 328a4245..ca7e70e3 100644
+--- a/src/memcache/csrc/meta_service/mmc_http_server.cpp
++++ b/src/memcache/csrc/meta_service/mmc_http_server.cpp
+@@ -631,8 +631,26 @@ void MmcHttpServer::RegisterDrainJobEndpoints()
+                     !value.is_number_unsigned() && value.get<int64_t>() < 1 ? 1U : std::max(1U, value.get<uint32_t>());
+             }
+ 
++            MmcDrainOptions drainOptions{};
++            if (body.contains("cold_evict_ratio") && !body["cold_evict_ratio"].is_null()) {
++                if (!body["cold_evict_ratio"].is_number()) {
++                    return ReplyJsonError400(ctx, "'cold_evict_ratio' must be a number in [0.0, 0.95]");
++                }
++                const double ratio = body["cold_evict_ratio"].get<double>();
++                if (std::isnan(ratio) || ratio < 0.0 || ratio > 0.95) {
++                    return ReplyJsonError400(ctx, "'cold_evict_ratio' must be in [0.0, 0.95]");
++                }
++                drainOptions.coldEvictRatio = ratio;
++            }
++            if (body.contains("preserve_prefix_affinity") && !body["preserve_prefix_affinity"].is_null()) {
++                if (!body["preserve_prefix_affinity"].is_boolean()) {
++                    return ReplyJsonError400(ctx, "'preserve_prefix_affinity' must be a boolean");
++                }
++                drainOptions.preservePrefixAffinity = body["preserve_prefix_affinity"].get<bool>();
++            }
++
+             nlohmann::json result;
+-            const Result ret = restApiFacade_->DrainJob(nodeLabel, targetNodeLabels, maxConcurrency, result);
++            const Result ret = restApiFacade_->DrainJob(nodeLabel, targetNodeLabels, maxConcurrency, result, drainOptions);
+             if (ret != MMC_OK) {
+                 // 请求本身不成立（label 解析不到 / 参数非法）→ 400；其余视为运行期失败，仍回 200 + success=false
+                 const bool clientError =
+diff --git a/src/memcache/csrc/meta_service/mmc_meta_manager.cpp b/src/memcache/csrc/meta_service/mmc_meta_manager.cpp
+index 74350eab..8f981cc1 100644
+--- a/src/memcache/csrc/meta_service/mmc_meta_manager.cpp
++++ b/src/memcache/csrc/meta_service/mmc_meta_manager.cpp
+@@ -3025,51 +3025,87 @@ std::vector<DrainBlobTask> MmcMetaManager::CollectDrainTasks(const std::unordere
+ }
+ 
+ DrainTargetsByMedia MmcMetaManager::PrepareDrainTargetRanks(const std::unordered_set<uint32_t> &srcRanks,
+-                                                            const std::vector<uint32_t> &dstRanks)
++                                                            const std::vector<uint32_t> &dstRanks,
++                                                            std::array<size_t, MEDIA_NONE> *intraCountsOut)
+ {
+     DrainTargetsByMedia dstByMedia;
++    if (intraCountsOut != nullptr) {
++        intraCountsOut->fill(0U);
++    }
+     const std::unordered_set<uint32_t> dstSet(dstRanks.begin(), dstRanks.end());
+     const auto drainingRanks = globalAllocator_->GetDrainingRanks();
++    const auto &topoRegistry = DrainTopologyDomainRegistry::Instance();
++    std::unordered_set<std::string> srcTopologyDomains;
++    std::unordered_map<uint32_t, std::string> rankDomains;
++    {
++        std::shared_lock<std::shared_mutex> regGuard(rankRegistryMutex_);
++        for (const auto &[rank, info] : rankRegistry_) {
++            // Try nodeLabel first, falling back to backendId (host IPv4) when nodeLabel is a plain K8s hostname.
++            const std::string dom = topoRegistry.ExtractRankDomain(info.nodeLabel, info.backendId);
++            if (!dom.empty()) {
++                rankDomains[rank] = dom;
++                if (srcRanks.count(rank) != 0U) {
++                    srcTopologyDomains.insert(dom);
++                }
++            }
++        }
++    }
+     for (const auto media : {MEDIA_HBM, MEDIA_DRAM}) {
+         std::vector<uint32_t> candidates;
+         const auto locations = globalAllocator_->GetMediaLocations(media);
+         for (const auto &loc : locations) {
+             if (srcRanks.find(loc.rank_) != srcRanks.end()) {
+-                // 本次要排空的源 rank 不能作为目标，避免数据搬回源节点。
+                 continue;
+             }
+             if (drainingRanks.find(loc.rank_) != drainingRanks.end()) {
+-                // 已处于 draining 状态的 rank 不再接收新分配，不能承接迁移数据。
+                 continue;
+             }
+             if (!dstSet.empty() && dstSet.find(loc.rank_) == dstSet.end()) {
+-                // 显式指定目标时，只允许迁移到指定集合内的 rank。
+                 continue;
+             }
+             candidates.push_back(loc.rank_);
+         }
+-        dstByMedia[static_cast<uint16_t>(media)] = std::move(candidates);
++        auto plan = topoRegistry.PlanCandidatesByLocality(srcTopologyDomains, rankDomains, candidates);
++        if (intraCountsOut != nullptr) {
++            (*intraCountsOut)[media] = plan.intraDomainCount;
++        }
++        dstByMedia[static_cast<uint16_t>(media)] = std::move(plan.ranks);
+     }
+     return dstByMedia;
+ }
+ 
+-DrainKeyOutcome MmcMetaManager::DoDrainBlobTask(const DrainBlobTask &blobTask, std::vector<uint32_t> &candidates)
++DrainKeyOutcome MmcMetaManager::DoDrainBlobTask(const DrainBlobTask &blobTask, std::vector<uint32_t> &candidates,
++                                                size_t &intraDomainCount, bool preservePrefixAffinity)
+ {
+     Result ret = MMC_TARGET_DRAINING;
+     uint32_t dstRank = UINT32_MAX;
+     uint32_t attempts = 0;
+-    while (!candidates.empty() && attempts < kDrainDstMaxAttempts) {
+-        const size_t dstIndex = std::uniform_int_distribution<size_t>(0, candidates.size() - 1)(g_drainDstRng);
++    while (!candidates.empty()) {
++        const uint32_t maxAttempts = preservePrefixAffinity
++                                         ? static_cast<uint32_t>(std::max<size_t>(kDrainDstMaxAttempts, candidates.size()))
++                                         : kDrainDstMaxAttempts;
++        if (attempts >= maxAttempts) {
++            break;
++        }
++        size_t dstIndex = 0U;
++        if (preservePrefixAffinity) {
++            dstIndex =
++                SelectLocalizedDrainCandidateIndex(blobTask.key, candidates.size(), intraDomainCount, attempts);
++        } else {
++            const size_t localPool = (intraDomainCount > 0U && intraDomainCount < candidates.size() &&
++                                      attempts < static_cast<uint32_t>(intraDomainCount))
++                                         ? intraDomainCount
++                                         : candidates.size();
++            dstIndex = std::uniform_int_distribution<size_t>(0, localPool - 1U)(g_drainDstRng);
++        }
+         dstRank = candidates[dstIndex];
+         ret = MMC_TARGET_DRAINING;
+         if (!globalAllocator_->IsDraining(dstRank)) {
+             ret = MoveBlob(blobTask.key, blobTask.src, MmcLocation(dstRank, blobTask.src.mediaType_),
+                            /*updateLru=*/false);
+         }
+-        // 预检后到分配前目标也可能被冻结，此时定向分配返回空间不足。
+         if (ret == MMC_TARGET_DRAINING || (ret == MMC_NOT_ENOUGH_MEMORY && globalAllocator_->IsDraining(dstRank))) {
+-            candidates[dstIndex] = candidates.back();
+-            candidates.pop_back();
++            RemoveDrainingCandidatePreservingLocality(candidates, intraDomainCount, dstIndex);
+             ret = MMC_TARGET_DRAINING;
+             continue;
+         }
+@@ -3077,8 +3113,8 @@ DrainKeyOutcome MmcMetaManager::DoDrainBlobTask(const DrainBlobTask &blobTask, s
+         if (ret != MMC_NOT_ENOUGH_MEMORY) {
+             break;
+         }
+-        MMC_LOG_WARN("drain: dst rank " << dstRank << " has no space, attempt " << attempts << "/"
+-                                        << kDrainDstMaxAttempts << ", key=" << blobTask.key);
++        MMC_LOG_WARN("drain: dst rank " << dstRank << " has no space, attempt " << attempts << "/" << maxAttempts
++                                        << ", key=" << blobTask.key);
+     }
+     if (ret == MMC_OK) {
+         return DRAIN_KEY_SUCCESS;
+@@ -3098,11 +3134,10 @@ DrainKeyOutcome MmcMetaManager::DoDrainBlobTask(const DrainBlobTask &blobTask, s
+ }
+ 
+ void MmcMetaManager::DrainWorker(const std::vector<DrainBlobTask *> &pending, std::atomic<uint64_t> &cursor,
+-                                 DrainTargetsByMedia workerDstByMedia, MmcDrainStats &stats)
++                                 DrainTargetsByMedia workerDstByMedia,
++                                 std::array<size_t, MEDIA_NONE> workerIntraCounts, MmcDrainStats &stats)
+ {
+-    // 每个 worker 独立剔除已冻结的目标，后续 key 直接从剩余 rank 中选择。
+     for (;;) {
+-        // cancel 只在 blob 边界生效：不打断进行中的 MoveBlob，避免留下半迁移状态
+         if (stats.cancelRequested.load(std::memory_order_relaxed)) {
+             return;
+         }
+@@ -3111,14 +3146,16 @@ void MmcMetaManager::DrainWorker(const std::vector<DrainBlobTask *> &pending, st
+             return;
+         }
+         auto &blobTask = *pending[index];
+-        const auto mediaKey = static_cast<uint16_t>(blobTask.src.mediaType_);
++        const auto media = blobTask.src.mediaType_;
++        const auto mediaKey = static_cast<uint16_t>(media);
+         auto iter = workerDstByMedia.find(mediaKey);
+         if (iter == workerDstByMedia.end() || iter->second.empty()) {
+             blobTask.outcome = DRAIN_KEY_FAILED;
+             MMC_LOG_WARN("drain: no destination for media " << mediaKey << ", key=" << blobTask.key);
+             continue;
+         }
+-        blobTask.outcome = DoDrainBlobTask(blobTask, iter->second);
++        size_t &intraCount = workerIntraCounts[media];
++        blobTask.outcome = DoDrainBlobTask(blobTask, iter->second, intraCount, stats.options.preservePrefixAffinity);
+         if (blobTask.outcome == DRAIN_KEY_SUCCESS) {
+             stats.movedBlobs++;
+             stats.movedBytes += blobTask.size;
+@@ -3127,14 +3164,16 @@ void MmcMetaManager::DrainWorker(const std::vector<DrainBlobTask *> &pending, st
+ }
+ 
+ Result MmcMetaManager::RunDrainRoundInParallel(const std::vector<DrainBlobTask *> &pending,
+-                                               const DrainTargetsByMedia &dstByMedia, uint32_t concurrency,
+-                                               MmcDrainStats &stats)
++                                               const DrainTargetsByMedia &dstByMedia,
++                                               const std::array<size_t, MEDIA_NONE> &intraCounts,
++                                               uint32_t concurrency, MmcDrainStats &stats)
+ {
+     std::atomic<uint64_t> cursor{0};
+     const size_t workers = std::min({static_cast<size_t>(std::max(1U, concurrency)), pending.size(), DRAIN_POOL_BASE});
+     std::vector<std::future<void>> futures;
+     for (size_t i = 0; i < workers; ++i) {
+-        auto future = drainThreadPool_->Enqueue([&]() { DrainWorker(pending, cursor, dstByMedia, stats); });
++        auto future =
++            drainThreadPool_->Enqueue([&]() { DrainWorker(pending, cursor, dstByMedia, intraCounts, stats); });
+         if (!future.valid()) {
+             break;
+         }
+@@ -3230,20 +3269,18 @@ void MmcMetaManager::EvictForDrainRetry(const std::vector<DrainBlobTask *> &pend
+ }
+ 
+ Result MmcMetaManager::RunDrainRounds(std::vector<DrainBlobTask> &blobTasks, const DrainTargetsByMedia &dstByMedia,
+-                                      uint32_t concurrency, MmcDrainStats &stats)
++                                      const std::array<size_t, MEDIA_NONE> &intraCounts, uint32_t concurrency,
++                                      MmcDrainStats &stats)
+ {
+     std::vector<DrainBlobTask *> pending;
+     pending.reserve(blobTasks.size());
+     for (auto &task : blobTasks) {
+         pending.push_back(&task);
+     }
+-    // 首轮并发迁移快照中的所有 Blob。每轮结束后只保留 OOM 的 Blob，按介质在目标 rank 和
+-    // draining rank 上做一次全局 LRU 淘汰，再重试这些 Blob。某个介质没有释放出空间时，
+-    // 该介质只再试一轮；等待其他淘汰超时时，所有待重试 Blob 都只再试一轮。任务取消或队列清空即结束。
+     std::array<bool, MEDIA_NONE> finalRetry{};
+     for (size_t round = 1; !pending.empty() && !stats.cancelRequested.load(); ++round) {
+         const auto movedBefore = stats.movedBlobs.load();
+-        if (RunDrainRoundInParallel(pending, dstByMedia, concurrency, stats) != MMC_OK) {
++        if (RunDrainRoundInParallel(pending, dstByMedia, intraCounts, concurrency, stats) != MMC_OK) {
+             return MMC_ERROR;
+         }
+         const auto attempted = pending.size();
+@@ -3269,6 +3306,67 @@ Result MmcMetaManager::RunDrainRounds(std::vector<DrainBlobTask> &blobTasks, con
+     return MMC_OK;
+ }
+ 
++void MmcMetaManager::PruneColdSourceKeysBeforeDrain(const std::unordered_set<uint32_t> &srcRanks,
++                                                    const std::array<size_t, MEDIA_NONE> &srcKeyCounts,
++                                                    double coldEvictRatio, MmcDrainStats &stats)
++{
++    const double ratio = ClampColdEvictRatio(coldEvictRatio);
++    if (ratio <= 0.0 || srcRanks.empty()) {
++        return;
++    }
++    // Coordinate with background CheckAndEvict via bounded single-flight evictCheck_ wait.
++    constexpr auto waitLimit = std::chrono::milliseconds(500);
++    constexpr auto pollInterval = std::chrono::milliseconds(10);
++    const auto deadline = std::chrono::steady_clock::now() + waitLimit;
++    bool acquiredEviction = false;
++    while (!stats.cancelRequested.load(std::memory_order_relaxed) && std::chrono::steady_clock::now() < deadline) {
++        bool expected = false;
++        if (evictCheck_.compare_exchange_strong(expected, true)) {
++            acquiredEviction = true;
++            break;
++        }
++        std::this_thread::sleep_for(pollInterval);
++    }
++    if (!acquiredEviction) {
++        return;
++    }
++    DrainEvictionGuard flagGuard{evictCheck_};
++
++    uint64_t totalDropped = 0;
++    for (const auto media : {MEDIA_HBM, MEDIA_DRAM}) {
++        if (stats.cancelRequested.load(std::memory_order_relaxed)) {
++            break;
++        }
++        const size_t maxDropForMedia = ComputeColdPruneWindow(srcKeyCounts[media], ratio);
++        if (maxDropForMedia == 0U) {
++            continue;
++        }
++        const size_t clusterKeys = metaContainer_->GetKeyCount(media);
++        if (clusterKeys == 0U) {
++            continue;
++        }
++        const auto coldCandidates = metaContainer_->GetEvictCandidateKeys(media, clusterKeys);
++        size_t droppedForMedia = 0U;
++        for (const auto &key : coldCandidates) {
++            if (droppedForMedia >= maxDropForMedia || stats.cancelRequested.load(std::memory_order_relaxed)) {
++                break;
++            }
++            bool anyReleased = false;
++            while (ReleaseKeyForDrain(key, media, srcRanks) > 0U) {
++                anyReleased = true;
++            }
++            if (anyReleased) {
++                ++droppedForMedia;
++                ++totalDropped;
++            }
++        }
++    }
++    if (totalDropped > 0U) {
++        stats.coldDroppedKeys.fetch_add(totalDropped, std::memory_order_relaxed);
++        MMC_LOG_INFO("drain: pre-dropped " << totalDropped << " cold LRU keys on source ranks (ratio=" << ratio << ")");
++    }
++}
++
+ Result MmcMetaManager::Drain(const std::vector<uint32_t> &dstRanks, const std::vector<uint32_t> &srcRanks,
+                              uint32_t concurrency, const std::shared_ptr<MmcDrainStats> &stats)
+ {
+@@ -3291,20 +3389,43 @@ Result MmcMetaManager::Drain(const std::vector<uint32_t> &dstRanks, const std::v
+     MMC_LOG_INFO("drain: snapshot keys=" << stats->totalKeys.load() << ", blobs=" << stats->totalBlobs.load()
+                                          << ", srcRanks=" << effectiveSrcSet.size());
+     if (blobTasks.empty()) {
+-        // 命中的 key 在构建任务前都已消失：全部计 skipped（不迁移任何东西，也不是失败）
+         stats->skippedKeys.store(stats->totalKeys.load());
+         stats->status.store(MmcDrainStats::DONE);
+         return MMC_OK;
+     }
+ 
+-    const auto dstByMedia = PrepareDrainTargetRanks(effectiveSrcSet, dstRanks);
+-    if (dstByMedia.at(MEDIA_HBM).empty() && dstByMedia.at(MEDIA_DRAM).empty()) {
+-        MMC_LOG_WARN("drain: no available destination rank");
+-        stats->status.store(MmcDrainStats::FAILED);
+-        return MMC_ERROR;
++    // Count distinct source keys per media and verify destination ranks exist BEFORE pruning any cold keys!
++    std::array<std::unordered_set<std::string>, MEDIA_NONE> srcKeysByMedia;
++    for (const auto &task : blobTasks) {
++        srcKeysByMedia[task.src.mediaType_].insert(task.key);
++    }
++    std::array<size_t, MEDIA_NONE> srcKeyCounts{srcKeysByMedia[MEDIA_HBM].size(), srcKeysByMedia[MEDIA_DRAM].size()};
++
++    std::array<size_t, MEDIA_NONE> intraCounts{};
++    const auto dstByMedia = PrepareDrainTargetRanks(effectiveSrcSet, dstRanks, &intraCounts);
++    for (const auto media : {MEDIA_HBM, MEDIA_DRAM}) {
++        if (srcKeyCounts[media] > 0U && dstByMedia.at(media).empty()) {
++            MMC_LOG_WARN("drain: no available destination rank for media " << media);
++            stats->status.store(MmcDrainStats::FAILED);
++            return MMC_ERROR;
++        }
++    }
++
++    if (ClampColdEvictRatio(stats->options.coldEvictRatio) > 0.0) {
++        PruneColdSourceKeysBeforeDrain(effectiveSrcSet, srcKeyCounts, stats->options.coldEvictRatio, *stats);
++        if (stats->cancelRequested.load(std::memory_order_relaxed)) {
++            stats->status.store(MmcDrainStats::CANCELLED);
++            return MMC_OK;
++        }
++        blobTasks = CollectDrainTasks(effectiveSrcSet, *stats);
++        if (blobTasks.empty()) {
++            stats->skippedKeys.store(stats->totalKeys.load());
++            stats->status.store(MmcDrainStats::DONE);
++            return MMC_OK;
++        }
+     }
+ 
+-    if (RunDrainRounds(blobTasks, dstByMedia, concurrency, *stats) != MMC_OK) {
++    if (RunDrainRounds(blobTasks, dstByMedia, intraCounts, concurrency, *stats) != MMC_OK) {
+         stats->status.store(MmcDrainStats::FAILED);
+         return MMC_ERROR;
+     }
+@@ -3312,27 +3433,25 @@ Result MmcMetaManager::Drain(const std::vector<uint32_t> &dstRanks, const std::v
+ 
+     const bool cancelled = stats->cancelRequested.load(std::memory_order_relaxed);
+     if (cancelled) {
+-        // 取消只是让 worker 提前停止（未迁移的源副本保持不动，已迁移的不回滚），
+-        // 统计口径与正常结束一致，仍然打印完整收尾日志，只是状态记为 CANCELLED
+         MMC_LOG_INFO("drain: cancelled by request, remaining tasks are left on source ranks");
+     }
+     MMC_LOG_INFO("drain: done, keys=" << stats->totalKeys.load() << "(successful=" << stats->successfulKeys.load()
++                                      << ", coldDropped=" << stats->coldDroppedKeys.load()
+                                       << ", skipped=" << stats->skippedKeys.load()
+                                       << ", failed=" << stats->failedKeys.load() << ", oom=" << stats->oomKeys.load()
+                                       << "), blobs=" << stats->totalBlobs.load() << ", movedBlobs="
+                                       << stats->movedBlobs.load() << ", bytes=" << stats->movedBytes.load()
+                                       << ", cancelled=" << (cancelled ? 1 : 0));
+-    // 迁移"跑完"即成功：失败/跳过数由 stats 带回（failed_keys/oom_keys），不把 HTTP 层变成错误响应，
+-    // 否则调用方拿不到统计，无法判断是容量不足还是结构性错误
+     stats->status.store(cancelled ? MmcDrainStats::CANCELLED : MmcDrainStats::DONE);
+     return MMC_OK;
+ }
+ 
+ Result MmcMetaManager::SubmitDrain(const std::vector<uint32_t> &dstRanks, const std::vector<uint32_t> &srcRanks,
+-                                   uint32_t concurrency, std::string &drainId)
++                                   uint32_t concurrency, std::string &drainId, const MmcDrainOptions &options)
+ {
+     auto stats = std::make_shared<MmcDrainStats>();
+     stats->id = GenerateUUID();
++    stats->options = options;
+     std::lock_guard<std::mutex> guard(drainStatsMutex_);
+     if (!acceptingDrainJobs_) {
+         return MMC_NOT_INITIALIZED;
+diff --git a/src/memcache/csrc/meta_service/mmc_meta_manager.h b/src/memcache/csrc/meta_service/mmc_meta_manager.h
+index ead81fc1..f4de44df 100644
+--- a/src/memcache/csrc/meta_service/mmc_meta_manager.h
++++ b/src/memcache/csrc/meta_service/mmc_meta_manager.h
+@@ -30,6 +30,7 @@
+ #include <vector>
+ 
+ #include "mmc_locality_distribution.h"
++#include "mmc_drain_affinity.h"
+ #include "mmc_defrag_evict.h"
+ #include "mmc_global_allocator.h"
+ #include "mmc_mem_obj_meta.h"
+@@ -91,13 +92,16 @@ struct MmcDrainStats {
+     std::atomic<uint64_t> failedKeys{0};    /* 迁移失败（-3016 之外的原因，例如拷贝 RPC 失败） */
+     std::atomic<uint64_t> cancelledKeys{0}; /* 被取消的 key 数 */
+     std::atomic<uint64_t> oomKeys{0};       /* 目标空间不足(-3016)、换目标重试耗尽后仍失败 */
++    std::atomic<uint64_t> coldDroppedKeys{0}; /* 退役前按 LRU 尾部比例原地淘汰的冷 key 数（免跨网搬运） */
++    MmcDrainOptions options{};
+ 
+     void Reset()
+     {
+         for (auto *field : {&totalKeys, &successfulKeys, &skippedKeys, &failedKeys, &oomKeys, &cancelledKeys,
+-                            &totalBlobs, &movedBlobs, &movedBytes}) {
++                            &coldDroppedKeys, &totalBlobs, &movedBlobs, &movedBytes}) {
+             field->store(0, std::memory_order_relaxed);
+         }
++        options = MmcDrainOptions{};
+         status.store(SUBMITTED, std::memory_order_relaxed);
+         cancelRequested.store(false, std::memory_order_relaxed);
+     }
+@@ -685,7 +689,7 @@ public:
+      * @return MMC_OK 表示任务已入队；状态非法或提交失败返回错误码
+      */
+     Result SubmitDrain(const std::vector<uint32_t> &dstRanks, const std::vector<uint32_t> &srcRanks,
+-                       uint32_t concurrency, std::string &drainId);
++                       uint32_t concurrency, std::string &drainId, const MmcDrainOptions &options = {});
+ 
+     /**
+      * @brief 取所有 drain 的统计快照（含 submitted/done/failed），供 REST query 轮询。
+@@ -946,7 +950,8 @@ private:
+      * @return HBM 和 DRAM 各自的候选 rank 列表，各列表可以为空
+      */
+     DrainTargetsByMedia PrepareDrainTargetRanks(const std::unordered_set<uint32_t> &srcRanks,
+-                                                const std::vector<uint32_t> &dstRanks);
++                                                const std::vector<uint32_t> &dstRanks,
++                                                std::array<size_t, MEDIA_NONE> *intraCountsOut = nullptr);
+ 
+     /**
+      * @brief 执行一个已领取的 Blob 迁移任务，遇到空间不足时重试，剔除已冻结的目标。
+@@ -954,51 +959,38 @@ private:
+      * @param candidates [in,out] 当前 worker 的同介质候选 rank，移除新冻结的目标
+      * @return 该副本在本轮的迁移结果
+      */
+-    DrainKeyOutcome DoDrainBlobTask(const DrainBlobTask &blobTask, std::vector<uint32_t> &candidates);
++    DrainKeyOutcome DoDrainBlobTask(const DrainBlobTask &blobTask, std::vector<uint32_t> &candidates,
++                                    size_t &intraDomainCount, bool preservePrefixAffinity = true);
++    void PruneColdSourceKeysBeforeDrain(const std::unordered_set<uint32_t> &srcRanks,
++                                        const std::array<size_t, MEDIA_NONE> &srcKeyCounts, double coldEvictRatio,
++                                        MmcDrainStats &stats);
+ 
+     /**
+      * @brief 在一个 worker 中逐个领取并迁移 Blob，在任务边界检查取消请求。
+-     * @param pending          [in,out] 本轮任务列表，迁移结果写回对应任务
+-     * @param cursor           [in,out] 本轮所有 worker 共享的领取位置
+-     * @param workerDstByMedia [in] 当前 worker 独立使用的候选 rank 副本
+-     * @param stats            [in,out] 读取取消标志，更新已迁移的副本数和字节数
+      */
+     void DrainWorker(const std::vector<DrainBlobTask *> &pending, std::atomic<uint64_t> &cursor,
+-                     DrainTargetsByMedia workerDstByMedia, MmcDrainStats &stats);
++                     DrainTargetsByMedia workerDstByMedia, std::array<size_t, MEDIA_NONE> workerIntraCounts,
++                     MmcDrainStats &stats);
+ 
+     /**
+      * @brief 在线程池执行一轮 Blob 迁移，等待所有已提交的 worker 结束。
+-     * @param pending     [in,out] 本轮任务，已领取任务的迁移结果写回对应的 Blob 任务
+-     * @param dstByMedia  [in] 按介质分组的初始目标 rank，各 worker 独立剔除新冻结的目标
+-     * @param concurrency [in] 请求的并发度，0 按 1 处理，实际并发受任务数和线程池大小限制
+-     * @param stats       [in,out] 读取取消标记，累加成功迁移的 Blob 数和字节数
+-     * @return 本轮 worker 全部提交并收回时返回 MMC_OK，提交失败返回 MMC_ERROR
+      */
+     Result RunDrainRoundInParallel(const std::vector<DrainBlobTask *> &pending, const DrainTargetsByMedia &dstByMedia,
+-                                   uint32_t concurrency, MmcDrainStats &stats);
++                                   const std::array<size_t, MEDIA_NONE> &intraCounts, uint32_t concurrency,
++                                   MmcDrainStats &stats);
+ 
+     /**
+      * @brief 等待淘汰单飞标志，为待重试的 OOM 副本按介质释放空间。
+-     * @param pending    [in] 待重试的副本
+-     * @param dstByMedia [in] 各介质的目标 rank
+-     * @param stats      [in] 任务标识和取消标志
+-     * @param round      [in] 当前轮次，用于进度日志
+-     * @param finalRetry [in,out] 标记释放量为零或等待超时的介质只再重试一轮
+      */
+     void EvictForDrainRetry(const std::vector<DrainBlobTask *> &pending, const DrainTargetsByMedia &dstByMedia,
+                             const MmcDrainStats &stats, size_t round, std::array<bool, MEDIA_NONE> &finalRetry);
+ 
+     /**
+      * @brief 逐轮执行 Blob 迁移任务，遇到 OOM 时按全局 LRU 淘汰冷副本，再重试本轮因 OOM 失败的任务。
+-     *        从 m+n 个 rank 缩减到 m 个目标 rank 时，优先保留源和目标上的热数据。
+-     * @param blobTasks   [in,out] 快照中的迁移任务及其逐轮更新的结果
+-     * @param dstByMedia  [in] 各介质初始候选目标
+-     * @param concurrency [in] 每轮请求的 worker 并发度
+-     * @param stats       [in,out] 读取取消标志并累计迁移进度
+-     * @return 各轮完成或任务取消返回 MMC_OK，worker 提交失败返回 MMC_ERROR
+      */
+     Result RunDrainRounds(std::vector<DrainBlobTask> &blobTasks, const DrainTargetsByMedia &dstByMedia,
+-                          uint32_t concurrency, MmcDrainStats &stats);
++                          const std::array<size_t, MEDIA_NONE> &intraCounts, uint32_t concurrency,
++                          MmcDrainStats &stats);
+ 
+     /**
+      * @brief 将同一个 key 的各副本结果按严重度归并，每个快照 key 只计入一类。
+diff --git a/src/memcache/csrc/meta_service/mmc_meta_mgr_proxy.h b/src/memcache/csrc/meta_service/mmc_meta_mgr_proxy.h
+index 3f13b7e7..85c4c8c7 100644
+--- a/src/memcache/csrc/meta_service/mmc_meta_mgr_proxy.h
++++ b/src/memcache/csrc/meta_service/mmc_meta_mgr_proxy.h
+@@ -202,12 +202,12 @@ public:
+     }
+ 
+     Result SubmitDrain(const std::vector<uint32_t> &dstRanks, const std::vector<uint32_t> &srcRanks,
+-                       uint32_t concurrency, std::string &drainId)
++                       uint32_t concurrency, std::string &drainId, const MmcDrainOptions &options = {})
+     {
+         if (metaMangerPtr_ == nullptr) {
+             return MMC_ERROR;
+         }
+-        return metaMangerPtr_->SubmitDrain(dstRanks, srcRanks, concurrency, drainId);
++        return metaMangerPtr_->SubmitDrain(dstRanks, srcRanks, concurrency, drainId, options);
+     }
+ 
+     std::vector<std::shared_ptr<MmcDrainStats>> GetDrainStats() const
+diff --git a/src/memcache/csrc/meta_service/mmc_rest_api_facade.cpp b/src/memcache/csrc/meta_service/mmc_rest_api_facade.cpp
+index 2bdb56a0..e7f83cea 100644
+--- a/src/memcache/csrc/meta_service/mmc_rest_api_facade.cpp
++++ b/src/memcache/csrc/meta_service/mmc_rest_api_facade.cpp
+@@ -699,7 +699,7 @@ Result MmcRestApiFacade::BuildSegmentRemaining(nlohmann::json &result) const
+ }
+ 
+ Result MmcRestApiFacade::DrainJob(const std::string &nodeLabel, const std::vector<std::string> &targetNodeLabels,
+-                                  uint32_t maxConcurrency, nlohmann::json &result)
++                                  uint32_t maxConcurrency, nlohmann::json &result, const MmcDrainOptions &options)
+ {
+     if (metaService_ == nullptr || metaService_->GetMetaMgrProxy() == nullptr) {
+         result["status"] = "error";
+@@ -747,12 +747,15 @@ Result MmcRestApiFacade::DrainJob(const std::string &nodeLabel, const std::vecto
+                                                 << ", dstRanks=" << dstRanks.size() << ", concurrency=" << concurrency);
+     // 异步：只提交任务并返回 uuid，立即返回；进度与结果由 GET /api/v1/drain_jobs/query?drain_id=<uuid> 轮询
+     std::string drainId;
+-    ret = metaMgrProxy->SubmitDrain(dstRanks, srcRanks, concurrency, drainId);
++    ret = metaMgrProxy->SubmitDrain(dstRanks, srcRanks, concurrency, drainId, options);
+     result["success"] = (ret == MMC_OK);
+     result["status"] = (ret == MMC_OK) ? "submitted" : "error";
+     result["drain_id"] = drainId;
+     result["src_ranks"] = srcRanks;
+     result["dst_ranks"] = dstRanks;
++    result["autonomous_target_selection"] = targetNodeLabels.empty();
++    result["cold_evict_ratio"] = ClampColdEvictRatio(options.coldEvictRatio);
++    result["preserve_prefix_affinity"] = options.preservePrefixAffinity;
+     if (ret != MMC_OK) {
+         result["message"] = "submit drain failed, ret=" + std::to_string(ret);
+         result["ret"] = ret;
+@@ -789,6 +792,9 @@ nlohmann::json DrainStatsToJson(const ock::mmc::MmcDrainStats &stats)
+     item["failed_keys"] = stats.failedKeys.load();
+     item["cancelled_keys"] = stats.cancelledKeys.load();
+     item["oom_keys"] = stats.oomKeys.load();
++    item["cold_dropped_keys"] = stats.coldDroppedKeys.load();
++    item["cold_evict_ratio"] = ClampColdEvictRatio(stats.options.coldEvictRatio);
++    item["preserve_prefix_affinity"] = stats.options.preservePrefixAffinity;
+     item["total_blobs"] = stats.totalBlobs.load();
+     item["moved_blobs"] = stats.movedBlobs.load();
+     item["moved_bytes"] = stats.movedBytes.load();
+diff --git a/src/memcache/csrc/meta_service/mmc_rest_api_facade.h b/src/memcache/csrc/meta_service/mmc_rest_api_facade.h
+index 247557eb..512d3719 100644
+--- a/src/memcache/csrc/meta_service/mmc_rest_api_facade.h
++++ b/src/memcache/csrc/meta_service/mmc_rest_api_facade.h
+@@ -94,9 +94,9 @@ public:
+ 
+     Result BuildMetricsSummary(bool serviceReady, std::string &result) const;
+ 
+-    // drain job：异步提交排空 node_label 下的全部 HBM/DRAM 副本，返回任务 uuid
++    // drain job：异步提交排空 node_label 下的全部 HBM/DRAM 副本，返回任务 uuid（targetNodeLabels 为空时存储层自治选宿）
+     Result DrainJob(const std::string &nodeLabel, const std::vector<std::string> &targetNodeLabels,
+-                    uint32_t maxConcurrency, nlohmann::json &result);
++                    uint32_t maxConcurrency, nlohmann::json &result, const MmcDrainOptions &options = {});
+     // 查询 drain 任务：drainId 非空时按 uuid 精确查询（未找到返回 MMC_UNMATCHED_KEY），为空时返回全部
+     Result QueryDrainJob(const std::string &drainId, nlohmann::json &result) const;
+     // 取消 drain 任务：只置取消标志并立即返回（异步生效），结果通过 query 轮询到 cancelled
+diff --git a/test/ut/testcase/memcache/csrc/meta_service/mmc_autonomous_drain_ut.cpp b/test/ut/testcase/memcache/csrc/meta_service/mmc_autonomous_drain_ut.cpp
+new file mode 100644
+index 00000000..974baf66
+--- /dev/null
++++ b/test/ut/testcase/memcache/csrc/meta_service/mmc_autonomous_drain_ut.cpp
+@@ -0,0 +1,160 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2026-2026. All rights reserved.
++ * MemCache_Hybrid is licensed under Mulan PSL v2.
++ * You can use this software according to the terms and conditions of the Mulan PSL v2.
++ * You may obtain a copy of Mulan PSL v2 at:
++ *          http://license.coscl.org.cn/MulanPSL2
++ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++ * See the Mulan PSL v2 for more details.
++ */
++
++#include <cassert>
++#include <iomanip>
++#include <iostream>
++#include <set>
++#include <sstream>
++#include <string>
++#include <unordered_map>
++#include <unordered_set>
++#include <vector>
++
++#include "meta_service/mmc_drain_affinity.h"
++
++#if __has_include(<gtest/gtest.h>)
++#include <gtest/gtest.h>
++#define MMC_TEST_CASE(suite, name) TEST(suite, name)
++#define MMC_EXPECT_EQ(a, b) EXPECT_EQ((a), (b))
++#define MMC_EXPECT_TRUE(cond) EXPECT_TRUE(cond)
++#else
++namespace {
++struct TestRegistrar {
++    using Fn = void (*)();
++    static std::vector<std::pair<std::string, Fn>> &Registry()
++    {
++        static std::vector<std::pair<std::string, Fn>> tests;
++        return tests;
++    }
++    TestRegistrar(const char *name, Fn fn)
++    {
++        Registry().emplace_back(name, fn);
++    }
++};
++} // namespace
++#define MMC_TEST_CASE(suite, name)                                                \
++    static void suite##_##name();                                                 \
++    static TestRegistrar reg_##suite##_##name(#suite "." #name, &suite##_##name); \
++    static void suite##_##name()
++#define MMC_EXPECT_EQ(a, b) assert((a) == (b))
++#define MMC_EXPECT_TRUE(cond) assert(cond)
++#endif
++
++namespace ock {
++namespace mmc {
++
++MMC_TEST_CASE(AutonomousDrainTest, PrefixBlocksAndTpShardsColocateWithoutSingleRankStampede)
++{
++    const size_t candidateCount = 16;
++    const std::string block0 = "Qwen3-235B@0@0000000000000000000000000000000000000000000000000000000000000001@0";
++    const std::string block1 = "Qwen3-235B@0@0000000000000000000000000000000000000000000000000000000000000002@0";
++    const std::string block1Tp7 = "Qwen3-235B@0@0000000000000000000000000000000000000000000000000000000000000002@7";
++
++    const size_t idx0 = SelectAffinityDrainCandidateIndex(block0, candidateCount, 0);
++    const size_t idx1 = SelectAffinityDrainCandidateIndex(block1, candidateCount, 0);
++    const size_t idx1Tp7 = SelectAffinityDrainCandidateIndex(block1Tp7, candidateCount, 0);
++
++    MMC_EXPECT_EQ(idx0, idx1);
++    MMC_EXPECT_EQ(idx1, idx1Tp7);
++
++    // P0-2 regression: Distinct request block hashes in a single-model deployment MUST spread across ranks,
++    // NEVER stampeding 100% of blocks onto 1 rank!
++    std::set<size_t> distinctTargets;
++    for (uint32_t req = 0; req < 128U; ++req) {
++        std::ostringstream oss;
++        oss << "Qwen3-235B@0@" << std::hex << std::setw(8) << std::setfill('0') << (req * 2654435761U)
++            << "00000000000000000000000000000000000000000000000000000000@0";
++        distinctTargets.insert(SelectAffinityDrainCandidateIndex(oss.str(), candidateCount, 0));
++    }
++    MMC_EXPECT_TRUE(distinctTargets.size() >= 12U);
++
++    // Linear probe fallback visits ALL 120 surviving candidates (> kDrainDstMaxAttempts=10) without starvation.
++    const size_t largeCluster = 120U;
++    std::set<size_t> visited;
++    for (uint32_t attempt = 0; attempt < largeCluster; ++attempt) {
++        visited.insert(SelectAffinityDrainCandidateIndex(block0, largeCluster, attempt));
++    }
++    MMC_EXPECT_EQ(visited.size(), largeCluster);
++}
++
++MMC_TEST_CASE(AutonomousDrainTest, TwoTierLocalizedSelectionProbesIntraDomainStrictlyBeforeCrossDomain)
++{
++    // 2 Intra-SuperPod ranks [0, 1] + 6 Cross-SuperPod ranks [2..7]
++    const size_t total = 8U;
++    const size_t intra = 2U;
++    for (uint32_t i = 0; i < 64U; ++i) {
++        const std::string key = "Qwen3@0@abcdef" + std::to_string(i * 9973U) + "000000000000@0";
++        // Attempts 0 and 1 MUST ALWAYS stay inside [0, intra)!
++        const size_t p0 = SelectLocalizedDrainCandidateIndex(key, total, intra, 0);
++        const size_t p1 = SelectLocalizedDrainCandidateIndex(key, total, intra, 1);
++        MMC_EXPECT_TRUE(p0 < intra);
++        MMC_EXPECT_TRUE(p1 < intra);
++        MMC_EXPECT_TRUE(p0 != p1);
++        // Attempt 2 spills over into Cross-SuperPod [intra, total)
++        const size_t p2 = SelectLocalizedDrainCandidateIndex(key, total, intra, 2);
++        MMC_EXPECT_TRUE(p2 >= intra && p2 < total);
++    }
++
++    // Dynamic removal of a newly draining intra-domain rank preserves partition boundary!
++    std::vector<uint32_t> ranks{11, 13, 10, 12};
++    size_t intraCount = 2U;
++    RemoveDrainingCandidatePreservingLocality(ranks, intraCount, 0U);
++    MMC_EXPECT_EQ(intraCount, 1U);
++    MMC_EXPECT_EQ(ranks[0], 13U);
++    MMC_EXPECT_EQ(ranks.size(), 3U);
++}
++
++MMC_TEST_CASE(AutonomousDrainTest, ColdEvictWindowClampsSafelyAndDropsTailRatio)
++{
++    MMC_EXPECT_EQ(ComputeColdPruneWindow(100, 0.0), 0U);
++    MMC_EXPECT_EQ(ComputeColdPruneWindow(100, -0.5), 0U);
++    MMC_EXPECT_EQ(ComputeColdPruneWindow(100, 0.6), 60U);
++    MMC_EXPECT_EQ(ComputeColdPruneWindow(100, 1.5), 95U);
++}
++
++MMC_TEST_CASE(AutonomousDrainTest, EventModelResolutionPreservesConfiguredModelAndSkipsProtocolTags)
++{
++    const std::string keyA = "DeepSeek-V3@0@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@0";
++    const std::string dsparkKey = "dspark-prefix-v1@identity@pp0@tp0@12345678";
++    // Configured model_name (e.g. Motor kv-conductor `/mnt/weights/Qwen3-235B`) is NEVER overwritten!
++    MMC_EXPECT_EQ(ResolveDynamicEventModelName("/mnt/weights/Qwen3-235B", dsparkKey), "/mnt/weights/Qwen3-235B");
++    MMC_EXPECT_EQ(ResolveDynamicEventModelName("/mnt/weights/Qwen3-235B", keyA), "/mnt/weights/Qwen3-235B");
++    // Unpinned multi-model pool (`configuredModelName == ""`) extracts model name while ignoring protocol prefixes!
++    MMC_EXPECT_EQ(ResolveDynamicEventModelName("", keyA), "DeepSeek-V3");
++    MMC_EXPECT_EQ(ResolveDynamicEventModelName("", dsparkKey), "");
++}
++
++MMC_TEST_CASE(AutonomousDrainTest, BaseTopologyRegistryResolvesK8sHostnameFallbackAndHyphenatedHccs)
++{
++    const auto &reg = DrainTopologyDomainRegistry::Instance();
++    MMC_EXPECT_EQ(reg.ExtractDomain("hccs0-node07"), "hccs0");
++    MMC_EXPECT_EQ(reg.ExtractDomain("hccs-0-node07"), "hccs-0");
++    MMC_EXPECT_EQ(reg.ExtractDomain("hccs-1-node02"), "hccs-1");
++    // P1-3 fix: K8s hostname nodeLabel falls back to backendId IPv4 for A2 RoCE /24 subnet!
++    MMC_EXPECT_EQ(reg.ExtractRankDomain("k8s-worker-07", "10.20.30.40"), "10.20.30");
++}
++
++} // namespace mmc
++} // namespace ock
++
++#if !__has_include(<gtest/gtest.h>)
++int main()
++{
++    for (const auto &entry : TestRegistrar::Registry()) {
++        entry.second();
++        std::cout << "[       OK ] " << entry.first << "\n";
++    }
++    std::cout << "[  PASSED  ] " << TestRegistrar::Registry().size() << " C++ tests.\n";
++    return 0;
++}
++#endif
+-- 
+2.54.0 (Apple Git-157)
+

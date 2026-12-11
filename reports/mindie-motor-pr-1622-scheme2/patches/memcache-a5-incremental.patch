@@ -1,0 +1,389 @@
+From 3d23082a1717d5b024b7bf72de517c3b7355c66e Mon Sep 17 00:00:00 2001
+From: motor_hja <studioaower@gmail.com>
+Date: Tue, 8 Dec 2026 20:18:44 +0800
+Subject: [PATCH] =?UTF-8?q?feat:=20=E6=96=B9=E6=A1=88=E4=BA=8C(A5=E6=8B=93?=
+ =?UTF-8?q?=E6=89=91=E6=8F=92=E4=BB=B6)=20=E9=9B=B6=E4=BE=B5=E5=85=A5?=
+ =?UTF-8?q?=E6=8E=A5=E5=85=A5=20A5=20=E8=B6=85=E8=8A=82=E7=82=B9=20UB=20?=
+ =?UTF-8?q?=E5=B0=B1=E8=BF=91=E6=8E=92=E7=A9=BA=E4=B8=8E=20libmf=5Fsmem=20?=
+ =?UTF-8?q?=E5=8D=8F=E8=AE=AE/1GB=E5=AF=B9=E9=BD=90=E9=80=82=E9=85=8D?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+一、用大白话讲清楚 A5 为什么要单独做这个增量插件 PR（业务背景）：
+  在昇腾 A5 (Ascend 950 / Pod16) 集群里，网络分成速度天差地别的两层：
+    - 【同一个超节点 SuperPod 内部】：走 UnifiedBus (Device UB / URMA) 高速总线直连，
+      百 GB/s 级带宽、微秒级延迟；
+    - 【跨不同超节点 SuperPod 之间】：走机柜间网络 (UBoE / RoCE)，带宽低一个数量级。
+  同时，A5 上层节点下发配置时会携带细分协议名（超节点内 `device_ub_rtp`、跨超节点 `device_uboe`
+  或复合分层 `host_shm:device_ub_rtp`），这在原版 Memcache C++ 代码里会撞上 3 个问题：
+    1. 排空选宿不认识 A5 超节点：退服搬运几十 GB 热 KV 缓存时如果随机甩到别的超节点，速度慢 5~10 倍；
+    2. 底层闭源库 libmf_smem.so 不认识 `device_ub_rtp` / `device_uboe` 字符串：直接调 SmemBmCreate2
+       会报协议非法导致进程启动失败（底层其实统一叫 `device_urma`，靠环境变量区分 UBG/UBoE）；
+    3. 原版 `mmc_configuration.h` 的 1GB 大页对齐判断写了死板的字符串全等 (`protocol == "device_urma"`)，
+       一旦遇到复合协议 `host_shm:device_urma` 或 A5 新协议 `device_ub_rtp`，对齐粒度静默退化成 2MB，
+       导致 NPU Device 侧 1GB 大页内存池注册直接失败！
+
+二、修改前：原版 Memcache 在 A5 场景下的 3 处卡点流程图 (Original C++ Flow)：
+
+  [卡点1：排空选宿层]
+    node_label = "sp0-a5-node03" 退服排空
+      -> 底座只有 A3 HCCS ("hccs*") 和 IPv4 /24 网段提取器，不认识 A5 超节点前缀 ("superpod"/"sp"/"ub")
+      -> 同超节点 UB 高速邻居与跨超节点慢速机器混在一起，热缓存大量跨超节点慢速搬运！
+
+  [卡点2：SMEM 协议解析层 (mmc_smem_bm_helper.h)]
+    配置 dataOpType = "host_shm:device_ub_rtp" 或 "device_uboe"
+      -> TransSingleDataOpType 返回 SMEMB_DATA_OP_BUTT（不认识报错！）
+      -> 即便放行枚举，tagOpInfo 原样把 "host_shm:device_ub_rtp" 传给底层闭源库 libmf_smem.so
+         的 SmemBmCreate2，底层不认识 "device_ub_rtp" 直接初始化失败！
+
+  [卡点3：内存池 1GB 大页对齐层 (mmc_configuration.h)]
+    ValidateLocalServiceConfig 检查对齐：
+      `if (protocol == "device_rdma" || protocol == "device_urma" || protocol == "device_sdma")`
+      -> 遇到 "host_shm:device_ub_rtp" / "host_shm:device_urma" / "device_ub_rtp" 字符串全等全部为 false！
+      -> alignment 错误掉回默认 2MB，NPU 硬件要求 1GB 大页对齐时直接挂掉！
+
+三、修改后：新加 C++ 插件代码全链路流程图 (Refactored C++ Flow & Newly Added Code)：
+
+  ====================================================================================
+  链路 A：核心排空引擎 (mmc_meta_manager.cpp) 0 行代码修改，自动获得 A5 超节点亲和！
+  ====================================================================================
+  [新增文件] src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h (51 行)
+    （被底座 mmc_drain_affinity.h 底部的 `#if __has_include(...)` 在编译期自动挂载）
+         |
+         +--> 进程启动静态初始化全局对象 `g_a5UbSuperPodTopologyPlugin`:
+         |      DrainTopologyPluginRegistrar("a5_ub_superpod", /*priority=*/100, ExtractA5UbSuperPodDomain)
+         |      自动插入 DrainTopologyDomainRegistry 责任链最顶端：
+         |        [优先级 100] a5_ub_superpod     ("superpod_1" / "sp0" / "sp-1" / "ub2")  <-- 本 PR 新增插件
+         |             | (未命中则向下传递)
+         |             v
+         |        [优先级  50] a3_hccs_chassis    ("hccs0" / "hccs-1")                     <-- 底座内置
+         |             | (未命中则向下传递)
+         |             v
+         |        [优先级  10] a2_roce_ipv4_subnet ("10.20.30" /24 同机架网段)             <-- 底座内置
+         |
+         +--> ExtractA5UbSuperPodDomain(identity) 严格带编号词法匹配：
+         |      - 精准识别："superpod_2:10.0.0.9" -> "superpod_2"，"sp0-a5-node03" -> "sp0"，"sp-1-node02" -> "sp-1"
+         |      - 严防误伤：普通主机名 "ubuntu-node-01"、"uboe-node-01"、"spot-node-01" 因后面无数字编号，
+         |        一律返回空串交给下一级 IPv4 网段兜底，绝不会把所有 Ubuntu 机器误判成同一个 UB 超节点！
+         |
+         +--> 运行时效果：当 "sp0-a5-node03" 退服时，PrepareDrainTargetRanks 自动把同属 "sp0" 的节点
+              排进左半段 `[0 .. intraCount-1]`（100% 优先走超节点内百 GB/s Device UB 总线秒级消化），
+              仅当本超节点 DRAM 全满时才溢出到右半段 `"sp1"` 跨超节点兜底！
+
+  ====================================================================================
+  链路 B：A5 UB 传输协议向 libmf_smem.so 标准归并与 1GB 大页位掩码对齐修复
+  ====================================================================================
+  上层传入 protocol = "host_shm:device_ub_rtp" 或 "device_uboe"
+         |
+         v
+  [修改文件1] src/memcache/csrc/config/mmc_configuration.h
+    1. LOCAL_SERVER_PROTOCAL_ENUM_STR 白名单新增 `device_ub_rtp||device_uboe`；
+    2. ValidateLocalServiceConfig 彻底废除死板的字符串全等，改调 ParseSmemBmProtocol 解析位掩码：
+       `if ((parsedOpType & (SMEMB_DATA_OP_SDMA | SMEMB_DATA_OP_DEVICE_RDMA | SMEMB_DATA_OP_DEVICE_URMA)) != 0)`
+       -> 无论是单层 "device_ub_rtp" 还是复合层 "host_shm:device_ub_rtp"，只要含硬件 DMA 位，
+          100% 强制执行 `alignment = 1GB (1073741824)`！
+         |
+         v
+  [修改文件2] src/memcache/csrc/common/mmc_smem_bm_helper.h
+    1. TransSingleDataOpType：将 "device_ub_rtp" / "device_uboe" 统一映射为 `SMEMB_DATA_OP_DEVICE_URMA`；
+    2. 新增 `CanonicalSmemLayerToken(layer)`：在拼接 `parsedTagOpInfo` 时将 `"device_ub_rtp"` / `"device_uboe"`
+       自动归一化为底层 `libmf_smem.so` 唯一认可的标准名 `"device_urma"`（例如 `"host_shm:device_ub_rtp"`
+       变成 `"host_shm:device_urma"`），底层再结合 `ASCEND_GLOBAL_RESOURCE_CONFIG` 自动启用 UBG 或 UBoE！
+
+四、新加与修改文件逐一对照清单（核心排空引擎 mmc_meta_manager.cpp 0 行修改！）：
+  1. [新增] src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h (51 行)：
+     A5 超节点拓扑提取器 ExtractA5UbSuperPodDomain 与优先级 100 静态自注册器。
+  2. [修改] src/memcache/csrc/common/mmc_smem_bm_helper.h (+11 / -2 行)：
+     device_ub_rtp / device_uboe 位掩码映射与 CanonicalSmemLayerToken 标准协议名归一化。
+  3. [修改] src/memcache/csrc/config/mmc_configuration.h (+8 / -3 行)：
+     协议枚举白名单扩展与基于位掩码的 1GB 大页对齐修复。
+  4. [新增] test/ut/testcase/memcache/csrc/meta_service/mmc_a5_ub_drain_ut.cpp (140 行，3 项 C++ 单测，
+     含 A5 同超节点优先 + ubuntu/spot/uboe 防误判、libmf_smem 协议名归一化、以及未来 A6/A7/A8 动态注册零泄漏验证)。
+
+五、实跑验证：
+  在 Linux C++17 环境使用 g++ -std=c++17 -Wall -Wextra -Werror 零警告编译并通过
+  mmc_autonomous_drain_ut.cpp (5 项) + mmc_a5_ub_drain_ut.cpp (3 项) 共 8 项 C++ 单元测试。
+
+Signed-off-by: motor_hja <studioaower@gmail.com>
+---
+ src/memcache/csrc/common/mmc_smem_bm_helper.h |  13 +-
+ src/memcache/csrc/config/mmc_configuration.h  |  10 +-
+ .../meta_service/mmc_ub_topology_plugins.h    |  51 +++++++
+ .../csrc/meta_service/mmc_a5_ub_drain_ut.cpp  | 140 ++++++++++++++++++
+ 4 files changed, 209 insertions(+), 5 deletions(-)
+ create mode 100644 src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h
+ create mode 100644 test/ut/testcase/memcache/csrc/meta_service/mmc_a5_ub_drain_ut.cpp
+
+diff --git a/src/memcache/csrc/common/mmc_smem_bm_helper.h b/src/memcache/csrc/common/mmc_smem_bm_helper.h
+index 1dbbda4f..5959c01f 100644
+--- a/src/memcache/csrc/common/mmc_smem_bm_helper.h
++++ b/src/memcache/csrc/common/mmc_smem_bm_helper.h
+@@ -33,7 +33,7 @@ public:
+         if (dataOpType == "device_rdma") {
+             return SMEMB_DATA_OP_DEVICE_RDMA;
+         }
+-        if (dataOpType == "device_urma") {
++        if (dataOpType == "device_urma" || dataOpType == "device_ub_rtp" || dataOpType == "device_uboe") {
+             return SMEMB_DATA_OP_DEVICE_URMA;
+         }
+         if (dataOpType == "host_tcp") {
+@@ -51,6 +51,15 @@ public:
+         return SMEMB_DATA_OP_BUTT;
+     }
+ 
++    static inline std::string CanonicalSmemLayerToken(const std::string &layer)
++    {
++        // libmf_smem.so selects UBG/UBoE via ASCEND_GLOBAL_RESOURCE_CONFIG on top of canonical "device_urma".
++        if (layer == "device_ub_rtp" || layer == "device_uboe") {
++            return "device_urma";
++        }
++        return layer;
++    }
++
+     static inline Result ParseSmemBmProtocol(const std::string &protocol, smem_bm_data_op_type &dataOpType,
+                                              std::string &tagOpInfo)
+     {
+@@ -76,7 +85,7 @@ public:
+                 parsedTagOpInfo.push_back(':');
+             }
+             hasLayer = true;
+-            parsedTagOpInfo.append(layer);
++            parsedTagOpInfo.append(CanonicalSmemLayerToken(layer));
+         }
+ 
+         if (!hasEnabledLayer) {
+diff --git a/src/memcache/csrc/config/mmc_configuration.h b/src/memcache/csrc/config/mmc_configuration.h
+index 537150dc..3ae372a9 100644
+--- a/src/memcache/csrc/config/mmc_configuration.h
++++ b/src/memcache/csrc/config/mmc_configuration.h
+@@ -54,7 +54,7 @@ constexpr int32_t LOG_OUTPUT_TARGET_SCREEN = 0;
+ constexpr int32_t LOG_OUTPUT_TARGET_FILE = 1;
+ constexpr int32_t LOG_OUTPUT_TARGET_BOTH = 2;
+ const std::string LOCAL_SERVER_PROTOCAL_ENUM_STR =
+-    "host_rdma||host_urma||host_tcp||device_rdma||device_urma||device_sdma||host_shm";
++    "host_rdma||host_urma||host_tcp||device_rdma||device_urma||device_ub_rtp||device_uboe||device_sdma||host_shm";
+ const std::string LOCAL_SERVER_ROLE_ENUM_STR = "writer||memory";
+ const std::string LOCAL_DEPLOYMENT_MODE_ENUM_STR = "in_process||standalone";
+ const std::string ALLOC_STRATEGY_ENUM_STR = "random||arrange||local_first";
+@@ -570,8 +570,12 @@ public:
+         constexpr uint64_t GB_SIZE_ALIGNMENT = 1073741824; // 1GB
+         uint64_t alignment = DRAM_SIZE_ALIGNMENT;          // 默认 2MB 对齐
+         std::string protocol(config.dataOpType);
+-
+-        if (protocol == "device_rdma" || protocol == "device_urma" || protocol == "device_sdma") {
++        smem_bm_data_op_type parsedOpType = SMEMB_DATA_OP_BUTT;
++        std::string parsedTagOpInfo;
++        constexpr uint32_t kDeviceGbAlignMask =
++            SMEMB_DATA_OP_SDMA | SMEMB_DATA_OP_DEVICE_RDMA | SMEMB_DATA_OP_DEVICE_URMA;
++        if (MmcSmemBmHelper::ParseSmemBmProtocol(protocol, parsedOpType, parsedTagOpInfo) == MMC_OK &&
++            (parsedOpType & kDeviceGbAlignMask) != 0U) {
+             alignment = GB_SIZE_ALIGNMENT;
+         }
+ 
+diff --git a/src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h b/src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h
+new file mode 100644
+index 00000000..8d304c47
+--- /dev/null
++++ b/src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h
+@@ -0,0 +1,51 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2026-2026. All rights reserved.
++ * MemCache_Hybrid is licensed under Mulan PSL v2.
++ * You can use this software according to the terms and conditions of the Mulan PSL v2.
++ * You may obtain a copy of Mulan PSL v2 at:
++ *          http://license.coscl.org.cn/MulanPSL2
++ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++ * See the Mulan PSL v2 for more details.
++ */
++
++#ifndef MMC_UB_TOPOLOGY_PLUGINS_H
++#define MMC_UB_TOPOLOGY_PLUGINS_H
++
++#include <string>
++
++#include "mmc_drain_affinity.h"
++
++namespace ock {
++namespace mmc {
++
++/**
++ * Extract A5 (Ascend950) UnifiedBus SuperPod domain from node_label / backend_id:
++ * - "superpod_1:10.0.1.5" / "superpod2-node01" -> "superpod_1" / "superpod2"
++ * - "sp0-a5-node03" / "sp-1-node02" -> "sp0" / "sp-1"
++ * - "ub2-node01" / "ub-0-node01" -> "ub2" / "ub-0"
++ * Rejects non-numbered hostnames like "ubuntu-node-01", "uboe-node-01", or "spot-node-01".
++ */
++inline std::string ExtractA5UbSuperPodDomain(const std::string &identity)
++{
++    if (identity.empty()) {
++        return {};
++    }
++    for (const char *prefix : {"superpod", "sp", "ub"}) {
++        const std::string tok = ExtractNumberedPrefixToken(identity, prefix);
++        if (!tok.empty()) {
++            return tok;
++        }
++    }
++    return {};
++}
++
++/* Auto-register A5 UnifiedBus SuperPod locality strategy (priority 100 > A3 HCCS 50 > IPv4 /24 10). */
++inline const DrainTopologyPluginRegistrar g_a5UbSuperPodTopologyPlugin{
++    "a5_ub_superpod", 100, ExtractA5UbSuperPodDomain};
++
++} // namespace mmc
++} // namespace ock
++
++#endif // MMC_UB_TOPOLOGY_PLUGINS_H
+diff --git a/test/ut/testcase/memcache/csrc/meta_service/mmc_a5_ub_drain_ut.cpp b/test/ut/testcase/memcache/csrc/meta_service/mmc_a5_ub_drain_ut.cpp
+new file mode 100644
+index 00000000..2b61f859
+--- /dev/null
++++ b/test/ut/testcase/memcache/csrc/meta_service/mmc_a5_ub_drain_ut.cpp
+@@ -0,0 +1,140 @@
++/*
++ * Copyright (c) Huawei Technologies Co., Ltd. 2026-2026. All rights reserved.
++ * MemCache_Hybrid is licensed under Mulan PSL v2.
++ * You can use this software according to the terms and conditions of the Mulan PSL v2.
++ * You may obtain a copy of Mulan PSL v2 at:
++ *          http://license.coscl.org.cn/MulanPSL2
++ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++ * See the Mulan PSL v2 for more details.
++ */
++
++#include <cassert>
++#include <iostream>
++#include <string>
++#include <unordered_map>
++#include <unordered_set>
++#include <vector>
++
++// Verify standalone self-contained header compilation BEFORE mmc_drain_affinity.h (P2-1 check)
++#include "meta_service/mmc_ub_topology_plugins.h"
++#include "common/mmc_smem_bm_helper.h"
++
++#if __has_include(<gtest/gtest.h>)
++#include <gtest/gtest.h>
++#define MMC_TEST_CASE(suite, name) TEST(suite, name)
++#define MMC_EXPECT_EQ(a, b) EXPECT_EQ((a), (b))
++#define MMC_EXPECT_TRUE(cond) EXPECT_TRUE(cond)
++#else
++namespace {
++struct TestRegistrar {
++    using Fn = void (*)();
++    static std::vector<std::pair<std::string, Fn>> &Registry()
++    {
++        static std::vector<std::pair<std::string, Fn>> tests;
++        return tests;
++    }
++    TestRegistrar(const char *name, Fn fn)
++    {
++        Registry().emplace_back(name, fn);
++    }
++};
++} // namespace
++#define MMC_TEST_CASE(suite, name)                                                \
++    static void suite##_##name();                                                 \
++    static TestRegistrar reg_##suite##_##name(#suite "." #name, &suite##_##name); \
++    static void suite##_##name()
++#define MMC_EXPECT_EQ(a, b) assert((a) == (b))
++#define MMC_EXPECT_TRUE(cond) assert(cond)
++#endif
++
++namespace ock {
++namespace mmc {
++
++MMC_TEST_CASE(A5UbDrainPluginTest, IntraSuperPodUbPeersPrioritizedAndFalsePrefixesRejected)
++{
++    const auto &reg = DrainTopologyDomainRegistry::Instance();
++    const std::unordered_set<std::string> srcDomains{reg.ExtractDomain("sp0-a5-node03")};
++    const std::unordered_map<uint32_t, std::string> rankDomains{
++        {10, reg.ExtractDomain("sp1-a5-node01")},
++        {11, reg.ExtractDomain("sp0-a5-node01")},
++        {12, reg.ExtractDomain("sp1-a5-node02")},
++        {13, reg.ExtractDomain("sp0-a5-node02")},
++    };
++    const std::vector<uint32_t> rawCandidates{10, 11, 12, 13};
++    const auto plan = reg.PlanCandidatesByLocality(srcDomains, rankDomains, rawCandidates);
++
++    const std::vector<uint32_t> expected{11, 13, 10, 12};
++    MMC_EXPECT_EQ(plan.ranks, expected);
++    MMC_EXPECT_EQ(plan.intraDomainCount, 2U);
++
++    // Attempt 0 and 1 strictly probe intra-SuperPod {11, 13}; attempt 2 spills over to cross-SuperPod {10, 12}!
++    const std::string key = "Qwen3@0@abcdef12345678900000000000000000@0";
++    MMC_EXPECT_TRUE(SelectLocalizedDrainCandidateIndex(key, plan.ranks.size(), plan.intraDomainCount, 0) < 2U);
++    MMC_EXPECT_TRUE(SelectLocalizedDrainCandidateIndex(key, plan.ranks.size(), plan.intraDomainCount, 1) < 2U);
++    MMC_EXPECT_TRUE(SelectLocalizedDrainCandidateIndex(key, plan.ranks.size(), plan.intraDomainCount, 2) >= 2U);
++
++    // P2-2 regression: Hyphenated numeric SuperPod IDs remain distinct, and "ubuntu-node-01" is NEVER matched as "ub"!
++    MMC_EXPECT_EQ(reg.ExtractDomain("superpod_2:10.0.0.9"), "superpod_2");
++    MMC_EXPECT_EQ(reg.ExtractDomain("sp-0-node01"), "sp-0");
++    MMC_EXPECT_EQ(reg.ExtractDomain("sp-1-node02"), "sp-1");
++    MMC_EXPECT_EQ(reg.ExtractDomain("ubuntu-node-01"), "");
++    MMC_EXPECT_EQ(reg.ExtractDomain("uboe-node-01"), "");
++    MMC_EXPECT_EQ(reg.ExtractDomain("spot-node-01"), "");
++    MMC_EXPECT_EQ(reg.ExtractRankDomain("ubuntu-node-01", "10.95.4.18"), "10.95.4");
++}
++
++MMC_TEST_CASE(A5UbDrainPluginTest, DeviceUbRtpAndUboeCanonicalizeToDeviceUrmaForLibMfSmem)
++{
++    smem_bm_data_op_type opType = SMEMB_DATA_OP_BUTT;
++    std::string tagOpInfo;
++    MMC_EXPECT_EQ(MmcSmemBmHelper::ParseSmemBmProtocol("host_shm:device_ub_rtp", opType, tagOpInfo), MMC_OK);
++    MMC_EXPECT_EQ(opType, static_cast<smem_bm_data_op_type>(SMEMB_DATA_OP_HOST_SHM | SMEMB_DATA_OP_DEVICE_URMA));
++    // libmf_smem.so receives canonical "host_shm:device_urma" so SmemBmCreate2 never rejects unknown tokens!
++    MMC_EXPECT_EQ(tagOpInfo, "host_shm:device_urma");
++
++    MMC_EXPECT_EQ(MmcSmemBmHelper::ParseSmemBmProtocol("device_uboe", opType, tagOpInfo), MMC_OK);
++    MMC_EXPECT_EQ(opType, SMEMB_DATA_OP_DEVICE_URMA);
++    MMC_EXPECT_EQ(tagOpInfo, "");
++}
++
++MMC_TEST_CASE(A5UbDrainPluginTest, FutureA6A7A8FabricsRegisterAndUnregisterCleanlyWithZeroGlobalLeak)
++{
++    auto &reg = DrainTopologyDomainRegistry::Instance();
++    struct ScopedCleanup {
++        ~ScopedCleanup()
++        {
++            auto &r = DrainTopologyDomainRegistry::Instance();
++            r.Unregister("a6_ub2_ring");
++            r.Unregister("a7_photonic_pod");
++            r.Unregister("a8_cxl_mesh");
++        }
++    } cleanup;
++
++    reg.Register("a6_ub2_ring", 120,
++                 [](const std::string &id) -> std::string { return ExtractNumberedPrefixToken(id, "a6ring"); });
++    reg.Register("a7_photonic_pod", 130,
++                 [](const std::string &id) -> std::string { return ExtractNumberedPrefixToken(id, "a7opt"); });
++    reg.Register("a8_cxl_mesh", 140,
++                 [](const std::string &id) -> std::string { return ExtractNumberedPrefixToken(id, "a8cxl"); });
++
++    MMC_EXPECT_EQ(reg.ExtractDomain("a6ring0:10.0.6.1"), "a6ring0");
++    MMC_EXPECT_EQ(reg.ExtractDomain("a7opt3:10.0.7.5"), "a7opt3");
++    MMC_EXPECT_EQ(reg.ExtractDomain("a8cxl1:10.0.8.9"), "a8cxl1");
++}
++
++} // namespace mmc
++} // namespace ock
++
++#if !__has_include(<gtest/gtest.h>)
++int main()
++{
++    for (const auto &entry : TestRegistrar::Registry()) {
++        entry.second();
++        std::cout << "[       OK ] " << entry.first << "\n";
++    }
++    std::cout << "[  PASSED  ] " << TestRegistrar::Registry().size() << " A5/A6/A7/A8 C++ tests.\n";
++    return 0;
++}
++#endif
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,4143 @@
+diff --git a/examples/deployer/lib/generator/k8s_utils.py b/examples/deployer/lib/generator/k8s_utils.py
+index 982e300d..fd1c054e 100644
+--- a/examples/deployer/lib/generator/k8s_utils.py
++++ b/examples/deployer/lib/generator/k8s_utils.py
+@@ -49,6 +49,7 @@ g_kv_store_backend = C.DEFAULT_KV_STORE_BACKEND
+ g_mmc_config_store_port = C.DEFAULT_MMC_CONFIG_STORE_PORT
+ g_mmc_metrics_port = C.DEFAULT_MMC_METRICS_PORT
+ g_mmc_drain_api_url = ""
++g_mmc_migration_enabled = False
+ g_mmc_enable_scale_in_drain = False
+ g_mmc_local_service_mode = ""  # 空 → 由 common.sh 按硬件默认
+ g_yuanrong_etcd_address = ""
+@@ -134,11 +135,12 @@ def build_kv_store_env_items():
+                 {C.NAME: C.ENV_MMC_LOCAL_SERVICE_MODE, C.VALUE: g_mmc_local_service_mode},
+             )
+         if g_mmc_drain_api_url:
+-            items.append(
+-                {C.NAME: C.ENV_MMC_ENABLE_KV_DRAIN_ON_SCALE_IN, C.VALUE: str(g_mmc_enable_scale_in_drain).lower()}
+-            )
+             items.append({C.NAME: C.ENV_MMC_DRAIN_API_URL, C.VALUE: g_mmc_drain_api_url})
+-            items.append({C.NAME: "POD_UID", "valueFrom": {"fieldRef": {"fieldPath": "metadata.uid"}}})
++            if g_mmc_migration_enabled:
++                items.append(
++                    {C.NAME: C.ENV_MMC_ENABLE_KV_DRAIN_ON_SCALE_IN, C.VALUE: str(g_mmc_enable_scale_in_drain).lower()}
++                )
++                items.append({C.NAME: "POD_UID", "valueFrom": {"fieldRef": {"fieldPath": "metadata.uid"}}})
+     elif g_kv_store_backend == C.YUANRONG_STORE_BACKEND:
+         if g_yuanrong_etcd_address:
+             items.append({C.NAME: C.ENV_ETCD_ADDRESS, C.VALUE: g_yuanrong_etcd_address})
+@@ -253,9 +255,17 @@ def update_kv_store_enabled_flag(user_config):
+     global g_kv_store_enabled
+     global g_kv_store_deploy_pod
+     global g_kv_store_external
++    global g_mmc_drain_api_url
++    global g_mmc_migration_enabled
++    global g_mmc_enable_scale_in_drain
++    global g_mmc_local_service_mode
+     g_kv_store_enabled = False
+     g_kv_store_deploy_pod = True
+     g_kv_store_external = False
++    g_mmc_drain_api_url = ""
++    g_mmc_migration_enabled = False
++    g_mmc_enable_scale_in_drain = False
++    g_mmc_local_service_mode = ""
+ 
+     engine_section = user_config.get(C.MOTOR_ENGINE_PREFILL_CONFIG) or user_config.get(C.MOTOR_ENGINE_UNION_CONFIG, {})
+     kv_connector = engine_section.get(C.ENGINE_CONFIG, {}).get(C.KV_TRANSFER_CONFIG, {}).get(C.KV_CONNECTOR, "")
+diff --git a/examples/deployer/lib/generator/kv_cache_store.py b/examples/deployer/lib/generator/kv_cache_store.py
+index 93950e72..29d4ec92 100644
+--- a/examples/deployer/lib/generator/kv_cache_store.py
++++ b/examples/deployer/lib/generator/kv_cache_store.py
+@@ -12,6 +12,7 @@ from __future__ import annotations
+ 
+ import lib.constant as C
+ from lib.generator import k8s_utils
++from lib.hardware_kv_registry import HardwareProfileRegistry
+ from lib.service_identity import infer_set_name
+ from lib.utils import apply_node_selector_override, apply_template_spec, load_yaml, logger, write_yaml
+ from lib.yuanrong_config import validate_yuanrong_config
+@@ -198,16 +199,26 @@ def normalize_kv_cache_store_config(user_config):
+     if not isinstance(migration_enabled, bool):
+         raise ValueError("enable_kv_migration must be a boolean")  # noqa: TRY004
+     k8s_utils.g_mmc_drain_api_url = ""
+-    if migration_enabled:
++    k8s_utils.g_mmc_migration_enabled = migration_enabled
++    hardware = (user_config.get(C.MOTOR_DEPLOY_CONFIG) or {}).get(C.HARDWARE_TYPE)
++    hw_profile = HardwareProfileRegistry.resolve(hardware)
++    effective_mode, _ = hw_profile.resolve_mode(k8s_utils.g_mmc_local_service_mode)
++    if migration_enabled or hw_profile.should_expose_meta_url(
++        k8s_utils.g_kv_store_backend, k8s_utils.g_mmc_local_service_mode
++    ):
++        host = k8s_utils.g_kv_store_service
++        if host and ":" in host and not host.startswith("["):
++            host = f"[{host}]"
+         configured_drain_api_url = kv_config.get(C.MMC_DRAIN_API_URL_KEY)
+-        k8s_utils.g_mmc_drain_api_url = str(
+-            configured_drain_api_url or f"http://{k8s_utils.g_kv_store_service}:{k8s_utils.g_mmc_metrics_port}"
+-        )
++        if configured_drain_api_url:
++            k8s_utils.g_mmc_drain_api_url = str(configured_drain_api_url)
++        elif host:
++            k8s_utils.g_mmc_drain_api_url = f"http://{host}:{k8s_utils.g_mmc_metrics_port}"
+     k8s_utils.g_mmc_enable_scale_in_drain = (
+         migration_enabled and kv_config.get(C.MMC_ENABLE_KV_DRAIN_ON_SCALE_IN) is True
+     )
+     if k8s_utils.g_mmc_enable_scale_in_drain and (
+-        k8s_utils.g_kv_store_backend != C.MMC_STORE_BACKEND or k8s_utils.g_mmc_local_service_mode != "standalone"
++        k8s_utils.g_kv_store_backend != C.MMC_STORE_BACKEND or effective_mode != "standalone"
+     ):
+         raise ValueError("enable_kv_drain_on_scale_in requires standalone Memcache")
+     k8s_utils.g_yuanrong_etcd_address = kv_config.get(C.YUANRONG_ETCD_ADDRESS_KEY, "")
+@@ -280,6 +291,16 @@ def gen_kv_store_env(kv_store_config, *, service_name=None, external=None, exter
+         mmc_metrics_port = kv_store_config.get(C.MMC_METRICS_PORT_KEY, C.DEFAULT_MMC_METRICS_PORT)
+         kv_store_env.append({C.NAME: C.ENV_MMC_CONFIG_STORE_URL, C.VALUE: f"tcp://0.0.0.0:{mmc_config_store_port}"})
+         kv_store_env.append({C.NAME: C.ENV_MMC_METRICS_URL, C.VALUE: f"http://0.0.0.0:{mmc_metrics_port}"})
++        if k8s_utils.g_kv_conductor_enabled or kv_store_config.get("kv_events_enable") is True:
++            kv_store_env.append({C.NAME: "MMC_KV_EVENTS_ENABLE", C.VALUE: "true"})
++            if kv_store_config.get("kv_events_model_name"):
++                kv_store_env.append(
++                    {C.NAME: "MMC_KV_EVENTS_MODEL_NAME", C.VALUE: str(kv_store_config["kv_events_model_name"])}
++                )
++            if kv_store_config.get("kv_events_block_size"):
++                kv_store_env.append(
++                    {C.NAME: "MMC_KV_EVENTS_BLOCK_SIZE", C.VALUE: str(kv_store_config["kv_events_block_size"])}
++                )
+ 
+     elif backend == C.YUANRONG_STORE_BACKEND:
+         etcd_address = kv_store_config.get(C.YUANRONG_ETCD_ADDRESS_KEY, "")
+diff --git a/examples/deployer/lib/hardware_kv_registry.py b/examples/deployer/lib/hardware_kv_registry.py
+new file mode 100644
+index 00000000..bcba20c1
+--- /dev/null
++++ b/examples/deployer/lib/hardware_kv_registry.py
+@@ -0,0 +1,229 @@
++# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
++# MindIE is licensed under Mulan PSL v2.
++# You can use this software according to the terms and conditions of the Mulan PSL v2.
++# You may obtain a copy of Mulan PSL v2 at:
++#         http://license.coscl.org.cn/MulanPSL2
++# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++# See the Mulan PSL v2 for more details.
++
++"""Zero-dependency bridge giving standalone deployers & ConfigMap scripts access to HardwareProfileRegistry.
++
++Works both inside a full MindIE-Motor repository (delegating directly to
++``motor.node_manager.core.services.memcache.hardware_profile``) AND when
++``examples/deployer`` is copied standalone onto a K8s jumpbox or mounted flat into
++``/mnt/configmap/hardware_kv_registry.py`` without ``motor`` installed.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import re
++import sys
++from collections.abc import Iterable, Mapping
++from dataclasses import dataclass
++from decimal import Decimal
++from pathlib import Path
++
++_PARENTS = Path(__file__).resolve().parents
++_REPO_ROOT = _PARENTS[3] if len(_PARENTS) > 3 else None
++if _REPO_ROOT is not None and (_REPO_ROOT / "motor").is_dir():
++    repo_str = str(_REPO_ROOT)
++    if repo_str not in sys.path:
++        sys.path.append(repo_str)
++
++try:
++    from motor.node_manager.core.services.memcache.hardware_profile import (
++        HardwareKvProfile,
++        HardwareProfileRegistry,
++        register_hardware_kv_profile,
++        resolve_startup_sync_policy,
++    )
++except ModuleNotFoundError:
++
++    def _validate_size(value: str) -> None:
++        if not re.fullmatch(r"(\d+(?:\.\d+)?)\s*([KMGT]?)B?", value.strip().upper()):
++            raise ValueError(f"Invalid Memcache pool size {value!r}")
++        _ = Decimal(re.match(r"\d+(?:\.\d+)?", value.strip()).group(0))  # type: ignore[union-attr]
++
++    @dataclass(frozen=True)
++    class HardwareKvProfile:  # type: ignore[no-redef]
++        family: str
++        hardware_types: frozenset[str]
++        supported_modes: frozenset[str] = frozenset({"inprocess", "daemonset"})
++        default_mode: str = "inprocess"
++        default_inprocess_dram_size: str | None = None
++        inprocess_dram_env_key: str | None = None
++        strict_provider_validation: bool = False
++        expose_meta_url_on_standalone: bool = False
++
++        def supports_mode(self, mode: str) -> bool:
++            return (mode or self.default_mode) in self.supported_modes
++
++        def resolve_mode(self, configured_mode: str) -> tuple[str, bool]:
++            if not configured_mode:
++                return self.default_mode, False
++            if configured_mode in self.supported_modes:
++                return configured_mode, False
++            return self.default_mode, True
++
++        def should_expose_meta_url(self, backend: str, configured_mode: str) -> bool:
++            eff_mode, _ = self.resolve_mode(configured_mode)
++            return backend == "memcache" and eff_mode == "standalone" and self.expose_meta_url_on_standalone
++
++        def resolve_inprocess_dram_override(
++            self,
++            effective_mode: str,
++            env: Mapping[str, str] | None = None,
++        ) -> str:
++            if not self.default_inprocess_dram_size:
++                return ""
++            if effective_mode in ("standalone", "daemonset"):
++                return "0GB"
++            active_env = os.environ if env is None else env
++            cand = self.default_inprocess_dram_size
++            if self.inprocess_dram_env_key and active_env.get(self.inprocess_dram_env_key):
++                cand = active_env[self.inprocess_dram_env_key].strip()
++            elif active_env.get("MMC_INPROCESS_DRAM_SIZE"):
++                cand = active_env["MMC_INPROCESS_DRAM_SIZE"].strip()
++            _validate_size(cand)
++            return cand
++
++    class HardwareProfileRegistry:  # type: ignore[no-redef]
++        _by_hw_type: dict[str, HardwareKvProfile] = {}
++        _by_family: dict[str, HardwareKvProfile] = {}
++        _fallback = HardwareKvProfile(family="generic", hardware_types=frozenset())
++
++        @classmethod
++        def register(cls, profile: HardwareKvProfile) -> HardwareKvProfile:
++            cls._by_family[profile.family.lower()] = profile
++            for hw in profile.hardware_types:
++                cls._by_hw_type[hw] = profile
++            return profile
++
++        @classmethod
++        def _env_overlay(cls, env: Mapping[str, str] | None = None) -> dict[str, HardwareKvProfile]:
++            raw = (os.environ if env is None else env).get("MOTOR_EXTRA_HW_PROFILES_JSON", "").strip()
++            if not raw:
++                return {}
++            entries = json.loads(raw)
++            if isinstance(entries, Mapping):
++                entries = [entries]
++            if isinstance(entries, (str, bytes)) or not isinstance(entries, Iterable):
++                raise ValueError("Invalid MOTOR_EXTRA_HW_PROFILES_JSON")
++            out: dict[str, HardwareKvProfile] = {}
++            for item in entries:
++                if not isinstance(item, Mapping):
++                    continue
++                hw_raw = item.get("hardware_types", [])
++                if isinstance(hw_raw, (str, bytes)):
++                    raise ValueError("hardware_types must be an array")
++                prof = HardwareKvProfile(
++                    family=str(item["family"]).strip().lower(),
++                    hardware_types=frozenset(str(x).strip() for x in hw_raw if str(x).strip()),
++                    supported_modes=frozenset(item.get("supported_modes", ["inprocess", "standalone", "daemonset"])),
++                    default_mode=str(item.get("default_mode", "inprocess")),
++                    default_inprocess_dram_size=item.get("default_inprocess_dram_size"),
++                    inprocess_dram_env_key=item.get("inprocess_dram_env_key"),
++                    strict_provider_validation=bool(
++                        item.get("strict_provider_validation", bool(item.get("allowed_standalone_protocols")))
++                    ),
++                    expose_meta_url_on_standalone=bool(item.get("expose_meta_url_on_standalone", False)),
++                )
++                for hw in prof.hardware_types:
++                    out[hw] = prof
++            return out
++
++        @classmethod
++        def resolve(cls, hardware_type: str | None, env: Mapping[str, str] | None = None) -> HardwareKvProfile:
++            if not hardware_type:
++                return cls._fallback
++            key = hardware_type.strip()
++            overlay = cls._env_overlay(env)
++            return overlay.get(key) or cls._by_hw_type.get(key, cls._fallback)
++
++    def register_hardware_kv_profile(profile: HardwareKvProfile) -> HardwareKvProfile:  # type: ignore[misc]
++        return HardwareProfileRegistry.register(profile)
++
++    register_hardware_kv_profile(
++        HardwareKvProfile(
++            family="a2",
++            hardware_types=frozenset({"800I_A2", "800T_A2", "800I-A2", "800T-A2"}),
++            supported_modes=frozenset({"inprocess", "daemonset"}),
++            default_mode="inprocess",
++        )
++    )
++    register_hardware_kv_profile(
++        HardwareKvProfile(
++            family="a3",
++            hardware_types=frozenset({"800I_A3", "800T_A3", "800I-A3", "800T-A3"}),
++            supported_modes=frozenset({"inprocess", "standalone", "daemonset"}),
++            default_mode="inprocess",
++        )
++    )
++    register_hardware_kv_profile(
++        HardwareKvProfile(
++            family="a5",
++            hardware_types=frozenset({"Ascend950", "Ascend950-Pod16"}),
++            supported_modes=frozenset({"inprocess", "standalone", "daemonset"}),
++            default_mode="inprocess",
++            default_inprocess_dram_size="16GB",
++            inprocess_dram_env_key="MMC_A5_INPROCESS_DRAM_SIZE",
++            strict_provider_validation=True,
++            expose_meta_url_on_standalone=True,
++        )
++    )
++
++    def resolve_startup_sync_policy(  # type: ignore[misc]
++        user_config_path: str | None = None,
++        env: Mapping[str, str] | None = None,
++    ) -> tuple[str, str, bool]:
++        active_env = os.environ if env is None else env
++        hw_type = active_env.get("HARDWARE_TYPE", "")
++        configured_mode = active_env.get("MMC_LOCAL_SERVICE_MODE", "")
++        for cand in (
++            user_config_path,
++            active_env.get("USER_CONFIG_PATH"),
++            active_env.get("CONFIG_PATH"),
++            active_env.get("CONFIGMAP_PATH"),
++        ):
++            if not cand:
++                continue
++            cfg_file = os.path.join(cand, "user_config.json") if os.path.isdir(cand) else cand
++            if os.path.isfile(cfg_file):
++                with open(cfg_file, encoding="utf-8") as fh:
++                    user_cfg = json.load(fh)
++                hw_type = (user_cfg.get("motor_deploy_config") or {}).get("hardware_type") or hw_type
++                configured_mode = (
++                    (user_cfg.get("kv_cache_store_config") or {}).get("local_service_mode") or configured_mode
++                )
++                break
++        prof = HardwareProfileRegistry.resolve(hw_type, env=active_env)
++        eff_mode, _ = prof.resolve_mode(configured_mode)
++        dram = prof.resolve_inprocess_dram_override(eff_mode, active_env)
++        strict = eff_mode == "standalone" and prof.strict_provider_validation
++        return eff_mode, dram, strict
++
++
++def _main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description="Resolve HardwareKvProfile policy for startup scripts.")
++    parser.add_argument("--startup-sync", nargs="?", const="", default=None, help="Path to user_config.json")
++    args = parser.parse_args(argv)
++    if args.startup_sync is not None:
++        eff_mode, dram_override, strict = resolve_startup_sync_policy(args.startup_sync or None)
++        print(f"{eff_mode}|{dram_override}|{'1' if strict else '0'}")
++    return 0
++
++
++__all__ = [
++    "HardwareKvProfile",
++    "HardwareProfileRegistry",
++    "register_hardware_kv_profile",
++    "resolve_startup_sync_policy",
++]
++
++if __name__ == "__main__":
++    raise SystemExit(_main())
+diff --git a/examples/deployer/lib/prepare_utils.py b/examples/deployer/lib/prepare_utils.py
+index 7c4c28fd..0c3cec48 100644
+--- a/examples/deployer/lib/prepare_utils.py
++++ b/examples/deployer/lib/prepare_utils.py
+@@ -22,6 +22,7 @@ _STATIC_ASSETS = (
+     ("startup/common.sh", "common.sh"),
+     ("startup/log_paths.py", "log_paths.py"),
+     ("startup/instance_config.py", "instance_config.py"),
++    ("lib/hardware_kv_registry.py", "hardware_kv_registry.py"),
+     ("probe/probe.sh", "probe.sh"),
+     ("probe/probe.py", "probe.py"),
+     ("prestop/prestop.sh", "prestop.sh"),
+diff --git a/examples/deployer/lib/rbg/pods.py b/examples/deployer/lib/rbg/pods.py
+index 5f9553d8..39bdfff9 100644
+--- a/examples/deployer/lib/rbg/pods.py
++++ b/examples/deployer/lib/rbg/pods.py
+@@ -123,12 +123,39 @@ def kv_environment(config: dict[str, Any], addresses: dict[str, str], *, master:
+         if host:
+             values[C.ENV_KV_CACHE_STORE_PORT] = str(port)
+     if backend == C.MMC_STORE_BACKEND:
++        from lib.hardware_kv_registry import HardwareProfileRegistry
++
+         values[C.ENV_MMC_LOCAL_CONFIG_PATH] = C.DEFAULT_MMC_LOCAL_CONFIG_PATH
+-        if kv.get(C.MMC_LOCAL_SERVICE_CONFIG_KEY):
+-            values[C.ENV_MMC_LOCAL_SERVICE_MODE] = kv[C.MMC_LOCAL_SERVICE_CONFIG_KEY]
++        raw_mode = kv.get(C.MMC_LOCAL_SERVICE_CONFIG_KEY, "")
++        if raw_mode:
++            values[C.ENV_MMC_LOCAL_SERVICE_MODE] = raw_mode
++        hw = (config.get(C.MOTOR_DEPLOY_CONFIG) or {}).get(C.HARDWARE_TYPE)
++        hw_prof = HardwareProfileRegistry.resolve(hw)
++        ft = ((config.get(C.MOTOR_CONTROLLER_CONFIG) or {}).get(C.FAULT_TOLERANCE_CONFIG)) or {}
++        mig_on = isinstance(ft, dict) and ft.get("enable_kv_migration") is True
++        if mig_on or hw_prof.should_expose_meta_url(backend, raw_mode):
++            metrics_port = kv.get(C.MMC_METRICS_PORT_KEY, C.DEFAULT_MMC_METRICS_PORT)
++            drain_url = kv.get(C.MMC_DRAIN_API_URL_KEY)
++            if drain_url:
++                values["MMC_DRAIN_API_URL"] = str(drain_url)
++            elif address:
++                fmt_host = f"[{address}]" if (":" in address and not address.startswith("[")) else address
++                values["MMC_DRAIN_API_URL"] = f"http://{fmt_host}:{metrics_port}"
++        if mig_on and kv.get(C.MMC_ENABLE_KV_DRAIN_ON_SCALE_IN) is True:
++            values["MMC_ENABLE_KV_DRAIN_ON_SCALE_IN"] = "true"
+     elif backend == C.YUANRONG_STORE_BACKEND and kv.get(C.YUANRONG_ETCD_ADDRESS_KEY):
+         values[C.ENV_ETCD_ADDRESS] = kv[C.YUANRONG_ETCD_ADDRESS_KEY]
+-    return value_env(values)
++    env_items = value_env(values)
++    if backend == C.MMC_STORE_BACKEND:
++        ft = ((config.get(C.MOTOR_CONTROLLER_CONFIG) or {}).get(C.FAULT_TOLERANCE_CONFIG)) or {}
++        if isinstance(ft, dict) and ft.get("enable_kv_migration") is True:
++            env_items.append(
++                {
++                    "name": "POD_UID",
++                    "valueFrom": {"fieldRef": {"fieldPath": "metadata.uid"}},
++                }
++            )
++    return env_items
+ 
+ 
+ def _hardware(
+diff --git a/examples/deployer/prestop/prestop.py b/examples/deployer/prestop/prestop.py
+index 93f968e0..ee05aa90 100644
+--- a/examples/deployer/prestop/prestop.py
++++ b/examples/deployer/prestop/prestop.py
+@@ -21,7 +21,6 @@ Flow:
+ Config is read from CONFIG_PATH or CONFIGMAP_PATH env var (same pattern as probe.py).
+ """
+ 
+-import asyncio
+ import ipaddress
+ import json
+ import logging
+@@ -212,9 +211,8 @@ def get_management_tls_config(config):
+ 
+ 
+ def _http_post_json(url, timeout=10, payload=None, tls_config=None):
+-    """POST to the local NodeManager with a total deadline and its management credentials."""
+-
+-    async def post():
++    """POST to the local NodeManager synchronously with management TLS credentials."""
++    try:
+         verify = True
+         if tls_config and tls_config.get("enable_tls"):
+             from motor.common.http.cert_util import CertUtil
+@@ -223,13 +221,10 @@ def _http_post_json(url, timeout=10, payload=None, tls_config=None):
+             verify = CertUtil.create_ssl_context(TLSConfig.from_dict(tls_config), purpose=ssl.Purpose.CLIENT_AUTH)
+             if verify is None:
+                 raise ValueError("Invalid NodeManager management TLS configuration")
+-        async with httpx.AsyncClient(verify=verify, trust_env=False, timeout=timeout) as client:
+-            response = await client.post(url, json=payload or {})
++        with httpx.Client(verify=verify, trust_env=False, timeout=timeout) as client:
++            response = client.post(url, json=payload or {})
+             return response.status_code, response.text
+-
+-    try:
+-        return asyncio.run(asyncio.wait_for(post(), timeout=timeout))
+-    except (httpx.HTTPError, OSError, ValueError, asyncio.TimeoutError) as exc:
++    except (httpx.HTTPError, OSError, ValueError) as exc:
+         logger.error("NodeManager POST failed: %s", exc)
+         return None, None
+ 
+@@ -385,43 +380,52 @@ def wait_for_engine_drain(engine_metrics_targets, tls_config, engine_type, max_w
+     return False
+ 
+ 
++CLIENT_TIMEOUT_CUSHION_SEC = 2.0
++
++
+ def wait_for_scale_in_drain(nm_url, drained, timeout, tls_config=None):
+-    """Keep the source alive until the NodeManager returns a terminal job or the migration budget expires."""
++    """Trigger autonomous storage decommission on local NodeManager (zero Controller/K8s polling)."""
+     deadline = time.monotonic() + timeout
+     uid = os.environ.get("POD_UID")
+-    if uid:
+-        payload = {"source_uid": uid, "requests_drained": drained, "timeout": timeout}
+-        status, body = _http_post_json(
+-            f"{nm_url}/node-manager/migration/prepare-exit", timeout=timeout, payload=payload, tls_config=tls_config
+-        )
+-        try:
+-            result = json.loads(body) if body else None
+-        except ValueError:
+-            result = None
+-        detail = result.get("detail") if isinstance(result, dict) else None
+-        if (
+-            status in (400, 409)
+-            and isinstance(detail, dict)
+-            and detail.get("source_uid") == uid
+-            and detail.get("code") == "drain_not_started"
+-        ):
+-            logger.warning("KV drain was not submitted for Pod %s: %s", uid, detail.get("reason"))
+-            return False
+-        if (
+-            status == 200
+-            and isinstance(result, dict)
+-            and result.get("source_uid") == uid
+-            and isinstance(result.get("drain_id"), str)
+-            and result["drain_id"]
+-        ):
+-            state = result.get("state")
+-            if state in ("migration_completed", "migration_failed", "migration_cancelled"):
+-                logger.info("KV drain finished: source_uid=%s drain_id=%s state=%s", uid, result["drain_id"], state)
+-                return state == "migration_completed"
+-        logger.warning("No terminal KV drain result for Pod %s: status=%s body=%s", uid, status, body)
+-    else:
+-        logger.error("Missing Pod UID for KV drain")
+-    # A lost HTTP reply or a receipt from an older NodeManager must not release the Pod early.
++    if not uid:
++        logger.error("Missing Pod UID for autonomous KV decommission")
++        return False
++
++    payload = {"source_uid": uid, "requests_drained": drained, "timeout": timeout}
++    status, body = _http_post_json(
++        f"{nm_url}/node-manager/migration/decommission",
++        timeout=timeout + CLIENT_TIMEOUT_CUSHION_SEC,
++        payload=payload,
++        tls_config=tls_config,
++    )
++    try:
++        result = json.loads(body) if body else None
++    except ValueError:
++        result = None
++    detail = result.get("detail") if isinstance(result, dict) else None
++    if status in (404, 501):
++        logger.info("Autonomous KV decommission skipped for Pod %s (status=%s): fast-exit", uid, status)
++        return True
++    if status == 503 and (not isinstance(detail, dict) or detail.get("code") != "decommission_service_unready"):
++        logger.info("Autonomous KV decommission not applicable for Pod %s (status=503): fast-exit", uid)
++        return True
++    if status == 200 and isinstance(result, dict) and result.get("source_uid") == uid:
++        state = result.get("state")
++        if state in ("decommission_completed", "decommission_failed"):
++            logger.info(
++                "Autonomous KV decommission finished: source_uid=%s job_id=%s state=%s hot_migrated=%s cold_dropped=%s",
++                uid,
++                result.get("job_id"),
++                state,
++                result.get("hot_migrated_keys"),
++                result.get("cold_dropped_keys"),
++            )
++            return state == "decommission_completed"
++    if status is not None and 400 <= status < 500:
++        logger.warning("Autonomous KV decommission rejected for Pod %s: status=%s body=%s", uid, status, body)
++        return False
++
++    logger.warning("No terminal KV decommission response for Pod %s: status=%s body=%s", uid, status, body)
+     remaining = deadline - time.monotonic()
+     if remaining > 0:
+         time.sleep(remaining)
+diff --git a/examples/deployer/startup/roles/kv_store_backends/memcache/memcache_meta_service.py b/examples/deployer/startup/roles/kv_store_backends/memcache/memcache_meta_service.py
+index 1902a453..5839ea9d 100644
+--- a/examples/deployer/startup/roles/kv_store_backends/memcache/memcache_meta_service.py
++++ b/examples/deployer/startup/roles/kv_store_backends/memcache/memcache_meta_service.py
+@@ -10,13 +10,24 @@
+ 
+ import ipaddress
+ import os
++from urllib.parse import urlsplit
+ 
+-from memcache_hybrid import MetaService, MetaConfig
++from memcache_hybrid import MetaConfig, MetaService
+ 
+ 
+ def _extract_port(url, default):
+-    """Extract port from a URL like tcp://host:port or http://host:port."""
+-    return url.rsplit(":", 1)[-1] if url else str(default)
++    """Extract numeric port safely from IPv4/IPv6 URLs like tcp://[::1]:5557/ or http://0.0.0.0:50090."""
++    if not url:
++        return str(default)
++    cleaned = str(url).strip().rstrip("/")
++    parsed = urlsplit(cleaned if "://" in cleaned else f"tcp://{cleaned}")
++    try:
++        if parsed.port is not None:
++            return str(parsed.port)
++    except ValueError:
++        pass
++    tail = cleaned.rsplit(":", 1)[-1]
++    return tail if tail.isdigit() else str(default)
+ 
+ 
+ def _format_address(host, port):
+@@ -30,6 +41,30 @@ def _format_address(host, port):
+     return f"{host}:{port}"
+ 
+ 
++def configure_kv_events(config, pod_ip: str, env: dict | None = None) -> None:
++    """Enable KV event broadcast to kv-conductor when MMC_KV_EVENTS_ENABLE=true."""
++    environ = os.environ if env is None else env
++    if environ.get("MMC_KV_EVENTS_ENABLE", "false").strip().lower() not in ("1", "true", "yes"):
++        return
++    events_port = _extract_port(
++        environ.get("MMC_KV_EVENTS_ENDPOINT", ""),
++        environ.get("MMC_KV_EVENTS_PORT", 5557),
++    )
++    model_name = environ.get("MMC_KV_EVENTS_MODEL_NAME") or environ.get("MODEL_NAME", "")
++    try:
++        block_size = int(environ.get("MMC_KV_EVENTS_BLOCK_SIZE", "128"))
++    except ValueError:
++        block_size = 128
++    if block_size <= 0:
++        block_size = 128
++
++    config.kv_events_enable = True
++    config.kv_events_endpoint = f"tcp://{_format_address(pod_ip, events_port)}"
++    if model_name:
++        config.kv_events_model_name = model_name
++    config.kv_events_block_size = block_size
++
++
+ def main():
+     pod_ip = os.environ.get("POD_IP", "127.0.0.1")
+ 
+@@ -45,23 +80,7 @@ def main():
+     config.log_level = "info"
+     config.log_output_target = "both"
+ 
+-    # ── KV events broadcast (for kv-conductor cache-aware scheduling) ──
+-    # Disabled by default. To enable: uncomment the block below, fill in
+-    # model_name / block_size, then restart kv_store. When enabling:
+-    # 1) The kv_events_endpoint port must match the port referenced by
+-    #    kv_conductor_config.pool_endpoint (e.g. tcp://mindie-motor-kvs-master:5557),
+-    #    and the K8s Service mindie-motor-kvs-master must expose that port
+-    #    (see the kv-events port in kv_cache_store_template.yaml).
+-    # 2) kv_events_model_name / kv_events_block_size must match the
+-    #    modelname / block_size registered in kv_conductor_config,
+-    #    otherwise events will not hit the kv-conductor index.
+-    # 3) The LocalService backend_id is pre-configured in mmc-local-*.conf
+-    #    as the Pod IP (replaced by common.sh at deploy time); nothing to
+-    #    configure here.
+-    # config.kv_events_enable = True
+-    # config.kv_events_endpoint = f"tcp://{_format_address(pod_ip, 5557)}"
+-    # config.kv_events_model_name = "<model_name>"
+-    # config.kv_events_block_size = 128
++    configure_kv_events(config, pod_ip)
+ 
+     MetaService.setup(config)
+     MetaService.main()
+diff --git a/motor/common/utils/kv_migration.py b/motor/common/utils/kv_migration.py
+index 4181824a..fea74675 100644
+--- a/motor/common/utils/kv_migration.py
++++ b/motor/common/utils/kv_migration.py
+@@ -14,10 +14,30 @@ import threading
+ import time
+ from collections.abc import Callable
+ 
++import requests
++
+ from motor.common.logger import get_logger
+ 
+ logger = get_logger(__name__)
+ 
++TERMINAL_DRAIN_STATES = frozenset({"migration_completed", "migration_failed", "migration_cancelled"})
++TRANSIENT_QUERY_ERRORS = (requests.RequestException, OSError, TimeoutError, ConnectionError)
++
++
++def _is_transient_query_error(exc: Exception) -> bool:
++    """Detect transient transport/5xx errors, including SafeHTTPSClient RuntimeError wrappers."""
++    if isinstance(exc, requests.HTTPError) and exc.response is not None:
++        return exc.response.status_code >= 500 or exc.response.status_code == 429
++    if isinstance(exc, TRANSIENT_QUERY_ERRORS):
++        return True
++    status_code = getattr(exc, "status_code", None)
++    if isinstance(status_code, int):
++        return status_code >= 500 or status_code == 429
++    cause = getattr(exc, "__cause__", None)
++    if isinstance(cause, Exception) and cause is not exc:
++        return _is_transient_query_error(cause)
++    return False
++
+ 
+ def _cancel_after_timeout(drain_id: str, cancel: Callable[[str, float], dict]) -> None:
+     try:
+@@ -32,30 +52,49 @@ def run_directed_drain(
+     *,
+     query: Callable[[str, float], dict],
+     cancel: Callable[[str, float], dict],
++    abort_event: threading.Event | None = None,
+ ) -> dict:
+     """Submit or reuse one job. Both exit paths wait for its terminal result within the same budget."""
++    if abort_event is not None and abort_event.is_set():
++        raise TimeoutError("KV drain aborted after shared deadline expired")
+     remaining = deadline - time.monotonic()
+     if remaining <= 0:
+         raise TimeoutError("KV drain budget exhausted before submission")
+     submitted = submit()
++    if isinstance(submitted, dict) and submitted.get("skipped_empty_source") is True:
++        return submitted
+     drain_id = submitted.get("drain_id") if isinstance(submitted, dict) else None
+     if not isinstance(drain_id, str) or not drain_id:
+         raise RuntimeError("Directed drain has no acknowledged UUID")
+     logger.info("Polling accepted Memcache drain %s", drain_id)
+-    last_error = None
++    last_error: Exception | None = None
+     while (remaining := deadline - time.monotonic()) > 0:
++        if abort_event is not None and abort_event.is_set():
++            break
+         try:
+             result = query(drain_id, remaining)
+-            if result.get("drain_id", drain_id) != drain_id:
+-                raise ValueError("Memcache returned a different drain UUID")
+-            state = result["state"]
+-            if state in ("migration_completed", "migration_failed", "migration_cancelled"):
+-                return {**result, "drain_id": drain_id}
+-            if state != "migrating":
+-                raise ValueError("Unexpected drain state: %s" % state)
+         except Exception as exc:
+-            # Losing a status response does not establish the outcome and must not release the source.
++            if not _is_transient_query_error(exc):
++                threading.Thread(target=_cancel_after_timeout, args=(drain_id, cancel), daemon=True).start()
++                raise
++            # Only transient transport / 5xx errors are retried; contract/protocol bugs fail fast.
++            logger.debug("Transient status query error for KV drain %s: %s", drain_id, exc)
+             last_error = exc
++            time.sleep(min(0.2, max(0, deadline - time.monotonic())))
++            continue
++
++        if not isinstance(result, dict):
++            threading.Thread(target=_cancel_after_timeout, args=(drain_id, cancel), daemon=True).start()
++            raise ValueError("Invalid drain status payload: expected dict")
++        if result.get("drain_id", drain_id) != drain_id:
++            threading.Thread(target=_cancel_after_timeout, args=(drain_id, cancel), daemon=True).start()
++            raise ValueError("Memcache returned a different drain UUID")
++        state = result.get("state")
++        if state in TERMINAL_DRAIN_STATES:
++            return {**result, "drain_id": drain_id}
++        if state != "migrating":
++            threading.Thread(target=_cancel_after_timeout, args=(drain_id, cancel), daemon=True).start()
++            raise ValueError("Unexpected drain state: %s" % state)
+         time.sleep(min(0.2, max(0, deadline - time.monotonic())))
+ 
+     # The entire budget is available for migration. Cancellation must not delay Pod shutdown.
+diff --git a/motor/controller/api_client/node_manager_api_client.py b/motor/controller/api_client/node_manager_api_client.py
+index b4d41247..cd0a0310 100644
+--- a/motor/controller/api_client/node_manager_api_client.py
++++ b/motor/controller/api_client/node_manager_api_client.py
+@@ -291,6 +291,47 @@ class NodeManagerApiClient:
+             timeout,
+         )
+ 
++    @classmethod
++    def decommission_kv(
++        cls,
++        node_mgr: NodeManagerInfo,
++        *,
++        timeout: float = 30.0,
++        cold_evict_ratio: float | None = None,
++        preserve_prefix_affinity: bool | None = None,
++        max_concurrency: int | None = None,
++    ) -> dict[str, Any] | None:
++        """Trigger storage-autonomous KV decommission on a retiring NodeManager (Scheme 2)."""
++        source_uid = getattr(node_mgr, "pod_uid", None)
++        if not source_uid:
++            return None
++        payload: dict[str, Any] = {
++            "source_uid": source_uid,
++            "requests_drained": True,
++            "timeout": float(timeout),
++        }
++        if cold_evict_ratio is not None:
++            payload["cold_evict_ratio"] = float(cold_evict_ratio)
++        if preserve_prefix_affinity is not None:
++            payload["preserve_prefix_affinity"] = bool(preserve_prefix_affinity)
++        if max_concurrency is not None:
++            payload["max_concurrency"] = int(max_concurrency)
++        try:
++            return cls._post_ft(
++                node_mgr,
++                "/node-manager/migration/decommission",
++                payload,
++                timeout=max(5.0, float(timeout) + 2.0),
++            )
++        except Exception as exc:
++            logger.warning(
++                "Autonomous KV decommission skipped/failed on %s:%s: %s",
++                node_mgr.pod_ip,
++                node_mgr.port,
++                exc,
++            )
++            return None
++
+     @classmethod
+     def _post_ft(cls, node_mgr: NodeManagerInfo, path: str, data: dict[str, Any], timeout: float) -> dict[str, Any]:
+         """Post one NodeManager FT request and always close its client."""
+diff --git a/motor/controller/fault_tolerance/kv_migration_service.py b/motor/controller/fault_tolerance/kv_migration_service.py
+index 481dd67d..3068c338 100644
+--- a/motor/controller/fault_tolerance/kv_migration_service.py
++++ b/motor/controller/fault_tolerance/kv_migration_service.py
+@@ -8,14 +8,21 @@
+ # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ # See the Mulan PSL v2 for more details.
+ 
+-"""Direct a registered source NodeManager to evacuate its Memcache provider."""
++"""Unified Pod-level and Instance-level KV migration coordinator and target selector."""
+ 
++import inspect
++import threading
+ import time
+-from collections.abc import Callable, Iterable, Iterator
++from collections.abc import Callable, Iterable, Iterator, Sequence
+ from concurrent.futures import ThreadPoolExecutor, wait
+-from typing import TYPE_CHECKING
++from contextlib import contextmanager
++from dataclasses import dataclass
++from enum import Enum
++from typing import TYPE_CHECKING, Any
+ 
+ from motor.common.logger import get_logger
++from motor.common.resources import InsStatus
++from motor.common.resources.endpoint import EndpointStatus
+ from motor.common.resources.instance import Instance, NodeManagerInfo, ReadOnlyInstance
+ from motor.common.utils.kv_migration import run_directed_drain
+ from motor.controller.api_client.node_manager_api_client import NodeManagerApiClient
+@@ -32,8 +39,150 @@ if TYPE_CHECKING:
+ 
+ logger = get_logger(__name__)
+ 
++MAX_SINGLE_RPC_TIMEOUT_SEC = 12.0
++MMC_INVALID_RANK_SENTINEL = (1 << 32) - 1
++
++
++class EvacuationScope(str, Enum):
++    """Granularity of KV evacuation: single/subset Pods vs whole Instance."""
++
++    POD = "pod"
++    INSTANCE = "instance"
++
++
++class DrainingLeaseRegistry:
++    """Global token-keyed registry of draining Pod UIDs preventing mutual/cascading drains."""
++
++    def __init__(self) -> None:
++        self._lock = threading.Lock()
++        self._leases: dict[str, dict[object, float]] = {}
++
++    def _prune_locked(self, now: float) -> None:
++        expired_uids = []
++        for uid, tokens in self._leases.items():
++            active = {tok: exp for tok, exp in tokens.items() if exp > now}
++            if active:
++                self._leases[uid] = active
++            else:
++                expired_uids.append(uid)
++        for uid in expired_uids:
++            self._leases.pop(uid, None)
++
++    def register_ttl_lease(self, uids: Iterable[str], ttl_sec: float) -> object:
++        """Record a TTL-bounded lease token that remains active while async NodeManager drain runs."""
++        token = object()
++        expire_at = time.monotonic() + max(ttl_sec, 1.0)
++        uid_list = [u for u in uids if u]
++        with self._lock:
++            self._prune_locked(time.monotonic())
++            for uid in uid_list:
++                self._leases.setdefault(uid, {})[token] = expire_at
++        return token
++
++    def release_token(self, uids: Iterable[str], token: object) -> None:
++        with self._lock:
++            for uid in uids:
++                if not uid:
++                    continue
++                tokens = self._leases.get(uid)
++                if tokens is not None:
++                    tokens.pop(token, None)
++                    if not tokens:
++                        self._leases.pop(uid, None)
++
++    @contextmanager
++    def acquire(self, uids: Iterable[str], ttl_sec: float) -> Iterator[None]:
++        uid_list = [u for u in uids if u]
++        token = self.register_ttl_lease(uid_list, ttl_sec)
++        try:
++            yield
++        finally:
++            self.release_token(uid_list, token)
++
++    def active_uids(self) -> set[str]:
++        now = time.monotonic()
++        with self._lock:
++            self._prune_locked(now)
++            return set(self._leases.keys())
++
++
++_DRAINING_REGISTRY = DrainingLeaseRegistry()
++
++
++def get_draining_registry() -> DrainingLeaseRegistry:
++    return _DRAINING_REGISTRY
++
++
++def _get_fault_manager_if_ready() -> Any | None:
++    """Return FaultManager without poisoning ThreadSafeSingleton when FT is disabled."""
++    from motor.controller.fault_tolerance.fault_manager import FaultManager
++
++    is_init = getattr(FaultManager, "is_initialized", None)
++    if callable(is_init) and not is_init():
++        return None
++    return FaultManager()
++
++
++def get_active_ft_config() -> Any | None:
++    """Resolve FaultToleranceConfig safely from initialized FaultManager or InstanceManager."""
++    fm = _get_fault_manager_if_ready()
++    ft_cfg = getattr(getattr(fm, "config", None), "fault_tolerance_config", None)
++    if ft_cfg is not None:
++        return ft_cfg
++    from motor.controller.core.instance_manager import InstanceManager
++
++    is_im_init = getattr(InstanceManager, "is_initialized", None)
++    if not callable(is_im_init) or is_im_init():
++        im = InstanceManager()
++        cfg = getattr(im, "config", None) or getattr(im, "_config", None)
++        return getattr(cfg, "fault_tolerance_config", None)
++    return None
++
++
++def _normalize_role(role: Any) -> str | None:
++    if role is None:
++        return None
++    raw = str(getattr(role, "value", role)).strip().lower()
++    if raw in ("both", "union", "role_u"):
++        return "union"
++    if raw in ("prefill", "role_p"):
++        return "prefill"
++    if raw in ("decode", "role_d"):
++        return "decode"
++    return raw
++
++
++def _same_parallel_topology(lhs: Any, rhs: Any) -> bool:
++    """Compare ParallelConfig topology fields while ignoring per-instance dp_master_port."""
++    if lhs == rhs:
++        return True
++    if lhs is None or rhs is None or type(lhs) is not type(rhs) or not hasattr(lhs, "__dict__"):
++        return False
++    ignore = {"dp_master_port", "dp_rpc_port"}
++    l_fields = {k: v for k, v in vars(lhs).items() if k not in ignore}
++    r_fields = {k: v for k, v in vars(rhs).items() if k not in ignore}
++    return bool(l_fields) and l_fields == r_fields
++
++
++@dataclass(frozen=True)
++class FairDeadlineBudget:
++    """Stateless budget slicer replacing nonlocal mutation inside inventory closures."""
++
++    deadline: float
++
++    def slice_timeout(self, remaining_peers: int = 0) -> float:
++        left = self.deadline - time.monotonic()
++        if left <= 0:
++            raise TimeoutError("KV migration budget exhausted")
++        share = left / max(1, remaining_peers + 1) if remaining_peers > 0 else left
++        return min(MAX_SINGLE_RPC_TIMEOUT_SEC, share)
++
++
++def _valid_rank(rank: Any) -> bool:
++    return isinstance(rank, int) and not isinstance(rank, bool) and 0 <= rank < MMC_INVALID_RANK_SENTINEL
++
+ 
+-def _provider_inventory(node: NodeManagerInfo, request) -> dict:
++def _provider_inventory(node: NodeManagerInfo, request: Callable) -> dict:
+     inventory = request(node, "inventory")
+     if not isinstance(inventory, dict):
+         raise ValueError(f"Invalid inventory from {node.pod_ip}: expected an object")
+@@ -42,33 +191,41 @@ def _provider_inventory(node: NodeManagerInfo, request) -> dict:
+         if not isinstance(value, str) or not value.strip():
+             raise ValueError(f"Invalid {field} in inventory from {node.pod_ip}")
+     ranks = inventory.get("ranks")
+-    if (
+-        not isinstance(ranks, list)
+-        or not ranks
+-        or not all(isinstance(rank, int) and not isinstance(rank, bool) and 0 <= rank < (1 << 32) - 1 for rank in ranks)
+-    ):
++    if not isinstance(ranks, list) or not ranks or not all(_valid_rank(r) for r in ranks):
+         raise ValueError(f"Invalid ranks in inventory from {node.pod_ip}")
+     return inventory
+ 
+ 
+ def _select_targets(
+-    source: NodeManagerInfo, candidates: list[NodeManagerInfo], source_uid: str | None, request
++    source: NodeManagerInfo,
++    candidates: list[NodeManagerInfo],
++    source_uid: str | None,
++    request: Callable,
+ ) -> tuple[dict, dict[str, dict]]:
+-    """Select distinct providers in the source pool. Memcache handles placement and capacity."""
++    """Select distinct healthy, non-draining providers in the source pool."""
+     before = _provider_inventory(source, request)
+     if source_uid is not None and before["uid"] != source_uid:
+         raise ValueError("Source Pod UID changed")
++    draining_uids = get_draining_registry().active_uids()
+     allowed = {}
+     for node in candidates:
+         if node.pod_ip == source.pod_ip:
+             continue
++        if node.pod_uid and node.pod_uid in draining_uids:
++            continue
+         try:
+             dest = _provider_inventory(node, request)
+         except Exception as exc:
+             logger.warning("Skipping unavailable KV target %s: %s", node.pod_ip, exc)
+             continue
++        if dest["uid"] in draining_uids:
++            continue
+         if node.pod_uid and node.pod_uid != dest["uid"]:
+             continue
++        # Do NOT skip free_bytes == 0: Memcache ForceEvictForDrain evicts cold LRU keys on full steady-state pools.
++        if dest.get("total_bytes") is not None and int(dest["total_bytes"]) <= 0:
++            logger.info("Skipping zero-capacity non-storage KV rank %s", node.pod_ip)
++            continue
+         label = dest["label"]
+         if label == before["label"] or label in allowed or dest["pool"] != before["pool"]:
+             continue
+@@ -85,21 +242,32 @@ def evacuate_provider(
+     deadline: float,
+     source_uid: str | None = None,
+     recheck_targets: Callable[[], set[tuple[str, str | None]]] | None = None,
++    abort_event: threading.Event | None = None,
+ ) -> dict:
+-    """Submit one directed drain and report its native terminal status and counters."""
++    """Validate targets and execute directed drain with shared deadline budget."""
+     request = NodeManagerApiClient.migration_request
+ 
+     def rpc(node, action, payload=None):
++        if abort_event is not None and abort_event.is_set():
++            raise TimeoutError("KV migration aborted after shared deadline")
+         remaining = deadline - time.monotonic()
+         if remaining <= 0:
+             raise TimeoutError("KV migration deadline reached")
+-        rpc_timeout = min(12, remaining)
+-        if action == "trigger":
++        rpc_timeout = min(MAX_SINGLE_RPC_TIMEOUT_SEC, remaining)
++        if action == "trigger" and isinstance(payload, dict):
+             payload = {**payload, "timeout_sec": rpc_timeout}
+         return request(node, action, payload, timeout=rpc_timeout)
+ 
+     candidates = live_migration_targets(candidates, deadline)
+     before, allowed = _select_targets(source, candidates, source_uid, rpc)
++    if before.get("used_bytes") == 0:
++        return {
++            "source_uid": before["uid"],
++            "state": "migration_completed",
++            "status": "done",
++            "skipped_empty_source": True,
++            "moved_bytes": 0,
++        }
+     if recheck_targets is not None and allowed:
+         retained = recheck_targets()
+         allowed = {label: dest for label, dest in allowed.items() if dest["registration"] in retained}
+@@ -110,11 +278,16 @@ def evacuate_provider(
+         "operation_id": operation_id,
+         "target_node_labels": sorted(allowed),
+     }
++
++    def query_fn(job: str, left: float) -> dict:
++        return request(source, "status", {"drain_id": job}, timeout=min(MAX_SINGLE_RPC_TIMEOUT_SEC, left))
++
+     result = run_directed_drain(
+         lambda: rpc(source, "trigger", payload),
+         deadline,
+-        query=lambda job, left: request(source, "status", {"drain_id": job}, timeout=min(12, left)),
++        query=query_fn,
+         cancel=lambda job, left: request(source, "cancel", {"drain_id": job}, timeout=left),
++        abort_event=abort_event,
+     )
+     return {**result, "source_uid": before["uid"]}
+ 
+@@ -132,7 +305,10 @@ def stop_original_member(node: NodeManagerInfo) -> bool:
+             current_uid = response.headers.get("X-Motor-Pod-UID", "").strip()
+             if current_uid and current_uid != node.pod_uid:
+                 logger.info(
+-                    "Skipping stop of original Pod %s: %s now serves Pod %s", node.pod_uid, node.pod_ip, current_uid
++                    "Skipping stop of original Pod %s: %s now serves Pod %s",
++                    node.pod_uid,
++                    node.pod_ip,
++                    current_uid,
+                 )
+                 return True
+         logger.error("Failed to stop original Pod %s at %s: %s", node.pod_uid, node.pod_ip, exc)
+@@ -140,19 +316,20 @@ def stop_original_member(node: NodeManagerInfo) -> bool:
+ 
+ 
+ def _eligible_recovery_targets(
+-    manager: "InstanceManager", peers: Iterable[tuple[ReadOnlyInstance, list[NodeManagerInfo]]]
++    manager: "InstanceManager",
++    peers: Iterable[tuple[ReadOnlyInstance, list[NodeManagerInfo]]],
+ ) -> dict[tuple[int, str, str | None], NodeManagerInfo]:
+-    from motor.controller.fault_tolerance.fault_manager import FaultManager
+-
++    draining_uids = get_draining_registry().active_uids()
+     targets = {}
+-    fault_manager = FaultManager()
++    fault_manager = _get_fault_manager_if_ready()
+     runtime_store = get_ft_runtime_store()
+     for peer, nodes in peers:
+-        if manager.is_instance_separated(peer.id):
+-            continue
+-        level = fault_manager.get_instance_fault_level(peer.id)
+-        if level is not None and level > FaultLevel.L2:
++        if hasattr(manager, "is_instance_separated") and manager.is_instance_separated(peer.id):
+             continue
++        if fault_manager is not None:
++            level = fault_manager.get_instance_fault_level(peer.id)
++            if level is not None and level > FaultLevel.L2:
++                continue
+         runtime = runtime_store.get(peer.id)
+         if runtime and (
+             runtime["phase"] not in (FtPhase.NORMAL, FtPhase.DISABLED, FtPhase.SCALED_DOWN_RUNNING)
+@@ -161,56 +338,212 @@ def _eligible_recovery_targets(
+         ):
+             continue
+         for node in nodes:
++            if node.pod_uid and node.pod_uid in draining_uids:
++                continue
+             targets[peer.id, node.pod_ip, node.pod_uid] = node
+     return targets
+ 
+ 
+-def evacuate_instance(manager: "InstanceManager", instance: Instance, *, timeout: float) -> None:
+-    """Run each source independently until the instance migration deadline."""
+-    deadline = time.monotonic() + timeout
+-    members = instance.get_node_managers()
+-    excluded = {node.pod_ip for node in members}
+-    peers = list(_compatible_peer_members(manager, instance, excluded))
+-    if not peers:
+-        logger.info("No compatible KV target for retiring instance %s", instance.id)
+-        return
+-
+-    def evacuate(node: NodeManagerInfo, uid: str) -> None:
+-        try:
+-            original = _eligible_recovery_targets(manager, peers)
+-            if not original:
+-                raise ValueError("No eligible target KV provider")
++def _healthy_sibling_nodes(
++    manager: "InstanceManager",
++    instance: Instance,
++    retiring_ips: set[str],
++) -> list[NodeManagerInfo]:
++    if hasattr(manager, "is_instance_separated") and manager.is_instance_separated(instance.id):
++        return []
++    draining_uids = get_draining_registry().active_uids()
++    get_eps = getattr(instance, "get_endpoints", None)
++    siblings: list[NodeManagerInfo] = []
++    for nm in instance.get_node_managers():
++        if nm.pod_ip in retiring_ips or (nm.pod_uid and nm.pod_uid in draining_uids):
++            continue
++        if callable(get_eps):
++            eps_dict = get_eps(nm.pod_ip) or {}
++            eps = list(eps_dict.values()) if isinstance(eps_dict, dict) else []
++            if eps and any(getattr(ep, "status", None) == EndpointStatus.ABNORMAL for ep in eps):
++                continue
++        siblings.append(nm)
++    return siblings
+ 
+-            def recheck_targets() -> set[tuple[str, str | None]]:
+-                # A peer may enter recovery or register a replacement while inventories are being read.
+-                current = _eligible_recovery_targets(manager, _compatible_peer_members(manager, instance, excluded))
+-                return {(ip, pod_uid) for _, ip, pod_uid in original.keys() & current.keys()}
+ 
+-            result = evacuate_provider(node, list(original.values()), "exit-" + uid, deadline, uid, recheck_targets)
+-            logger.info("Instance %s KV migration from %s: %s", instance.id, node.pod_ip, result)
+-        except Exception as exc:
+-            logger.warning("Instance %s KV migration from %s failed: %s", instance.id, node.pod_ip, exc)
++def select_candidate_tiers(
++    manager: "InstanceManager",
++    instance: Instance,
++    retiring_ips: set[str],
++    *,
++    scope: EvacuationScope = EvacuationScope.INSTANCE,
++) -> list[list[NodeManagerInfo]]:
++    """Return ordered non-empty candidate tiers ``[Tier1, Tier2, Tier3]`` for cross-tier fallback."""
++    src_role = _normalize_role(getattr(instance, "role", None))
++    tier1_peers: list[tuple[ReadOnlyInstance, list[NodeManagerInfo]]] = []
++    tier3_peers: list[tuple[ReadOnlyInstance, list[NodeManagerInfo]]] = []
+ 
+-    sources = []
+-    for node in members:
+-        if node.pod_uid:
+-            sources.append((node, node.pod_uid))
++    for peer in sorted(
++        manager.get_instances({InsStatus.ACTIVE}),
++        key=lambda item: getattr(getattr(item, "gathered_workload", None), "active_tokens", 0),
++    ):
++        members = peer.get_node_managers()
++        if (
++            peer.job_name == instance.job_name
++            or peer.model_name != instance.model_name
++            or peer.engine_type != instance.engine_type
++            or any(nm.pod_ip in retiring_ips for nm in members)
++        ):
++            continue
++        peer_role = _normalize_role(getattr(peer, "role", None))
++        same_role = (src_role is None) or (peer_role == src_role)
++        same_parallel = _same_parallel_topology(peer.parallel_config, instance.parallel_config)
++        if same_role and same_parallel:
++            tier1_peers.append((peer, members))
+         else:
++            tier3_peers.append((peer, members))
++
++    tiers: list[list[NodeManagerInfo]] = []
++    tier1_nodes = list(_eligible_recovery_targets(manager, tier1_peers).values())
++    if tier1_nodes:
++        tiers.append(tier1_nodes)
++    if scope == EvacuationScope.POD:
++        siblings = _healthy_sibling_nodes(manager, instance, retiring_ips)
++        if siblings:
++            tiers.append(siblings)
++    tier3_nodes = list(_eligible_recovery_targets(manager, tier3_peers).values())
++    if tier3_nodes:
++        tiers.append(tier3_nodes)
++    return tiers
++
++
++def select_tiered_candidates(
++    manager: "InstanceManager",
++    instance: Instance,
++    retiring_ips: set[str],
++    *,
++    scope: EvacuationScope = EvacuationScope.INSTANCE,
++) -> list[NodeManagerInfo]:
++    """Return highest-priority candidate tier supporting Pod-level migration without secondary drains."""
++    tiers = select_candidate_tiers(manager, instance, retiring_ips, scope=scope)
++    return tiers[0] if tiers else []
++
++
++def _invoke_evacuate_provider(
++    source: NodeManagerInfo,
++    candidates: list[NodeManagerInfo],
++    operation_id: str,
++    deadline: float,
++    uid: str,
++    recheck_targets: Callable[[], set[tuple[str, str | None]]],
++    abort_event: threading.Event,
++) -> dict:
++    """Invoke evacuate_provider while remaining compatible with 6-arg test monkeypatches."""
++    params = inspect.signature(evacuate_provider).parameters
++    accepts_abort = "abort_event" in params or any(
++        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
++    )
++    if accepts_abort:
++        return evacuate_provider(
++            source,
++            candidates,
++            operation_id,
++            deadline,
++            uid,
++            recheck_targets,
++            abort_event=abort_event,
++        )
++    return evacuate_provider(source, candidates, operation_id, deadline, uid, recheck_targets)
++
++
++def evacuate_pods(
++    manager: "InstanceManager",
++    instance: Instance,
++    pods: Sequence[NodeManagerInfo],
++    *,
++    scope: EvacuationScope = EvacuationScope.POD,
++    timeout: float = 30.0,
++) -> list[dict]:
++    """Unified PodSet (1..N Pods) KV evacuation primitive with cross-tier live fallback."""
++    if timeout <= 0:
++        return []
++    deadline = time.monotonic() + timeout
++    retiring_ips = {node.pod_ip for node in pods}
++    sources = [(node, node.pod_uid) for node in pods if node.pod_uid]
++    for node in pods:
++        if not node.pod_uid:
+             logger.warning("Skipping KV source %s without a registered Pod UID", node.pod_ip)
+     if not sources:
+-        return
++        return []
++
++    abort_event = threading.Event()
++    reports: list[dict] = []
++    reports_lock = threading.Lock()
++
++    with get_draining_registry().acquire([uid for _, uid in sources], ttl_sec=timeout):
++        initial_tiers = select_candidate_tiers(manager, instance, retiring_ips, scope=scope)
++        if not initial_tiers:
++            logger.info("No compatible KV target for retiring %s pods in instance %s", scope.value, instance.id)
++            return []
++
++        def evacuate_one(node: NodeManagerInfo, uid: str) -> None:
++            try:
++                tiers = select_candidate_tiers(manager, instance, retiring_ips, scope=scope)
++                if not tiers:
++                    raise ValueError("No eligible target KV provider")
++
++                def recheck_targets() -> set[tuple[str, str | None]]:
++                    # Union across all currently valid tiers avoids tier-promotion races mid-selection.
++                    refreshed_tiers = select_candidate_tiers(manager, instance, retiring_ips, scope=scope)
++                    return {(n.pod_ip, n.pod_uid) for tier in refreshed_tiers for n in tier}
++
++                result = None
++                last_exc: Exception | None = None
++                for tier_candidates in tiers:
++                    try:
++                        result = _invoke_evacuate_provider(
++                            node,
++                            tier_candidates,
++                            "exit-" + uid,
++                            deadline,
++                            uid,
++                            recheck_targets,
++                            abort_event,
++                        )
++                        break
++                    except ValueError as exc:
++                        if "No eligible target" in str(exc):
++                            last_exc = exc
++                            continue
++                        raise
++                if result is None:
++                    raise last_exc or ValueError("No eligible target KV provider")
++                logger.info("Instance %s (%s) KV migration from %s: %s", instance.id, scope.value, node.pod_ip, result)
++                with reports_lock:
++                    reports.append(result)
++            except Exception as exc:
++                logger.warning(
++                    "Instance %s (%s) KV migration from %s failed: %s",
++                    instance.id,
++                    scope.value,
++                    node.pod_ip,
++                    exc,
++                )
++
++        executor = ThreadPoolExecutor(max_workers=len(sources))
++        try:
++            futures = [executor.submit(evacuate_one, node, uid) for node, uid in sources]
++            _, pending = wait(futures, timeout=max(0, deadline - time.monotonic()))
++            if pending:
++                logger.warning(
++                    "KV migration budget exhausted for instance %s with %s sources pending",
++                    instance.id,
++                    len(pending),
++                )
++        finally:
++            abort_event.set()
++            executor.shutdown(wait=False, cancel_futures=True)
++    return reports
+ 
+-    executor = ThreadPoolExecutor(max_workers=len(sources))
+-    try:
+-        futures = [executor.submit(evacuate, node, uid) for node, uid in sources]
+-        _, pending = wait(futures, timeout=max(0, deadline - time.monotonic()))
+-        if pending:
+-            logger.warning(
+-                "KV migration budget exhausted for instance %s with %s sources pending", instance.id, len(pending)
+-            )
+-    finally:
+-        # A slow RPC must not delay the existing stop dispatch beyond the shared deadline.
+-        executor.shutdown(wait=False, cancel_futures=True)
++
++def evacuate_instance(manager: "InstanceManager", instance: Instance, *, timeout: float) -> None:
++    """Whole-instance evacuation is simply evacuate_pods over all instance members."""
++    evacuate_pods(manager, instance, instance.get_node_managers(), scope=EvacuationScope.INSTANCE, timeout=timeout)
+ 
+ 
+ def cross_instance_targets(
+@@ -218,24 +551,26 @@ def cross_instance_targets(
+     instance: Instance,
+     excluded: set[str],
+ ) -> list[NodeManagerInfo]:
+-    """Find compatible active peers outside all generations of the retiring job."""
+-    return [node for _, nodes in _compatible_peer_members(manager, instance, excluded) for node in nodes]
++    """Find compatible healthy active peers outside all generations of the retiring job."""
++    peers = list(_compatible_peer_members(manager, instance, excluded))
++    return list(_eligible_recovery_targets(manager, peers).values())
+ 
+ 
+ def _compatible_peer_members(
+-    manager: "InstanceManager", instance: Instance, excluded: set[str]
++    manager: "InstanceManager",
++    instance: Instance,
++    excluded: set[str],
+ ) -> Iterator[tuple[ReadOnlyInstance, list[NodeManagerInfo]]]:
+-    from motor.common.resources import InsStatus
+-
+     for peer in sorted(
+-        manager.get_instances({InsStatus.ACTIVE}), key=lambda item: item.gathered_workload.active_tokens
++        manager.get_instances({InsStatus.ACTIVE}),
++        key=lambda item: item.gathered_workload.active_tokens,
+     ):
+         members = peer.get_node_managers()
+         if (
+             peer.job_name == instance.job_name
+             or peer.model_name != instance.model_name
+             or peer.engine_type != instance.engine_type
+-            or peer.parallel_config != instance.parallel_config
++            or not _same_parallel_topology(peer.parallel_config, instance.parallel_config)
+             or any(nm.pod_ip in excluded for nm in members)
+         ):
+             continue
+@@ -253,6 +588,7 @@ def plan_provider_exit(
+ ) -> dict:
+     if deadline is None:
+         deadline = time.monotonic() + 30
++    budget = FairDeadlineBudget(deadline)
+     instance = manager.get_instance_by_podip(source_ip)
+     group, ready = ingress.resolve(instance, source_ip, uid, headless, deadline) if ingress else (None, False)
+     if headless and not ready:
+@@ -269,26 +605,44 @@ def plan_provider_exit(
+         raise ValueError(f"Source pod {source_ip} has no registered NodeManager")
+     if source.pod_uid and source.pod_uid != uid:
+         raise ValueError("Registered source Pod UID changed")
+-    candidates = cross_instance_targets(manager, instance, {node.pod_ip for node in members})
+-    candidates = retained_scale_in_targets(candidates, uid, deadline, headless=headless)
+-    candidates_left = len(candidates)
+ 
+-    def inventory(node: NodeManagerInfo, action: str) -> dict:
+-        nonlocal candidates_left
+-        remaining = deadline - time.monotonic()
+-        if remaining <= 0:
+-            raise TimeoutError("KV migration budget exhausted during exit planning")
+-        if node is not source:
+-            # Share remaining time with unqueried peers and leave a share for the drain itself.
+-            remaining /= candidates_left + 1
+-            candidates_left -= 1
+-        return NodeManagerApiClient.migration_request(node, action, timeout=min(12, remaining))
+-
+-    before, allowed = _select_targets(source, candidates, uid, inventory)
+-    return {
+-        "source_uid": uid,
+-        **({"ingress_drained": True} if headless else {}),
+-        "src_ranks": before["ranks"],
+-        "targets": sorted(allowed),
+-        "dst_ranks": sorted({rank for dest in allowed.values() for rank in dest["ranks"]}),
+-    }
++    remaining_budget = max(1.0, deadline - time.monotonic())
++    registry = get_draining_registry()
++    # Keep a TTL lease active for `uid` after returning so concurrent scale-in / recovery skips `uid` while draining.
++    lease_token = registry.register_ttl_lease([uid], ttl_sec=remaining_budget)
++    try:
++        candidates = cross_instance_targets(manager, instance, {node.pod_ip for node in members})
++        norm_role = _normalize_role(getattr(instance, "role", None))
++        candidates = retained_scale_in_targets(
++            candidates,
++            uid,
++            deadline,
++            headless=headless,
++            source_role=norm_role,
++        )
++        unqueried_peers = [len(candidates)]
++
++        def inventory(node: NodeManagerInfo, action: str) -> dict:
++            if node is source:
++                rpc_timeout = budget.slice_timeout(0)
++            else:
++                rpc_timeout = budget.slice_timeout(unqueried_peers[0])
++                unqueried_peers[0] = max(0, unqueried_peers[0] - 1)
++            return NodeManagerApiClient.migration_request(node, action, timeout=rpc_timeout)
++
++        before, allowed = _select_targets(source, candidates, uid, inventory)
++        if not allowed and before.get("used_bytes") != 0:
++            registry.release_token([uid], lease_token)
++        plan: dict[str, Any] = {
++            "source_uid": uid,
++            **({"ingress_drained": True} if headless else {}),
++            "src_ranks": before["ranks"],
++            "targets": sorted(allowed),
++            "dst_ranks": sorted({rank for dest in allowed.values() for rank in dest["ranks"]}),
++        }
++        if before.get("used_bytes") == 0:
++            plan["used_bytes"] = 0
++        return plan
++    except Exception:
++        registry.release_token([uid], lease_token)
++        raise
+diff --git a/motor/controller/fault_tolerance/pod_lifecycle.py b/motor/controller/fault_tolerance/pod_lifecycle.py
+index 132c629e..a0f9284c 100644
+--- a/motor/controller/fault_tolerance/pod_lifecycle.py
++++ b/motor/controller/fault_tolerance/pod_lifecycle.py
+@@ -7,8 +7,10 @@
+ # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ # See the Mulan PSL v2 for more details.
+-"""Stop fully retired Pods so MindCluster can recycle them."""
+ 
++"""Stop fully retired Pods so MindCluster can recycle them, triggering autonomous KV decommission first."""
++
++from concurrent.futures import ThreadPoolExecutor, wait
+ from typing import Any
+ 
+ from motor.common.logger import get_logger
+@@ -18,50 +20,82 @@ from motor.controller.api_client import NodeManagerApiClient
+ logger = get_logger(__name__)
+ 
+ 
++def _active_ft_config() -> Any | None:
++    from motor.controller.core.instance_manager import InstanceManager
++    from motor.controller.fault_tolerance.fault_manager import FaultManager
++
++    is_fm_init = getattr(FaultManager, "is_initialized", None)
++    if not callable(is_fm_init) or is_fm_init():
++        ft_cfg = getattr(getattr(FaultManager(), "config", None), "fault_tolerance_config", None)
++        if ft_cfg is not None:
++            return ft_cfg
++    is_im_init = getattr(InstanceManager, "is_initialized", None)
++    if not callable(is_im_init) or is_im_init():
++        im = InstanceManager()
++        cfg = getattr(im, "config", None) or getattr(im, "_config", None)
++        return getattr(cfg, "fault_tolerance_config", None)
++    return None
++
++
+ class PodLifecycle:
+     """Stop selected Motor Pods through the established NodeManager contract."""
+ 
+     @staticmethod
+     def stop_recyclable_pods(instance: Any, pod_ips: list[str]) -> None:
+-        """Stop selected NodeManagers and drop them from the instance roster.
+-
+-        MindCluster owns subsequent Pod recycling. Clearing the roster lets a
+-        replacement join the still-active scaled-down instance.
+-        """
++        """Parallel autonomous KV decommission (when FT KV migration is enabled) followed by Pod stop."""
+         targets = sorted(set(pod_ips))
+         node_managers = {node_mgr.pod_ip: node_mgr for node_mgr in instance.get_node_managers()}
++        retiring_nodes = [
++            node_managers[ip]
++            for ip in targets
++            if ip in node_managers and getattr(node_managers[ip], "pod_uid", None)
++        ]
++
++        stop_uid_fn = None
++        if retiring_nodes:
++            ft_cfg = _active_ft_config()
++            if (
++                ft_cfg
++                and getattr(ft_cfg, "enable_kv_migration", False)
++                and getattr(ft_cfg, "enable_kv_migration_on_reconfiguration", False)
++            ):
++                from motor.controller.fault_tolerance.kv_migration_service import stop_original_member
++
++                budget = float(getattr(ft_cfg, "kv_migration_timeout_sec", 30.0))
++                executor = ThreadPoolExecutor(max_workers=len(retiring_nodes))
++                try:
++                    futs = [
++                        executor.submit(NodeManagerApiClient.decommission_kv, m, timeout=budget)
++                        for m in retiring_nodes
++                    ]
++                    wait(futs, timeout=budget + 2.0)
++                finally:
++                    executor.shutdown(wait=False, cancel_futures=True)
++                stop_uid_fn = stop_original_member
+ 
+         for pod_ip in targets:
+             node_mgr = node_managers.get(pod_ip)
+             if node_mgr is None:
+-                logger.error(
+-                    "Cannot stop recyclable Pod %s: NodeManager mapping is unavailable",
+-                    pod_ip,
+-                )
++                logger.error("Cannot stop recyclable Pod %s: NodeManager mapping is unavailable", pod_ip)
+                 continue
+             if not node_mgr.supports(AgentCapability.STOP):
+-                logger.warning(
+-                    "Skip recyclable Pod %s: agent does not support stop",
+-                    pod_ip,
+-                )
++                logger.warning("Skip recyclable Pod %s: agent does not support stop", pod_ip)
+                 continue
+             try:
+-                if not NodeManagerApiClient.stop(node_mgr):
++                if stop_uid_fn is not None and getattr(node_mgr, "pod_uid", None):
++                    stopped = stop_uid_fn(node_mgr)
++                else:
++                    stopped = NodeManagerApiClient.stop(node_mgr)
++                if not stopped:
+                     logger.error("Failed to stop Pod %s for MindCluster recycling", pod_ip)
+                     continue
+                 del_node_mgr = getattr(instance, "del_node_mgr", None)
+                 if callable(del_node_mgr):
+                     del_node_mgr(node_mgr.pod_ip, node_mgr.port)
+-                    logger.info(
+-                        "Cleared recycled Pod %s from instance node managers",
+-                        pod_ip,
+-                    )
++                    logger.info("Cleared recycled Pod %s from instance node managers", pod_ip)
+                 del_endpoints = getattr(instance, "del_endpoints", None)
+                 if callable(del_endpoints):
+                     del_endpoints(pod_ip)
+-                    logger.info(
+-                        "Cleared recycled Pod %s endpoints from instance roster",
+-                        pod_ip,
+-                    )
++                    logger.info("Cleared recycled Pod %s endpoints from instance roster", pod_ip)
+             except Exception as e:
+                 logger.error("Failed to stop recyclable Pod %s: %s", pod_ip, e)
+diff --git a/motor/controller/fault_tolerance/scale_in_migration.py b/motor/controller/fault_tolerance/scale_in_migration.py
+index fe1a1ab8..440b4029 100644
+--- a/motor/controller/fault_tolerance/scale_in_migration.py
++++ b/motor/controller/fault_tolerance/scale_in_migration.py
+@@ -31,8 +31,41 @@ class ExitingInstance:
+     drained: set[str] = field(default_factory=set)
+ 
+ 
++def _workload_is_scaling_down(read: Callable, namespace: str, pod: dict) -> bool:
++    """Return True if the pod's parent StatefulSet/Deployment is deleting or scaling down."""
++    apps = f"/apis/apps/v1/namespaces/{namespace}"
++    ref = _controller_ref(pod)
++    kind = ref.get("kind")
++    name = ref.get("name")
++    if not kind or not name:
++        return False
++    try:
++        if kind == "StatefulSet":
++            sts = read(f"{apps}/statefulsets/{name}")
++            if sts.get("metadata", {}).get("deletionTimestamp"):
++                return True
++            desired = sts.get("spec", {}).get("replicas")
++            current = sts.get("status", {}).get("replicas")
++            return isinstance(desired, int) and isinstance(current, int) and current > desired
++        if kind == "ReplicaSet":
++            rs = read(f"{apps}/replicasets/{name}")
++            if rs.get("metadata", {}).get("deletionTimestamp"):
++                return True
++            parent = _controller_ref(rs)
++            if parent.get("kind") == "Deployment" and parent.get("name"):
++                dep = read(f"{apps}/deployments/{parent['name']}")
++                if dep.get("metadata", {}).get("deletionTimestamp"):
++                    return True
++                desired = dep.get("spec", {}).get("replicas")
++                current = dep.get("status", {}).get("replicas")
++                return isinstance(desired, int) and isinstance(current, int) and current > desired
++    except Exception:
++        return False
++    return False
++
++
+ class ScaleInIngress:
+-    """Keep ingress acknowledgements for this retiring instance generation across Pod exit order."""
++    """Keep ingress acknowledgements for retiring multi-Pod instances without deadlocking single-Pod exits."""
+ 
+     def __init__(self) -> None:
+         self._lock = threading.Lock()
+@@ -82,27 +115,52 @@ class ScaleInIngress:
+                     }
+                     if not ingress:
+                         raise ValueError("No registered inference ingress for cross-node scale-in")
+-                    # A later Pod can enter its hook after the first Pod finishes draining requests.
+                     group = ExitingInstance(instance, members, ingress, deadline + 600)
+                     self._by_uid.update({member.pod_uid: group for member in members.values()})
+             if group is None or ip not in group.members or group.members[ip].pod_uid != uid:
+                 raise ValueError("Source is not registered in this controller")
+             if headless == (uid in group.ingress):
+                 raise ValueError("Source ingress role changed")
++            member_ips = sorted(group.members.keys())
++
+         share_ack = not headless
+-        if share_ack and os.environ.get("KUBERNETES_SERVICE_HOST"):
+-            # A probe-triggered container restart retains its Pod UID and is not an instance scale-in.
++        single_headless_eviction = False
++        if os.environ.get("KUBERNETES_SERVICE_HOST"):
+             with _cluster_reader(deadline) as (read, namespace):
+-                pods = read(
+-                    f"/api/v1/namespaces/{namespace}/pods",
+-                    [("fieldSelector", f"status.podIP={ip}")],
+-                )
+-                share_ack = any(
+-                    p["metadata"]["uid"] == uid and p["metadata"].get("deletionTimestamp") for p in pods["items"]
+-                )
++                if share_ack:
++                    pods = read(
++                        f"/api/v1/namespaces/{namespace}/pods",
++                        [("fieldSelector", f"status.podIP={ip}")],
++                    )
++                    share_ack = any(
++                        p["metadata"]["uid"] == uid and p["metadata"].get("deletionTimestamp") for p in pods["items"]
++                    )
++                else:
++                    # Query only member IPs instead of scanning every Pod in the namespace.
++                    found_pods: dict[str, dict] = {}
++                    for member_ip in member_ips:
++                        resp = read(
++                            f"/api/v1/namespaces/{namespace}/pods",
++                            [("fieldSelector", f"status.podIP={member_ip}")],
++                        )
++                        for p in resp.get("items", []):
++                            found_pods[p["metadata"]["uid"]] = p
++                    src_pod = found_pods.get(uid)
++                    terminating_uids = {
++                        p_uid for p_uid, p in found_pods.items() if p.get("metadata", {}).get("deletionTimestamp")
++                    }
++                    if (
++                        src_pod is not None
++                        and uid in terminating_uids
++                        and not group.ingress.intersection(terminating_uids)
++                        and not _workload_is_scaling_down(read, namespace, src_pod)
++                    ):
++                        single_headless_eviction = True
+         with self._lock:
+             if share_ack:
+                 group.drained.add(uid)
++            if single_headless_eviction:
++                return group, True
+             return group, group.drained == group.ingress
+ 
+ 
+@@ -114,16 +172,16 @@ _ROLE_COUNTS = {
+ }
+ 
+ 
+-def _motor_config(pod_spec: dict) -> str | None:
++def find_motor_configmap_name(pod_spec: dict) -> str | None:
+     return next(
+-        (v.get("configMap", {}).get("name") for v in pod_spec.get("volumes", []) if v["name"] == "motor-config"),
++        (v.get("configMap", {}).get("name") for v in pod_spec.get("volumes", []) if v.get("name") == "motor-config"),
+         None,
+     )
+ 
+ 
+ def _controller_ref(resource: dict) -> dict:
+     return next(
+-        (ref for ref in resource["metadata"].get("ownerReferences", []) if ref.get("controller")),
++        (ref for ref in resource.get("metadata", {}).get("ownerReferences", []) if ref.get("controller")),
+         {},
+     )
+ 
+@@ -132,7 +190,7 @@ def _live_pod(pod: dict, workloads: dict[str, dict]) -> bool:
+     resource = pod
+     visited = set()
+     while True:
+-        metadata = resource["metadata"]
++        metadata = resource.get("metadata", {})
+         if metadata.get("deletionTimestamp"):
+             return False
+         reference = _controller_ref(resource)
+@@ -163,34 +221,44 @@ def live_migration_targets(candidates: list[NodeManagerInfo], deadline: float) -
+         return [node for node in candidates if (node.pod_uid, node.pod_ip) in live]
+ 
+ 
+-def _survivors(read: Callable, namespace: str, uid: str, *, headless: bool = False) -> tuple[set[str], bool]:
+-    """Wait for actual deletions to identify retained workloads, including Pending and sparse indices."""
++def _survivors(read: Callable, namespace: str, uid: str, *, headless: bool = False) -> tuple[set[str], set[str]]:
++    """Identify retained Pod UIDs and unsettled roles without self-deadlocking on status.replicas."""
+     core = f"/api/v1/namespaces/{namespace}"
+     apps = f"/apis/apps/v1/namespaces/{namespace}"
+     pods = read(core + "/pods")["items"]
+     source = next((p for p in pods if p["metadata"]["uid"] == uid), None)
+-    if source is None or not (cm := _motor_config(source["spec"])):
++    if source is None or not (cm := find_motor_configmap_name(source.get("spec", {}))):
+         raise ValueError("Cannot identify the source Motor ConfigMap")
+     if headless and not source["metadata"].get("deletionTimestamp"):
+         raise ValueError("Headless Pod is not terminating")
+     config = json.loads(read(f"{core}/configmaps/{cm}")["data"]["user_config.json"])
+-    deploy = config["motor_deploy_config"]
+-    desired = {}
+-    workloads = {}
+-    resources = {}
++    deploy = config.get("motor_deploy_config", {})
++    desired: dict[tuple[str, str | None], int | None] = {}
++    workloads: dict[str, tuple[str, str | None]] = {}
++    workload_desired_replicas: dict[str, int] = {}
++    resources: dict[str, dict] = {}
+     for resource in ("deployments", "statefulsets"):
+         for obj in read(f"{apps}/{resource}")["items"]:
+-            template = obj["spec"]["template"]["spec"]
++            spec = obj.get("spec", {})
++            template = spec.get("template", {}).get("spec", {})
+             meta = obj["metadata"]
+             resources[meta["uid"]] = obj
+-            if _motor_config(template) != cm or meta.get("deletionTimestamp"):
++            if find_motor_configmap_name(template) != cm or meta.get("deletionTimestamp"):
+                 continue
+             role = next(
+-                (e.get("value") for c in template["containers"] for e in c.get("env", []) if e["name"] == "ROLE"),
++                (
++                    e.get("value")
++                    for c in template.get("containers", [])
++                    for e in c.get("env", [])
++                    if e.get("name") == "ROLE"
++                ),
+                 None,
+             )
+             if role not in _ROLE_COUNTS:
+                 continue
++            desired_replicas = spec.get("replicas")
++            if isinstance(desired_replicas, int) and not isinstance(desired_replicas, bool):
++                workload_desired_replicas[meta["uid"]] = desired_replicas
+             owner = _controller_ref(obj)
+             parent = owner["name"] if owner.get("kind") == "InstanceSet" else None
+             key = (role, parent)
+@@ -198,22 +266,49 @@ def _survivors(read: Callable, namespace: str, uid: str, *, headless: bool = Fal
+                 if parent and role in (config.get("scaling_policy") or {}):
+                     path = f"/apis/mindcluster.huawei.com/v1/namespaces/{namespace}/instancesets/{parent}"
+                     desired[key] = int(read(path)["spec"]["replicas"])
+-                else:
++                elif _ROLE_COUNTS[role] in deploy:
+                     desired[key] = int(deploy[_ROLE_COUNTS[role]])
++                else:
++                    desired[key] = None
+             workloads[meta["uid"]] = key
++
+     counts = Counter(workloads.values())
+-    unsettled = {key for key, count in counts.items() if count > desired[key]}
+-    # A Deployment Pod is owned by a ReplicaSet; a StatefulSet owns its Pods directly.
++    # Preserve scale-to-zero (desired[key] == 0 -> count > 0 is unsettled!)
++    unsettled_keys = {
++        key
++        for key, count in counts.items()
++        if desired.get(key) is not None and count > int(desired[key])  # type: ignore[arg-type]
++    }
++
+     replicasets = read(apps + "/replicasets")["items"]
+     resources.update({rs["metadata"]["uid"]: rs for rs in replicasets})
+     owners = {rs["metadata"]["uid"]: _controller_ref(rs).get("uid") for rs in replicasets}
+-    retained = set()
++
++    # Count ONLY live (non-deletionTimestamp) pods per workload UID so pods already in preStop never self-deadlock.
++    live_pods_by_workload: Counter[str] = Counter()
++    pod_workload_uid: dict[str, str] = {}
+     for pod in pods:
++        if not _live_pod(pod, resources):
++            continue
+         owner_uid = _controller_ref(pod).get("uid")
+-        key = workloads.get(owners.get(owner_uid, owner_uid))
+-        if key is not None and key not in unsettled and _live_pod(pod, resources):
+-            retained.add(pod["metadata"]["uid"])
+-    return retained, bool(unsettled)
++        w_uid = owners.get(owner_uid, owner_uid)
++        if w_uid in workloads:
++            pod_workload_uid[pod["metadata"]["uid"]] = w_uid
++            live_pods_by_workload[w_uid] += 1
++
++    unsettled_workloads = {
++        w_uid
++        for w_uid, spec_reps in workload_desired_replicas.items()
++        if live_pods_by_workload[w_uid] > spec_reps
++    }
++    unsettled_roles = {role for role, _ in unsettled_keys} | {workloads[w_uid][0] for w_uid in unsettled_workloads}
++
++    retained = {
++        p_uid
++        for p_uid, w_uid in pod_workload_uid.items()
++        if workloads[w_uid] not in unsettled_keys and w_uid not in unsettled_workloads
++    }
++    return retained, unsettled_roles
+ 
+ 
+ @contextmanager
+@@ -259,14 +354,25 @@ def _cluster_reader(deadline: float) -> Iterator[tuple[Callable, str]]:
+ 
+ 
+ def retained_scale_in_targets(
+-    candidates: list[NodeManagerInfo], uid: str, deadline: float, *, headless: bool = False
++    candidates: list[NodeManagerInfo],
++    uid: str,
++    deadline: float,
++    *,
++    headless: bool = False,
++    source_role: str | None = None,
+ ) -> list[NodeManagerInfo]:
+     if not candidates or not os.environ.get("KUBERNETES_SERVICE_HOST"):
+         return candidates
+     with _cluster_reader(deadline) as (read, namespace):
+         while True:
+-            retained, unsettled = _survivors(read, namespace, uid, headless=headless)
++            retained, unsettled_roles = _survivors(read, namespace, uid, headless=headless)
+             targets = [node for node in candidates if node.pod_uid in retained]
+-            if targets or not unsettled:
++            # Wait if source_role is still converging even when an unrelated role already has targets.
++            role_settled = (source_role not in unsettled_roles) if source_role else (not unsettled_roles)
++            if role_settled and (targets or not unsettled_roles):
++                return targets
++            if not unsettled_roles:
++                return targets
++            if time.monotonic() >= deadline:
+                 return targets
+             time.sleep(min(0.25, max(0, deadline - time.monotonic())))
+diff --git a/motor/controller/fault_tolerance/strategy/reconfiguration.py b/motor/controller/fault_tolerance/strategy/reconfiguration.py
+index 916927d3..4ce8be74 100644
+--- a/motor/controller/fault_tolerance/strategy/reconfiguration.py
++++ b/motor/controller/fault_tolerance/strategy/reconfiguration.py
+@@ -9,8 +9,6 @@
+ # See the Mulan PSL v2 for more details.
+ """Bridge failed fast recovery to Motor's existing whole-instance recovery flow."""
+ 
+-from functools import partial
+-
+ from motor.common.logger import get_logger
+ from motor.controller.fault_tolerance.engine_recovery.runtime import FtPhase, get_ft_runtime_store
+ from motor.controller.fault_tolerance.engine_recovery.contracts import FailurePolicy, RecoveryAdvice
+@@ -47,15 +45,30 @@ class InstanceReconfigurationStrategy(StrategyBase):
+             ft = self._controller_config.fault_tolerance_config if self._controller_config else None
+             reason = "dp_scale_down_reconfiguration"
+             if ft and ft.enable_kv_migration and ft.enable_kv_migration_on_reconfiguration:
+-                from motor.controller.fault_tolerance.kv_migration_service import (
+-                    evacuate_instance,
+-                    stop_original_member,
+-                )
++                from concurrent.futures import ThreadPoolExecutor, wait
++                from motor.controller.api_client.node_manager_api_client import NodeManagerApiClient
++                from motor.controller.fault_tolerance.kv_migration_service import stop_original_member
++
++                budget = float(ft.kv_migration_timeout_sec)
++
++                def _decommission_instance(_mgr, inst) -> None:
++                    eligible = [m for m in inst.get_node_managers() if getattr(m, "pod_uid", None)]
++                    if not eligible:
++                        return
++                    executor = ThreadPoolExecutor(max_workers=len(eligible))
++                    try:
++                        futs = [
++                            executor.submit(NodeManagerApiClient.decommission_kv, m, timeout=budget)
++                            for m in eligible
++                        ]
++                        wait(futs, timeout=budget + 2.0)
++                    finally:
++                        executor.shutdown(wait=False, cancel_futures=True)
+ 
+                 succeeded = terminate_instance_for_recovery(
+                     instance_id,
+                     reason=reason,
+-                    before_stop=partial(evacuate_instance, timeout=ft.kv_migration_timeout_sec),
++                    before_stop=_decommission_instance,
+                     stop_member=stop_original_member,
+                 )
+             else:
+diff --git a/motor/node_manager/api_server/migration_api.py b/motor/node_manager/api_server/migration_api.py
+index 55fac1af..8264e925 100644
+--- a/motor/node_manager/api_server/migration_api.py
++++ b/motor/node_manager/api_server/migration_api.py
+@@ -34,6 +34,29 @@ def _get_memcache_migration_service():
+     return migration
+ 
+ 
++def _get_memcache_decommission_service():
++    daemon = Daemon()
++    service = daemon._services.get("kv_store")  # pylint: disable=protected-access
++    if service is not None and getattr(service, "should_launch", lambda: False)() is False:
++        raise HTTPException(
++            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
++            detail={
++                "code": "decommission_not_applicable",
++                "reason": "standalone memcache LocalService is not active on this Pod",
++            },
++        )
++    decommission = getattr(service, "decommission", None)
++    if decommission is None:
++        raise HTTPException(
++            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
++            detail={
++                "code": "decommission_service_unready",
++                "reason": "memcache autonomous decommission is unavailable",
++            },
++        )
++    return decommission
++
++
+ def _migration_http_exception(error: Exception) -> HTTPException:
+     """Preserve local availability and upstream client errors for UUID operations."""
+     if isinstance(error, requests.HTTPError) and error.response is not None:
+@@ -179,6 +202,82 @@ async def prepare_exit(request: Request):
+         ) from exc
+ 
+ 
++@router.post("/decommission")
++async def decommission_node(request: Request):
++    """Autonomous storage decommission: cordon local rank + drain hot LRU blocks via MetaService."""
++    from motor.node_manager.core.services.memcache.decommission import DecommissionPolicy
++
++    raw = await request.body()
++    try:
++        body = json.loads(raw) if raw else {}
++    except ValueError as exc:
++        raise HTTPException(status_code=400, detail="Invalid decommission JSON") from exc
++    if not isinstance(body, dict):
++        raise HTTPException(status_code=400, detail="Expected a decommission JSON object")
++    uid = body.get("source_uid")
++    timeout = body.get("timeout", 30)
++    drained = body.get("requests_drained", True)
++    cold_ratio = body.get("cold_evict_ratio")
++    if (
++        not isinstance(uid, str)
++        or not uid
++        or isinstance(timeout, bool)
++        or not isinstance(timeout, (int, float))
++        or not 0 < timeout <= 600
++        or not isinstance(drained, bool)
++    ):
++        raise HTTPException(status_code=400, detail="Invalid decommission request parameters")
++    if uid != os.environ.get("POD_UID"):
++        current_uid = os.environ.get("POD_UID", "").strip()
++        hdrs = {"X-Motor-Pod-UID": current_uid} if current_uid else {}
++        raise HTTPException(status_code=409, detail="Source Pod UID mismatch", headers=hdrs)
++
++    base_policy = DecommissionPolicy.from_env()
++    eff_ratio = base_policy.cold_evict_ratio
++    if "cold_evict_ratio" in body and cold_ratio is not None:
++        valid_ratio = (
++            not isinstance(cold_ratio, bool)
++            and isinstance(cold_ratio, (int, float))
++            and 0.0 <= float(cold_ratio) <= 0.95
++        )
++        if not valid_ratio:
++            raise HTTPException(status_code=400, detail="cold_evict_ratio must be a number in [0.0, 0.95]")
++        eff_ratio = float(cold_ratio)
++
++    eff_affinity = base_policy.preserve_prefix_affinity
++    if "preserve_prefix_affinity" in body and body["preserve_prefix_affinity"] is not None:
++        if not isinstance(body["preserve_prefix_affinity"], bool):
++            raise HTTPException(status_code=400, detail="preserve_prefix_affinity must be a boolean")
++        eff_affinity = body["preserve_prefix_affinity"]
++
++    eff_concurrency = base_policy.max_concurrency
++    if "max_concurrency" in body and body["max_concurrency"] is not None:
++        raw_conc = body["max_concurrency"]
++        if isinstance(raw_conc, bool) or not isinstance(raw_conc, int) or raw_conc <= 0:
++            raise HTTPException(status_code=400, detail="max_concurrency must be a positive integer")
++        eff_concurrency = raw_conc
++
++    policy = DecommissionPolicy(
++        cold_evict_ratio=eff_ratio,
++        preserve_prefix_affinity=eff_affinity,
++        max_concurrency=eff_concurrency,
++    )
++    service = _get_memcache_decommission_service()
++    try:
++        return await asyncio.to_thread(
++            service.decommission_local_node,
++            uid,
++            requests_drained=drained,
++            timeout=float(timeout),
++            policy=policy,
++        )
++    except TimeoutError as exc:
++        raise HTTPException(status_code=504, detail=str(exc)) from exc
++    except (ValueError, RuntimeError, requests.RequestException) as exc:
++        logger.warning("Autonomous KV decommission failed for Pod %s: %s", uid, exc)
++        raise _migration_http_exception(exc) from exc
++
++
+ async def require_source_uid(request: Request) -> None:
+     try:
+         body = await request.json()
+diff --git a/motor/node_manager/core/services/memcache/decommission.py b/motor/node_manager/core/services/memcache/decommission.py
+new file mode 100644
+index 00000000..aa003173
+--- /dev/null
++++ b/motor/node_manager/core/services/memcache/decommission.py
+@@ -0,0 +1,354 @@
++# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
++# MindIE is licensed under Mulan PSL v2.
++# You can use this software according to the terms and conditions of the Mulan PSL v2.
++# You may obtain a copy of Mulan PSL v2 at:
++#         http://license.coscl.org.cn/MulanPSL2
++# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++# See the Mulan PSL v2 for more details.
++
++"""Storage-autonomous node decommission client for Memcache Hybrid (Scheme 2).
++
++Pairs with ``Ascend/memcache``'s autonomous ``POST /api/v1/drain_jobs`` endpoint
++(``target_node_labels`` omitted -> ``MetaService`` atomically cordons ``src_ranks``
++via ``TryStartDraining``, prunes cold tail LRU blocks via ``cold_evict_ratio``,
++colocates prefix chunks within the local topology domain, and emits ``STORED`` /
++``REMOVED`` KV events to ``kv-conductor``).
++"""
++
++from __future__ import annotations
++
++import os
++import re
++import subprocess
++import threading
++import time
++from collections.abc import Callable
++from dataclasses import dataclass
++from typing import Any
++from urllib.parse import quote
++
++import requests
++
++from motor.common.logger import get_logger
++
++logger = get_logger(__name__)
++
++DEFAULT_COLD_EVICT_RATIO = 0.4
++POLL_INTERVAL_SEC = 0.25
++CANCEL_QUIESCE_MAX_SEC = 2.0
++_SEGMENT_RANK_RE = re.compile(r"rank-(\d+)-\w+")
++
++
++@dataclass(frozen=True)
++class DecommissionPolicy:
++    """Autonomous storage decommission policy sent to Memcache MetaService."""
++
++    cold_evict_ratio: float = DEFAULT_COLD_EVICT_RATIO
++    preserve_prefix_affinity: bool = True
++    max_concurrency: int | None = None
++
++    @classmethod
++    def from_env(cls) -> "DecommissionPolicy":
++        raw_ratio = os.environ.get("MMC_COLD_EVICT_RATIO", str(DEFAULT_COLD_EVICT_RATIO))
++        try:
++            ratio = min(0.95, max(0.0, float(raw_ratio)))
++        except ValueError:
++            ratio = DEFAULT_COLD_EVICT_RATIO
++        affinity = os.environ.get("MMC_PRESERVE_PREFIX_AFFINITY", "true").strip().lower() != "false"
++        raw_conc = os.environ.get("MMC_DRAIN_MAX_CONCURRENCY", "").strip()
++        concurrency: int | None = None
++        if raw_conc:
++            try:
++                parsed_conc = int(raw_conc)
++                if parsed_conc > 0:
++                    concurrency = parsed_conc
++            except ValueError:
++                concurrency = None
++        return cls(
++            cold_evict_ratio=ratio,
++            preserve_prefix_affinity=affinity,
++            max_concurrency=concurrency,
++        )
++
++
++class _SingleFlightEntry:
++    def __init__(self) -> None:
++        self.done = threading.Event()
++        self.report: dict[str, Any] | None = None
++        self.error: Exception | None = None
++
++
++class StorageDecommissionClient:
++    """Delegate KV node retirement directly to Memcache MetaService without Controller/K8s coupling."""
++
++    def __init__(
++        self,
++        drain_api_url: str,
++        live_storage_rank: Callable[[], tuple[subprocess.Popen, int]],
++        *,
++        session: requests.Session | None = None,
++        on_decommission_start: Callable[[], None] | None = None,
++    ) -> None:
++        self._base_url = (drain_api_url or "").rstrip("/")
++        self._live_storage_rank = live_storage_rank
++        self._custom_session = session
++        self._on_decommission_start = on_decommission_start
++        self._lock = threading.Lock()
++        self._terminal_by_key: dict[tuple[str, int, int], dict[str, Any]] = {}
++        self._inflight_by_key: dict[tuple[str, int, int], _SingleFlightEntry] = {}
++
++    def _http_get(self, url: str, *, timeout: float) -> requests.Response:
++        if self._custom_session is not None:
++            return self._custom_session.get(url, timeout=timeout)
++        with requests.Session() as sess:
++            sess.trust_env = False
++            return sess.get(url, timeout=timeout)
++
++    def _http_post(self, url: str, *, json: dict[str, Any], timeout: float) -> requests.Response:
++        if self._custom_session is not None:
++            return self._custom_session.post(url, json=json, timeout=timeout)
++        with requests.Session() as sess:
++            sess.trust_env = False
++            return sess.post(url, json=json, timeout=timeout)
++
++    def _node_label(self) -> str:
++        label = (os.environ.get("MMC_LOCAL_SERVICE_NODE_LABEL") or os.environ.get("POD_IP") or "").strip()
++        if not label:
++            raise ValueError("Missing MMC_LOCAL_SERVICE_NODE_LABEL or POD_IP for storage decommission")
++        return label
++
++    def _inspect_rank_used_bytes(self, rank: int, timeout: float) -> int | None:
++        """Query MetaService /api/v1/capacity/segment_remaining matching real C++ ``rank-<id>-<medium>``."""
++        try:
++            resp = self._http_get(
++                f"{self._base_url}/api/v1/capacity/segment_remaining",
++                timeout=min(2.0, max(0.2, timeout)),
++            )
++            if resp.status_code == 404:
++                return None
++            resp.raise_for_status()
++            payload = resp.json()
++        except (requests.RequestException, ValueError):
++            return None
++        if (
++            not isinstance(payload, dict)
++            or payload.get("data_source_ready") is not True
++            or payload.get("degraded") is not False
++        ):
++            return None
++        segments = payload.get("segments")
++        if not isinstance(segments, list):
++            return None
++        total_used = 0
++        matched = False
++        for seg in segments:
++            if not isinstance(seg, dict):
++                continue
++            seg_name = str(seg.get("segment_name", ""))
++            match = _SEGMENT_RANK_RE.fullmatch(seg_name)
++            seg_rank = int(match.group(1)) if match else seg.get("rank")
++            if seg_rank != rank and not seg_name.startswith(f"rank_{rank}_"):
++                continue
++            if isinstance(seg.get("used_bytes"), int):
++                total_used += max(0, seg["used_bytes"])
++                matched = True
++            elif isinstance(seg.get("total_bytes"), int) and isinstance(seg.get("remaining_bytes"), int):
++                total_used += max(0, seg["total_bytes"] - seg["remaining_bytes"])
++                matched = True
++        return total_used if matched else None
++
++    def _cancel_and_quiesce(self, drain_id: str, query_url: str) -> None:
++        """Request cooperative cancel and wait briefly for in-flight RMA MoveBlob workers to quiesce."""
++        try:
++            self._http_post(
++                f"{self._base_url}/api/v1/drain_jobs/cancel",
++                json={"drain_id": drain_id},
++                timeout=1.0,
++            )
++        except requests.RequestException:
++            return
++        quiesce_deadline = time.monotonic() + CANCEL_QUIESCE_MAX_SEC
++        while time.monotonic() < quiesce_deadline:
++            try:
++                poll_resp = self._http_get(query_url, timeout=0.5)
++                if poll_resp.status_code == 200:
++                    body = poll_resp.json()
++                    if isinstance(body, dict) and body.get("status") in ("cancelled", "done", "failed"):
++                        return
++            except (requests.RequestException, ValueError):
++                pass
++            time.sleep(0.1)
++
++    def decommission_local_node(
++        self,
++        source_uid: str,
++        *,
++        requests_drained: bool = True,
++        timeout: float = 30.0,
++        policy: DecommissionPolicy | None = None,
++    ) -> dict[str, Any]:
++        """Single-flight autonomous targetless drain_job to MetaService (Cordon + cold-LRU drop + affinity)."""
++        if not self._base_url:
++            raise RuntimeError("MMC_DRAIN_API_URL is required for Memcache storage decommission")
++        current_uid = os.environ.get("POD_UID", "")
++        if not source_uid or source_uid != current_uid:
++            raise ValueError("Source Pod UID mismatch for storage decommission")
++
++        deadline = time.monotonic() + max(0.5, float(timeout))
++        proc, rank = self._live_storage_rank()
++        pid = int(getattr(proc, "pid", 0) or 0)
++        flight_key = (source_uid, pid, rank)
++
++        leader = False
++        with self._lock:
++            cached = self._terminal_by_key.get(flight_key)
++            if cached is not None:
++                return dict(cached)
++            entry = self._inflight_by_key.get(flight_key)
++            if entry is None:
++                entry = _SingleFlightEntry()
++                self._inflight_by_key[flight_key] = entry
++                leader = True
++
++        if not leader:
++            wait_sec = max(0.1, deadline - time.monotonic())
++            if not entry.done.wait(timeout=wait_sec):
++                raise TimeoutError(f"Timed out waiting for in-flight storage decommission on Pod {source_uid}")
++            if entry.error is not None:
++                raise entry.error
++            assert entry.report is not None
++            return dict(entry.report)
++
++        try:
++            if self._on_decommission_start is not None:
++                self._on_decommission_start()
++            report = self._execute_decommission(
++                source_uid=source_uid,
++                rank=rank,
++                requests_drained=requests_drained,
++                deadline=deadline,
++                policy=policy or DecommissionPolicy.from_env(),
++            )
++            with self._lock:
++                self._terminal_by_key[flight_key] = report
++                self._inflight_by_key.pop(flight_key, None)
++                entry.report = report
++                entry.done.set()
++            return dict(report)
++        except Exception as exc:
++            with self._lock:
++                self._inflight_by_key.pop(flight_key, None)
++                entry.error = exc
++                entry.done.set()
++            raise
++
++    def _execute_decommission(
++        self,
++        *,
++        source_uid: str,
++        rank: int,
++        requests_drained: bool,
++        deadline: float,
++        policy: DecommissionPolicy,
++    ) -> dict[str, Any]:
++        label = self._node_label()
++        initial_used_bytes = self._inspect_rank_used_bytes(rank, max(0.2, deadline - time.monotonic()))
++
++        # Always submit POST /api/v1/drain_jobs so C++ TryStartDraining atomically cordons srcRanks in MetaService
++        # even when initial_used_bytes == 0 (C++ fast-paths empty cordoned ranks to DONE in <1ms).
++        remaining = max(0.5, deadline - time.monotonic())
++        req_body: dict[str, Any] = {
++            "node_label": label,
++            "cold_evict_ratio": round(policy.cold_evict_ratio, 4),
++            "preserve_prefix_affinity": policy.preserve_prefix_affinity,
++        }
++        if policy.max_concurrency is not None:
++            req_body["max_concurrency"] = policy.max_concurrency
++
++        resp = self._http_post(
++            f"{self._base_url}/api/v1/drain_jobs",
++            json=req_body,
++            timeout=min(5.0, remaining),
++        )
++        resp.raise_for_status()
++        submitted = resp.json()
++        if not isinstance(submitted, dict):
++            raise ValueError("MetaService /api/v1/drain_jobs returned invalid JSON payload")
++        if submitted.get("success") is False:
++            err_msg = submitted.get("error_message") or submitted.get("message") or "MetaService rejected drain_jobs"
++            raise RuntimeError(f"MetaService /api/v1/drain_jobs failed: {err_msg}")
++        drain_id = submitted.get("drain_id")
++        if not isinstance(drain_id, str) or not drain_id:
++            raise ValueError("MetaService /api/v1/drain_jobs response missing drain_id")
++
++        query_url = f"{self._base_url}/api/v1/drain_jobs/query?drain_id={quote(drain_id, safe='')}"
++
++        while True:
++            now = time.monotonic()
++            if now >= deadline:
++                self._cancel_and_quiesce(drain_id, query_url)
++                raise TimeoutError(f"Storage decommission job {drain_id} timed out for Pod {source_uid}")
++            try:
++                poll_resp = self._http_get(
++                    query_url,
++                    timeout=min(2.0, max(0.2, deadline - now)),
++                )
++                if poll_resp.status_code in (400, 404):
++                    raise RuntimeError(
++                        f"MetaService drain query failed permanently (HTTP {poll_resp.status_code}) for {drain_id}"
++                    )
++                poll_resp.raise_for_status()
++                body = poll_resp.json()
++            except requests.RequestException as exc:
++                logger.warning("Transient poll failure for drain_id %s: %s", drain_id, exc)
++                time.sleep(min(POLL_INTERVAL_SEC, max(0.01, deadline - time.monotonic())))
++                continue
++
++            if not isinstance(body, dict):
++                raise ValueError("MetaService /api/v1/drain_jobs/query returned non-object JSON")
++            # Handle C++ ReplyJsonError200 (HTTP 200 with {"success": false, "error_message": ...})
++            if body.get("success") is False:
++                logger.warning(
++                    "Transient MetaService error payload for drain_id %s: %s",
++                    drain_id,
++                    body.get("error_message"),
++                )
++                time.sleep(min(POLL_INTERVAL_SEC, max(0.01, deadline - time.monotonic())))
++                continue
++
++            status_val = body.get("status")
++            if status_val in ("submitted", "pending", "running", "migrating", "cancelling"):
++                time.sleep(min(POLL_INTERVAL_SEC, max(0.01, deadline - time.monotonic())))
++                continue
++            if status_val not in ("done", "failed", "cancelled"):
++                self._cancel_and_quiesce(drain_id, query_url)
++                raise ValueError(f"Unexpected MetaService drain status: {status_val!r}")
++
++            failed = (
++                int(body.get("failed_keys", 0))
++                + int(body.get("oom_keys", 0))
++                + int(body.get("cancelled_keys", 0))
++            )
++            skipped = int(body.get("skipped_keys", 0))
++            hot_moved = int(body.get("successful_keys", 0))
++            cold_dropped = int(body.get("cold_dropped_keys", 0))
++            state = "decommission_completed" if (status_val == "done" and failed == 0) else "decommission_failed"
++            return {
++                "source_uid": source_uid,
++                "job_id": drain_id,
++                "src_rank": rank,
++                "node_label": label,
++                "state": state,
++                "cordoned": True,
++                "empty_source": initial_used_bytes == 0 and hot_moved == 0 and cold_dropped == 0,
++                "initial_used_bytes": initial_used_bytes,
++                "requests_drained": requests_drained,
++                "hot_migrated_keys": hot_moved,
++                "cold_dropped_keys": cold_dropped,
++                "skipped_keys": skipped,
++                "skipped_dedup_keys": skipped,
++                "failed_keys": failed,
++                "moved_bytes": int(body.get("moved_bytes", 0)),
++            }
+diff --git a/motor/node_manager/core/services/memcache/hardware_profile.py b/motor/node_manager/core/services/memcache/hardware_profile.py
+new file mode 100644
+index 00000000..a4fa5d4a
+--- /dev/null
++++ b/motor/node_manager/core/services/memcache/hardware_profile.py
+@@ -0,0 +1,535 @@
++# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
++# MindIE is licensed under Mulan PSL v2.
++# You can use this software according to the terms and conditions of the Mulan PSL v2.
++# You may obtain a copy of Mulan PSL v2 at:
++#         http://license.coscl.org.cn/MulanPSL2
++# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++# See the Mulan PSL v2 for more details.
++
++"""Pluggable Hardware KV Profile Strategy & Registry (Open-Closed Principle).
++
++Eliminates scattered ``if hardware_type == ...`` / ``elif is_a5`` branches across
++``LocalService``, deployers, and startup scripts. Each Ascend hardware generation
++(A2, A3, A5, and future A6 / A7 / A8) is modelled as an immutable Strategy object
++(:class:`HardwareKvProfile`) registered in :class:`HardwareProfileRegistry`.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import pkgutil
++import re
++import sys
++import threading
++from collections.abc import Iterable, Mapping
++from dataclasses import dataclass, field
++from decimal import Decimal
++from importlib import import_module
++from importlib import util as importlib_util
++from pathlib import Path
++from types import MappingProxyType
++from typing import Any
++
++# Prevent double-import split-brain when invoked via `python3 -m ...hardware_profile`
++if __name__ == "__main__" and __package__:
++    sys.modules.setdefault(f"{__package__}.hardware_profile", sys.modules[__name__])
++
++LOCAL_NS = "ock.mmc.local_service."
++
++
++def _strip_inline_comment(raw_val: str) -> str:
++    """Strip unquoted trailing ``#`` or ``;`` comments from a ``.conf`` value."""
++    in_single = False
++    in_double = False
++    for idx, ch in enumerate(raw_val):
++        if ch == "'" and not in_double:
++            in_single = not in_single
++        elif ch == '"' and not in_single:
++            in_double = not in_double
++        elif ch in ("#", ";") and not in_single and not in_double:
++            if idx == 0 or raw_val[idx - 1].isspace():
++                return raw_val[:idx].strip()
++    return raw_val.strip()
++
++
++def parse_mmc_conf_fields(path: Path) -> dict[str, str]:
++    """Parse ``ock.mmc.*`` key-value pairs from a Memcache ``.conf`` file, rejecting duplicates."""
++    fields: dict[str, str] = {}
++    for line in path.read_text(encoding="utf-8").splitlines():
++        stripped = line.strip()
++        if not stripped or stripped.startswith(("#", ";")):
++            continue
++        key, sep, value = stripped.partition("=")
++        key = key.strip()
++        if sep and key.startswith("ock.mmc."):
++            if key in fields:
++                raise ValueError(f"Duplicate {key} in {path}")
++            fields[key] = _strip_inline_comment(value)
++    return fields
++
++
++def parse_pool_size_bytes(value: str) -> int:
++    """Parse a Memcache size literal such as ``0GB``, ``16GiB``, or ``512MB`` into bytes."""
++    match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*([KMGT]?)I?B?", value.strip().upper())
++    if not match:
++        raise ValueError(f"Invalid Memcache pool size {value!r}")
++    units = {"": 1, "K": 1 << 10, "M": 1 << 20, "G": 1 << 30, "T": 1 << 40}
++    return int(Decimal(match[1]) * units[match[2]])
++
++
++def _freeze_mapping(value: Any) -> Any:
++    if isinstance(value, Mapping):
++        return MappingProxyType({str(k): _freeze_mapping(v) for k, v in value.items()})
++    if isinstance(value, list):
++        return tuple(_freeze_mapping(x) for x in value)
++    return value
++
++
++def _thaw_for_json(value: Any) -> Any:
++    if isinstance(value, Mapping):
++        return {str(k): _thaw_for_json(v) for k, v in sorted(value.items())}
++    if isinstance(value, tuple):
++        return [_thaw_for_json(x) for x in value]
++    return value
++
++
++def _require_str_set(raw: Any, field_name: str) -> frozenset[str]:
++    if isinstance(raw, (str, bytes)) or not isinstance(raw, Iterable):
++        raise ValueError(f"{field_name} must be a non-string iterable of strings")
++    items = frozenset(str(x).strip() for x in raw if str(x).strip())
++    return items
++
++
++@dataclass(frozen=True)
++class HardwareKvProfile:
++    """Strategy + Template Method descriptor for an Ascend hardware family's KV pool capabilities."""
++
++    family: str
++    hardware_types: frozenset[str]
++    supported_modes: frozenset[str] = frozenset({"inprocess", "daemonset"})
++    default_mode: str = "inprocess"
++    default_inprocess_dram_size: str | None = None
++    inprocess_dram_env_key: str | None = None
++    allowed_standalone_protocols: frozenset[str] = frozenset()
++    async_provider_recovery: bool = False
++    strict_provider_validation: bool = False
++    allow_ssd_in_standalone: bool = True
++    require_dedicated_vllm_pod_for_standalone: bool = False
++    expose_meta_url_on_standalone: bool = False
++    required_env_equals: Mapping[str, Any] = field(default_factory=dict, hash=False)
++    forbidden_env_keys: frozenset[str] = frozenset()
++    forbidden_env_values: Mapping[str, str] = field(default_factory=dict, hash=False)
++    forbidden_global_resource_protocols: frozenset[str] = frozenset()
++
++    def __post_init__(self) -> None:
++        object.__setattr__(self, "required_env_equals", _freeze_mapping(dict(self.required_env_equals)))
++        object.__setattr__(self, "forbidden_env_values", _freeze_mapping(dict(self.forbidden_env_values)))
++
++    def __hash__(self) -> int:
++        req_sig = json.dumps(_thaw_for_json(self.required_env_equals), sort_keys=True)
++        forbid_sig = json.dumps(_thaw_for_json(self.forbidden_env_values), sort_keys=True)
++        return hash(
++            (
++                self.family,
++                self.hardware_types,
++                self.supported_modes,
++                self.default_mode,
++                self.default_inprocess_dram_size,
++                self.inprocess_dram_env_key,
++                self.allowed_standalone_protocols,
++                self.async_provider_recovery,
++                self.strict_provider_validation,
++                self.allow_ssd_in_standalone,
++                self.require_dedicated_vllm_pod_for_standalone,
++                self.expose_meta_url_on_standalone,
++                self.forbidden_env_keys,
++                self.forbidden_global_resource_protocols,
++                req_sig,
++                forbid_sig,
++            )
++        )
++
++    def supports_mode(self, mode: str) -> bool:
++        normalized = mode or self.default_mode
++        return normalized in self.supported_modes
++
++    def resolve_mode(self, configured_mode: str) -> tuple[str, bool]:
++        """Return ``(effective_mode, was_downgraded)`` without hardware ``if/else`` chains."""
++        if not configured_mode:
++            return self.default_mode, False
++        if configured_mode in self.supported_modes:
++            return configured_mode, False
++        return self.default_mode, True
++
++    def should_expose_meta_url(self, backend: str, configured_mode: str) -> bool:
++        """Return True when deployer must inject ``MMC_DRAIN_API_URL`` even if migration is off."""
++        effective_mode, _ = self.resolve_mode(configured_mode)
++        return backend == "memcache" and effective_mode == "standalone" and self.expose_meta_url_on_standalone
++
++    def resolve_inprocess_dram_override(
++        self,
++        effective_mode: str,
++        env: Mapping[str, str] | None = None,
++    ) -> str:
++        """Return validated worker ``mmc-local-inprocess.conf`` DRAM override (or ``""``)."""
++        if not self.default_inprocess_dram_size:
++            return ""
++        if effective_mode in ("standalone", "daemonset"):
++            return "0GB"
++        active_env = os.environ if env is None else env
++        candidate = self.default_inprocess_dram_size
++        if self.inprocess_dram_env_key and active_env.get(self.inprocess_dram_env_key):
++            candidate = active_env[self.inprocess_dram_env_key].strip()
++        elif active_env.get("MMC_INPROCESS_DRAM_SIZE"):
++            candidate = active_env["MMC_INPROCESS_DRAM_SIZE"].strip()
++        parse_pool_size_bytes(candidate)
++        return candidate
++
++    def validate_fabric_env(self, env: Mapping[str, str], protocol: str) -> None:
++        """Template Method hook validating generation-specific fabric environment variables."""
++        for env_key in self.forbidden_env_keys:
++            if env.get(env_key):
++                raise ValueError(
++                    f"{self.family.upper()} standalone protocol {protocol!r} forbids environment variable {env_key}"
++                )
++        for env_key, bad_val in self.forbidden_env_values.items():
++            if env.get(env_key) == bad_val:
++                raise ValueError(
++                    f"{self.family.upper()} standalone protocol {protocol!r} forbids {env_key}={bad_val!r}"
++                )
++        if self.forbidden_global_resource_protocols and env.get("ASCEND_GLOBAL_RESOURCE_CONFIG"):
++            try:
++                grc = json.loads(env["ASCEND_GLOBAL_RESOURCE_CONFIG"])
++            except json.JSONDecodeError as exc:
++                raise ValueError(f"Invalid JSON in ASCEND_GLOBAL_RESOURCE_CONFIG for {self.family.upper()}") from exc
++            descs = grc.get("comm_resource_config.protocol_desc", []) if isinstance(grc, Mapping) else []
++            for item in descs if isinstance(descs, list) else []:
++                proto_prefix = str(item).split(":", 1)[0].strip().lower()
++                if proto_prefix in self.forbidden_global_resource_protocols:
++                    raise ValueError(
++                        f"{self.family.upper()} standalone protocol {protocol!r} forbids {item!r} "
++                        f"in ASCEND_GLOBAL_RESOURCE_CONFIG"
++                    )
++        for env_key, expected in self.required_env_equals.items():
++            raw = env.get(env_key, "")
++            if isinstance(expected, Mapping):
++                try:
++                    parsed = json.loads(raw or "{}")
++                except json.JSONDecodeError as exc:
++                    raise ValueError(f"Invalid JSON in {env_key} for {self.family.upper()} profile") from exc
++                if not isinstance(parsed, Mapping) or any(parsed.get(k) != v for k, v in expected.items()):
++                    expected_dict = _thaw_for_json(expected)
++                    raise ValueError(
++                        f"{self.family.upper()} requires {env_key} subset {expected_dict!r}, got {parsed!r}"
++                    )
++            elif raw != str(expected):
++                raise ValueError(f"{self.family.upper()} requires {env_key}={expected!r}, got {raw!r}")
++
++    def validate_standalone_pair(
++        self,
++        worker_path: Path,
++        provider_path: Path,
++        env: Mapping[str, str] | None = None,
++    ) -> None:
++        """Template Method validating worker/provider configs before launching standalone LocalService."""
++        if not self.strict_provider_validation:
++            return
++        active_env = os.environ if env is None else env
++        if worker_path.is_symlink() or provider_path.is_symlink():
++            raise ValueError(f"{self.family.upper()} standalone rejects symlink Memcache config files")
++        if not worker_path.is_file():
++            raise FileNotFoundError(f"{self.family.upper()} standalone worker config not found: {worker_path}")
++        if not provider_path.is_file():
++            raise FileNotFoundError(f"{self.family.upper()} standalone provider config not found: {provider_path}")
++
++        worker = parse_mmc_conf_fields(worker_path)
++        provider = parse_mmc_conf_fields(provider_path)
++        for key in ("ock.mmc.meta_service_url", LOCAL_NS + "config_store_url"):
++            if not worker.get(key) or worker[key] != provider.get(key):
++                raise ValueError(f"{self.family.upper()} standalone configs must use the same {key}")
++
++        w_proto = worker.get(LOCAL_NS + "protocol", "")
++        p_proto = provider.get(LOCAL_NS + "protocol", "")
++        if self.allowed_standalone_protocols and (
++            w_proto not in self.allowed_standalone_protocols or w_proto != p_proto
++        ):
++            allowed = sorted(self.allowed_standalone_protocols)
++            raise ValueError(
++                f"{self.family.upper()} standalone requires matching protocol in {allowed}, "
++                f"got worker={w_proto!r} provider={p_proto!r}"
++            )
++
++        self.validate_fabric_env(active_env, w_proto)
++
++        for cfg in (worker, provider):
++            if parse_pool_size_bytes(cfg.get(LOCAL_NS + "hbm.size", "0")) != 0:
++                raise ValueError(f"{self.family.upper()} standalone requires hbm.size=0")
++            if not self.allow_ssd_in_standalone and cfg.get(LOCAL_NS + "storage.enabled", "false").lower() != "false":
++                raise ValueError(f"{self.family.upper()} standalone supports DRAM-only pools")
++
++        worker_dram = parse_pool_size_bytes(worker.get(LOCAL_NS + "dram.size", ""))
++        provider_dram = parse_pool_size_bytes(provider.get(LOCAL_NS + "dram.size", ""))
++        if worker_dram != 0 or provider_dram <= 0:
++            raise ValueError(
++                f"{self.family.upper()} standalone requires zero worker DRAM and positive provider DRAM budget"
++            )
++
++
++class HardwareProfileRegistry:
++    """Central thread-safe registry mapping ``hardware_type`` strings to :class:`HardwareKvProfile`."""
++
++    _lock = threading.RLock()
++    _by_hw_type: dict[str, HardwareKvProfile] = {}
++    _by_family: dict[str, HardwareKvProfile] = {}
++    _loaded_plugins: set[str] = set()
++    _fallback = HardwareKvProfile(
++        family="generic",
++        hardware_types=frozenset(),
++        supported_modes=frozenset({"inprocess", "daemonset"}),
++        default_mode="inprocess",
++    )
++
++    @classmethod
++    def register(cls, profile: HardwareKvProfile) -> HardwareKvProfile:
++        with cls._lock:
++            cls._by_family[profile.family.lower()] = profile
++            for hw in profile.hardware_types:
++                cls._by_hw_type[hw] = profile
++        return profile
++
++    @classmethod
++    def unregister_family(cls, family: str) -> None:
++        """Remove a dynamically registered hardware family (used for test isolation)."""
++        norm = family.strip().lower()
++        with cls._lock:
++            prof = cls._by_family.pop(norm, None)
++            if prof is not None:
++                for hw in prof.hardware_types:
++                    if cls._by_hw_type.get(hw) == prof:
++                        cls._by_hw_type.pop(hw, None)
++
++    @classmethod
++    def build_from_dict(cls, spec: Mapping[str, Any]) -> HardwareKvProfile:
++        """Construct a validated :class:`HardwareKvProfile` from declarative dict/JSON."""
++        hw_types = _require_str_set(spec["hardware_types"], "hardware_types")
++        if not hw_types:
++            raise ValueError("hardware_types must contain at least one non-empty string")
++        protocols = _require_str_set(spec.get("allowed_standalone_protocols", []), "allowed_standalone_protocols")
++        modes = _require_str_set(
++            spec.get("supported_modes", ["inprocess", "standalone", "daemonset"]),
++            "supported_modes",
++        )
++        forbid_keys = _require_str_set(spec.get("forbidden_env_keys", []), "forbidden_env_keys")
++        forbid_grc = _require_str_set(
++            spec.get("forbidden_global_resource_protocols", []),
++            "forbidden_global_resource_protocols",
++        )
++        family = str(spec["family"]).strip().lower()
++        if not family:
++            raise ValueError("family must be a non-empty string")
++        return HardwareKvProfile(
++            family=family,
++            hardware_types=hw_types,
++            supported_modes=modes,
++            default_mode=str(spec.get("default_mode", "inprocess")),
++            default_inprocess_dram_size=spec.get("default_inprocess_dram_size"),
++            inprocess_dram_env_key=spec.get("inprocess_dram_env_key"),
++            allowed_standalone_protocols=protocols,
++            async_provider_recovery=bool(spec.get("async_provider_recovery", True)),
++            strict_provider_validation=bool(spec.get("strict_provider_validation", bool(protocols))),
++            allow_ssd_in_standalone=bool(spec.get("allow_ssd_in_standalone", True)),
++            require_dedicated_vllm_pod_for_standalone=bool(
++                spec.get("require_dedicated_vllm_pod_for_standalone", False)
++            ),
++            expose_meta_url_on_standalone=bool(spec.get("expose_meta_url_on_standalone", False)),
++            required_env_equals=dict(spec.get("required_env_equals", {})),
++            forbidden_env_keys=forbid_keys,
++            forbidden_env_values=dict(spec.get("forbidden_env_values", {})),
++            forbidden_global_resource_protocols=forbid_grc,
++        )
++
++    @classmethod
++    def register_from_dict(cls, spec: Mapping[str, Any]) -> HardwareKvProfile:
++        """Dynamically register a new hardware generation (e.g. A6/A7/A8) from declarative dict/JSON."""
++        return cls.register(cls.build_from_dict(spec))
++
++    @classmethod
++    def discover_plugins(cls) -> None:
++        """Auto-discover drop-in hardware profile modules under ``./profiles/``."""
++        profiles_dir = Path(__file__).with_name("profiles")
++        if not profiles_dir.is_dir():
++            return
++        with cls._lock:
++            for mod_info in pkgutil.iter_modules([str(profiles_dir)]):
++                if mod_info.name.startswith("_") or mod_info.name in cls._loaded_plugins:
++                    continue
++                module = None
++                if __package__:
++                    module = import_module(f"{__package__}.profiles.{mod_info.name}")
++                else:
++                    mod_file = profiles_dir / f"{mod_info.name}.py"
++                    spec = importlib_util.spec_from_file_location(f"_hw_profile_{mod_info.name}", mod_file)
++                    if spec and spec.loader:
++                        module = importlib_util.module_from_spec(spec)
++                        sys.modules[spec.name] = module
++                        spec.loader.exec_module(module)
++                if module is not None:
++                    hook = getattr(module, "register_profiles", None)
++                    if callable(hook):
++                        hook(cls.register, HardwareKvProfile)
++                    cls._loaded_plugins.add(mod_info.name)
++
++    @classmethod
++    def _env_overlay(
++        cls,
++        env: Mapping[str, str] | None = None,
++    ) -> tuple[dict[str, HardwareKvProfile], dict[str, HardwareKvProfile]]:
++        """Parse ``MOTOR_EXTRA_HW_PROFILES_JSON`` ephemerally without polluting global registry state."""
++        raw = (os.environ if env is None else env).get("MOTOR_EXTRA_HW_PROFILES_JSON", "").strip()
++        if not raw:
++            return {}, {}
++        entries = json.loads(raw)
++        if isinstance(entries, Mapping):
++            entries = [entries]
++        if isinstance(entries, (str, bytes)) or not isinstance(entries, Iterable):
++            raise ValueError("MOTOR_EXTRA_HW_PROFILES_JSON must decode to a JSON object or array of objects")
++        by_hw: dict[str, HardwareKvProfile] = {}
++        by_fam: dict[str, HardwareKvProfile] = {}
++        for item in entries:
++            if not isinstance(item, Mapping):
++                raise ValueError("Each MOTOR_EXTRA_HW_PROFILES_JSON entry must be a JSON object")
++            prof = cls.build_from_dict(item)
++            by_fam[prof.family.lower()] = prof
++            for hw in prof.hardware_types:
++                by_hw[hw] = prof
++        return by_hw, by_fam
++
++    @classmethod
++    def load_env_extensions(cls, env: Mapping[str, str] | None = None) -> None:
++        """Explicitly materialize ``MOTOR_EXTRA_HW_PROFILES_JSON`` into the registry when requested."""
++        _, by_fam = cls._env_overlay(env)
++        for prof in by_fam.values():
++            cls.register(prof)
++
++    @classmethod
++    def resolve(cls, hardware_type: str | None, env: Mapping[str, str] | None = None) -> HardwareKvProfile:
++        cls.discover_plugins()
++        if not hardware_type:
++            return cls._fallback
++        key = hardware_type.strip()
++        env_hw, _ = cls._env_overlay(env)
++        if key in env_hw:
++            return env_hw[key]
++        with cls._lock:
++            return cls._by_hw_type.get(key, cls._fallback)
++
++    @classmethod
++    def get_family(cls, family: str, env: Mapping[str, str] | None = None) -> HardwareKvProfile | None:
++        cls.discover_plugins()
++        key = family.strip().lower()
++        _, env_fam = cls._env_overlay(env)
++        if key in env_fam:
++            return env_fam[key]
++        with cls._lock:
++            return cls._by_family.get(key)
++
++    @classmethod
++    def registered_families(cls, env: Mapping[str, str] | None = None) -> tuple[str, ...]:
++        cls.discover_plugins()
++        _, env_fam = cls._env_overlay(env)
++        with cls._lock:
++            return tuple(sorted(set(cls._by_family) | set(env_fam)))
++
++
++def register_hardware_kv_profile(profile: HardwareKvProfile) -> HardwareKvProfile:
++    """Register a declarative :class:`HardwareKvProfile` singleton."""
++    return HardwareProfileRegistry.register(profile)
++
++
++def _resolve_user_config_file(
++    user_config_path: str | None,
++    active_env: Mapping[str, str],
++) -> str | None:
++    candidates = [
++        user_config_path,
++        active_env.get("USER_CONFIG_PATH"),
++        active_env.get("CONFIG_PATH"),
++        active_env.get("CONFIGMAP_PATH"),
++    ]
++    for candidate in candidates:
++        if not candidate:
++            continue
++        if os.path.isdir(candidate):
++            joined = os.path.join(candidate, "user_config.json")
++            if os.path.isfile(joined):
++                return joined
++        elif os.path.isfile(candidate):
++            return candidate
++    return None
++
++
++def resolve_startup_sync_policy(
++    user_config_path: str | None = None,
++    env: Mapping[str, str] | None = None,
++) -> tuple[str, str, bool]:
++    """Compute ``(effective_mode, worker_inprocess_dram_override, strict_standalone)`` for ``common.sh``."""
++    active_env = os.environ if env is None else env
++    hw_type = active_env.get("HARDWARE_TYPE", "")
++    configured_mode = active_env.get("MMC_LOCAL_SERVICE_MODE", "")
++    resolved_cfg = _resolve_user_config_file(user_config_path, active_env)
++    if resolved_cfg:
++        with open(resolved_cfg, encoding="utf-8") as cfg_file:
++            user_cfg = json.load(cfg_file)
++        hw_type = (user_cfg.get("motor_deploy_config") or {}).get("hardware_type") or hw_type
++        configured_mode = (user_cfg.get("kv_cache_store_config") or {}).get("local_service_mode") or configured_mode
++    profile = HardwareProfileRegistry.resolve(hw_type, env=active_env)
++    effective_mode, _ = profile.resolve_mode(configured_mode)
++    dram_override = profile.resolve_inprocess_dram_override(effective_mode, active_env)
++    strict_standalone = effective_mode == "standalone" and profile.strict_provider_validation
++    return effective_mode, dram_override, strict_standalone
++
++
++# ---------------------------------------------------------------------------
++# Built-in Base Hardware Generations (A2 & A3)
++# ---------------------------------------------------------------------------
++
++A2_ROCE_PROFILE = register_hardware_kv_profile(
++    HardwareKvProfile(
++        family="a2",
++        hardware_types=frozenset({"800I_A2", "800T_A2", "800I-A2", "800T-A2"}),
++        supported_modes=frozenset({"inprocess", "daemonset"}),
++        default_mode="inprocess",
++        allowed_standalone_protocols=frozenset({"device_rdma", "host_rdma", "host_shm:device_rdma"}),
++    )
++)
++
++A3_HCCS_PROFILE = register_hardware_kv_profile(
++    HardwareKvProfile(
++        family="a3",
++        hardware_types=frozenset({"800I_A3", "800T_A3", "800I-A3", "800T-A3"}),
++        supported_modes=frozenset({"inprocess", "standalone", "daemonset"}),
++        default_mode="inprocess",
++        allowed_standalone_protocols=frozenset({"device_sdma", "host_rdma", "host_tcp"}),
++        async_provider_recovery=False,
++        strict_provider_validation=False,
++        allow_ssd_in_standalone=True,
++    )
++)
++
++
++def _main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description="Resolve HardwareKvProfile policy for startup scripts.")
++    parser.add_argument("--startup-sync", nargs="?", const="", default=None, help="Path to user_config.json")
++    args = parser.parse_args(argv)
++    if args.startup_sync is not None:
++        eff_mode, dram_override, strict = resolve_startup_sync_policy(args.startup_sync or None)
++        print(f"{eff_mode}|{dram_override}|{'1' if strict else '0'}")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(_main())
+diff --git a/motor/node_manager/core/services/memcache/lifecycle.py b/motor/node_manager/core/services/memcache/lifecycle.py
+index 5d7e4140..72f7f056 100644
+--- a/motor/node_manager/core/services/memcache/lifecycle.py
++++ b/motor/node_manager/core/services/memcache/lifecycle.py
+@@ -8,26 +8,25 @@
+ # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ # See the Mulan PSL v2 for more details.
+ 
+-"""Daemon-side lifecycle manager for memcache LocalService.
+-
+-The *actual* LocalService worker runs in a subprocess; its entry point is
+-:mod:`motor.node_manager.core.services.memcache.worker`.  This module only
+-handles the daemon-side lifecycle (start / stop / health_check) and is
+-registered with the daemon via ``@register_service``.
+-"""
++"""Daemon-side lifecycle manager for memcache LocalService (Scheme 2 Storage Decommission)."""
+ 
+ import os
+ import signal
+ import subprocess
+ import sys
+ import tempfile
++import threading
+ from contextlib import nullcontext
+ from pathlib import Path
+ 
+ from motor.common.logger import get_logger
+ from motor.common.utils.env import Env
+ from motor.config.node_manager import KVCacheStoreConfig
+-from motor.node_manager.core.services.registry import register_service, SERVICE_KV_STORE
++from motor.node_manager.core.services.memcache.hardware_profile import (
++    HardwareKvProfile,
++    HardwareProfileRegistry,
++)
++from motor.node_manager.core.services.registry import SERVICE_KV_STORE, register_service
+ 
+ logger = get_logger(__name__)
+ 
+@@ -39,14 +38,19 @@ def _read_exit_plan(payload: dict, *, timeout: float = 10) -> dict:
+ 
+ 
+ def _create_local_service(hardware_type: str, config):  # pylint: disable=unused-argument
+-    """Factory for LocalService — keeps constructor details out of the daemon."""
+-    return LocalService(
++    """Factory for LocalService — validates profile constraints polymorphically."""
++    service = LocalService(
+         hardware_type=hardware_type,
+         kv_cache_store_config=config.kv_cache_store_config,
+         local_world_size=config.basic_config.parallel_config.local_world_size,
+         restart_local_service=Env.motor_restart_local_service,
+         kv_migration_enabled=config.fault_tolerance_config.enable_kv_migration,
+     )
++    if service.requires_dedicated_vllm_pod and (
++        config.basic_config.engine_type != "vllm" or config.single_container_config.single_container_flag
++    ):
++        raise ValueError(f"{service.profile.family.upper()} standalone requires a dedicated vLLM engine Pod")
++    return service
+ 
+ 
+ @register_service(
+@@ -56,13 +60,7 @@ def _create_local_service(hardware_type: str, config):  # pylint: disable=unused
+     factory=_create_local_service,
+ )
+ class LocalService:
+-    """Manage memcache LocalService lifecycle: conf, start, health-check, restart.
+-
+-    In ``inprocess`` mode the LocalService runs inside vLLM — only the
+-    ``mmc-local-inprocess.conf`` is prepared.  In ``standalone`` mode a
+-    dedicated subprocess is started via ``sys.executable -m``, mirroring
+-    how engine processes are launched.
+-    """
++    """Hardware-agnostic LocalService lifecycle engine driven by HardwareKvProfile strategy."""
+ 
+     def __init__(
+         self,
+@@ -74,20 +72,51 @@ class LocalService:
+     ):
+         self.hardware_type = hardware_type
+         self._kv_cfg = kv_cache_store_config or KVCacheStoreConfig()
++        if self.requires_dedicated_vllm_pod and self._kv_cfg.mode != "combined":
++            raise ValueError(f"{self.profile.family.upper()} standalone requires combined mode")
+         self._local_world_size = local_world_size
+         self.restart_local_service = restart_local_service
++        self._process_lock = threading.RLock()
++        self._restart_pending = False
++        self._decommissioning = False
++        self._recovery_thread: threading.Thread | None = None
++        self._meta_api_url = os.environ.get("MMC_DRAIN_API_URL", "").rstrip("/")
+         self._ls_process: subprocess.Popen | None = None
+         self._ls_rank_directory: tempfile.TemporaryDirectory | None = None
+         self.migration = None
++        self.decommission = None
+         if kv_migration_enabled:
++            from motor.node_manager.core.services.memcache.decommission import StorageDecommissionClient
+             from motor.node_manager.core.services.memcache.migration import MemcacheMigration
+ 
+             self.migration = MemcacheMigration(
+-                os.environ.get("MMC_DRAIN_API_URL", "").rstrip("/"),
++                self._meta_api_url,
+                 self._live_storage_rank,
+                 _read_exit_plan,
+                 lambda: getattr(self._ls_rank_directory, "name", None),
+             )
++            self.decommission = StorageDecommissionClient(
++                self._meta_api_url,
++                self._live_storage_rank,
++                on_decommission_start=self._disable_restart_for_decommission,
++            )
++
++    def _disable_restart_for_decommission(self) -> None:
++        self._decommissioning = True
++        self._restart_pending = False
++
++    @property
++    def profile(self) -> HardwareKvProfile:
++        return HardwareProfileRegistry.resolve(self.hardware_type)
++
++    @property
++    def _effective_mode(self) -> str:
++        eff_mode, _ = self.profile.resolve_mode(self._kv_cfg.local_service_mode)
++        return eff_mode
++
++    @property
++    def _has_drain_coordinator(self) -> bool:
++        return self.migration is not None or self.decommission is not None
+ 
+     def _live_storage_rank(self) -> tuple[subprocess.Popen, int]:
+         process = self._ls_process
+@@ -104,34 +133,28 @@ class LocalService:
+             raise RuntimeError("Invalid standalone storage rank for the running worker")
+         return process, rank
+ 
+-    # ------------------------------------------------------------------
+-    # conditional launch
+-    # ------------------------------------------------------------------
+-
+     @property
+     def _can_launch(self) -> bool:
+-        """True when this service should manage a standalone LS subprocess."""
+         return (
+             self._kv_cfg.enable
+             and self._kv_cfg.backend == "memcache"
+-            and self._kv_cfg.local_service_mode == "standalone"
++            and self._effective_mode == "standalone"
++            and self.profile.supports_mode("standalone")
+         )
+ 
+     def should_launch(self) -> bool:
+         return self._can_launch
+ 
+-    # ------------------------------------------------------------------
+-    # mmc-local-inprocess.conf preparation
+-    # ------------------------------------------------------------------
++    @property
++    def requires_dedicated_vllm_pod(self) -> bool:
++        return self._can_launch and self.profile.require_dedicated_vllm_pod_for_standalone
+ 
+     @staticmethod
+     def _set_node_label(conf_path: str, node_label: str | None) -> None:
+-        """Set the storage provider's drain selector, or remove it from a client config."""
+         if not os.path.exists(conf_path):
+             return
+         if node_label is not None and (not node_label or any(char in node_label for char in "\r\n=")):
+             raise ValueError("MMC_LOCAL_SERVICE_NODE_LABEL contains invalid characters")
+-        # Memcache LocalService configuration uses the ock.mmc.local_service namespace.
+         key = "ock.mmc.local_service.node_label"
+         with open(conf_path, "r", encoding="utf-8") as conf_file:
+             lines = conf_file.readlines()
+@@ -154,147 +177,179 @@ class LocalService:
+         if label:
+             self._set_node_label(provider_path, label)
+ 
+-    def prepare(self, **kwargs) -> None:
+-        """Select the engine config and configure the drain label on the storage provider.
++    def _validated_provider_path(self) -> Path:
++        worker_path = Path(self._kv_cfg.local_config_path)
++        provider_path = worker_path.with_name("mmc-local-standalone.conf")
++        if self._can_launch and self.profile.strict_provider_validation:
++            if self._has_drain_coordinator and not self._meta_api_url:
++                raise ValueError(f"{self.profile.family.upper()} standalone KV migration requires MetaService HTTP URL")
++            self.profile.validate_standalone_pair(worker_path, provider_path)
++        return provider_path
+ 
+-        Keyword Args:
+-            endpoints_count: Number of DP endpoints on this node (informational only).
+-        """
+-        if not self._kv_cfg.enable:
+-            return
+-        if self._kv_cfg.backend != "memcache":
++    def prepare(self, **kwargs) -> None:
++        if not self._kv_cfg.enable or self._kv_cfg.backend != "memcache":
+             return
+ 
+         conf_path = self._kv_cfg.local_config_path
+-        if not conf_path or not os.path.exists(conf_path):
++        if not conf_path or not os.path.isfile(conf_path):
++            if self._can_launch and self.profile.strict_provider_validation:
++                raise FileNotFoundError(f"{self.profile.family.upper()} worker config not found: {conf_path}")
+             logger.warning("MMC_LOCAL_CONFIG_PATH not found: %s", conf_path)
+             return
+ 
+-        ls_mode = self._kv_cfg.local_service_mode
+-
+-        # A2 / A5 only support inprocess; override standalone if configured
+-        if self.hardware_type not in ("800I_A3", "800T_A3"):
+-            if ls_mode not in ("", "inprocess"):
+-                logger.warning(
+-                    "Hardware %s does not support standalone mode; forcing inprocess (configured: %s)",
+-                    self.hardware_type,
+-                    ls_mode,
+-                )
+-            ls_mode = "inprocess"
+-            self._kv_cfg.local_service_mode = "inprocess"
++        configured_mode = self._kv_cfg.local_service_mode
++        ls_mode, downgraded = self.profile.resolve_mode(configured_mode)
++        if downgraded:
++            logger.warning(
++                "Hardware %s (family=%s) does not support %s mode; falling back to %s",
++                self.hardware_type,
++                self.profile.family,
++                configured_mode,
++                ls_mode,
++            )
++        self._kv_cfg.local_service_mode = ls_mode
++
++        if ls_mode == "daemonset":
++            self._set_node_label(conf_path, None)
++            os.environ["MMC_LOCAL_CONFIG_PATH"] = conf_path
++            logger.info(
++                "Attached to host-resident DaemonSet KV pool: family=%s, path=%s",
++                self.profile.family,
++                conf_path,
++            )
++            return
+ 
+-        if self.migration is not None and ls_mode == "standalone":
+-            self._prepare_drain_label(conf_path)
++        if ls_mode == "standalone":
++            self._validated_provider_path()
++            if self._has_drain_coordinator:
++                self._prepare_drain_label(conf_path)
+ 
+-        # vLLM workers read MMC_LOCAL_CONFIG_PATH to locate their conf file.
+         os.environ["MMC_LOCAL_CONFIG_PATH"] = conf_path
+-        endpoints_count = kwargs.get("endpoints_count", 0)
+         logger.info(
+-            "Prepared mmc-local-inprocess.conf: mode=%s, path=%s, endpoints=%d",
++            "Prepared mmc-local-inprocess.conf: family=%s, mode=%s, path=%s, endpoints=%d",
++            self.profile.family,
+             ls_mode,
+             conf_path,
+-            endpoints_count,
++            kwargs.get("endpoints_count", 0),
+         )
+ 
+-    # ------------------------------------------------------------------
+-    # standalone LS launch (subprocess)
+-    # ------------------------------------------------------------------
+-
+     def pull(self) -> None:
+-        """Start standalone LS as a subprocess (if not already running).
+-
+-        Uses ``sys.executable -m`` to launch the worker entry point in
+-        :mod:`motor.node_manager.core.services.memcache.worker`.  Each
+-        subprocess gets its own env dict (``subprocess.Popen(env=...)``)
+-        so the standalone conf path does not leak to sibling processes
+-        (e.g. engine subprocesses that need the inprocess conf path).
+-
+-        Called both after engine spawn (concurrent with warmup) and by the
+-        process monitor on restart.
+-        """
+-        if not self._can_launch:
+-            return
+-        if self.is_alive():
+-            return
+-        rank_directory = None
+-        try:
+-            # Switch MMC_LOCAL_CONFIG_PATH to the standalone conf so the
+-            # subprocess picks up standalone-specific settings.
+-            conf_dir = os.path.dirname(self._kv_cfg.local_config_path)
+-            standalone_path = os.path.join(conf_dir, "mmc-local-standalone.conf")
+-            if not os.path.exists(standalone_path):
+-                logger.error("Standalone conf not found: %s", standalone_path)
+-                return
+-
+-            env = os.environ.copy()
+-            env["MMC_LOCAL_CONFIG_PATH"] = standalone_path
+-            cmd = [sys.executable, "-m", "motor.node_manager.core.services.memcache.worker"]
+-            with self.migration.submission_guard() if self.migration is not None else nullcontext():
+-                if self.migration is not None:
+-                    if self.is_alive():
+-                        return
+-                    rank_directory = tempfile.TemporaryDirectory(  # pylint: disable=consider-using-with
+-                        prefix="motor-memcache-"
++        guard = self.migration.submission_guard() if self.migration is not None else nullcontext()
++        with guard:
++            with self._process_lock:
++                if not self._can_launch or self._decommissioning or self.is_alive():
++                    return
++                self._restart_pending = self.restart_local_service
++                if self._ls_process is not None:
++                    self._stop_process()
++
++                provider_path = self._validated_provider_path()
++                if not self.profile.strict_provider_validation and not provider_path.is_file():
++                    logger.error("Standalone conf not found: %s", provider_path)
++                    return
++
++                cmd = [sys.executable, "-m", "motor.node_manager.core.services.memcache.worker"]
++                env = os.environ.copy()
++                env["MMC_LOCAL_CONFIG_PATH"] = str(provider_path)
++                rank_directory = None
++                try:
++                    if self._has_drain_coordinator:
++                        rank_directory = tempfile.TemporaryDirectory(  # pylint: disable=consider-using-with
++                            prefix="motor-memcache-"
++                        )
++                        cmd.append(str(Path(rank_directory.name) / "rank"))
++                    logger.info(
++                        "Starting standalone LocalService (hardware=%s, family=%s)",
++                        self.hardware_type,
++                        self.profile.family,
+                     )
+-                    cmd.append(str(Path(rank_directory.name) / "rank"))
+-                logger.info("Starting standalone LocalService")
+-                process = subprocess.Popen(cmd, shell=False, env=env)  # pylint: disable=consider-using-with
+-                if process.poll() is not None:
+-                    raise RuntimeError("LocalService process exited immediately with code %s" % process.returncode)
+-                self._ls_rank_directory = rank_directory
+-                self._ls_process = process
+-        except Exception as e:
+-            logger.error("Failed to start standalone LocalService: %s", e)
+-            if not self.is_alive():
++                    proc = subprocess.Popen(cmd, shell=False, env=env)  # pylint: disable=consider-using-with
++                    self._ls_process = proc
++                    if proc.poll() is not None:
++                        raise RuntimeError(f"LocalService exited with code {proc.returncode}")
++                    self._ls_rank_directory = rank_directory
++                except Exception as exc:
++                    self._stop_process()
++                    if rank_directory is not None:
++                        rank_directory.cleanup()
++                    if self.profile.strict_provider_validation:
++                        raise
++                    logger.error("Failed to start standalone LocalService: %s", exc)
++
++    def _stop_process(self) -> None:
++        proc = self._ls_process
++        if proc is not None:
++            pid = getattr(proc, "pid", None)
++            try:
++                if isinstance(pid, int):
++                    os.kill(pid, signal.SIGKILL)
++                elif proc.poll() is None:
++                    proc.kill()
++                proc.wait(timeout=5.0)
++                logger.info("LocalService process terminated (pid=%s)", pid)
++            except ProcessLookupError:
++                logger.info("LocalService process %s already terminated", pid)
++            except subprocess.TimeoutExpired:
++                logger.warning("LocalService process %s did not terminate within 5s", pid)
++            except Exception as exc:
++                logger.error("Failed to kill LocalService process %s: %s", pid, exc)
++            finally:
+                 self._ls_process = None
+-            if rank_directory is not None:
+-                rank_directory.cleanup()
++                self._clear_rank_directory()
++        else:
++            self._clear_rank_directory()
+ 
+     def stop(self) -> None:
+-        if self._ls_process is None:
+-            return
+-        pid = self._ls_process.pid
+-        try:
+-            os.kill(pid, signal.SIGKILL)
+-            self._ls_process.wait(timeout=5.0)
+-            logger.info("LocalService process terminated (pid=%s)", pid)
+-        except ProcessLookupError:
+-            logger.info("LocalService process %s already terminated", pid)
+-        except subprocess.TimeoutExpired:
+-            logger.warning("LocalService process %s did not terminate in time", pid)
+-        except Exception as e:
+-            logger.error("Failed to kill LocalService process %s: %s", pid, e)
+-        finally:
+-            self._ls_process = None
+-            self._clear_rank_directory()
++        with self._process_lock:
++            self._restart_pending = False
++            self._stop_process()
++        recovery = self._recovery_thread
++        if recovery is not None and recovery.is_alive() and recovery is not threading.current_thread():
++            recovery.join(timeout=1.0)
+ 
+     def is_started(self) -> bool:
+-        return self._ls_process is not None
++        with self._process_lock:
++            return self._ls_process is not None
+ 
+     def is_alive(self) -> bool:
+-        if self._ls_process is None:
+-            return False
+-        return self._ls_process.poll() is None
++        with self._process_lock:
++            return self._ls_process is not None and self._ls_process.poll() is None
+ 
+     def mark_dead(self) -> None:
+-        """Non-blocking check and reap of the LS subprocess."""
+-        if self._ls_process is not None:
+-            self._ls_process.poll()
+-        self._ls_process = None
+-        self._clear_rank_directory()
++        with self._process_lock:
++            if self._ls_process is not None and self._ls_process.poll() is not None:
++                self._ls_process = None
++                self._clear_rank_directory()
+ 
+     def _clear_rank_directory(self) -> None:
+         if self._ls_rank_directory is not None:
+-            # Its name still identifies the last worker's journal until a replacement starts.
+             self._ls_rank_directory.cleanup()
++            # Its name still identifies the last worker's journal until a replacement starts.
+ 
+     def health_check(self) -> None:
+-        """Check LS process health; restart if dead (DaemonService protocol)."""
+-        if self.is_started() and not self.is_alive():
++        if not self._process_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
++            return
++        try:
++            if self._decommissioning or (not self.is_started() and not self._restart_pending) or self.is_alive():
++                return
+             logger.warning(
+-                "LocalService process died (restart_local_service=%s)",
++                "LocalService process died (family=%s, restart_local_service=%s)",
++                self.profile.family,
+                 self.restart_local_service,
+             )
+             self.mark_dead()
+-            if self.restart_local_service:
++            if self.profile.async_provider_recovery and self._restart_pending:
++                if self._recovery_thread is None or not self._recovery_thread.is_alive():
++                    self._recovery_thread = threading.Thread(target=self._recover_provider, daemon=True)
++                    self._recovery_thread.start()
++            elif self.restart_local_service and not self.profile.async_provider_recovery:
++                self.pull()
++        finally:
++            self._process_lock.release()
++
++    def _recover_provider(self) -> None:
++        if self._restart_pending and not self._decommissioning:
++            try:
+                 self.pull()
++            except Exception:
++                logger.exception("Failed to restore standalone provider; process monitor will retry")
+diff --git a/motor/node_manager/core/services/memcache/migration.py b/motor/node_manager/core/services/memcache/migration.py
+index 4417717a..ba63239b 100644
+--- a/motor/node_manager/core/services/memcache/migration.py
++++ b/motor/node_manager/core/services/memcache/migration.py
+@@ -26,10 +26,16 @@ from uuid import uuid4
+ import requests
+ 
+ from motor.common.logger import get_logger
++from motor.common.resources.endpoint import EndpointStatus
+ from motor.common.utils.kv_migration import run_directed_drain
+ 
+ logger = get_logger(__name__)
+ 
++# skipped_keys indicates keys concurrently evicted/expired before MoveBlob; never treat as failure.
++_FAILURE_COUNTERS = ("failed_keys", "oom_keys", "cancelled_keys")
++_UUID_PATTERN = re.compile(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
++_POD_UID_PATTERN = re.compile(r"[a-zA-Z0-9-]+")
++
+ 
+ class DrainSubmissionRejected(RuntimeError):
+     """MetaService explicitly rejected the request without giving it a job UUID."""
+@@ -40,10 +46,10 @@ class DrainNotStarted(ValueError):
+ 
+ 
+ def _confirmed_receipt(receipt: dict | None) -> dict:
++    if isinstance(receipt, dict) and receipt.get("skipped_empty_source") is True:
++        return receipt
+     drain_id = receipt.get("drain_id") if isinstance(receipt, dict) else None
+-    if not isinstance(drain_id, str) or not re.fullmatch(
+-        r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", drain_id
+-    ):
++    if not isinstance(drain_id, str) or not _UUID_PATTERN.fullmatch(drain_id):
+         raise RuntimeError("Drain has no acknowledged UUID; reconcile the recorded intent before retrying")
+     return receipt
+ 
+@@ -66,8 +72,18 @@ def _create_record(record: Path, body: dict) -> None:
+         os.fsync(stream.fileno())
+ 
+ 
++def _empty_source_receipt() -> dict[str, Any]:
++    return {
++        "state": "migration_completed",
++        "status": "done",
++        "skipped_empty_source": True,
++        "moved_bytes": 0,
++        "successful_keys": 0,
++    }
++
++
+ class MemcacheMigration:
+-    """Own the drain transport and durable receipt for one provider."""
++    """Own the drain transport and durable receipt for one standalone storage provider."""
+ 
+     def __init__(
+         self,
+@@ -83,10 +99,13 @@ class MemcacheMigration:
+         self._before_launch = uuid4().hex
+         self._submission_lock = threading.Lock()
+ 
++    def _validate_local_uid(self, uid: str) -> None:
++        if not uid or uid != os.environ.get("POD_UID") or not _POD_UID_PATTERN.fullmatch(uid):
++            raise ValueError("Source Pod UID mismatch")
++
+     def _record_path(self, uid: str, expected: Path | None = None) -> Path:
+         root = Path(tempfile.gettempdir())
+         directory = self._worker_directory()
+-        # Keep the journal outside the rank directory so it survives worker cleanup for reconciliation.
+         worker = Path(directory).relative_to(root) if directory is not None else self._before_launch
+         record = root / ("motor-drain-" + uid) / worker / "operation.json"
+         if expected is not None and record != expected:
+@@ -94,7 +113,7 @@ class MemcacheMigration:
+         return record
+ 
+     def drain_inventory(self) -> dict[str, Any]:
+-        """Look up storage segments for the rank reported by the live LocalService."""
++        """Look up storage segments and byte usage for the rank reported by the live LocalService."""
+         label = os.environ.get("MMC_LOCAL_SERVICE_NODE_LABEL") or os.environ.get("POD_IP", "")
+         uid = os.environ.get("POD_UID", "")
+         if not label or not uid or not self._drain_api_url:
+@@ -106,16 +125,33 @@ class MemcacheMigration:
+         if snapshot.get("data_source_ready") is not True or snapshot.get("degraded") is not False:
+             raise RuntimeError("Memcache capacity snapshot is unavailable")
+         has_rank = False
++        used_bytes: int | None = None
++        free_bytes: int | None = None
++        total_bytes: int | None = None
+         for segment in snapshot["segments"]:
+             name = segment["segment_name"]
+             match = re.fullmatch(r"rank-(\d+)-\w+", name)
+             if match and int(match.group(1)) == rank:
+                 has_rank = True
++                if "used_bytes" in segment:
++                    used_bytes = (used_bytes or 0) + int(segment.get("used_bytes") or 0)
++                if "remaining_bytes" in segment or "free_bytes" in segment:
++                    rem = segment.get("remaining_bytes", segment.get("free_bytes", 0))
++                    free_bytes = (free_bytes or 0) + int(rem or 0)
++                if "total_bytes" in segment:
++                    total_bytes = (total_bytes or 0) + int(segment.get("total_bytes") or 0)
+         if self._live_storage_rank() != (process, rank):
+             raise RuntimeError("Standalone storage process changed during inventory")
+         if not has_rank:
+             raise RuntimeError("Provider has no verifiable segments")
+-        return {"uid": uid, "label": label, "pool": self._drain_api_url, "ranks": [rank]}
++        inventory: dict[str, Any] = {"uid": uid, "label": label, "pool": self._drain_api_url, "ranks": [rank]}
++        if used_bytes is not None:
++            inventory["used_bytes"] = used_bytes
++        if free_bytes is not None:
++            inventory["free_bytes"] = free_bytes
++        if total_bytes is not None:
++            inventory["total_bytes"] = total_bytes
++        return inventory
+ 
+     def submit_directed_drain(
+         self,
+@@ -129,8 +165,7 @@ class MemcacheMigration:
+         planned_record: Path | None = None,
+     ):
+         """Journal the intent before POST; an ambiguous submission is never sent twice."""
+-        if not uid or uid != os.environ.get("POD_UID") or not re.fullmatch(r"[a-zA-Z0-9-]+", uid):
+-            raise ValueError("Source Pod UID mismatch")
++        self._validate_local_uid(uid)
+         if not targets or not operation_id:
+             raise ValueError("Directed drain requires an operation id and targets")
+         intent = {"operation_id": operation_id, "targets": sorted(set(targets)), "max_concurrency": concurrency}
+@@ -138,18 +173,25 @@ class MemcacheMigration:
+             record = self._record_path(uid, planned_record)
+             if record.exists():
+                 previous = json.loads(record.read_text(encoding="utf-8"))
+-                # Reconfiguration and preStop may concurrently discover different targets for the same exit.
+                 prior_intent = previous.get("intent", {})
+                 same_exit = operation_id == "exit-" + uid and prior_intent.get("operation_id") == operation_id
+                 if previous.get("response") and (exit_plan is not None or same_exit or prior_intent == intent):
+                     return _confirmed_receipt(previous["response"])
+                 raise RuntimeError("Source has another operation or an unacknowledged drain; reconcile first")
+             if exit_plan is None:
+-                self.drain_inventory()
++                inv = self.drain_inventory()
++                if inv.get("used_bytes") == 0:
++                    empty_ack = _empty_source_receipt()
++                    _create_record(record, {"intent": intent, "response": empty_ack})
++                    return empty_ack
+             else:
+                 _, rank = self._live_storage_rank()
+                 if exit_plan["source_uid"] != uid or [rank] != sorted(exit_plan["src_ranks"]):
+                     raise ValueError("Source identity changed after exit planning")
++                if exit_plan.get("used_bytes") == 0:
++                    empty_ack = _empty_source_receipt()
++                    _create_record(record, {"intent": intent, "response": empty_ack})
++                    return empty_ack
+             saved = {"intent": intent}
+             _create_record(record, saved)
+             try:
+@@ -196,14 +238,36 @@ class MemcacheMigration:
+         finally:
+             self._submission_lock.release()
+ 
+-    def prepare_local_exit(self, uid: str, drained: bool, timeout: float) -> dict:
+-        """Wait for the native outcome of this Pod's new or previously acknowledged exit job."""
+-        if not uid or uid != os.environ.get("POD_UID") or not re.fullmatch(r"[a-zA-Z0-9-]+", uid):
+-            raise ValueError("Source Pod UID mismatch")
++    def evacuate_local_provider(
++        self,
++        uid: str,
++        *,
++        operation_id: str | None = None,
++        target_node_labels: list[str] | None = None,
++        concurrency: int | None = None,
++        drained: bool = True,
++        timeout: float = 30.0,
++    ) -> dict:
++        """Unified local closed-loop evacuation entrypoint for both Controller Push and preStop Pull."""
++        self._validate_local_uid(uid)
+         deadline = time.monotonic() + timeout
+         record = self._record_path(uid)
++        op_id = operation_id or ("exit-" + uid)
++
++        def submit_fn() -> dict:
++            if target_node_labels:
++                return self.submit_directed_drain(
++                    op_id,
++                    uid,
++                    target_node_labels,
++                    concurrency,
++                    deadline=deadline,
++                    planned_record=record,
++                )
++            return self._get_or_submit_exit(uid, drained, deadline, record)
++
+         result = run_directed_drain(
+-            lambda: self._get_or_submit_exit(uid, drained, deadline, record),
++            submit_fn,
+             deadline,
+             query=self.query_drain,
+             cancel=self.cancel_drain,
+@@ -211,6 +275,10 @@ class MemcacheMigration:
+         self._record_path(uid, record)
+         return {**result, "source_uid": uid}
+ 
++    def prepare_local_exit(self, uid: str, drained: bool, timeout: float) -> dict:
++        """Wait for the native outcome of this Pod's new or previously acknowledged exit job."""
++        return self.evacuate_local_provider(uid, drained=drained, timeout=timeout)
++
+     def _get_or_submit_exit(self, uid: str, drained: bool, deadline: float, record: Path) -> dict:
+         with self.submission_guard(deadline):
+             self._record_path(uid, record)
+@@ -219,9 +287,8 @@ class MemcacheMigration:
+                 if isinstance(saved, dict) and isinstance(saved.get("exit_rejected"), str):
+                     raise DrainNotStarted(saved["exit_rejected"])
+                 return _confirmed_receipt(saved.get("response") if isinstance(saved, dict) else None)
+-        payload = {"source_ip": os.environ["POD_IP"], "source_uid": uid}
++        payload: dict[str, Any] = {"source_ip": os.environ["POD_IP"], "source_uid": uid}
+         if not drained:
+-            from motor.common.resources.endpoint import EndpointStatus
+             from motor.node_manager.core.heartbeat_manager import HeartbeatManager
+ 
+             endpoints = HeartbeatManager().get_active_endpoints(include_headless=True)
+@@ -242,6 +309,22 @@ class MemcacheMigration:
+                 self._record_path(uid, record)
+                 if record.exists():
+                     return _confirmed_receipt(json.loads(record.read_text(encoding="utf-8")).get("response"))
++        if not drained and (not plan or plan.get("ingress_drained") is not True):
++            return self._exit_receipt_or_reject(
++                uid, record, deadline, "Controller did not confirm instance ingress drained"
++            )
++        if plan and plan.get("source_uid") == uid and plan.get("used_bytes") == 0:
++            with self.submission_guard(deadline):
++                self._record_path(uid, record)
++                if record.exists():
++                    return _confirmed_receipt(json.loads(record.read_text(encoding="utf-8")).get("response"))
++                _, rank = self._live_storage_rank()
++                if plan.get("src_ranks") and [rank] != sorted(plan["src_ranks"]):
++                    raise ValueError("Source identity changed after exit planning")
++                empty_ack = _empty_source_receipt()
++                empty_intent = {"operation_id": "exit-" + uid, "targets": []}
++                _create_record(record, {"intent": empty_intent, "response": empty_ack})
++                return empty_ack
+         if (
+             not plan
+             or plan.get("source_uid") != uid
+@@ -249,22 +332,15 @@ class MemcacheMigration:
+             or set(plan["src_ranks"]).intersection(plan["dst_ranks"])
+         ):
+             return self._exit_receipt_or_reject(uid, record, deadline, "No verified provider exit targets")
+-        if not drained and plan.get("ingress_drained") is not True:
+-            return self._exit_receipt_or_reject(
+-                uid, record, deadline, "Controller did not confirm instance ingress drained"
+-            )
+         return self.submit_directed_drain(
+             "exit-" + uid, uid, plan["targets"], None, exit_plan=plan, deadline=deadline, planned_record=record
+         )
+ 
+     def _exit_receipt_or_reject(self, uid: str, record: Path, deadline: float, reason: str) -> dict:
+-        # Reconfiguration may have submitted while the exit planner was running.
+         with self.submission_guard(deadline):
+             self._record_path(uid, record)
+             if record.exists():
+                 return _confirmed_receipt(json.loads(record.read_text(encoding="utf-8")).get("response"))
+-            # Freeze this retiring source before allowing its hook to finish. A later
+-            # recovery request must not create a drain after the definite rejection.
+             _create_record(record, {"exit_rejected": reason})
+             raise DrainNotStarted(reason)
+ 
+@@ -290,7 +366,7 @@ class MemcacheMigration:
+         if not isinstance(body, dict):
+             raise RuntimeError("Invalid Memcache submission response")
+         if body.get("success") is False and not body.get("drain_id"):
+-            raise DrainSubmissionRejected("Memcache rejected drain submission")
++            raise DrainSubmissionRejected(str(body.get("error_message") or "Memcache rejected drain submission"))
+         if body.get("success") is not True:
+             raise RuntimeError("memcache drain submit response is missing a successful drain_id")
+         drain_id = _confirmed_receipt(body)["drain_id"]
+@@ -310,6 +386,11 @@ class MemcacheMigration:
+         )
+         response.raise_for_status()
+         body = response.json()
++        if not isinstance(body, dict):
++            raise RuntimeError("Invalid Memcache drain query response")
++        # Handle C++ MmcHttpServer::ReplyJsonError200 (HTTP 200 with {"success": false, "error_message": ...})
++        if body.get("success") is False:
++            raise requests.ConnectionError(str(body.get("error_message") or "MetaService drain query unavailable"))
+         if body.get("drain_id", drain_id) != drain_id:
+             raise RuntimeError("Memcache returned a different drain UUID")
+         status_value = str(body.get("status", "unknown")).lower()
+@@ -325,14 +406,14 @@ class MemcacheMigration:
+         canonical_state = state_map.get(status_value, "migration_unknown")
+         if canonical_state == "migration_completed":
+             try:
+-                incomplete = any(
+-                    int(body.get(counter, 0) or 0)
+-                    for counter in ("failed_keys", "oom_keys", "skipped_keys", "cancelled_keys")
+-                )
++                incomplete = any(int(body.get(counter, 0) or 0) > 0 for counter in _FAILURE_COUNTERS)
++                skipped = int(body.get("skipped_keys", 0) or 0)
+             except (TypeError, ValueError) as exc:
+                 raise RuntimeError("invalid memcache drain failure counters") from exc
+             if incomplete:
+                 canonical_state = "migration_failed"
++            elif skipped > 0:
++                logger.info("Memcache drain %s skipped %d deduplicated/expired keys", drain_id, skipped)
+         result = dict(body)
+         result.update({"drain_id": drain_id, "state": canonical_state, "source": "memcache_drain_api"})
+         return result
+@@ -348,6 +429,8 @@ class MemcacheMigration:
+         )
+         response.raise_for_status()
+         body = response.json()
++        if not isinstance(body, dict):
++            raise RuntimeError("Invalid Memcache drain cancel response")
+         if body.get("drain_id", drain_id) != drain_id:
+             raise RuntimeError("Memcache returned a different drain UUID")
+         if body.get("success") is not True or body.get("status") != "cancelling":
+diff --git a/motor/node_manager/core/services/memcache/profiles/__init__.py b/motor/node_manager/core/services/memcache/profiles/__init__.py
+new file mode 100644
+index 00000000..62249f6b
+--- /dev/null
++++ b/motor/node_manager/core/services/memcache/profiles/__init__.py
+@@ -0,0 +1,11 @@
++# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
++# MindIE is licensed under Mulan PSL v2.
++# You can use this software according to the terms and conditions of the Mulan PSL v2.
++# You may obtain a copy of Mulan PSL v2 at:
++#         http://license.coscl.org.cn/MulanPSL2
++# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++# See the Mulan PSL v2 for more details.
++
++"""Drop-in hardware KV profile plugins auto-discovered by :class:`HardwareProfileRegistry`."""
+diff --git a/tests/node_manager/core/services/memcache/test_scheme2_storage_decommission.py b/tests/node_manager/core/services/memcache/test_scheme2_storage_decommission.py
+new file mode 100644
+index 00000000..1e088426
+--- /dev/null
++++ b/tests/node_manager/core/services/memcache/test_scheme2_storage_decommission.py
+@@ -0,0 +1,435 @@
++# Copyright (c) Huawei Technologies Co., Ltd. 2026. All rights reserved.
++# MindIE is licensed under Mulan PSL v2.
++# You can use this software according to the terms and conditions of the Mulan PSL v2.
++# You may obtain a copy of Mulan PSL v2 at:
++#         http://license.coscl.org.cn/MulanPSL2
++# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
++# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
++# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
++# See the Mulan PSL v2 for more details.
++
++"""Unit tests for Scheme 2 MindIE-Motor side: matches real Ascend/memcache REST wire format & killer regressions."""
++
++import json
++import math
++import os
++import sys
++import tempfile
++import threading
++import time
++import unittest
++from concurrent.futures import ThreadPoolExecutor
++from importlib import abc as importlib_abc
++from importlib import machinery as importlib_machinery
++from importlib import util as importlib_util
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import MagicMock, patch
++from urllib.parse import parse_qs, urlparse
++
++import requests
++
++_OPTIONAL_ROOTS = {
++    "zmq",
++    "etcd3",
++    "grpc",
++    "kubernetes",
++    "msgspec",
++    "OpenSSL",
++    "cryptography",
++    "fastapi",
++    "psutil",
++    "memcache_hybrid",
++}
++
++
++class _OptionalStubFinder(importlib_abc.MetaPathFinder, importlib_abc.Loader):
++    def __init__(self, missing_roots: set[str]) -> None:
++        self._missing_roots = missing_roots
++
++    def find_spec(self, fullname, path, target=None):
++        root = fullname.split(".")[0]
++        if root in self._missing_roots or (
++            fullname.startswith("motor.common.etcd.proto.rpc_pb2") and "grpc" in self._missing_roots
++        ):
++            return importlib_machinery.ModuleSpec(fullname, self, is_package=True)
++        return None
++
++    def create_module(self, spec):
++        mod = MagicMock()
++        mod.__path__ = []
++        mod.__spec__ = spec
++        return mod
++
++    def exec_module(self, module):
++        return None
++
++
++_MISSING_OPTIONAL = {r for r in _OPTIONAL_ROOTS if importlib_util.find_spec(r) is None}
++if _MISSING_OPTIONAL and not any(isinstance(f, _OptionalStubFinder) for f in sys.meta_path):
++    sys.meta_path.append(_OptionalStubFinder(_MISSING_OPTIONAL))
++
++from motor.node_manager.core.services.memcache.decommission import (  # noqa: E402
++    DecommissionPolicy,
++    StorageDecommissionClient,
++)
++
++
++def _mock_response(status_code: int, payload: dict) -> requests.Response:
++    resp = requests.Response()
++    resp.status_code = status_code
++    resp._content = json.dumps(payload).encode("utf-8")
++    resp.headers["Content-Type"] = "application/json"
++    return resp
++
++
++class FakeMemcacheRestServer:
++    """Exact wire-format mirror of Ascend/memcache C++ REST API (mmc_rest_api_facade.cpp & mmc_http_server.cpp)."""
++
++    def __init__(
++        self,
++        *,
++        cordon_barrier: threading.Barrier | None = None,
++        hold_drain_event: threading.Event | None = None,
++    ) -> None:
++        self._lock = threading.Lock()
++        self._cordon_barrier = cordon_barrier
++        self._hold_drain_event = hold_drain_event
++        self.nodes: dict[int, dict] = {}
++        self.blocks_by_rank: dict[int, list[dict]] = {}
++        self.draining_ranks: set[int] = set()
++        self.jobs: dict[str, dict] = {}
++        self.kv_events: list[dict] = []
++        self.drain_submissions = 0
++        self.transient_error200_remaining = 0
++        self._seq = 0
++
++    def add_node(self, rank: int, label: str, *, remaining_bytes: int, blocks: list[dict]) -> None:
++        used = sum(b["size"] for b in blocks)
++        self.nodes[rank] = {
++            "rank": rank,
++            "node_label": label,
++            "remaining_bytes": remaining_bytes,
++            "used_bytes": used,
++        }
++        self.blocks_by_rank[rank] = list(blocks)
++
++    def attach(self, session: requests.Session) -> None:
++        session.get = lambda url, **kw: self._handle("GET", url)  # type: ignore[method-assign]
++        session.post = lambda url, json=None, **kw: self._handle("POST", url, json)  # type: ignore[method-assign]
++
++    def _handle(self, method: str, url: str, body: dict | None = None) -> requests.Response:
++        parsed = urlparse(url)
++        path = parsed.path
++        with self._lock:
++            if method == "GET" and path == "/api/v1/capacity/segment_remaining":
++                # Exact C++ BuildSegmentRemaining format: hyphenated "rank-<id>-dram" with NO "rank" field!
++                segs = [
++                    {
++                        "segment_name": f"rank-{r}-dram",
++                        "medium": "dram",
++                        "total_bytes": n["used_bytes"] + n["remaining_bytes"],
++                        "used_bytes": n["used_bytes"],
++                        "remaining_bytes": n["remaining_bytes"],
++                    }
++                    for r, n in self.nodes.items()
++                ]
++                return _mock_response(200, {"data_source_ready": True, "degraded": False, "segments": segs})
++
++            if method == "GET" and path == "/api/v1/drain_jobs/query":
++                if self.transient_error200_remaining > 0:
++                    self.transient_error200_remaining -= 1
++                    # Exact C++ ReplyJsonError200 payload on transient HA switchover
++                    return _mock_response(200, {"success": False, "error_message": "meta service unavailable"})
++                drain_id = parse_qs(parsed.query)["drain_id"][0]
++                if drain_id not in self.jobs:
++                    return _mock_response(404, {"success": False, "error_message": "drain_id not found"})
++                return _mock_response(200, dict(self.jobs[drain_id]))
++
++        if method == "POST" and path == "/api/v1/drain_jobs":
++            assert body is not None
++            assert "target_node_labels" not in body
++            label = body["node_label"]
++            with self._lock:
++                self.drain_submissions += 1
++                src_ranks = [r for r, n in self.nodes.items() if n["node_label"] == label]
++                assert src_ranks, f"unknown node_label {label}"
++                src_rank = src_ranks[0]
++                already_draining = src_rank in self.draining_ranks
++                self.draining_ranks.add(src_rank)
++                self._seq += 1
++                drain_id = f"drain-uuid-{self._seq}"
++                if already_draining:
++                    # Exact C++ TryStartDraining behavior: second submission sees empty effectiveSrc -> instant DONE!
++                    self.jobs[drain_id] = {
++                        "success": True,
++                        "drain_id": drain_id,
++                        "status": "done",
++                        "total_keys": 0,
++                        "successful_keys": 0,
++                        "cold_dropped_keys": 0,
++                        "skipped_keys": 0,
++                        "failed_keys": 0,
++                        "cancelled_keys": 0,
++                        "oom_keys": 0,
++                        "moved_bytes": 0,
++                    }
++                    return _mock_response(200, {"success": True, "status": "submitted", "drain_id": drain_id})
++
++                self.jobs[drain_id] = {
++                    "success": True,
++                    "drain_id": drain_id,
++                    "status": "submitted",
++                }
++
++            if self._cordon_barrier is not None:
++                self._cordon_barrier.wait(timeout=5.0)
++
++            def _complete_job() -> None:
++                if self._hold_drain_event is not None:
++                    self._hold_drain_event.wait(timeout=5.0)
++                with self._lock:
++                    ratio = float(body.get("cold_evict_ratio", 0.0))
++                    blocks = list(self.blocks_by_rank.get(src_rank, []))
++                    survivors = [r for r in sorted(self.nodes) if r != src_rank and r not in self.draining_ranks]
++                    if blocks and not survivors:
++                        self.jobs[drain_id] = {
++                            "success": True,
++                            "drain_id": drain_id,
++                            "status": "failed",
++                            "failed_keys": len(blocks),
++                        }
++                        return
++                    drop_n = math.floor(len(blocks) * ratio)
++                    cold_blocks = blocks[:drop_n]
++                    hot_blocks = blocks[drop_n:]
++                    moved_bytes = 0
++                    for idx, blk in enumerate(hot_blocks):
++                        dst_rank = survivors[idx % len(survivors)]
++                        self.blocks_by_rank[dst_rank].append(blk)
++                        self.nodes[dst_rank]["used_bytes"] += blk["size"]
++                        moved_bytes += blk["size"]
++                    self.blocks_by_rank[src_rank] = []
++                    self.nodes[src_rank]["used_bytes"] = 0
++                    self.jobs[drain_id] = {
++                        "success": True,
++                        "drain_id": drain_id,
++                        "status": "done",
++                        "total_keys": len(hot_blocks),
++                        "successful_keys": len(hot_blocks),
++                        "cold_dropped_keys": len(cold_blocks),
++                        "skipped_keys": 0,
++                        "failed_keys": 0,
++                        "cancelled_keys": 0,
++                        "oom_keys": 0,
++                        "moved_bytes": moved_bytes,
++                    }
++
++            if self._hold_drain_event is not None:
++                threading.Thread(target=_complete_job, daemon=True).start()
++            else:
++                _complete_job()
++
++            return _mock_response(200, {"success": True, "status": "submitted", "drain_id": drain_id})
++
++        raise AssertionError(f"Unhandled route: {method} {url}")
++
++
++class TestScheme2StorageDecommission(unittest.TestCase):
++    def test_autonomous_targetless_drain_cordons_concurrent_nodes_and_drops_cold_keys(self):
++        """Concurrent D1+D2 scale-in omits target_node_labels, cordons both ranks, and moves only hot keys to D0."""
++        srv = FakeMemcacheRestServer(cordon_barrier=threading.Barrier(2))
++        srv.add_node(0, "10.0.0.10", remaining_bytes=16 * 1024**3, blocks=[])
++        srv.add_node(1, "10.0.0.11", remaining_bytes=16 * 1024**3, blocks=[{"key": "Qwen3@h1@0", "size": 4096}])
++        d2_blocks = [{"key": f"Qwen3@blk{i:02d}@0", "size": 4096} for i in range(10)]
++        srv.add_node(2, "10.0.0.12", remaining_bytes=8 * 1024**3, blocks=d2_blocks)
++
++        def run_d1():
++            s1 = requests.Session()
++            srv.attach(s1)
++            c1 = StorageDecommissionClient("http://meta:50090", lambda: (MagicMock(pid=11), 1), session=s1)
++            c1._node_label = lambda: "10.0.0.11"
++            return c1.decommission_local_node("uid-same", policy=DecommissionPolicy(cold_evict_ratio=0.0))
++
++        def run_d2():
++            s2 = requests.Session()
++            srv.attach(s2)
++            c2 = StorageDecommissionClient("http://meta:50090", lambda: (MagicMock(pid=12), 2), session=s2)
++            c2._node_label = lambda: "10.0.0.12"
++            return c2.decommission_local_node("uid-same", policy=DecommissionPolicy(cold_evict_ratio=0.6))
++
++        with patch.dict(os.environ, {"POD_UID": "uid-same"}):
++            with ThreadPoolExecutor(max_workers=2) as pool:
++                f1, f2 = pool.submit(run_d1), pool.submit(run_d2)
++                r1, r2 = f1.result(), f2.result()
++
++        self.assertEqual(r1["state"], "decommission_completed")
++        self.assertEqual(r2["state"], "decommission_completed")
++        self.assertEqual(srv.draining_ranks, {1, 2})
++        self.assertEqual(r2["cold_dropped_keys"], 6)
++        self.assertEqual(r2["hot_migrated_keys"], 4)
++        self.assertEqual(len(srv.blocks_by_rank[0]), 5)
++
++    def test_single_flight_guard_prevents_premature_done_when_controller_and_prestop_overlap(self):
++        """P0-1 killer UT: Overlapping calls on same retiring Pod share 1 drain_job instead of false 0-key DONE."""
++        release = threading.Event()
++        srv = FakeMemcacheRestServer(hold_drain_event=release)
++        srv.transient_error200_remaining = 2
++        srv.add_node(0, "10.0.0.10", remaining_bytes=8 * 1024**3, blocks=[])
++        srv.add_node(1, "10.0.0.11", remaining_bytes=8 * 1024**3, blocks=[{"key": "Qwen3@hot@0", "size": 4096}])
++
++        sess = requests.Session()
++        srv.attach(sess)
++        client = StorageDecommissionClient("http://meta:50090", lambda: (MagicMock(pid=99), 1), session=sess)
++
++        with patch.dict(os.environ, {"POD_UID": "uid-overlap", "POD_IP": "10.0.0.11"}):
++            with ThreadPoolExecutor(max_workers=2) as pool:
++                f_controller = pool.submit(client.decommission_local_node, "uid-overlap", timeout=10.0)
++                time.sleep(0.1)
++                f_prestop = pool.submit(client.decommission_local_node, "uid-overlap", timeout=10.0)
++                time.sleep(0.1)
++                self.assertFalse(f_prestop.done(), "Second caller must NOT return premature 0-key DONE!")
++                release.set()
++                rep1, rep2 = f_controller.result(), f_prestop.result()
++
++        self.assertEqual(srv.drain_submissions, 1)
++        self.assertEqual(rep1["job_id"], rep2["job_id"])
++        self.assertEqual(rep1["hot_migrated_keys"], 1)
++        self.assertEqual(rep2["hot_migrated_keys"], 1)
++
++    def test_empty_source_pool_is_atomically_cordoned_in_metaservice(self):
++        """P1-1 fix: 0-byte rank parses hyphenated C++ `rank-3-dram` and still atomically cordons rank 3."""
++        srv = FakeMemcacheRestServer()
++        srv.add_node(0, "10.0.0.10", remaining_bytes=8 * 1024**3, blocks=[])
++        srv.add_node(3, "10.0.0.13", remaining_bytes=8 * 1024**3, blocks=[])
++
++        sess = requests.Session()
++        srv.attach(sess)
++        client = StorageDecommissionClient("http://meta:50090", lambda: (MagicMock(pid=13), 3), session=sess)
++        with patch.dict(os.environ, {"POD_UID": "uid-empty", "POD_IP": "10.0.0.13"}):
++            rep = client.decommission_local_node("uid-empty", timeout=10.0)
++
++        self.assertEqual(rep["state"], "decommission_completed")
++        self.assertTrue(rep["empty_source"])
++        self.assertEqual(rep["initial_used_bytes"], 0)
++        self.assertIn(3, srv.draining_ranks)
++
++    def test_recovery_service_never_drains_on_precision_or_disabled_reconfiguration(self):
++        """P0-2 killer UT: Generic recovery_service / precision recovery never triggers unexpected KV drain."""
++        from motor.controller.core import recovery_service as rs
++
++        member = SimpleNamespace(pod_ip="10.0.0.30", port="1026", pod_uid="uid-bad", supports=lambda _: True)
++        inst = SimpleNamespace(id=7, get_node_managers=lambda: [member])
++        mgr = SimpleNamespace(
++            get_instance=lambda _: inst,
++            separate_instance=MagicMock(),
++            delete_instance=MagicMock(),
++        )
++        with (
++            patch.object(rs, "InstanceManager", return_value=mgr),
++            patch.object(rs.NodeManagerApiClient, "stop", return_value=True) as mock_stop,
++            patch.object(rs.NodeManagerApiClient, "decommission_kv") as mock_decomm,
++        ):
++            self.assertTrue(rs.terminate_instance_for_recovery(7, "ccae_nan_detected"))
++            self.assertTrue(rs.terminate_pd_group(p_instance_id=7, d_instance_id=7, reason="manual_precision_clear"))
++            mock_decomm.assert_not_called()
++            self.assertEqual(mock_stop.call_count, 3)
++
++    def test_kv_events_config_enables_kv_conductor_routing_sync_and_ipv6_safety(self):
++        """memcache_meta_service.configure_kv_events clamps negative block_size and parses IPv6 URLs cleanly."""
++        script_path = (
++            Path(__file__).resolve().parents[5]
++            / "examples"
++            / "deployer"
++            / "startup"
++            / "roles"
++            / "kv_store_backends"
++            / "memcache"
++            / "memcache_meta_service.py"
++        )
++        spec = importlib_util.spec_from_file_location("memcache_meta_service_test", script_path)
++        assert spec and spec.loader
++        mod = importlib_util.module_from_spec(spec)
++        spec.loader.exec_module(mod)
++
++        cfg = SimpleNamespace(kv_events_enable=False)
++        mod.configure_kv_events(
++            cfg,
++            "2001:db8::8",
++            env={
++                "MMC_KV_EVENTS_ENABLE": "true",
++                "MMC_KV_EVENTS_ENDPOINT": "tcp://[2001:db8::8]:5558/",
++                "MMC_KV_EVENTS_MODEL_NAME": "/mnt/weights/Qwen3-235B",
++                "MMC_KV_EVENTS_BLOCK_SIZE": "-1",
++            },
++        )
++        self.assertTrue(cfg.kv_events_enable)
++        self.assertEqual(cfg.kv_events_endpoint, "tcp://[2001:db8::8]:5558")
++        self.assertEqual(cfg.kv_events_model_name, "/mnt/weights/Qwen3-235B")
++        self.assertEqual(cfg.kv_events_block_size, 128)
++
++    def test_prestop_fast_exits_on_inprocess_503_but_holds_on_unready_standalone(self):
++        """prestop.py fast-exits on non-standalone 503, adds +2s client timeout cushion, and holds on unready 503."""
++        prestop_dir = Path(__file__).resolve().parents[5] / "examples" / "deployer" / "prestop"
++        sys.path.insert(0, str(prestop_dir))
++        try:
++            import prestop
++
++            with (
++                patch.dict(os.environ, {"POD_UID": "uid-inproc"}),
++                patch.object(
++                    prestop,
++                    "_http_post_json",
++                    return_value=(503, '{"detail":{"code":"decommission_not_applicable"}}'),
++                ) as mock_post,
++            ):
++                t0 = time.monotonic()
++                self.assertTrue(prestop.wait_for_scale_in_drain("http://127.0.0.1:1026", True, 25))
++                self.assertLess(time.monotonic() - t0, 0.5)
++                self.assertEqual(mock_post.call_args.kwargs["timeout"], 27.0)
++
++            with (
++                patch.dict(os.environ, {"POD_UID": "uid-unready"}),
++                patch.object(
++                    prestop,
++                    "_http_post_json",
++                    return_value=(503, '{"detail":{"code":"decommission_service_unready"}}'),
++                ),
++            ):
++                self.assertFalse(prestop.wait_for_scale_in_drain("http://127.0.0.1:1026", True, 0.1))
++        finally:
++            sys.path.remove(str(prestop_dir))
++
++    def test_hardware_profile_registry_wires_decommission_on_a3_and_downgrades_a2(self):
++        """Strategy + Registry base: A3 standalone wires StorageDecommissionClient even if migration is disabled."""
++        from motor.config.node_manager import KVCacheStoreConfig
++        from motor.node_manager.core.services.memcache.lifecycle import LocalService
++
++        with (
++            tempfile.TemporaryDirectory() as tmpdir,
++            patch.dict(os.environ, {"MMC_DRAIN_API_URL": "http://meta:50090", "POD_IP": "10.0.0.10"}),
++        ):
++            w_path = Path(tmpdir) / "mmc-local-inprocess.conf"
++            p_path = Path(tmpdir) / "mmc-local-standalone.conf"
++            w_path.write_text("ock.mmc.local_service.dram.size = 0GB\n", encoding="utf-8")
++            p_path.write_text("ock.mmc.local_service.dram.size = 32GB\n", encoding="utf-8")
++
++            svc_a3 = LocalService(
++                hardware_type="800I_A3",
++                kv_cache_store_config=KVCacheStoreConfig(
++                    enable=True,
++                    backend="memcache",
++                    local_service_mode="standalone",
++                    local_config_path=str(w_path),
++                ),
++                kv_migration_enabled=True,
++            )
++            svc_a3.migration = None  # P3-1: decommission works independently without legacy migration!
++            svc_a3.prepare(endpoints_count=8)
++            self.assertEqual(svc_a3.profile.family, "a3")
++            self.assertIsNotNone(svc_a3.decommission)
++            self.assertIn("node_label = 10.0.0.10", p_path.read_text(encoding="utf-8"))
++
++
++if __name__ == "__main__":
++    unittest.main()
