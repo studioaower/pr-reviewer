@@ -1237,119 +1237,251 @@ if shrunk:
     <section class="chapter" id="ch8">
       <div class="ch-head">
         <span class="ch-num">08</span>
-        <h2 class="ch-title">完整实验环境、测试配置、并发手法与可复现脚本（全透明复刻）</h2>
+        <h2 class="ch-title">实验环境、测试配置、压测手法与可复现脚本（白话看懂 + 研发复刻）</h2>
       </div>
 
+      <!-- Plain + Pro Overview -->
       <div class="dual" style="margin-bottom:18px;">
         <div class="dual-col dual-plain">
-          <span class="dual-tag">通俗说明 · 这章是给同事对账和复现用的</span>
-          <p>如果你或同事想在自己的机器上<strong>原样复现</strong>本次所有实验（或者对比双方测试条件的区别），下面毫无保留地列出了全部软硬件版本、模型参数、每个阶段的并发人数/输入输出字数/故障注入手法，以及<strong>全部 9 个可直接下载运行的真实脚本</strong>。</p>
+          <span class="dual-tag">通俗讲解 · 30 秒看懂这套 24 卡测试环境</span>
+          <p><strong>1. 用了什么机器？</strong>3 台 8 卡昇腾 910B3 服务器，一共 <strong>24 张算力卡</strong>（总显存 1.5TB），每张卡独立跑一份 80 亿参数模型 <code>Qwen3-8B</code>。</p>
+          <p><strong>2. 怎么分工干活？</strong>大模型回答分两步——先一口气<strong>“看懂用户长问题”</strong>（Prefill），再<strong>“一个字一个字往外吐答案”</strong>（Decode）。我们把 <strong>16 张卡</strong>专职当“看题卡”，<strong>8 张卡</strong>专职当“写字卡”，并在 1 号机放了 <strong>总调度门童（Coordinator）</strong>负责接单、分派和限流。</p>
+          <p><strong>3. 为什么写字卡要开 ACLGraph 加速？</strong>普通模式（Eager）就像厨师“每切一刀都要停下来问下一步干啥”，人少时就已经很慢（75ms/字），人多也才慢到 88ms/字，根本分不出闲忙；开了流水线模式（<strong>ACLGraph</strong>）后，人少飞快（28.8ms/字）、人多自然变慢（58~74ms/字），<strong>这样才能真正检验门童有没有在挤爆时出手把速度稳回 38ms/字</strong>。</p>
         </div>
         <div class="dual-col dual-pro">
-          <span class="dual-tag">标定前提 · 为什么 Decode 必须开原生 ACLGraph？</span>
-          <p>预热标定时发现：若 Decode 开启 <code>--enforce-eager</code>，单卡 TPOT 在 <code>C=48</code> 就高达 <code>75ms</code>、<code>C=320</code> 仅 <code>88ms</code>（被 Python Eager 调度开销主导，动态范围仅 13ms）。切换原生 <strong>ACLGraph</strong> 后，Decode TPOT 随并发呈干净的 2 倍+ 算力爬坡（<code>28.8ms@C48 → 33.7ms@C192 → 50.1ms@C384 → 58.9–74ms@C448</code>），因此精确标定 <strong><code>slo_tpot=38ms</code>（死区 <code>5ms</code>）</strong>，完整覆盖欠载、目标带、过载三区。</p>
+          <span class="dual-tag">专业剖析 · 拓扑配比与 SLO 标定依据</span>
+          <p><strong>1. 为何采用 16P : 8D 配比？</strong>PR #1861 的核心动态准入流控与 <code>slo_aware</code> 选卡均作用于 <strong>Decode 阶段</strong>。16P 保证 Prefill 算力裕量充足，使满载瓶颈稳定落在 8× Decode（<code>179.183.4.2</code>），避免 Prefill 提前饱和掩盖 Decode 流控行为。</p>
+          <p><strong>2. 为何精确标定 <code>slo_tpot=38ms</code>（死区 <code>±5ms</code>）？</strong>开启原生 ACLGraph 后，8× Decode 实测 TPOT 爬坡曲线为 <code>28.8ms@C48 → 33.7ms@C192 → 50.1ms@C384 → 58.9~74ms@C448</code>。将目标设在 <code>38ms</code>（容忍带 <code>33~43ms</code>）恰好落在硬件真实能力中段，完整覆盖欠载、目标带、过载三个控制区间。</p>
         </div>
       </div>
 
-      <!-- 8.1 Environment Matrix -->
-      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.1 软硬件环境、集群拓扑与引擎启动参数</h3>
+      <!-- Visual 3-Node Cluster Architecture Diagram -->
+      <div class="fig">
+        <div class="fig-h">
+          <div><strong>图 8a · 3 台 8 卡服务器分工示意图（看图秒懂 24 张卡怎么协作）</strong><small>绿色负责“看题”，紫色负责“吐字”，橙色门童是本次 PR #1861 重点考核的对象</small></div>
+        </div>
+        <svg viewBox="0 0 920 265" style="width:100%; height:auto; display:block;" role="img" aria-label="3台8卡服务器分工示意图">
+          <defs>
+            <marker id="ar8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#475569"/>
+            </marker>
+            <marker id="ar8b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,1 L9,5 L0,9 z" fill="#7c3aed"/>
+            </marker>
+          </defs>
+
+          <!-- Client Load Generator -->
+          <rect x="10" y="72" width="150" height="118" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="85" y="96" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">模拟并发用户</text>
+          <text x="85" y="114" text-anchor="middle" font-size="10.5" fill="#475569">bench_pr1861_1h.py</text>
+          <line x1="26" y1="126" x2="144" y2="126" stroke="#e2e8f0"/>
+          <text x="85" y="144" text-anchor="middle" font-size="10.8" fill="#334155">64 ~ 480 人同时提问</text>
+          <text x="85" y="162" text-anchor="middle" font-size="10.5" fill="#64748b">每条约 4,700 字长文</text>
+          <text x="85" y="178" text-anchor="middle" font-size="10" fill="#64748b">答完立刻发下一条</text>
+
+          <!-- Arrow Client -> Coordinator -->
+          <line x1="160" y1="130" x2="204" y2="130" stroke="#475569" stroke-width="2" marker-end="url(#ar8)"/>
+          <text x="182" y="121" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">:1025</text>
+
+          <!-- Coordinator Box (on 179.170.2.3) -->
+          <rect x="208" y="42" width="174" height="178" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="295" y="66" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b45309">总调度门童（待测 PR）</text>
+          <text x="295" y="83" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">Coordinator · 8 进程</text>
+          <text x="295" y="99" text-anchor="middle" font-size="10" fill="#78350f">运行在 179.170.2.3</text>
+          <line x1="224" y1="110" x2="366" y2="110" stroke="#fed7aa"/>
+          <text x="295" y="128" text-anchor="middle" font-size="10.5" fill="#451a03">① 选哪张看题卡 / 写字卡</text>
+          <text x="295" y="146" text-anchor="middle" font-size="10.5" fill="#451a03">② 盯紧写字卡吐字快慢</text>
+          <text x="295" y="164" text-anchor="middle" font-size="10.5" fill="#451a03">③ 慢于 38ms 就放慢放人</text>
+          <text x="295" y="182" text-anchor="middle" font-size="10.5" fill="#451a03">④ 每 3 秒吐出监控指标</text>
+          <text x="295" y="206" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b45309">接口 :1025 / 监控 :1027</text>
+
+          <!-- Arrows Coord -> Prefill 1 & Prefill 2 -->
+          <path d="M 382 95 L 430 68" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#ar8)"/>
+          <path d="M 382 165 L 430 192" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#ar8)"/>
+          <text x="405" y="68" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">先看题</text>
+
+          <!-- Node 1: 179.170.2.3 Prefill -->
+          <rect x="434" y="16" width="206" height="104" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
+          <text x="537" y="38" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">1号机 · 179.170.2.3</text>
+          <text x="537" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">8 张「看题卡」Prefill (p0~p7)</text>
+          <text x="537" y="74" text-anchor="middle" font-size="10" fill="#334155">8× 昇腾 910B3 · 512GB 显存</text>
+          <text x="537" y="90" text-anchor="middle" font-size="10" fill="#475569">端口 :18100~18107 · 普通 Eager</text>
+          <text x="537" y="106" text-anchor="middle" font-size="9.5" fill="#059669">负责一口气读完 4,700 字长问题</text>
+
+          <!-- Node 2: 179.180.4.3 Prefill -->
+          <rect x="434" y="142" width="206" height="104" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
+          <text x="537" y="164" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">2号机 · 179.180.4.3</text>
+          <text x="537" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">8 张「看题卡」Prefill (p8~p15)</text>
+          <text x="537" y="200" text-anchor="middle" font-size="10" fill="#334155">8× 昇腾 910B3 · 512GB 显存</text>
+          <text x="537" y="216" text-anchor="middle" font-size="10" fill="#475569">端口 :18108~18115 · 普通 Eager</text>
+          <text x="537" y="232" text-anchor="middle" font-size="9.5" fill="#059669">和 1 号机组成 16 张看题卡池</text>
+
+          <!-- Arrows Prefill -> Decode (RoCE Mooncake) -->
+          <path d="M 640 68 L 700 112" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 3" fill="none" marker-end="url(#ar8b)"/>
+          <path d="M 640 194 L 700 150" stroke="#7c3aed" stroke-width="2" stroke-dasharray="4 3" fill="none" marker-end="url(#ar8b)"/>
+          <rect x="646" y="114" width="54" height="34" rx="5" fill="#f5f3ff" stroke="#c4b5fd"/>
+          <text x="673" y="128" text-anchor="middle" font-size="9" font-weight="800" fill="#6d28d9">高速专线</text>
+          <text x="673" y="141" text-anchor="middle" font-size="8.5" fill="#7c3aed">传看题笔记</text>
+
+          <!-- Node 3: 179.183.4.2 Decode -->
+          <rect x="704" y="42" width="206" height="178" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+          <text x="807" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="#5b21b6">3号机 · 179.183.4.2</text>
+          <text x="807" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">8 张「写字卡」Decode (d0~d7)</text>
+          <text x="807" y="102" text-anchor="middle" font-size="10" fill="#334155">8× 昇腾 910B3 · 512GB 显存</text>
+          <text x="807" y="118" text-anchor="middle" font-size="10" fill="#475569">端口 :18200~18207</text>
+          <line x1="720" y1="129" x2="894" y2="129" stroke="#ddd6fe"/>
+          <text x="807" y="147" text-anchor="middle" font-size="10.2" font-weight="700" fill="#5b21b6">开启原生 ACLGraph 加速</text>
+          <text x="807" y="164" text-anchor="middle" font-size="10" fill="#475569">清闲 28.8ms/字 → 挤爆 74ms/字</text>
+          <text x="807" y="182" text-anchor="middle" font-size="10" fill="#be123c">Phase 5b/6a 偷偷给 d0~d2</text>
+          <text x="807" y="198" text-anchor="middle" font-size="10" fill="#be123c">塞 96 个重活，人为造出慢卡</text>
+        </svg>
+        <div class="fig-cap"><strong>一眼读懂数据流：</strong>提问先交给 <strong>总调度门童</strong> → 交给 16 张 <strong>看题卡</strong> 读懂长问题 → 通过 RoCE 高速专线（Mooncake）把“看题笔记（KV 缓存）”直接传进 3 号机显存 → 由 8 张 <strong>写字卡</strong> 逐字生成答案发回给用户。</div>
+      </div>
+
+      <!-- 8.1 Environment Matrix: 3-column Plain + Exact -->
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.1 软硬件环境与参数对照表（左边看人话，右边给研发核对）</h3>
       <div style="overflow-x:auto; margin-bottom:22px;">
         <table>
-          <thead><tr><th style="width:175px;">维度</th><th style="text-align:left;">精确配置与实测参数</th></tr></thead>
+          <thead>
+            <tr>
+              <th style="width:130px;">配置项</th>
+              <th style="text-align:left; width:44%;">大白话：它是干嘛的？为什么要这么配？</th>
+              <th style="text-align:left;">给研发复现用的精确参数</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td><strong>物理节点与硬件</strong></td><td style="text-align:left;">3 台 8 卡昇腾 910B3（共 <strong>24× NPU / 1.50 TiB HBM</strong>），Driver <code>26.1.1</code>，跨机 RoCE（<code>enp189s0f0</code>，<code>HCCL_INTRA_ROCE_ENABLE=1</code>）：<br/>• <code>179.170.2.3</code>：8× Prefill (<code>p0..p7</code>, <code>:18100..18107</code>, KV <code>30000..30700</code>) + <strong>8-Worker Coordinator</strong> (<code>:1025/:1026/:1027</code>)<br/>• <code>179.180.4.3</code>：8× Prefill (<code>p8..p15</code>, <code>:18108..18115</code>, KV <code>30800..31500</code>)<br/>• <code>179.183.4.2</code>：8× Decode (<code>d0..d7</code>, <code>:18200..18207</code>, KV <code>31600..32300</code>)</td></tr>
-            <tr><td><strong>镜像与软件栈</strong></td><td style="text-align:left;">容器镜像 <code>mindie-motor-nightly:latest</code> (<code>f08ca79866e7</code>) · <code>Python 3.12.16</code> · <code>pytest 8.4.2</code> · CANN + ATB · <code>vllm serve</code> + <code>MooncakeConnectorV1</code> (<code>kv_buffer_device=npu</code>, <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=600</code>)</td></tr>
-            <tr><td><strong>代码基线对照</strong></td><td style="text-align:left;">• <strong>Phase 1 基线：</strong><code>upstream/master</code> (<code>d9183c8f</code>)<br/>• <strong>Phase 2–7c 待测：</strong><code>Ascend/MindIE-Motor#1861</code> (<code>d54fbfc41a</code>, 6 commits, 58 files) 合并至 <code>d9183c8f</code>（解完 3 处 import 冲突：<code>base.py</code> / <code>unified_pd.py</code> / <code>test_unified_pd_router.py</code>）</td></tr>
-            <tr><td><strong>模型与引擎参数</strong></td><td style="text-align:left;">模型 <code>Qwen3-8B</code> (<code>--served-model-name qwen3-8b</code>) · <code>--tensor-parallel-size 1</code> · <code>--block-size 128</code> · <code>--enable-prefix-caching</code> · <code>--max-model-len 32768</code> · <code>--max-num-batched-tokens 32768</code> · <code>--gpu-memory-utilization 0.90</code> · <code>--seed 1024</code>。<br/>Prefill 节点开启 <code>--enforce-eager</code>；<strong>Decode 节点（179.183.4.2）关闭 <code>--enforce-eager</code> 开启原生 ACLGraph</strong>（单卡 2,049 KV 块 = 262,272 tokens，8 卡合计 210 万 KV tokens）。</td></tr>
-            <tr><td><strong>Coordinator 公共底座</strong></td><td style="text-align:left;"><code>num_workers=8</code> · <code>prometheus_metrics_config.reuse_time=2</code> · <code>max_retry=3</code> · <code>decode_first_token_timeout=480</code> · <code>aigw.slo_ttft=2000</code> · <code>aigw.slo_tpot=38</code>（Phase 7b 例外设为 <code>500</code> 消除排队） · <code>slo_deadzone_ms=5</code> · 每次切换相位前清空 <code>/dev/shm/mindie_*</code> 与 <code>/dev/shm/motor-alloc-*</code> 并重新注册全部 24 实例。</td></tr>
+            <tr>
+              <td><strong>1. 物理机器与分工</strong></td>
+              <td style="text-align:left;">3 台 8 卡昇腾服务器共 <strong>24 张卡</strong>。1 号和 2 号机的 16 张卡专门负责“看题”，3 号机的 8 张卡专门负责“逐字写答案”，总调度门童装在 1 号机上统一指挥。</td>
+              <td style="text-align:left;">3× 8 卡 Ascend 910B3（1.50 TiB HBM），Driver <code>26.1.1</code>：<br/>• <code>179.170.2.3</code>：8P (<code>:18100..18107</code>) + Coord (<code>:1025/:1026/:1027</code>)<br/>• <code>179.180.4.3</code>：8P (<code>:18108..18115</code>)<br/>• <code>179.183.4.2</code>：8D (<code>:18200..18207</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>2. 跨机高速传笔记</strong></td>
+              <td style="text-align:left;">看题卡读完问题会产生一份“理解笔记（KV 缓存）”。我们用高速专线（RoCE）+ 快递组件（Mooncake），把笔记<strong>直接从看题卡显存塞进写字卡显存</strong>，不用绕道 CPU 拖慢速度。</td>
+              <td style="text-align:left;">RoCE 网卡 <code>enp189s0f0</code>，<code>HCCL_INTRA_ROCE_ENABLE=1</code>；<code>MooncakeConnectorV1</code>（<code>kv_buffer_device=npu</code>，<code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=600</code>），KV 端口 <code>30000..32300</code></td>
+            </tr>
+            <tr>
+              <td><strong>3. 模型与显存草稿纸</strong></td>
+              <td style="text-align:left;">每张卡独立跑一份 80 亿参数模型 <code>Qwen3-8B</code>（不用多卡拼着跑）。每张卡划出 <strong>90% 显存</strong>当草稿纸，单卡能装 26 万字缓存，8 张写字卡合起来能装 210 万字，单条问答最长支持 3.2 万字。</td>
+              <td style="text-align:left;"><code>Qwen3-8B</code> (<code>--served-model-name qwen3-8b</code>) · <code>TP=1</code> · <code>block-size=128</code> · <code>max-model-len=32768</code> · <code>max-num-batched-tokens=32768</code> · <code>gpu-memory-utilization=0.90</code> · <code>enable-prefix-caching</code> · <code>seed=1024</code></td>
+            </tr>
+            <tr>
+              <td><strong>4. Eager vs ACLGraph</strong></td>
+              <td style="text-align:left;"><strong>看题卡</strong>是一次性大算力，用普通模式（Eager）就够快；<strong>写字卡</strong>每吐一个字都要高频小计算，关掉普通模式、开 <strong>ACLGraph（流水线图加速）</strong>后，清闲时 28.8ms/字、挤爆时 74ms/字，差距清晰，才能测出流控好不好用。</td>
+              <td style="text-align:left;">Prefill（16 卡）：开启 <code>--enforce-eager</code>；<br/>Decode（<code>179.183.4.2</code> 8 卡）：<strong>关闭 <code>--enforce-eager</code></strong>，启用原生 ACLGraph（单卡 2,049 KV 块 = 262,272 tokens）</td>
+            </tr>
+            <tr>
+              <td><strong>5. 软件镜像与代码对照</strong></td>
+              <td style="text-align:left;">全程在同一个干净容器里跑。先用<strong>没合 PR 的原版代码</strong>跑一轮留底（Phase 1），再换上<strong>合入 PR #1861 后的代码</strong>跑后面所有测试（Phase 2–7c），同硬件公平对比。</td>
+              <td style="text-align:left;">镜像 <code>mindie-motor-nightly:latest</code> (<code>f08ca79866e7</code>) · <code>Python 3.12.16</code> · <code>pytest 8.4.2</code> · CANN + ATB + <code>vllm serve</code>；<br/>基线 <code>upstream/master d9183c8f</code> vs PR <code>d54fbfc41a</code>（已解 3 处 import 冲突）</td>
+            </tr>
+            <tr>
+              <td><strong>6. 门童基本规则与清场</strong></td>
+              <td style="text-align:left;">开 <strong>8 个门童进程</strong>并行接单；规定理想打字速度是 <strong>38ms/字</strong>（33~43ms 算正常不折腾）；每切下一轮测试前，都会清空共享内存旧账本并重新登记全部 24 张卡，避免上一轮残留干扰下一轮。</td>
+              <td style="text-align:left;"><code>num_workers=8</code> · <code>aigw.slo_tpot=38</code>（Phase 7b 设 <code>500</code> 防排队）· <code>slo_deadzone_ms=5</code> · <code>aigw.slo_ttft=2000</code> · <code>decode_first_token_timeout=480</code> · <code>max_retry=3</code> · <code>reuse_time=2</code> · 每次切相清 <code>/dev/shm/mindie_*</code> 与 <code>motor-alloc-*</code></td>
+            </tr>
           </tbody>
         </table>
       </div>
 
       <!-- 8.2 Exact 12-Phase Experiment Config & Concurrency Matrix -->
-      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.2 全量 12 阶段实验配置、并发设置与特种测试手法总表</h3>
+      <h3 style="margin:0 0 8px; font-size:15.8px; font-weight:800;">8.2 全量 12 轮实验配置、并发人数与特种测试手法总表</h3>
+      <div class="note" style="margin-top:0; margin-bottom:12px; font-size:12.6px;">
+        <strong>读表小词典（4 个缩写一秒看懂）：</strong>
+        <strong>并发 C</strong> = 同时一直有多少个虚拟用户在疯狂发问；
+        <strong>派单策略</strong> = 传统轮流派单（<code>LB</code>） vs PR 新增的按速度挑快卡（<code>slo_aware</code>）；
+        <strong>+96 后台扰动</strong> = 绕开门童偷偷往 3 张写字卡（<code>d0..d2</code>）塞 96 个重活，人为造出慢卡；
+        <strong>上限 cap / 排队 q</strong> = 单卡最大允许放几个人 / 门口最多排几秒就拒单。
+      </div>
       <div style="overflow-x:auto; margin-bottom:22px;">
-        <table>
+        <table class="tbl-ch8">
           <thead>
-            <tr><th>阶段</th><th>代码</th><th>调度 (P/D)</th><th>流控参数 (enable / cap / timeout / weights)</th><th>并发 (C)</th><th>实测输入/输出</th><th>目标时长</th><th>测试手法与故障注入</th></tr>
+            <tr>
+              <th style="white-space:nowrap;">阶段</th>
+              <th style="text-align:left;">这一轮想测什么？（大白话）</th>
+              <th style="white-space:nowrap;">并发人数</th>
+              <th style="white-space:nowrap;">平均输入 / 输出</th>
+              <th style="white-space:nowrap;">跑多久</th>
+              <th style="text-align:left;">精确技术配置与故障注入</th>
+            </tr>
           </thead>
           <tbody>
-            <tr><td><strong>Phase 1</strong></td><td>upstream</td><td>LB / LB</td><td>无 PR 字段（纯基线）</td><td><strong>448</strong></td><td>4,705 / 256</td><td>600s</td><td style="text-align:left;">闭环稳态过载基准</td></tr>
-            <tr><td><strong>Phase 2</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=false</code></td><td><strong>448</strong></td><td>4,705 / 256</td><td>480s</td><td style="text-align:left;">验证默认关闭态 CPU/QPS 零影响</td></tr>
-            <tr><td><strong>Phase 3</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>tpot=38</code>, <code>cap=256</code>, <code>q=120s</code></td><td><strong>448</strong></td><td>4,705 / 256</td><td>720s</td><td style="text-align:left;">持续 12m 重过载，验证动态收敛（P0-2）</td></tr>
-            <tr><td><strong>Phase 4</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>tpot=38</code>, <code>cap=256</code>, <code>q=25s</code></td><td><strong>64→480→64</strong></td><td>4,705 / 256</td><td>600s</td><td style="text-align:left;">波峰波谷 + <strong>8% 请求 0.8s 强断（601次）</strong> + 恢复归零（P0-5）</td></tr>
-            <tr><td><strong>Phase 5a</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=false</code>, <code>w=1/1/1</code></td><td><strong>320</strong></td><td>4,345 / 256</td><td>300s</td><td style="text-align:left;">同构节点均衡性基线</td></tr>
-            <tr><td><strong>Phase 5b</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=false</code>, <code>w=1/1/1</code></td><td><strong>256 + 96bg</strong></td><td>4,345 / 256</td><td>300s</td><td style="text-align:left;">直连 <code>d0..d2</code> 注入 <strong>C=96 后台重负载</strong>（P0-4）</td></tr>
-            <tr><td><strong>Phase 6a</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=true</code>, <code>cap=256</code>, <code>q=20s</code>, <code>w=1/1/1</code></td><td><strong>288 + 96bg</strong></td><td>4,345 / 256</td><td>360s</td><td style="text-align:left;">慢卡 <code>d0..d2</code> + 流控联动，实证 Top-K=3 假 503 与 P0-1</td></tr>
-            <tr><td><strong>Phase 6b</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=false</code>, <code>w_load=1, w_slo=5000, w_pred=0</code></td><td><strong>256 + 96bg</strong></td><td>4,345 / 256</td><td>300s</td><td style="text-align:left;">暴力放大 SLO 权重 5000 倍检验调参能否绕开慢卡</td></tr>
-            <tr><td><strong>Phase 7a</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>cap=64</code>, <code>q=30s</code></td><td><strong>192</strong></td><td>3,991 / 256</td><td>240s</td><td style="text-align:left;">在线 4 次热重载：<code>50s</code> 降 tpot、<code>100s</code> 降 cap→12、<code>150s</code> 关、<code>200s</code> 开</td></tr>
-            <tr><td><strong>Phase 7b-1</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=false</code>（本地 SHM CAS）</td><td><strong>256</strong></td><td>540 / 32</td><td>150s</td><td style="text-align:left;">短请求高 QPS（<code>--reuse-prefix</code>），控制面基线</td></tr>
-            <tr><td><strong>Phase 7b-2</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>tpot=500</code>（Lease RPC 无排队）</td><td><strong>256</strong></td><td>540 / 32</td><td>150s</td><td style="text-align:left;">纯净对比 SHM CAS vs <code>ALLOCATE_WITH_LEASE</code> RPC 开销</td></tr>
-            <tr><td><strong>Phase 7c</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable: True → False</code>（单向热关）</td><td><strong>128</strong></td><td>3,637 / 192</td><td>45s+15s排空</td><td style="text-align:left;">流量中单向热关并彻底排空 15s，核对 vLLM vs Coordinator 账本（P0-3）</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 1</strong></td><td style="text-align:left;">没合 PR 的原版在 448 人挤爆时多慢（对照组）</td><td style="white-space:nowrap;"><strong>448 人</strong></td><td style="white-space:nowrap;">4,705 / 256</td><td style="white-space:nowrap;">10 分钟</td><td style="text-align:left;"><code>upstream</code> · 派单 LB/LB · 无流控</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 2</strong></td><td style="text-align:left;">合入 PR 但<strong>关掉功能</strong>，看会不会白耗 CPU</td><td style="white-space:nowrap;"><strong>448 人</strong></td><td style="white-space:nowrap;">4,705 / 256</td><td style="white-space:nowrap;">8 分钟</td><td style="text-align:left;"><code>PR #1861</code> · LB/LB · <code>enable=false</code></td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 3</strong></td><td style="text-align:left;"><strong>打开动态流控</strong>连跑 12 分钟，看能不能稳住 38ms</td><td style="white-space:nowrap;"><strong>448 人</strong></td><td style="white-space:nowrap;">4,705 / 256</td><td style="white-space:nowrap;">12 分钟</td><td style="text-align:left;"><code>enable=true</code> · 目标 <code>38ms</code> · <code>cap=256</code> · <code>q=120s</code>（检出 P0-2）</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 4</strong></td><td style="text-align:left;">模拟早晚高峰（人少→暴涨→回落）+ 8% 用户中途关网页</td><td style="white-space:nowrap;"><strong>64→480→64</strong></td><td style="white-space:nowrap;">4,705 / 256</td><td style="white-space:nowrap;">10 分钟</td><td style="text-align:left;"><code>enable=true</code> · <code>q=25s</code> · 8% 在 0.8s 强断（601次，检出 P0-5）</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 5a</strong></td><td style="text-align:left;">8 张写字卡一样快时，看新选卡算法分单均不均匀</td><td style="white-space:nowrap;"><strong>320 人</strong></td><td style="white-space:nowrap;">4,345 / 256</td><td style="white-space:nowrap;">5 分钟</td><td style="text-align:left;">D 改 <code>slo_aware</code> · <code>enable=false</code> · 权重 <code>1/1/1</code></td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 5b</strong></td><td style="text-align:left;">故意把 3 张写字卡拖慢，看新算法会不会躲开慢卡</td><td style="white-space:nowrap;"><strong>256 + 96扰动</strong></td><td style="white-space:nowrap;">4,345 / 256</td><td style="white-space:nowrap;">5 分钟</td><td style="text-align:left;">直连 <code>d0..d2</code> 打 96 并发重活（4096/512，检出 P0-4）</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 6a</strong></td><td style="text-align:left;">3 张慢卡 + 打开动态流控，测“避慢卡 + 限流”联动</td><td style="white-space:nowrap;"><strong>288 + 96扰动</strong></td><td style="white-space:nowrap;">4,345 / 256</td><td style="white-space:nowrap;">6 分钟</td><td style="text-align:left;"><code>slo_aware</code> + <code>enable=true</code> · <code>q=20s</code>（检出假 503 与 P0-1）</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 6b</strong></td><td style="text-align:left;">把慢卡惩罚权重暴调 5000 倍，看靠调参能不能救活</td><td style="white-space:nowrap;"><strong>256 + 96扰动</strong></td><td style="white-space:nowrap;">4,345 / 256</td><td style="white-space:nowrap;">5 分钟</td><td style="text-align:left;"><code>enable=false</code> · <code>w_load=1, w_slo=5000, w_pred=0</code></td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 7a</strong></td><td style="text-align:left;">不停机在线改配置 4 次（改目标、锁死单卡 12 人、开关）</td><td style="white-space:nowrap;"><strong>192 人</strong></td><td style="white-space:nowrap;">3,991 / 256</td><td style="white-space:nowrap;">4 分钟</td><td style="text-align:left;"><code>50s</code> 降目标 · <code>100s</code> 锁 <code>cap=12</code> · <code>150s</code> 关 · <code>200s</code> 开</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 7b-1</strong></td><td style="text-align:left;">短问题超高频发压（关流控），测门童本身每秒吞吐上限</td><td style="white-space:nowrap;"><strong>256 人</strong></td><td style="white-space:nowrap;">540 / 32</td><td style="white-space:nowrap;">2.5 分钟</td><td style="text-align:left;"><code>enable=false</code> · 复用前缀（本地共享内存 SHM CAS 基线）</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 7b-2</strong></td><td style="text-align:left;">短问题超高频发压（开流控不排队），测新增网络发号损耗</td><td style="white-space:nowrap;"><strong>256 人</strong></td><td style="white-space:nowrap;">540 / 32</td><td style="white-space:nowrap;">2.5 分钟</td><td style="text-align:left;"><code>enable=true</code> · <code>tpot=500</code>（纯净对比 SHM vs Lease RPC）</td></tr>
+            <tr><td style="white-space:nowrap;"><strong>Phase 7c</strong></td><td style="text-align:left;">流量跑着的时候<strong>热关闭流控</strong>，再全停 15 秒对账查漏账</td><td style="white-space:nowrap;"><strong>128 人</strong></td><td style="white-space:nowrap;">3,637 / 192</td><td style="white-space:nowrap;">1 分钟</td><td style="text-align:left;">单向热关 <code>True→False</code> + 排空 15s（实证永久漏 126.0，P0-3）</td></tr>
           </tbody>
         </table>
       </div>
 
       <!-- 8.3 Test Methodology Details -->
-      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.3 压测手法、请求构造与观测口径</h3>
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.3 怎么发压、怎么防止芯片“偷懒”、怎么两边交叉记账？</h3>
       <div class="grid-2" style="margin-bottom:22px;">
         <div class="fix-card" style="margin-bottom:0;">
-          <strong>1. 闭环流式发压与 Prompt 构造（<code>bench_pr1861_1h.py</code>）</strong>
+          <strong>1. 发压方式与“防缓存偷懒”（<code>bench_pr1861_1h.py</code>）</strong>
           <div style="font-size:12.8px; color:var(--ink-2); margin-top:6px;">
-            • <strong>闭环并发模型：</strong>维持固定 <code>C</code> 个异步 <code>httpx.AsyncClient</code> 协程，每条流式请求完成后立即发起下一条，真实模拟高峰期持续队列背压。<br/>
-            • <strong>防前缀缓存失真：</strong>Phase 1–7a、7c 每条请求均附带唯一随机种子 <code>[REQ_SEED=...]</code> + 高熵词表长文本（实际 tokenizer 约 <strong>3,637–4,705 tokens</strong>，<code>temperature=0.0</code>，<code>stream=true</code>，<code>include_usage=true</code>），避免前缀缓存命中掩盖真实算力/KV 压力；仅 Phase 7b 开启 <code>--reuse-prefix</code> 以压榨极限控制面 QPS。<br/>
-            • <strong>客户端指标口径：</strong><code>TTFT = t_first_content_token - t_send</code>；<code>TPOT = (t_last_token - t_first_content_token) / (completion_tokens - 1)</code>。
+            • <strong>什么是闭环并发？</strong>比如设 <code>C=448</code>，就像同时雇了 448 个虚拟用户（异步协程），每个人只要拿到回答就立刻提下一问，确保系统里始终顶着 448 个在途任务，真实模拟高峰期持续拥堵。<br/>
+            • <strong>为什么每条问题塞随机开头？</strong>大模型有个省事技巧叫“前缀缓存”（背过相同开头就直接抄答案）。为防止芯片偷懒掩盖真实算力/显存压力，Phase 1–7a、7c 每条请求都塞了唯一随机种子 <code>[REQ_SEED=...]</code> + 约 <strong>4,000~4,700 字不重复长文</strong>（<code>temperature=0.0</code>, <code>stream=true</code>）；只有 Phase 7b 专门测门童本身每秒能抗多少单时，才故意开 <code>--reuse-prefix</code> 复用短文，把瓶颈全打在门童上。<br/>
+            • <strong>客户端速度公式：</strong><code>TTFT</code> = 等多久蹦出第 1 个字；<code>TPOT</code> = 后面平均每吐 1 个字要几毫秒（<code>(末字时间 - 首字时间) / (输出字数 - 1)</code>）。
           </div>
         </div>
         <div class="fix-card" style="margin-bottom:0;">
-          <strong>2. 故障注入与多维同步遥测（3s / 5s 实时采点）</strong>
+          <strong>2. 怎么人为造故障？怎么确保数据铁证如山？</strong>
           <div style="font-size:12.8px; color:var(--ink-2); margin-top:6px;">
-            • <strong>非对称慢卡注入：</strong>独立后台协程绕过 Coordinator，直接向 <code>179.183.4.2:18200..18202</code>（<code>d0..d2</code>）打 <code>C=96</code> 长文（4096 in / 512 out）重负载。<br/>
-            • <strong>中途强断注入：</strong>Phase 4 对 <code>8%</code> 请求在发出 <code>0.8s</code> 后强行断开 SSE 流连接（实测制造 601 次早断）。<br/>
-            • <strong>双侧独立遥测：</strong><code>coord_poller.py</code> 每 <strong>3 秒</strong>采集 Coordinator <code>:1027/metrics?type=full</code>、8-Worker CPU/RSS、<code>/dev/shm/motor-alloc-*</code> 及全部 24 个 vLLM 引擎的 <code>num_requests_running</code> / <code>kv_cache_usage_perc</code>；3 台宿主机独立运行 <code>npu_poller.py</code> 每 <strong>5 秒</strong>采集 <code>npu-smi info</code>（共 2,830 帧）。
+            • <strong>怎么造“慢卡”？</strong>启动一组独立后台协程，<strong>绕开门童</strong>，直接往 3 号机前 3 张写字卡（<code>179.183.4.2:18200..18202</code>）猛塞 <code>96</code> 个重活（4096 字入 / 512 字出），让这 3 张卡变慢，检验门童能不能察觉并绕开它们。<br/>
+            • <strong>怎么造“用户关网页”？</strong>Phase 4 随机挑 <code>8%</code> 的请求，发出去刚过 <code>0.8 秒</code> 就强行挂断连接（实测制造 601 次中途断线），检验门童有没有漏回收名额。<br/>
+            • <strong>三路独立记账，互相印证：</strong>客户端记体感延迟；<code>coord_poller.py</code> 每 <strong>3 秒</strong>抓门童监控（<code>:1027/metrics?type=full</code>）、CPU/内存、共享内存账本和 24 个推理引擎内部在途数/KV 占用；3 台宿主机独立跑 <code>npu_poller.py</code> 每 <strong>5 秒</strong>抓 <code>npu-smi</code> 芯片真实算力/显存/功耗（共 2,830 帧）。
           </div>
         </div>
       </div>
 
       <!-- 8.4 Downloadable Reproducible Scripts -->
-      <h3 style="margin:0 0 8px; font-size:15.8px; font-weight:800;">8.4 全套可复现测试脚本与部署脚本一键下载（全部清洗脱敏，开箱即用）</h3>
-      <div style="font-size:13px; color:var(--ink-3); margin-bottom:10px;">以下 9 个脚本即为本次 24 卡 78.6 分钟压测实际执行的完整脚本，同事可直接下载并对照复现：</div>
+      <h3 style="margin:0 0 8px; font-size:15.8px; font-weight:800;">8.4 全套可复现测试脚本与部署脚本一键下载（全部脱敏，开箱即用）</h3>
+      <div style="font-size:13px; color:var(--ink-3); margin-bottom:10px;">以下 9 个脚本即为本次 24 卡 78.6 分钟压测实际执行的完整代码，研发同事可直接下载并对照复现：</div>
       <div class="dl-grid">
         <a class="dl-card" href="./data/scripts/bench_pr1861_1h.py" target="_blank">
           <strong>bench_pr1861_1h.py</strong>
-          <span>核心异步流式发压驱动（支持波峰、强断、慢卡注入、热重载）</span>
+          <span>核心发压器（闭环并发、波峰波谷、8% 中途强断、慢卡注入、热重载）</span>
         </a>
         <a class="dl-card" href="./data/scripts/gen_configs.py" target="_blank">
           <strong>gen_configs.py</strong>
-          <span>全部 9 套 Coordinator JSON 配置 + Phase 7a 热重载时间轴生成器</span>
+          <span>一键生成全部 9 套门童 JSON 配置文件 + Phase 7a 热重载时间轴</span>
         </a>
         <a class="dl-card" href="./data/scripts/run_1h_suite.sh" target="_blank">
           <strong>run_1h_suite.sh</strong>
-          <span>78.6 分钟全流程自动化编排脚本（含健康检查与排空快照）</span>
+          <span>78.6 分钟全流程一键编排总控（含自动健康检查、排空对账）</span>
         </a>
         <a class="dl-card" href="./data/scripts/start_node_engines.sh" target="_blank">
           <strong>start_node_engines.sh</strong>
-          <span>16× Prefill (179.170.2.3 / 179.180.4.3) Mooncake RoCE 启动脚本</span>
+          <span>16 张看题卡（179.170.2.3 / 179.180.4.3）启动与高速专线配置脚本</span>
         </a>
         <a class="dl-card" href="./data/scripts/start_decode_aclgraph.sh" target="_blank">
           <strong>start_decode_aclgraph.sh</strong>
-          <span>8× Decode (179.183.4.2) 原生 ACLGraph 启动脚本</span>
+          <span>8 张写字卡（179.183.4.2）原生 ACLGraph 加速模式启动脚本</span>
         </a>
         <a class="dl-card" href="./data/scripts/start_coordinator.sh" target="_blank">
           <strong>start_coordinator.sh</strong>
-          <span>8-Worker Coordinator 启动、SHM 清理与 24 实例注册脚本</span>
+          <span>8 进程总调度门童启动、共享内存清场与 24 张卡注册脚本</span>
         </a>
         <a class="dl-card" href="./data/scripts/coord_poller.py" target="_blank">
           <strong>coord_poller.py</strong>
-          <span>3 秒粒度 Coordinator Prometheus + CPU/RSS + 24 引擎指标采集器</span>
+          <span>每 3 秒抓取门童指标、CPU/内存与 24 个引擎账本的采样脚本</span>
         </a>
         <a class="dl-card" href="./data/scripts/npu_poller.py" target="_blank">
           <strong>npu_poller.py</strong>
-          <span>5 秒粒度宿主机 npu-smi（AICore / HBM / 功耗 / 温度）采集器</span>
+          <span>每 5 秒抓取宿主机 npu-smi（芯片算力 / 显存 / 功耗 / 温度）脚本</span>
         </a>
         <a class="dl-card" href="./data/test_pr1861_review_repros.py" target="_blank">
           <strong>test_pr1861_review_repros.py</strong>
-          <span>9 项缺陷 1 秒单机 pytest 确定性复现单测套件</span>
+          <span>无需 24 张卡！单机 1 秒 pytest 精准复现全部 9 项缺陷的单测套件</span>
         </a>
       </div>
     </section>
