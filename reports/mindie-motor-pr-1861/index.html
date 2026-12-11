@@ -186,10 +186,10 @@
 
   /* Dual-Layer Explanation Box (通俗讲解 + 专业剖析) */
   .dual {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px;
   }
   .dual-col {
-    border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line);
+    border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line); min-width: 0;
   }
   .dual-plain {
     background: var(--amber-soft);
@@ -322,9 +322,10 @@
   .b-P1 { background: var(--amber-soft); color: var(--amber); }
   .b-OK { background: var(--emerald-soft); color: var(--emerald); }
   .iss-grid {
-    display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 12px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px;
     font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
   }
+  .iss-grid > div { min-width: 0; overflow-wrap: anywhere; }
   .iss-grid strong { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
 
   /* Clean Academic Table */
@@ -351,17 +352,20 @@
   .fix-pre {
     margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
     background: #0F172A; color: #E2E8F0;
-    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.8px; line-height: 1.55;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.6px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
   }
   .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
   .dl-card {
-    display: block; text-decoration: none; color: var(--ink);
+    display: block; text-decoration: none; color: var(--ink); min-width: 0;
     border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
-    transition: border-color 0.15s, transform 0.15s;
+    transition: border-color 0.15s, transform 0.15s; overflow-wrap: anywhere;
   }
   .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
   .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
-  .dl-card span { display: block; font-size: 12px; color: var(--ink-3); }
+  .dl-card span { display: block; font-size: 11.8px; color: var(--ink-3); overflow-wrap: anywhere; }
+  .fig { min-width: 0; }
+  .fig.no-break-wrap { break-inside: auto !important; }
   .back-link {
     text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
     padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
@@ -430,8 +434,9 @@
       <a class="toc-a" href="#ch3">03 假503</a>
       <a class="toc-a" href="#ch4">04 漏账</a>
       <a class="toc-a" href="#ch5">05 24卡</a>
-      <a class="toc-a" href="#ch6">06 整改方案</a>
-      <a class="toc-a" href="#ch7">07 详细数据</a>
+      <a class="toc-a" href="#ch6">06 整改</a>
+      <a class="toc-a" href="#ch7">07 数据</a>
+      <a class="toc-a" href="#ch8">08 环境与脚本</a>
     </div>
     <div class="tool-acts">
       <button class="tbtn" id="themeBtn" onclick="toggleTheme()">深色</button>
@@ -746,7 +751,7 @@
       </div>
 
       <!-- DEDICATED FAQ: WHY COLLEAGUE'S TEST LOOKS LIKE IT THROTTLES, YET SUSTAINED LOAD DEGRADES -->
-      <div class="fig" id="faq-p02" style="border-color:color-mix(in srgb, var(--accent) 32%, var(--line)); background:color-mix(in srgb, var(--accent-soft) 28%, var(--paper));">
+      <div class="fig no-break-wrap" id="faq-p02" style="border-color:color-mix(in srgb, var(--accent) 32%, var(--line)); background:color-mix(in srgb, var(--accent-soft) 24%, var(--paper));">
         <div class="fig-hdr">
           <span class="fig-title">专题答疑 · 为什么同事测试时“确实能限流”，持续高压压测反而更慢？</span>
           <span class="fig-hint">把实测秒级日志与源码第 184–201 行摊开讲透</span>
@@ -754,61 +759,67 @@
 
         <div class="dual" style="margin-bottom:14px;">
           <div class="dual-col dual-plain">
-            <span class="dual-tag">通俗解答 · 先说结论：同事没看错，它“前半场”确实限住了！</span>
-            <p><strong>不要误会成“这个功能完全不能限流”。</strong>看下方我们自己抓到的前 39 秒真机日志：第 24 秒时门童真的把上限从 <code>256</code> 砍到了 <strong><code>12.2</code></strong>，打字速度也真的压到了丝滑的 <strong><code>30.6ms</code></strong>！如果测试只跑几十秒、或者把最大上限配得很小（比如 16/32），你会觉得“哇，限流生效了，很稳”。</p>
-            <p><strong>真正致命的反转发生在第 42 秒之后（而且每 75 秒重演一次）：</strong>因为门童看到打字变快（<code>30.6ms &lt; 38ms</code>）时，<strong>既不设冷却时间、也不清掉旧的好成绩</strong>，于是旧的十几条快请求刚一结束，上限就在 <strong>15 秒内像滚雪球一样从 <code>15.8</code> 直接弹回 <code>256</code></strong>！</p>
-            <p><strong>为什么来回震荡反而比“压根不限流”更慢（+5.3%）？</strong>打个比方：<strong>不限流</strong>像早高峰车流匀速过桥，虽然慢但平稳；<strong>震荡流控</strong>相当于“先关闸把 300 辆车死死堵在桥头，突然 3 秒内把闸门全拉开让所有车一起冲上桥”——这种<strong>蓄洪开闸的“惊群同步洪峰”</strong>瞬间把显存打到 99.2%、并发冲到 55+/卡，再加上过载想关闸时又被旧车数量卡住（慢半拍刹不住车），导致每一波浪峰的尾延迟（P95 <code>71.9ms</code>、Max <code>89.5ms</code>）都比匀速过桥（<code>68.3ms / 82.4ms</code>）更惨！</p>
+            <span class="dual-tag">通俗解答 · 先给同事正名：它“前半场”确实限住了！</span>
+            <p><strong>不要误会成“完全不能限流”。</strong>看下方我们抓到的前 39 秒真机日志：第 24 秒门童真的把上限从 <code>256</code> 砍到了 <strong><code>12.2</code></strong>，打字速度也真的压到了丝滑的 <strong><code>30.6ms</code></strong>！短测几十秒、或把最大上限配很小（如 16/32）时，看起来完全生效。</p>
+            <p><strong>反转发生在第 42 秒后（且每 75 秒重演一次）：</strong>门童一看到变快（<code>30.6ms &lt; 38ms</code>），因为<strong>既不设冷却时间、也不清掉旧的好成绩</strong>，15 秒内上限就从 <code>15.8</code> 直接滚雪球飙回 <strong><code>256</code></strong>！</p>
+            <p><strong>为什么震荡比“不限流”更慢（+5.3%）？</strong>不限流像早高峰车流匀速过桥；震荡流控等于<strong>先关闸把 300 辆车死堵在桥头，突然 3 秒全开闸让所有车一起冲上桥</strong>（惊群同步洪峰），瞬间把显存打到 99.2%、并发冲到 55+/卡，过载想刹车时又被旧车数量卡住慢半拍，导致每波浪峰尾延迟都比匀速过桥更惨。</p>
           </div>
           <div class="dual-col dual-pro">
-            <span class="dual-tag">源码实证 · admission.py:184-201 三行不对称设计</span>
-            <p>打开 <code>motor/coordinator/scheduler/slo/admission.py</code> 第 184–201 行，可以一眼看到 3 个耦合缺陷：</p>
-            <pre class="fix-pre" style="margin:6px 0 8px;">if measured &gt; slo_tpot_ms + deadzone_ms:          # L184 过载 (&gt;43ms)
-    state.upper = min(state.upper, state.limit)
-    state.lower //= 2
-    new_limit = (state.lower + state.upper) // 2
-    shrunk = True                                  # 只有缩容才清空窗口
-elif measured &lt; slo_tpot_ms:                       # L190 欠载 (&lt;38ms，无下死区!)
-    state.lower = min(state.limit, max_concurrency)
-    if state.lower &gt;= state.upper:
-        state.upper = min(max(state.upper * 2, state.lower + 1), max_concurrency)
-    new_limit = state.lower + (state.upper - state.lower + 1) // 2
-    # ❌ 缺陷1：shrunk=False，不清空 tpot_tracker 窗口（旧的30ms样本继续留在窗里）
-    # ❌ 缺陷2：无冷却时间，每完成1个请求就调一次 adjust()，连续翻倍冲回 256！
-state.limit = min(max(new_limit, inflight, min_limit), max_concurrency) # L198 ❌ 缺陷3：缩容被 inflight 卡死
-if shrunk: self._predictor.reset_tpot_window(endpoint_key)              # L201</pre>
-            <p style="font-size:12.4px;"><strong>为何必然惊群？</strong>缩容成功后 <code>tpot_tracker</code> 满窗都是 ~30ms 样本；随后只需 ~10 个旧快请求在 15 秒内陆续完成，即使新请求已涌入（尚未结束、未入窗），旧均值仍 &lt;38ms，<code>elif</code> 被连续触发 10+ 次把 <code>upper</code> 翻倍拉回 256，瞬间泄洪把 10s 峰值 QPS 拉到 <code>29.5</code>（均值仅 15），制造同步排队浪峰。</p>
+            <span class="dual-tag">专业机理 · 为什么必然在 15 秒内冲顶并制造惊群？</span>
+            <p><strong>源码定位：</strong><code>motor/coordinator/scheduler/slo/admission.py:184-201</code>（见下方完整代码）。</p>
+            <p>① <strong>过载缩容钳位（L198）：</strong><code>state.limit = min(max(new_limit, inflight, min_limit), cap)</code>，且 <code>unified_pd.py:736</code> 在释放并发前先发 <code>REPORT_LATENCY</code>，导致过载时缩不动却清空了窗口；</p>
+            <p>② <strong>欠载无冷却且不清窗（L190-195）：</strong>缩容成功后 <code>tpot_tracker</code> 满窗都是 ~30ms 样本；随后只需 ~10 个旧快请求在 15 秒内陆续完成，即使新请求已涌入（尚未结束、未入窗），旧均值仍 <code>&lt; 38ms</code>，触发 <code>elif</code> 连续把 <code>upper * 2</code> 拉回 <code>256</code>，瞬间把 10s 峰值 QPS 拉到 <code>29.5</code>（均值仅 15），制造周期性同步排队洪峰。</p>
           </div>
         </div>
 
+        <div style="margin-bottom:14px; break-inside:avoid;">
+          <div style="font-size:12.5px; font-weight:800; color:var(--ink-2); margin-bottom:4px;">源码实证 · <code>motor/coordinator/scheduler/slo/admission.py</code> 第 184–201 行（逐行对照）</div>
+          <pre class="fix-pre">if measured &gt; self._slo_tpot_ms + self._deadzone_ms:          # L184 过载 (&gt;43ms)
+    state.upper = min(state.upper, state.limit)
+    state.lower //= 2
+    new_limit = (state.lower + state.upper) // 2
+    shrunk = True                                             # 只有缩容才清空窗口
+elif measured &lt; self._slo_tpot_ms:                            # L190 欠载 (&lt;38ms，无下死区!)
+    state.lower = min(state.limit, state.max_concurrency)
+    if state.lower &gt;= state.upper:
+        state.upper = min(max(state.upper * 2, state.lower + 1), state.max_concurrency)
+    new_limit = state.lower + (state.upper - state.lower + 1) // 2
+    # [缺陷1] shrunk=False，不清空 tpot_tracker 窗口（旧的30ms样本继续留在窗里）
+    # [缺陷2] 无冷却时间，每完成1个请求就调一次 adjust()，连续翻倍冲回 256！
+state.limit = min(max(new_limit, inflight, self._min_limit), state.max_concurrency)  # L198 [缺陷3] 缩容被 inflight 卡死
+if shrunk:
+    self._predictor.reset_tpot_window(endpoint_key)           # L201</pre>
+        </div>
+
         <div class="grid-2" style="margin-top:12px;">
-          <div>
-            <div style="font-size:13.2px; font-weight:800; margin-bottom:6px;">证据 A · Phase 3 前 66 秒真机逐帧回放（从“看起来限住了”到“15秒冲顶256”）</div>
+          <div style="min-width:0; break-inside:avoid;">
+            <div style="font-size:13.2px; font-weight:800; margin-bottom:6px;">证据 A · Phase 3 前 66 秒真机逐帧回放（从“限住了”到“15秒冲顶256”）</div>
             <table>
-              <thead><tr><th>时刻</th><th>8卡均 limit</th><th>单卡最高 limit</th><th>8卡均并发</th><th>发生了什么（真机实录）</th></tr></thead>
+              <thead><tr><th>时刻</th><th>8卡均 limit</th><th>单卡最高</th><th>8卡并发</th><th>真机实录</th></tr></thead>
               <tbody>
-                <tr><td><strong>t = 12s</strong></td><td>256.0</td><td>256</td><td>53.8</td><td style="text-align:left;">第一波 448 并发涌入，TPOT 飙至 ~60ms</td></tr>
-                <tr><td class="c-good"><strong>t = 24–27s</strong></td><td class="c-good">18.5 → 12.2</td><td class="c-good">28 → 15</td><td>17.8 → 3.1</td><td style="text-align:left;"><strong>限流成功触发！</strong>门童把上限压到 12~15</td></tr>
-                <tr><td class="c-good"><strong>t = 30–39s</strong></td><td class="c-good">15.2 → 15.8</td><td class="c-good">20 → 23</td><td>0.2 → 15.0</td><td style="text-align:left;"><strong>短暂蜜月期：</strong>TPOT 降到 <strong>30.6ms</strong>（短测到此就以为成功了！）</td></tr>
-                <tr><td class="c-warn"><strong>t = 42–48s</strong></td><td class="c-warn">28.1 → 71.8</td><td class="c-warn">39 → 105</td><td>28.1 → 54.6</td><td style="text-align:left;"><strong>翻车开始：</strong>旧 30ms 样本未清+无冷却，连续放大！</td></tr>
-                <tr><td class="c-bad"><strong>t = 51–57s</strong></td><td class="c-bad">120.8 → 224.8</td><td class="c-bad">182 → 256!</td><td class="c-bad">53.5 → 47.6</td><td style="text-align:left;"><strong>15秒飙回 256 决堤！</strong>同步洪峰把 TPOT 再次打爆至 67–77ms</td></tr>
-                <tr><td><strong>t = 63–66s</strong></td><td>14.4 → 36.5</td><td>19 → 158</td><td>14.0 → 1.9</td><td style="text-align:left;">新一轮暴跌又立刻反弹，之后 12 分钟无限循环</td></tr>
+                <tr><td><strong>t=12s</strong></td><td>256.0</td><td>256</td><td>53.8</td><td style="text-align:left;">第一波 448 并发涌入，TPOT 飙至 ~60ms</td></tr>
+                <tr><td class="c-good"><strong>t=24–27s</strong></td><td class="c-good">18.5→12.2</td><td class="c-good">28→15</td><td>17.8→3.1</td><td style="text-align:left;"><strong>限流成功触发！</strong>上限压到 12~15</td></tr>
+                <tr><td class="c-good"><strong>t=30–39s</strong></td><td class="c-good">15.2→15.8</td><td class="c-good">20→23</td><td>0.2→15.0</td><td style="text-align:left;"><strong>短暂蜜月期：</strong>TPOT 降至 <strong>30.6ms</strong>（短测到此以为成功）</td></tr>
+                <tr><td class="c-warn"><strong>t=42–48s</strong></td><td class="c-warn">28.1→71.8</td><td class="c-warn">39→105</td><td>28.1→54.6</td><td style="text-align:left;"><strong>翻车开始：</strong>旧 30ms 样本未清+无冷却，连环放大</td></tr>
+                <tr><td class="c-bad"><strong>t=51–57s</strong></td><td class="c-bad">120.8→224.8</td><td class="c-bad">182→256!</td><td class="c-bad">53.5→47.6</td><td style="text-align:left;"><strong>15秒飙回 256 决堤！</strong>同步洪峰把 TPOT 打爆至 67–77ms</td></tr>
+                <tr><td><strong>t=63–66s</strong></td><td>14.4→36.5</td><td>19→158</td><td>14.0→1.9</td><td style="text-align:left;">新一轮暴跌再反弹，之后 12 分钟无限循环</td></tr>
               </tbody>
             </table>
           </div>
-          <div>
-            <div style="font-size:13.2px; font-weight:800; margin-bottom:6px;">证据 B · 为什么同事的自测没看到恶化？（5 项测试条件差异速查）</div>
+          <div style="min-width:0; break-inside:avoid;">
+            <div style="font-size:13.2px; font-weight:800; margin-bottom:6px;">证据 B · 为什么同事的自测没看到恶化？（5 项测试条件差异）</div>
             <table>
-              <thead><tr><th>测试条件</th><th>同事自测（看起来“能限流”）</th><th>生产级高压压测（暴露翻车）</th></tr></thead>
+              <thead><tr><th>维度</th><th>同事自测（看起来能限流）</th><th>生产级高压压测（暴露翻车）</th></tr></thead>
               <tbody>
-                <tr><td><strong>持续时长</strong></td><td style="text-align:left;">短测 30~60s，刚好停在第一轮缩容蜜月期</td><td style="text-align:left;">连续 12 分钟，跑满 10+ 轮周期震荡</td></tr>
-                <tr><td><strong>上限配置</strong></td><td style="text-align:left;">若手动把 <code>max_concurrency</code> 设小（如 16/32），冲顶也像静态限流</td><td style="text-align:left;">使用 PR 默认 <code>256</code>，<code>upper*2</code> 15s 拉满</td></tr>
-                <tr><td><strong>排队深度</strong></td><td style="text-align:left;">轻并发 / 短输出，门口无积压，开闸无洪峰</td><td style="text-align:left;">4.4K 长文 + 448 并发，门口积压数百人一开闸即惊群</td></tr>
-                <tr><td><strong>TPOT 落点</strong></td><td style="text-align:left;">若恰好落在 <code>[target, target+5ms]</code> 死区，不触发 <code>elif</code></td><td style="text-align:left;">限流见效压到 <code>&lt; target</code> 后立刻触发 <code>elif</code> 连环冲顶</td></tr>
-                <tr><td><strong>对照方式</strong></td><td style="text-align:left;">只看日志 <code>rejected</code> 或局部低谷 TPOT</td><td style="text-align:left;">同负载严格对照 Phase 1 无流控全局 P95/P99/Max</td></tr>
+                <tr><td><strong>时长</strong></td><td style="text-align:left;">短测 30~60s，停在第一轮缩容蜜月期</td><td style="text-align:left;">连续 12 分钟，跑满 10+ 轮震荡</td></tr>
+                <tr><td><strong>上限</strong></td><td style="text-align:left;">若手动把 <code>max_concurrency</code> 设小（如 16/32），冲顶也像静态限流</td><td style="text-align:left;">PR 默认 <code>256</code>，<code>upper*2</code> 15s 拉满</td></tr>
+                <tr><td><strong>队列</strong></td><td style="text-align:left;">轻并发/短输出，门口无积压，开闸无洪峰</td><td style="text-align:left;">4.7K 长文 + 448 并发，积压数百人一开闸即惊群</td></tr>
+                <tr><td><strong>落点</strong></td><td style="text-align:left;">若恰好卡在 <code>[target, target+5ms]</code> 死区，不触发 <code>elif</code></td><td style="text-align:left;">限流压到 <code>&lt; target</code> 后立刻触发连环冲顶</td></tr>
+                <tr><td><strong>对照</strong></td><td style="text-align:left;">只看日志 <code>rejected</code> 或局部低谷 TPOT</td><td style="text-align:left;">严格同负载对照 Phase 1 无流控全局 P95/Max</td></tr>
               </tbody>
             </table>
             <div class="note" style="margin-top:8px; padding:9px 12px; font-size:12.2px;">
-              <strong>1 秒本地自证（不用 24 张卡）：</strong>下载第 7.5 节的 <code>test_pr1861_review_repros.py</code>，直接跑 <code>pytest</code>，1 秒即可在单机复现“过载被 inflight 卡死”与“欠载 10 次调用直接飙回 256”。
+              <strong>1 秒单机自证（不用 24 张卡）：</strong>下载第 08 章的 <code>test_pr1861_review_repros.py</code> 直接跑 <code>pytest</code>，1 秒即可在单机复现“过载被 inflight 卡死”与“欠载 10 次调用冲顶 256”。
             </div>
           </div>
         </div>
@@ -1194,7 +1205,7 @@ if shrunk: self._predictor.reset_tpot_window(endpoint_key)              # L201</
       <div style="font-size:13px; color:var(--ink-3); margin-bottom:10px;">以下全部配套材料均随本页面一同归档，点击即可在线查看或直接下载：</div>
       <div class="dl-grid">
         <a class="dl-card" href="./pr1861_complete_report.pdf" download>
-          <strong>10 页 A4 高清矢量 PDF 报告</strong>
+          <strong>完整 A4 高清矢量 PDF 报告</strong>
           <span>pr1861_complete_report.pdf · 适合发群/评审会投屏归档</span>
         </a>
         <a class="dl-card" href="./data/pr1861_12phases.csv" download>
@@ -1216,6 +1227,129 @@ if shrunk: self._predictor.reset_tpot_window(endpoint_key)              # L201</
         <a class="dl-card" href="./docs/pr1861_24npu_benchmark_report.md" target="_blank">
           <strong>24 卡 78.6 分钟原始压测报告 MD</strong>
           <span>docs/pr1861_24npu_benchmark_report.md · 全相位实测详录</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CHAPTER 08: FULL ENVIRONMENT, CONFIGS, CONCURRENCY & REPRO SCRIPTS  -->
+    <!-- =================================================================== -->
+    <section class="chapter" id="ch8">
+      <div class="ch-head">
+        <span class="ch-num">08</span>
+        <h2 class="ch-title">完整实验环境、测试配置、并发手法与可复现脚本（全透明复刻）</h2>
+      </div>
+
+      <div class="dual" style="margin-bottom:18px;">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗说明 · 这章是给同事对账和复现用的</span>
+          <p>如果你或同事想在自己的机器上<strong>原样复现</strong>本次所有实验（或者对比双方测试条件的区别），下面毫无保留地列出了全部软硬件版本、模型参数、每个阶段的并发人数/输入输出字数/故障注入手法，以及<strong>全部 9 个可直接下载运行的真实脚本</strong>。</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">标定前提 · 为什么 Decode 必须开原生 ACLGraph？</span>
+          <p>预热标定时发现：若 Decode 开启 <code>--enforce-eager</code>，单卡 TPOT 在 <code>C=48</code> 就高达 <code>75ms</code>、<code>C=320</code> 仅 <code>88ms</code>（被 Python Eager 调度开销主导，动态范围仅 13ms）。切换原生 <strong>ACLGraph</strong> 后，Decode TPOT 随并发呈干净的 2 倍+ 算力爬坡（<code>28.8ms@C48 → 33.7ms@C192 → 50.1ms@C384 → 58.9–74ms@C448</code>），因此精确标定 <strong><code>slo_tpot=38ms</code>（死区 <code>5ms</code>）</strong>，完整覆盖欠载、目标带、过载三区。</p>
+        </div>
+      </div>
+
+      <!-- 8.1 Environment Matrix -->
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.1 软硬件环境、集群拓扑与引擎启动参数</h3>
+      <div style="overflow-x:auto; margin-bottom:22px;">
+        <table>
+          <thead><tr><th style="width:175px;">维度</th><th style="text-align:left;">精确配置与实测参数</th></tr></thead>
+          <tbody>
+            <tr><td><strong>物理节点与硬件</strong></td><td style="text-align:left;">3 台 8 卡昇腾 910B3（共 <strong>24× NPU / 1.50 TiB HBM</strong>），Driver <code>26.1.1</code>，跨机 RoCE（<code>enp189s0f0</code>，<code>HCCL_INTRA_ROCE_ENABLE=1</code>）：<br/>• <code>179.170.2.3</code>：8× Prefill (<code>p0..p7</code>, <code>:18100..18107</code>, KV <code>30000..30700</code>) + <strong>8-Worker Coordinator</strong> (<code>:1025/:1026/:1027</code>)<br/>• <code>179.180.4.3</code>：8× Prefill (<code>p8..p15</code>, <code>:18108..18115</code>, KV <code>30800..31500</code>)<br/>• <code>179.183.4.2</code>：8× Decode (<code>d0..d7</code>, <code>:18200..18207</code>, KV <code>31600..32300</code>)</td></tr>
+            <tr><td><strong>镜像与软件栈</strong></td><td style="text-align:left;">容器镜像 <code>mindie-motor-nightly:latest</code> (<code>f08ca79866e7</code>) · <code>Python 3.12.16</code> · <code>pytest 8.4.2</code> · CANN + ATB · <code>vllm serve</code> + <code>MooncakeConnectorV1</code> (<code>kv_buffer_device=npu</code>, <code>VLLM_MOONCAKE_ABORT_REQUEST_TIMEOUT=600</code>)</td></tr>
+            <tr><td><strong>代码基线对照</strong></td><td style="text-align:left;">• <strong>Phase 1 基线：</strong><code>upstream/master</code> (<code>d9183c8f</code>)<br/>• <strong>Phase 2–7c 待测：</strong><code>Ascend/MindIE-Motor#1861</code> (<code>d54fbfc41a</code>, 6 commits, 58 files) 合并至 <code>d9183c8f</code>（解完 3 处 import 冲突：<code>base.py</code> / <code>unified_pd.py</code> / <code>test_unified_pd_router.py</code>）</td></tr>
+            <tr><td><strong>模型与引擎参数</strong></td><td style="text-align:left;">模型 <code>Qwen3-8B</code> (<code>--served-model-name qwen3-8b</code>) · <code>--tensor-parallel-size 1</code> · <code>--block-size 128</code> · <code>--enable-prefix-caching</code> · <code>--max-model-len 32768</code> · <code>--max-num-batched-tokens 32768</code> · <code>--gpu-memory-utilization 0.90</code> · <code>--seed 1024</code>。<br/>Prefill 节点开启 <code>--enforce-eager</code>；<strong>Decode 节点（179.183.4.2）关闭 <code>--enforce-eager</code> 开启原生 ACLGraph</strong>（单卡 2,049 KV 块 = 262,272 tokens，8 卡合计 210 万 KV tokens）。</td></tr>
+            <tr><td><strong>Coordinator 公共底座</strong></td><td style="text-align:left;"><code>num_workers=8</code> · <code>prometheus_metrics_config.reuse_time=2</code> · <code>max_retry=3</code> · <code>decode_first_token_timeout=480</code> · <code>aigw.slo_ttft=2000</code> · <code>aigw.slo_tpot=38</code>（Phase 7b 例外设为 <code>500</code> 消除排队） · <code>slo_deadzone_ms=5</code> · 每次切换相位前清空 <code>/dev/shm/mindie_*</code> 与 <code>/dev/shm/motor-alloc-*</code> 并重新注册全部 24 实例。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 8.2 Exact 12-Phase Experiment Config & Concurrency Matrix -->
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.2 全量 12 阶段实验配置、并发设置与特种测试手法总表</h3>
+      <div style="overflow-x:auto; margin-bottom:22px;">
+        <table>
+          <thead>
+            <tr><th>阶段</th><th>代码</th><th>调度 (P/D)</th><th>流控参数 (enable / cap / timeout / weights)</th><th>并发 (C)</th><th>实测输入/输出</th><th>目标时长</th><th>测试手法与故障注入</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Phase 1</strong></td><td>upstream</td><td>LB / LB</td><td>无 PR 字段（纯基线）</td><td><strong>448</strong></td><td>4,705 / 256</td><td>600s</td><td style="text-align:left;">闭环稳态过载基准</td></tr>
+            <tr><td><strong>Phase 2</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=false</code></td><td><strong>448</strong></td><td>4,705 / 256</td><td>480s</td><td style="text-align:left;">验证默认关闭态 CPU/QPS 零影响</td></tr>
+            <tr><td><strong>Phase 3</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>tpot=38</code>, <code>cap=256</code>, <code>q=120s</code></td><td><strong>448</strong></td><td>4,705 / 256</td><td>720s</td><td style="text-align:left;">持续 12m 重过载，验证动态收敛（P0-2）</td></tr>
+            <tr><td><strong>Phase 4</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>tpot=38</code>, <code>cap=256</code>, <code>q=25s</code></td><td><strong>64→480→64</strong></td><td>4,705 / 256</td><td>600s</td><td style="text-align:left;">波峰波谷 + <strong>8% 请求 0.8s 强断（601次）</strong> + 恢复归零（P0-5）</td></tr>
+            <tr><td><strong>Phase 5a</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=false</code>, <code>w=1/1/1</code></td><td><strong>320</strong></td><td>4,345 / 256</td><td>300s</td><td style="text-align:left;">同构节点均衡性基线</td></tr>
+            <tr><td><strong>Phase 5b</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=false</code>, <code>w=1/1/1</code></td><td><strong>256 + 96bg</strong></td><td>4,345 / 256</td><td>300s</td><td style="text-align:left;">直连 <code>d0..d2</code> 注入 <strong>C=96 后台重负载</strong>（P0-4）</td></tr>
+            <tr><td><strong>Phase 6a</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=true</code>, <code>cap=256</code>, <code>q=20s</code>, <code>w=1/1/1</code></td><td><strong>288 + 96bg</strong></td><td>4,345 / 256</td><td>360s</td><td style="text-align:left;">慢卡 <code>d0..d2</code> + 流控联动，实证 Top-K=3 假 503 与 P0-1</td></tr>
+            <tr><td><strong>Phase 6b</strong></td><td>PR #1861</td><td>LB / <code>slo_aware</code></td><td><code>enable=false</code>, <code>w_load=1, w_slo=5000, w_pred=0</code></td><td><strong>256 + 96bg</strong></td><td>4,345 / 256</td><td>300s</td><td style="text-align:left;">暴力放大 SLO 权重 5000 倍检验调参能否绕开慢卡</td></tr>
+            <tr><td><strong>Phase 7a</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>cap=64</code>, <code>q=30s</code></td><td><strong>192</strong></td><td>3,991 / 256</td><td>240s</td><td style="text-align:left;">在线 4 次热重载：<code>50s</code> 降 tpot、<code>100s</code> 降 cap→12、<code>150s</code> 关、<code>200s</code> 开</td></tr>
+            <tr><td><strong>Phase 7b-1</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=false</code>（本地 SHM CAS）</td><td><strong>256</strong></td><td>540 / 32</td><td>150s</td><td style="text-align:left;">短请求高 QPS（<code>--reuse-prefix</code>），控制面基线</td></tr>
+            <tr><td><strong>Phase 7b-2</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable=true</code>, <code>tpot=500</code>（Lease RPC 无排队）</td><td><strong>256</strong></td><td>540 / 32</td><td>150s</td><td style="text-align:left;">纯净对比 SHM CAS vs <code>ALLOCATE_WITH_LEASE</code> RPC 开销</td></tr>
+            <tr><td><strong>Phase 7c</strong></td><td>PR #1861</td><td>LB / LB</td><td><code>enable: True → False</code>（单向热关）</td><td><strong>128</strong></td><td>3,637 / 192</td><td>45s+15s排空</td><td style="text-align:left;">流量中单向热关并彻底排空 15s，核对 vLLM vs Coordinator 账本（P0-3）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 8.3 Test Methodology Details -->
+      <h3 style="margin:0 0 10px; font-size:15.8px; font-weight:800;">8.3 压测手法、请求构造与观测口径</h3>
+      <div class="grid-2" style="margin-bottom:22px;">
+        <div class="fix-card" style="margin-bottom:0;">
+          <strong>1. 闭环流式发压与 Prompt 构造（<code>bench_pr1861_1h.py</code>）</strong>
+          <div style="font-size:12.8px; color:var(--ink-2); margin-top:6px;">
+            • <strong>闭环并发模型：</strong>维持固定 <code>C</code> 个异步 <code>httpx.AsyncClient</code> 协程，每条流式请求完成后立即发起下一条，真实模拟高峰期持续队列背压。<br/>
+            • <strong>防前缀缓存失真：</strong>Phase 1–7a、7c 每条请求均附带唯一随机种子 <code>[REQ_SEED=...]</code> + 高熵词表长文本（实际 tokenizer 约 <strong>3,637–4,705 tokens</strong>，<code>temperature=0.0</code>，<code>stream=true</code>，<code>include_usage=true</code>），避免前缀缓存命中掩盖真实算力/KV 压力；仅 Phase 7b 开启 <code>--reuse-prefix</code> 以压榨极限控制面 QPS。<br/>
+            • <strong>客户端指标口径：</strong><code>TTFT = t_first_content_token - t_send</code>；<code>TPOT = (t_last_token - t_first_content_token) / (completion_tokens - 1)</code>。
+          </div>
+        </div>
+        <div class="fix-card" style="margin-bottom:0;">
+          <strong>2. 故障注入与多维同步遥测（3s / 5s 实时采点）</strong>
+          <div style="font-size:12.8px; color:var(--ink-2); margin-top:6px;">
+            • <strong>非对称慢卡注入：</strong>独立后台协程绕过 Coordinator，直接向 <code>179.183.4.2:18200..18202</code>（<code>d0..d2</code>）打 <code>C=96</code> 长文（4096 in / 512 out）重负载。<br/>
+            • <strong>中途强断注入：</strong>Phase 4 对 <code>8%</code> 请求在发出 <code>0.8s</code> 后强行断开 SSE 流连接（实测制造 601 次早断）。<br/>
+            • <strong>双侧独立遥测：</strong><code>coord_poller.py</code> 每 <strong>3 秒</strong>采集 Coordinator <code>:1027/metrics?type=full</code>、8-Worker CPU/RSS、<code>/dev/shm/motor-alloc-*</code> 及全部 24 个 vLLM 引擎的 <code>num_requests_running</code> / <code>kv_cache_usage_perc</code>；3 台宿主机独立运行 <code>npu_poller.py</code> 每 <strong>5 秒</strong>采集 <code>npu-smi info</code>（共 2,830 帧）。
+          </div>
+        </div>
+      </div>
+
+      <!-- 8.4 Downloadable Reproducible Scripts -->
+      <h3 style="margin:0 0 8px; font-size:15.8px; font-weight:800;">8.4 全套可复现测试脚本与部署脚本一键下载（全部清洗脱敏，开箱即用）</h3>
+      <div style="font-size:13px; color:var(--ink-3); margin-bottom:10px;">以下 9 个脚本即为本次 24 卡 78.6 分钟压测实际执行的完整脚本，同事可直接下载并对照复现：</div>
+      <div class="dl-grid">
+        <a class="dl-card" href="./data/scripts/bench_pr1861_1h.py" target="_blank">
+          <strong>bench_pr1861_1h.py</strong>
+          <span>核心异步流式发压驱动（支持波峰、强断、慢卡注入、热重载）</span>
+        </a>
+        <a class="dl-card" href="./data/scripts/gen_configs.py" target="_blank">
+          <strong>gen_configs.py</strong>
+          <span>全部 9 套 Coordinator JSON 配置 + Phase 7a 热重载时间轴生成器</span>
+        </a>
+        <a class="dl-card" href="./data/scripts/run_1h_suite.sh" target="_blank">
+          <strong>run_1h_suite.sh</strong>
+          <span>78.6 分钟全流程自动化编排脚本（含健康检查与排空快照）</span>
+        </a>
+        <a class="dl-card" href="./data/scripts/start_node_engines.sh" target="_blank">
+          <strong>start_node_engines.sh</strong>
+          <span>16× Prefill (179.170.2.3 / 179.180.4.3) Mooncake RoCE 启动脚本</span>
+        </a>
+        <a class="dl-card" href="./data/scripts/start_decode_aclgraph.sh" target="_blank">
+          <strong>start_decode_aclgraph.sh</strong>
+          <span>8× Decode (179.183.4.2) 原生 ACLGraph 启动脚本</span>
+        </a>
+        <a class="dl-card" href="./data/scripts/start_coordinator.sh" target="_blank">
+          <strong>start_coordinator.sh</strong>
+          <span>8-Worker Coordinator 启动、SHM 清理与 24 实例注册脚本</span>
+        </a>
+        <a class="dl-card" href="./data/scripts/coord_poller.py" target="_blank">
+          <strong>coord_poller.py</strong>
+          <span>3 秒粒度 Coordinator Prometheus + CPU/RSS + 24 引擎指标采集器</span>
+        </a>
+        <a class="dl-card" href="./data/scripts/npu_poller.py" target="_blank">
+          <strong>npu_poller.py</strong>
+          <span>5 秒粒度宿主机 npu-smi（AICore / HBM / 功耗 / 温度）采集器</span>
+        </a>
+        <a class="dl-card" href="./data/test_pr1861_review_repros.py" target="_blank">
+          <strong>test_pr1861_review_repros.py</strong>
+          <span>9 项缺陷 1 秒单机 pytest 确定性复现单测套件</span>
         </a>
       </div>
     </section>
@@ -1243,7 +1377,7 @@ function toggleTheme() {
 
 // Scroll spy for top toolbar
 const tocA = document.querySelectorAll('.toc-a');
-const chEls = ['ch0','ch1','ch2','ch3','ch4','ch5','ch6','ch7'].map(id => document.getElementById(id));
+const chEls = ['ch0','ch1','ch2','ch3','ch4','ch5','ch6','ch7','ch8'].map(id => document.getElementById(id));
 window.addEventListener('scroll', () => {
   const y = window.scrollY + 110;
   let idx = 0;
