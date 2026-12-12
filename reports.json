@@ -3,54 +3,54 @@
     "id": "mindie-motor-pr-1622-scheme2",
     "repo": "Ascend/MindIE-Motor + memcache",
     "pr_number": "1622 (方案二)",
-    "badge_text": "PR #1622 + #1847 · 方案二 (24卡+192G RDMA真机实测)",
-    "pr_url": "https://gitcode.com/aower/memcache/pull/1",
-    "title": "PR #1622 + #1847 方案二：24 卡 192 GiB RoCE RDMA 实机自治排空、13 项缺陷复现与压测白皮书",
+    "badge_text": "★ 重点主推 · 原版 PR #1622 + #1847 (A5 合入版) vs 方案二 · 7 大交互沙盒白皮书",
+    "pr_url": "https://gitcode.com/Ascend/MindIE-Motor/pull/1847",
+    "title": "原版 PR #1622 + PR #1847（A5 合入版 85492f22）vs 方案二：零基础全景交互式深度评测与实战白皮书",
     "date": "2026-12-12",
-    "verdict": "Approved (24卡+RDMA实测通过)",
+    "verdict": "Approved (24卡+192G RDMA · 7大交互演示)",
     "verdict_type": "approved",
-    "p0_count": 13,
+    "p0_count": 14,
     "p1_count": 4,
-    "ut_summary": "Stage 1 五大真机 RDMA 全过 (64/64 MD5 位级一致) · Stage 2 16,949 请求 0 错 · 111/111 UT PASS",
+    "ut_summary": "原版 1622+1847 实锤 12 项主干活跃雷（含合入版多 Pod 启动必崩）· 24 卡 16,949 请求 0 错 · 111/111 UT PASS",
     "hardware": "24× 昇腾 (16×910B3 + 8×910B2, 12P+12D→8P+12D) + 192 GiB RoCE MemCache · 179.180.4.2 / 179.183.4.2 / 179.180.4.4",
     "duration_min": 18.3,
     "requests_total": 16949,
     "hbm_tb": 1.5,
-    "scale_summary": "24 卡 3-Arm 在线缩容 16,949 请求 (0 错) + 3 节点 192 GiB 真机 RoCE RDMA 5 项实测 + 10 万 Key 压测",
-    "summary": "保留原报告 1（方案三）并完成一期主推【方案二】真机 24 卡 + 192 GiB 真实 RoCE RDMA 实测：Stage 1 五项 RDMA 验证中，空源快返 5.98ms (5,017×)、8–31.25 GiB 排空降时 -32.0%~-37.6%、2 节点并发无冲突 11.55 GiB/s、满载高压 0.000 GiB 跨超节点溢出（基线溢出 11.229 GiB / 35.96%）；Stage 2 真实 24 卡 Qwen3-8B 三臂 16,949 请求在线缩容，方案二排空耗时 1.523s vs 2.506s (-39.2%)、原地裁冷省 15.72 GiB (-40.0%)、100% 落入同超节点且 0.000 GiB 跨超节点溢出（基线溢出 +7.664 GiB）、稳态 TTFT P50 805.7ms 全场最佳！",
+    "scale_summary": "零基础入门 + 7 大交互沙盒 + 原版 1622+1847 (合入版 85492f22) 源码实锤 + 24 卡 192G RoCE 16,949 单实测",
+    "summary": "从零基础「厨师与脚边冰柜」大白话讲透 KV 池化、PR #1622 与 12/10 刚合入的 A5 PR #1847 (85492f22)，并内置 7 个实时可交互功能演示沙盒（缩容排空同屏动画、14 项缺陷源码 Diff 实验室、时序逐帧播放器、C++ 拓扑/哈希/What-If 滑块试算器、128 Rank 热力方阵、24 卡实时时间轴回放仪、A5 插件热插拔）。逐行核验实锤合入版 1622+1847 仍有 12 项主干活跃隐患（含 lifecycle.py:179 同机多 Pod 开迁移启动必崩）；真机 24 卡 192G RoCE 实测方案二排空提速 -39.2%（1.523s）、省 40% RDMA 流量、跨超节点溢出 0.000 GiB（原版溢出 7.664~11.229 GiB），附一键复制给领导话术、14 页 PPT 提纲与 10 大评审追问满分应答！",
     "report_path": "./reports/mindie-motor-pr-1622-scheme2/",
     "pdf_path": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf",
-    "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch7",
-    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch8",
+    "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch2",
+    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch9",
     "quick_links": [
       {
-        "label": "13 项旧 Bug 复现",
+        "label": "00 零基础 5 分钟通关",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch00"
+      },
+      {
+        "label": "🎮 同屏缩容动画沙盒",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch1"
+      },
+      {
+        "label": "🔬 1622+1847 14项Bug实验室",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch2"
       },
       {
-        "label": "24卡 + 192G RDMA 实测",
+        "label": "🎬 24卡 192G 实时回放仪",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch6"
       },
       {
-        "label": "C++ 5步流水线与 A5 插件",
-        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch5"
-      },
-      {
-        "label": "评审 5 大追问 & 4 笔 PR",
-        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch7"
-      },
-      {
-        "label": "真机 JSON 与补丁下载",
+        "label": "💬 领导话术 & 10大追问",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch8"
       }
     ],
     "tags": [
-      "PR #1622 方案二",
-      "24卡 192G RoCE实测",
-      "排空-39.2% 0跨超节点溢出",
-      "16,949请求 0错",
-      "PR #1847 A5插件",
-      "13项Bug清零"
+      "原版 1622+1847 vs 方案二",
+      "7大交互功能演示",
+      "零基础大白话",
+      "合入版1847冲突实锤",
+      "24卡 192G 0跨域溢出",
+      "领导话术一键复制"
     ],
     "category": "pr"
   },
