@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>D08 独立真机实测与评审报告 · 前缀连续性保持 & 热度优先的智能 Drain（超越 Dynamo 请求级迁移）</title>
+<style>
+
+  :root {
+    --desk: #ECEFF4;
+    --paper: #FFFFFF;
+    --paper-soft: #F8FAFC;
+    --paper-tint: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --ink-3: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --crimson: #BE123C;
+    --crimson-soft: #FFF1F2;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-soft: #F5F3FF;
+    --grid: #E2E8F0;
+    --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.94);
+    --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] .toolbar { background: rgba(17,24,39,0.92); }
+  [data-theme="dark"] {
+    --desk: #070B14;
+    --paper: #0F172A;
+    --paper-soft: #162033;
+    --paper-tint: #1E293B;
+    --line: #23304A;
+    --line-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --ink-3: #94A3B8;
+    --accent: #60A5FA;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185;
+    --crimson-soft: rgba(244, 63, 94, 0.14);
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA;
+    --violet-soft: rgba(139, 92, 246, 0.14);
+    --grid: #1E2D47;
+    --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96);
+    --tip-ink: #0F172A;
+    --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--paper-tint);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Minimal Top Utility Bar (PDF Reader Toolbar) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 0 28px; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .doc-id {
+    font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: 0.01em;
+    display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  }
+  .doc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); }
+  .doc-dot.is-amber { background: var(--amber); }
+  .toc-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+  .toc-a {
+    text-decoration: none; color: var(--ink-3); font-size: 12.4px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+  }
+  .toc-a:hover, .toc-a.active { color: var(--ink); background: var(--paper-tint); }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tbtn {
+    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 8px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tbtn-primary:hover { opacity: 0.88; color: var(--paper); }
+  .back-link {
+    text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Centered Publication Paper Sheet */
+  .sheet-wrap { padding: 28px 18px 64px; }
+  .sheet {
+    max-width: 1080px; margin: 0 auto;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--paper-shadow); overflow: hidden;
+  }
+
+  /* Cover Masthead */
+  .cover {
+    padding: 46px 56px 38px;
+    border-bottom: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(29,78,216,0.035) 0%, var(--paper) 100%);
+  }
+  .cover-kicker {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+  .verdict-stamp {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .verdict-stamp.is-green {
+    background: var(--emerald-soft); color: var(--emerald);
+    border: 1px solid rgba(4,120,87,0.35);
+  }
+  .verdict-stamp.is-amber {
+    background: var(--amber-soft); color: var(--amber);
+    border: 1px solid rgba(180,83,9,0.35);
+  }
+  .cover h1 { margin: 0 0 10px; font-size: 29px; font-weight: 850; line-height: 1.28; letter-spacing: -0.025em; }
+  .cover-sub { margin: 0 0 26px; font-size: 15.5px; color: var(--ink-2); max-width: 840px; }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .meta-item { font-size: 12.2px; color: var(--ink-3); }
+  .meta-item strong { display: block; font-size: 14.2px; color: var(--ink); margin-top: 2px; font-weight: 800; }
+
+  /* Body & Chapters */
+  .body { padding: 0 56px 56px; }
+  .chapter { padding: 40px 0 34px; border-bottom: 1px solid var(--line); scroll-margin-top: 66px; }
+  .chapter:last-child { border-bottom: none; padding-bottom: 0; }
+  .ch-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .ch-num {
+    font-size: 13px; font-weight: 900; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 10px; border-radius: 6px; letter-spacing: 0.06em; flex-shrink: 0;
+  }
+  .ch-title { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+  .sub-h { margin: 22px 0 10px; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+
+  /* Executive KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 24px; }
+  .kpi-box {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; border-top: 3px solid var(--accent);
+  }
+  .kpi-box.is-red { border-top-color: var(--crimson); }
+  .kpi-box.is-green { border-top-color: var(--emerald); }
+  .kpi-box.is-amber { border-top-color: var(--amber); }
+  .kpi-box.is-violet { border-top-color: var(--violet); }
+  .kpi-big { font-size: 25px; font-weight: 850; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi-lbl { font-size: 12.8px; font-weight: 700; color: var(--ink-2); margin-top: 5px; }
+  .kpi-sub { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Dual-Layer Explanation Box */
+  .dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dual-col { border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line); min-width: 0; }
+  .dual-plain { background: var(--amber-soft); border-color: rgba(180,83,9,0.24); }
+  .dual-pro { background: var(--accent-soft); border-color: rgba(29,78,216,0.22); }
+  .dual-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.8px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 9px; border-radius: 5px; margin-bottom: 10px;
+  }
+  .dual-plain .dual-tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+  .dual-pro .dual-tag { background: rgba(29,78,216,0.14); color: var(--accent); }
+  .dual-col p { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+  .dual-col p:last-child { margin-bottom: 0; }
+
+  /* Figure Container */
+  .fig {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+    padding: 20px 22px 18px; margin: 20px 0; min-width: 0;
+  }
+  .fig.no-break-wrap { break-inside: auto !important; }
+  .fig-hdr {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .fig-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .fig-hint { font-size: 11.8px; color: var(--ink-3); font-weight: 600; }
+  .fig-cap { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--ink-2); }
+  .fig-cap strong { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* 3-State Cards & Node Cards */
+  .tri-card { border: 1px solid var(--line); border-radius: 10px; padding: 15px 16px; background: var(--paper-soft); }
+  .tri-card.c-amber { border-top: 3px solid var(--amber); }
+  .tri-card.c-green { border-top: 3px solid var(--emerald); background: var(--emerald-soft); }
+  .tri-card.c-red { border-top: 3px solid var(--crimson); background: var(--crimson-soft); }
+  .node-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper-soft); }
+  .node-ip { font-size: 16.5px; font-weight: 850; }
+  .node-bar { height: 7px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+  .node-fill { height: 100%; border-radius: 999px; }
+
+  /* Horizontal Comparison Bars */
+  .bg-grp { margin-bottom: 14px; }
+  .bg-grp:last-child { margin-bottom: 0; }
+  .bg-ttl { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+  .hbar { margin-bottom: 9px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 12.6px; margin-bottom: 4px; color: var(--ink-2); }
+  .hbar-track { height: 11px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 999px; }
+
+  /* Callout Notes */
+  .note {
+    padding: 13px 16px; border-radius: 9px; font-size: 13.3px; color: var(--ink-2); margin-top: 14px;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft);
+  }
+  .note.red { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .note.green { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .note.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+
+  /* Legend & SVG Hover Tooltip */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2.5px; }
+  .leg-dash { width: 14px; height: 0; border-top: 2.5px dashed currentColor; }
+  svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: var(--tip-bg); color: var(--tip-ink);
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28); max-width: 300px;
+  }
+
+  /* Expanded Issue / FAQ / Trace Cards */
+  .iss-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 10px; padding: 15px 18px; margin-bottom: 12px; background: var(--paper);
+    break-inside: avoid;
+  }
+  .iss-card.s-P1 { border-left-color: var(--amber); }
+  .iss-card.s-OK { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .iss-card.s-BLUE { border-left-color: var(--accent); }
+  .iss-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap; }
+  .b-P0 { background: var(--crimson-soft); color: var(--crimson); }
+  .b-P1 { background: var(--amber-soft); color: var(--amber); }
+  .b-OK { background: var(--emerald-soft); color: var(--emerald); }
+  .b-BLUE { background: var(--accent-soft); color: var(--accent); }
+  .b-GRAY { background: var(--paper-tint); color: var(--ink-3); }
+  .iss-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px;
+    font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .iss-grid > div { min-width: 0; overflow-wrap: anywhere; }
+  .iss-grid > div > strong:first-child { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
+
+  /* Expanded Inline OTel Trace Cards */
+  .tr-card {
+    border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px;
+    margin-bottom: 16px; background: var(--paper); break-inside: avoid;
+  }
+  .tr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tr-kicker { font-size: 11.2px; font-weight: 700; color: var(--ink-3); }
+  .tr-head h4 { margin: 3px 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); }
+  .tr-head p { margin: 0; font-size: 12.8px; color: var(--ink-2); }
+  .tr-badge { background: var(--paper-soft); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; text-align: right; flex-shrink: 0; }
+  .tr-strip { background: var(--paper-soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; }
+  .tr-bar-bg { height: 13px; border-radius: 5px; overflow: hidden; display: flex; border: 1px solid var(--line-strong); margin: 5px 0 6px; }
+  .tr-leg { display: flex; flex-wrap: wrap; gap: 11px; font-size: 11.5px; color: var(--ink-2); }
+  .tr-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .tr-row {
+    display: grid; grid-template-columns: 22px minmax(220px, 1.5fr) minmax(140px, 1fr) 72px;
+    gap: 10px; align-items: center; padding: 5px 8px; margin-bottom: 4px;
+    border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line);
+  }
+  .tr-idx { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .tr-gantt { height: 12px; background: var(--paper-tint); border-radius: 4px; position: relative; overflow: hidden; }
+  .tr-gbar { position: absolute; top: 2px; bottom: 2px; border-radius: 2.5px; }
+
+  /* Academic Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    color: var(--ink-3); font-weight: 700; background: var(--paper-soft);
+    border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); white-space: nowrap;
+  }
+  tr:hover td { background: var(--paper-soft); }
+  tr.row-hi td { background: var(--emerald-soft); }
+  tr.row-blue td { background: var(--accent-soft); }
+  .c-bad { color: var(--crimson); font-weight: 800; }
+  .c-good { color: var(--emerald); font-weight: 800; }
+  .c-warn { color: var(--amber); font-weight: 800; }
+  .tbl-ch8 td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; width: 145px; }
+  .tbl-ch8 td:nth-child(2) { width: 42%; color: var(--ink-2); }
+  .tbl-ch8 td:nth-child(3) { color: var(--ink-2); }
+
+  /* Code Remediation Blocks & Resource Download Cards */
+  .fix-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; margin-bottom: 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .fix-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .fix-pre {
+    margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
+    background: #0F172A; color: #E2E8F0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .dl-card {
+    display: block; text-decoration: none; color: var(--ink); min-width: 0;
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
+    transition: border-color 0.15s, transform 0.15s; overflow-wrap: anywhere;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
+  .dl-card span { display: block; font-size: 11.8px; color: var(--ink-3); overflow-wrap: anywhere; }
+
+  .sheet-foot {
+    padding: 20px 56px 28px; background: var(--paper-soft); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  @media screen and (max-width: 900px) {
+    .cover, .body, .sheet-foot { padding-left: 20px; padding-right: 20px; }
+    .meta-grid, .kpi-strip, .dual, .grid-2, .grid-3, .iss-grid, .dl-grid { grid-template-columns: 1fr; }
+    .tr-row { grid-template-columns: 22px 1fr 68px; }
+    .tr-gantt { display: none; }
+  }
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  @media print {
+    .toolbar, .no-print { display: none !important; }
+    body { background: #fff; font-size: 11px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-wrap { padding: 0; }
+    .sheet { border: none; box-shadow: none; max-width: 100%; border-radius: 0; }
+    .cover { padding: 14px 4px 16px; }
+    .cover h1 { font-size: 21px; }
+    .cover-sub { font-size: 12px; margin-bottom: 14px; }
+    .body { padding: 0 4px 10px; }
+    .chapter { padding: 18px 0 14px; }
+    .ch-title { font-size: 16px; }
+    .kpi-strip { gap: 8px; margin: 12px 0 14px; }
+    .kpi-box { padding: 10px 11px; }
+    .kpi-big { font-size: 19px; }
+    .dual { gap: 10px; margin-bottom: 12px; }
+    .dual-col { padding: 11px 13px; }
+    .dual-col p { font-size: 11px; }
+    .fig { padding: 12px 14px 10px; margin: 12px 0; break-inside: avoid; }
+    .dual, .iss-card, .node-card, .kpi-strip, .grid-3, .tri-card, .fix-card, .tr-card { break-inside: avoid; }
+    .ch-head { break-after: avoid; }
+    .fix-pre { font-size: 9.2px; padding: 7px 10px; }
+    .dl-grid { gap: 8px; break-inside: avoid; }
+    .iss-grid { font-size: 10.5px; gap: 8px; }
+    table { font-size: 9.2px; }
+    th, td { padding: 5px 4px; }
+    .sheet-foot { padding: 12px 4px 0; font-size: 10px; }
+  }
+
+  .brand { white-space: nowrap; flex-shrink: 0; }
+  .dual-tag { white-space: normal; line-height: 1.45; }
+  code { overflow-wrap: anywhere; word-break: break-word; }
+  .verdict-stamp.is-red { color: var(--crimson); background: var(--crimson-soft); border-color: #FECDD3; }
+  .kpi-box.k-red::before { background: var(--crimson); }
+  .kpi-box.k-amber::before { background: var(--amber); }
+  .kpi-box.k-green::before { background: var(--emerald); }
+  .kpi-box.k-blue::before { background: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <div class="toolbar-in">
+    <div class="brand">
+      <a class="tbtn" href="../../" style="padding:4px 9px;font-size:11.5px;">← 全部报告</a>
+      <a class="tbtn" href="../req-d07/" style="padding:4px 9px;font-size:11.5px;">← D07</a>
+      <a class="tbtn" href="../req-d09/" style="padding:4px 9px;font-size:11.5px;">D09 →</a>
+      <span class="brand-dot" style="background:var(--emerald)"></span>
+      <span>D08 独立报告</span>
+    </div>
+    <div class="toc-links">
+      <a class="toc-a active" href="#ch0">摘要</a>
+      <a class="toc-a" href="#ch1">01 真机前后实测</a>
+      <a class="toc-a" href="#ch2">02 三仓910B3审计</a>
+      <a class="toc-a" href="#ch3">03 结论与数据</a>
+    </div>
+    <div class="tool-acts">
+      <button class="tbtn" id="themeBtn" onclick="toggleTheme()">深色</button>
+      <a class="tbtn" href="./req_d08_complete_report.pdf" download>下载 PDF</a>
+      <button class="tbtn tbtn-primary" onclick="window.print()">打印</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-wrap">
+<article class="sheet">
+
+  <header class="cover" id="ch0">
+    <div class="cover-kicker">
+      <span>KV-PRODUCT REQUIREMENT BENCHMARK · D08 · D08-PREFIX-GROUPED-HOTNESS-DRAIN</span>
+      <span class="verdict-stamp is-green">Approved (排空提速 39.2% · 0 跨超节点溢出)</span>
+    </div>
+    <h1>D08：前缀连续性保持 & 热度优先的智能 Drain（超越 Dynamo 请求级迁移） — 昇腾 910B3 真机实测与评审报告</h1>
+    <p class="cover-sub">
+      本报告为 32 项 KV 池化需求“一需求一独立报告”系列的 <strong>D08</strong> 专属归档，记录真实昇腾硬件前后对比压测数据、三仓（MindIE-Motor / vLLM-Ascend v0.34.0 / MemCache C++17）真机单测核验与生产合入建议。
+    </p>
+    <div class="meta-grid">
+      <div class="meta-item">实测方法<strong>24× 昇腾 (12P+12D→8P+12D) + 192 GiB 真实 RoCE RDMA 在线缩容三臂实测（PR #1622 方案二核心）</strong></div>
+      <div class="meta-item">真机硬件集群<strong>179.180.4.2 + 179.183.4.2 + 179.180.4.4 (24 卡 + 192 GiB RoCE MemCache)</strong></div>
+      <div class="meta-item">压测负载规模<strong>Stage 1 31.25 GiB 满载边界 RDMA 排空 + Stage 2 真实 24 卡 Qwen3-8B 16,949 请求在线缩容 (C=96, 0 错)</strong></div>
+      <div class="meta-item">三仓 910B3 单测<strong>Motor: PASS · vLLM: 不涉及 (N/A) · C++17: UT PASS (1)</strong></div>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <section class="chapter" style="padding-top:26px;">
+      <div class="kpi-strip">
+        <div class="kpi-box k-green"><div class="kpi-big">-39.2%</div><div class="kpi-lbl">24卡在线排空耗时</div><div class="kpi-sub">2.506 s → 1.523 s</div></div>
+<div class="kpi-box k-green"><div class="kpi-big">0.000 GiB</div><div class="kpi-lbl">跨超节点溢出 (D08)</div><div class="kpi-sub">基线溢出 +7.664 GiB (28.7%)</div></div>
+<div class="kpi-box k-blue"><div class="kpi-big">-40.0%</div><div class="kpi-lbl">原地裁冷省 RDMA 流量</div><div class="kpi-sub">39.30 → 23.59 GiB (省 15.72 GiB)</div></div>
+<div class="kpi-box k-green"><div class="kpi-big">805.7 ms</div><div class="kpi-lbl">缩容后稳态 TTFT P50</div><div class="kpi-sub">16,949 真机请求 0 报错</div></div>
+      </div>
+
+      <div class="dual" style="margin-bottom:0">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · D08 到底解决什么问题？实测好不好用？</span>
+          <p>D08（前缀连续性保持 + 热度优先原地裁冷排空）正是我们 PR #1622 方案二最核心的存储自治算法！在真实 24 卡 + 192 GiB RoCE 集群实测在线缩容时：传统全量排空把冷热数据一股脑硬塞给同超节点，直接挤爆并<strong>把 7.664 GiB（高压测试更是 11.229 GiB / 35.96%）溢出到跨超节点</strong>；开启 D08 后，排空前原地扔掉 40% 冷块，搬运耗时从 <strong>2.506 s 缩至 1.523 s（-39.2%）</strong>，全部热前缀 <strong>100% 落入同超节点（跨超节点溢出严格归零 0.000 GiB）</strong>，缩容后稳态 TTFT P50 做到全场最优 <strong>805.7 ms</strong>！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 真机实验机制、数据口径与缺陷定位</span>
+          <p>Stage 1 Test 1B/1D/1E（8–31.25 GiB 真实 RoCE RDMA，64/64 全量 2 MiB MD5 位级校验 + 500/500 TP-4 同宿校验）与 Stage 2 24 卡 Qwen3-8B 三臂在线缩容（16,949 请求 0 报错）双重验证：原地裁冷 + A5 超节点拓扑感知 + 前缀分组搬运将排空带宽节省 40.0%、耗时缩减 37.6%–39.2%、跨超节点热键溢出从 315/1,000 降至 0/1,000。详细白皮书见 PR #1622 方案二独立报告。</p>
+        </div>
+      </div>
+      
+    </section>
+
+    <section class="chapter" id="ch1">
+      <div class="ch-head"><span class="ch-num">01</span><h2 class="ch-title">昇腾 910B3 真机前后对比实测（Before vs After）</h2></div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 1a · D08 昇腾真机核心指标前后对比</span>
+          <span class="fig-hint">鼠标悬停查看精确数值 · 100% 实机实测原始数据</span>
+        </div>
+        <div id="c-req-main"></div>
+        <figcaption class="fig-cap">数据来源：昇腾真机实测原始 JSON 归档（详见第 03 章下载卡片），零模拟臆测。</figcaption>
+      </figure>
+
+      <div style="overflow-x:auto">
+        <table style="table-layout:fixed;width:100%">
+          <thead><tr><th>缩容实验组</th><th>排空耗时</th><th>RDMA 搬运量</th><th>原地裁冷块</th><th>跨超节点溢出</th><th>稳态 TTFT P50</th></tr></thead>
+          <tbody><tr class=''><td class='' style='font-weight:700'>Stage 2 Arm B (基线全量排空)</td><td class='mono' style=''>2.506 s</td><td class='mono' style=''>39.30 GiB (2,236 块)</td><td class='mono' style=''>0 块</td><td class='mono' style=''>+7.664 GiB (28.7%)</td><td class='mono' style=''>816.8 ms</td></tr>
+<tr class='row-hi'><td class='' style='font-weight:700'>★ Stage 2 Arm C (D08 方案二)</td><td class='mono' style=''>1.523 s (-39.2%)</td><td class='mono' style=''>23.59 GiB (-40.0%)</td><td class='mono' style=''>894 块</td><td class='mono' style=''>0.000 GiB (100% 同超节点)</td><td class='mono' style=''>805.7 ms</td></tr>
+<tr class=''><td class='' style='font-weight:700'>Stage 1 Test 1E 基线 (31.25G高压)</td><td class='mono' style=''>3.117 s</td><td class='mono' style=''>31.25 GiB</td><td class='mono' style=''>0 块</td><td class='mono' style=''>+11.229 GiB (35.96%)</td><td class='mono' style=''>315/1000 热键跨区</td></tr>
+<tr class='row-hi'><td class='' style='font-weight:700'>★ Stage 1 Test 1E D08 方案二</td><td class='mono' style=''>1.944 s (-37.6%)</td><td class='mono' style=''>18.75 GiB (-40.0%)</td><td class='mono' style=''>6,400 块</td><td class='mono' style=''>0.000 GiB (0.0%)</td><td class='mono' style=''>1000/1000 热键同区</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="chapter" id="ch2">
+      <div class="ch-head"><span class="ch-num">02</span><h2 class="ch-title">三仓补丁真实昇腾 910B3 单测与 ARM64 C++17 编译审计</h2></div>
+      <div style="overflow-x:auto">
+        <table style="table-layout:fixed;width:100%">
+          <colgroup><col style="width:24%"/><col style="width:18%"/><col style="width:58%"/></colgroup>
+          <thead><tr><th>目标仓库与真机环境</th><th>实机核验状态</th><th>详细结果与发现</th></tr></thead>
+          <tbody>
+            <tr>
+              <td style="font-weight:700">MindIE-Motor<br/><span class="mono" style="font-size:10.3px;color:var(--ink-3)">179.171.2.3 (910B3)</span></td>
+              <td class="c-good" style="font-weight:800">PASS</td>
+              <td>19 passed in 1.30s</td>
+            </tr>
+            <tr>
+              <td style="font-weight:700">vLLM-Ascend v0.34.0<br/><span class="mono" style="font-size:10.3px;color:var(--ink-3)">179.171.2.3 (CANN 9.3.0)</span></td>
+              <td class="" style="font-weight:800">不涉及 (N/A)</td>
+              <td>该需求无需改动 vLLM-Ascend</td>
+            </tr>
+            <tr>
+              <td style="font-weight:700">MemCache C++17<br/><span class="mono" style="font-size:10.3px;color:var(--ink-3)">179.170.2.2 (ARM64 g++)</span></td>
+              <td class="c-good" style="font-weight:800">UT PASS (1)</td>
+              <td>头文件语法 4/4 · C++17 编译检查 3/3</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="chapter" id="ch3">
+      <div class="ch-head"><span class="ch-num">03</span><h2 class="ch-title">生产合入建议、整改清单与原始数据下载</h2></div>
+      <div style="padding:14px 18px;border-radius:10px;background:var(--paper-soft);border:1px solid var(--line);margin-bottom:16px">
+        <div style="font-weight:800;margin-bottom:8px;font-size:13.5px">工程落地与整改建议（最终结论：Approved (排空提速 39.2% · 0 跨超节点溢出)）</div>
+        <ul style="margin:0;padding-left:20px;font-size:13.2px;color:var(--ink-2)"><li style='margin-bottom:6px'>作为 PR #1622 方案二核心能力强烈推荐一期合入生产。</li><li style='margin-bottom:6px'>合入后按审计发现 F11 将百万 Key 集群冷键裁剪从全集群排序优化为源节点局部 <code>nth_element</code>。</li></ul>
+      </div>
+
+      <div style="break-inside:avoid;page-break-inside:avoid">
+        <div class="dl-grid">
+          <a class="dl-card" href="./req_d08_complete_report.pdf" download><strong>本需求独立 A4 矢量 PDF 报告</strong><span>req_d08_complete_report.pdf · D08 完整图文报告</span></a><a class="dl-card" href="./data/drain_arm_c_scheme2_drain.json" target="_blank"><strong>真机原始实测 JSON (drain_arm_c_scheme2_drain.json)</strong><span>data/drain_arm_c_scheme2_drain.json · 昇腾真机原始归档</span></a><a class="dl-card" href="./data/stage1_test1e_spillover_scheme2_a5_32g.json" target="_blank"><strong>真机原始实测 JSON (stage1_test1e_spillover_scheme2_a5_32g.json)</strong><span>data/stage1_test1e_spillover_scheme2_a5_32g.json · 昇腾真机原始归档</span></a><a class="dl-card" href="../repo-bug-optimization-audit/"><strong>全仓 14 项 Bug 与 32 需求总表</strong><span>前往第 5 份代码深度审计白皮书 ↗</span></a>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="sheet-foot">
+    <span>KV-Product 32 项需求独立实测系列 · D08 (D08-prefix-grouped-hotness-drain)</span>
+    <span><a href="../../" style="color:var(--accent);text-decoration:none;font-weight:700">← 返回 37 份完整报告大厅</a></span>
+  </footer>
+</article>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? '深色' : '浅色';
+}
+
+const tipEl = document.getElementById('tip');
+function showTip(e, html) {
+  tipEl.innerHTML = html;
+  tipEl.style.display = 'block';
+  const x = Math.min(window.innerWidth - 310, e.clientX + 14);
+  const y = Math.min(window.innerHeight - 160, e.clientY + 14);
+  tipEl.style.left = Math.max(8, x) + 'px';
+  tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+function drawLineChart(elId, opts) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const W = opts.w || 920, H = opts.h || 255;
+  const pad = { t: 18, r: opts.y2Max ? 54 : 20, b: 30, l: 48 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(opts.xLabels.length, 2);
+  const xp = i => pad.l + (i / (n - 1)) * iw;
+  const yp = (v, ym, isLog) => {
+    if (v === null || v === undefined) return null;
+    if (isLog) {
+      const lv = Math.log10(Math.max(100, v)), l0 = Math.log10(500), l1 = Math.log10(ym);
+      return pad.t + ih * (1 - Math.min(1, Math.max(0, (lv - l0) / (l1 - l0))));
+    }
+    return pad.t + ih * (1 - Math.min(1, Math.max(0, v / ym)));
+  };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="user-select:none">`;
+  svg += `<rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" rx="5" fill="var(--svg-bg)"/>`;
+  (opts.bands || []).forEach((b, idx) => {
+    const x1 = xp(b.i0), x2 = xp(b.i1);
+    if (idx % 2 === 0) svg += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2-x1).toFixed(1)}" height="${ih}" fill="var(--line)" opacity="0.45"/>`;
+    if (x2 - x1 > 34) svg += `<text x="${((x1+x2)/2).toFixed(1)}" y="${pad.t+12}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink-3)">${b.label}</text>`;
+  });
+  (opts.yTicks || [0,25,50,75,100]).forEach(yv => {
+    const y = yp(yv, opts.yMax, opts.logY);
+    svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    svg += `<text x="${pad.l-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.yFmt(yv)}</text>`;
+  });
+  if (opts.y2Max && opts.y2Ticks) {
+    opts.y2Ticks.forEach(yv => {
+      const y = yp(yv, opts.y2Max, false);
+      svg += `<text x="${W-pad.r+6}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.y2Fmt(yv)}</text>`;
+    });
+  }
+  (opts.vMarkers || []).forEach(vm => {
+    const x = xp(vm.idx);
+    svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t+ih}" stroke="${vm.color}" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+    const anc = vm.align || 'start', dx = anc === 'end' ? -5 : 5;
+    svg += `<text x="${(x+dx).toFixed(1)}" y="${pad.t+(vm.dy||14)}" text-anchor="${anc}" font-size="10.2" font-weight="800" fill="${vm.color}">${vm.label}</text>`;
+  });
+  opts.series.forEach(s => {
+    let d = '', pts = [], started = false;
+    s.data.forEach((v, i) => {
+      const y = yp(v, s.y2 ? opts.y2Max : opts.yMax, s.y2 ? false : opts.logY);
+      if (y === null || isNaN(y)) { started = false; return; }
+      const x = xp(i);
+      d += (started ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : ` M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      pts.push([x, y]);
+      started = true;
+    });
+    if (s.area && pts.length > 1) {
+      const base = pad.t + ih;
+      const ad = `M ${pts[0][0].toFixed(1)} ${base} ` + pts.map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1][0].toFixed(1)} ${base} Z`;
+      svg += `<path d="${ad}" fill="${s.color}" opacity="0.11"/>`;
+    }
+    if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  (opts.callouts || []).forEach(c => {
+    svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="7" fill="var(--paper)" stroke="${c.color}" stroke-width="1.5" opacity="0.96"/>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+15}" text-anchor="middle" font-size="10.2" font-weight="800" fill="${c.color}">${c.l1}</text>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+28}" text-anchor="middle" font-size="9.5" fill="var(--ink-2)">${c.l2}</text>`;
+  });
+  const step = Math.max(1, Math.floor(n / 10));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${xp(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.xLabels[i]}</text>`;
+  }
+  svg += `<line class="ch-line" x1="0" y1="${pad.t}" x2="0" y2="${pad.t+ih}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>`;
+  svg += `<rect class="ch-zone" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+
+  const hz = el.querySelector('.ch-zone'), ch = el.querySelector('.ch-line');
+  hz.addEventListener('mousemove', e => {
+    const r = hz.getBoundingClientRect();
+    const idx = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
+    const x = xp(idx);
+    ch.setAttribute('x1', x); ch.setAttribute('x2', x); ch.setAttribute('opacity', '0.45');
+    let html = `<div style="font-weight:800;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.3);padding-bottom:3px">${opts.tipHdr(idx)}</div>`;
+    opts.series.forEach(s => {
+      const v = s.data[idx];
+      html += `<div style="display:flex;justify-content:space-between;gap:14px"><span><span style="color:${s.color}">●</span> ${s.name}</span><strong>${(v===null||v===undefined)?'—':s.fmt(v)}</strong></div>`;
+    });
+    showTip(e, html);
+  });
+  hz.addEventListener('mouseleave', () => { ch.setAttribute('opacity', '0'); hideTip(); });
+}
+
+function drawBars(elId, groups) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = groups.map(g => {
+    const mx = Math.max(...g.items.map(it => it.v), 1);
+    return `<div class="bg-grp"><div class="bg-ttl">${g.title}</div>` + g.items.map(it => {
+      const pct = Math.max(3, it.v / mx * 100);
+      return `<div class="hbar"><div class="hbar-top"><span>${it.n}</span><strong class="mono" style="color:${it.c}">${it.t}</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${it.c}"></div></div></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+}
+
+// Top nav scroll-spy
+const navAs = [...document.querySelectorAll('.toc-a')];
+const navSecs = navAs.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 110;
+  let cur = navAs[0];
+  for (let i = 0; i < navSecs.length; i++) if (navSecs[i].offsetTop <= y) cur = navAs[i];
+  navAs.forEach(a => a.classList.toggle('active', a === cur));
+}, { passive: true });
+
+
+drawBars('c-req-main', [{"title": "D08 真实 RoCE 排空耗时对比 (s · 越低越好 ↓)", "items": [{"n": "Stage 2 24卡 基线全量排空", "v": 2.51, "c": "#64748B", "t": "2.506 s · 搬运 39.30 GiB"}, {"n": "★ Stage 2 24卡 D08 裁冷+前缀分组", "v": 1.52, "c": "#047857", "t": "1.523 s (-39.2%) · 搬运 23.59 GiB"}, {"n": "Stage 1 31.25G 高压基线", "v": 3.12, "c": "#BE123C", "t": "3.117 s · 溢出 11.229 GiB 跨超节点"}, {"n": "★ Stage 1 31.25G D08 方案二", "v": 1.94, "c": "#1D4ED8", "t": "1.944 s (-37.6%) · 0.000 GiB 溢出"}]}]);
+</script>
+</body>
+</html>

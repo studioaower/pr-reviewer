@@ -1,0 +1,31 @@
+{
+  "test": "empty_fast_path",
+  "node_label": "sp0-node1",
+  "rank_id": 1,
+  "elapsed_ms": 5.98,
+  "report": {
+    "source_uid": "pod-sp0-node1",
+    "job_id": "4df13394-f044-f9d7-d59c-23e44e2a560b",
+    "src_rank": 1,
+    "node_label": "sp0-node1",
+    "state": "decommission_completed",
+    "cordoned": true,
+    "empty_source": true,
+    "initial_used_bytes": 0,
+    "requests_drained": true,
+    "hot_migrated_keys": 0,
+    "cold_dropped_keys": 0,
+    "skipped_keys": 0,
+    "skipped_dedup_keys": 0,
+    "failed_keys": 0,
+    "moved_bytes": 0
+  },
+  "invalid_ratio_check": {
+    "http_status": 400,
+    "body": {
+      "error_message": "'cold_evict_ratio' must be in [0.0, 0.95]",
+      "success": false,
+      "timestamp": 1796979801
+    }
+  }
+}

@@ -51,7 +51,8 @@
       "16,949请求 0错",
       "PR #1847 A5插件",
       "13项Bug清零"
-    ]
+    ],
+    "category": "pr"
   },
   {
     "id": "repo-bug-optimization-audit",
@@ -105,7 +106,8 @@
       "R02 P95降56%",
       "Rust 65K堆分配优化",
       "16卡 6,946请求"
-    ]
+    ],
+    "category": "pr"
   },
   {
     "id": "mindie-motor-pr-1622",
@@ -152,7 +154,8 @@
       "24卡 81分钟压测",
       "192G MemCache",
       "vllm-p4 僵死 Bug"
-    ]
+    ],
+    "category": "pr"
   },
   {
     "id": "kv-pooling-requirements-eval",
@@ -205,7 +208,8 @@
       "D11+E08 融合全胜",
       "D02 证伪",
       "16卡 80分钟压测"
-    ]
+    ],
+    "category": "pr"
   },
   {
     "id": "mindie-motor-pr-1861",
@@ -247,6 +251,1351 @@
       "PD 分离",
       "24卡 78.6分钟压测",
       "58文件 +9,053行"
+    ],
+    "category": "pr"
+  },
+  {
+    "id": "req-d01",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D01",
+    "badge_text": "D01 独立报告 · +13.7% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D01：条件 PD 分离（Conditional Disaggregation / 高命中直通 Decode）",
+    "date": "2026-12-12",
+    "verdict": "Approved (附 5 行修复补丁)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "16× 昇腾 (8×910B3@179.180.4.2 + 8×910B2@179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +13.7% · TTFT P50 变化 -96.3%",
+    "summary": "原版 D01 把短请求/高命中请求送往 Decode 本地直算以省去一次 Prefill→Decode 搬运，但我们在 16 卡真机现场抓到一个致命空转 Bug：原版未对字符串 prompt 做分词估算，导致 100% 请求跳过触发条件（原版 P50 6,632ms 与基线 6,751ms 几乎无异）！加上 5 行修复补丁后，短单 TTFT P50 从 6,750.7 ms 暴降至 253.0 ms（快 26.7×）…",
+    "report_path": "./reports/req-d01/",
+    "pdf_path": "./reports/req-d01/req_d01_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d01/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d01/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d01/#ch3"
+      }
+    ],
+    "tags": [
+      "D01",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d02",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D02",
+    "badge_text": "D02 独立报告 · -46.3% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D02：在途前缀防惊群占位（In-Flight Reservation）+ 并发同前缀合并（Prefix Coalescing）+ 近似路由",
+    "date": "2026-12-12",
+    "verdict": "Approved (16卡惊群 QPS +41.8% · P95 -46.3% · 建议合入无锁选主)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 -46.3% · TTFT P50 变化 -1.1%",
+    "summary": "当 24 个用户同时发来完全相同的新文档（比如热点新闻/大促公告刚发布），传统调度器把 24 条请求乱散到 8 张卡重复算 8 遍 Prefill，把 P95 干到 22.8 秒！开启 D02 在途占位与并发合并后，首单占位、其余并发等待者复用前缀，16 卡 910B3 真机实测突发吞吐暴涨 +41.8%（3.30 → 4.68 QPS），TTFT P95 近乎腰斩 -46.3%（22,800 → 12,243 ms…",
+    "report_path": "./reports/req-d02/",
+    "pdf_path": "./reports/req-d02/req_d02_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d02/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d02/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d02/#ch3"
+      }
+    ],
+    "tags": [
+      "D02",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d03",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D03",
+    "badge_text": "D03 独立报告 · +271.4% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D03：节点级统一 KV Event Consolidator + `WorkerKvQuery`",
+    "date": "2026-12-12",
+    "verdict": "Approved (三仓全绿 + 16卡实测通过)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM PASS · C++17 PASS",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +271.4% · TTFT P50 变化 +2.5%",
+    "summary": "传统架构下每张 Prefill 卡各自向 `kv-conductor` 拉一条 ZMQ 管道，32 卡集群会建 32 条连接且触发我们的 P0 Bug #1 狂烧 32 颗核。D03 在节点侧把多卡事件收敛成一个统一 Consolidator 出口并提供 `WorkerKvQuery` 反查。真机三仓单测（Motor 18/18、vLLM v0.34 6/6、C++17 UT 全绿）+ 16 卡端到端实测验证了零回退…",
+    "report_path": "./reports/req-d03/",
+    "pdf_path": "./reports/req-d03/req_d03_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d03/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d03/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d03/#ch3"
+      }
+    ],
+    "tags": [
+      "D03",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d04",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D04",
+    "badge_text": "D04 独立报告 · -97.5% (SSD 写放大削减)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D04：DRAM→SSD 写盘频次与价值准入过滤器（Frequency & Value Admission Filter）",
+    "date": "2026-12-12",
+    "verdict": "Approved (写放大直降 97.5% · NVMe 提速 40×)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "179.170.2.2 (昇腾 910B3 宿主机 · ARM64 Kunpeng + 本地 NVMe SSD)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "ARM64 C++17 -O3 编译实测（真实 MmcSsdAdmissionFilter）+ 真实 NVMe SSD fsync 压测 · SSD 写放大削减 -97.5% · SSD 命中率提升 +6.77 pp",
+    "summary": "很多长对话只问一次就再也不问（一次性过客），如果没有 D04 门禁，每来一个过客就把 SSD 里真正有用的热点前缀挤出去，既把 SSD 寿磨损光（写放大），又让命中率暴跌。我们在 179.170.2.2 上用 g++ -O3 直接编译运行 D04 真实 C++17 MmcSsdAdmissionFilter（TinyLFU）：拦掉 214,353 次一次性垃圾写盘（写盘量从 470.0 GiB 暴降至 11.7 Gi…",
+    "report_path": "./reports/req-d04/",
+    "pdf_path": "./reports/req-d04/req_d04_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d04/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d04/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d04/#ch3"
+      }
+    ],
+    "tags": [
+      "D04",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d05",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D05",
+    "badge_text": "D05 独立报告 · -19.2% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D05：Router 侧全局延迟绑定排队池（Late-Binding KV Queue + WSPT + Softmax Temperature）",
+    "date": "2026-12-12",
+    "verdict": "Approved (推荐与 D01 修复版联用)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "16× 昇腾 (8×910B3@179.180.4.2 + 8×910B2@179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 -19.2% · TTFT P50 变化 -36.4%",
+    "summary": "传统调度器请求一进来就立刻绑定死某张 Prefill 卡，结果短请求被堵在长请求后面干等。D05 把请求留在 Router 侧延迟绑定排队池，用短作业优先（WSPT）+ 温度扰动把卡都喂饱。16 卡真机实测：TTFT P50 从 6,728ms 降至 4,281ms（-36.4%）、P95 从 14,219ms 降至 11,484ms（-19.2%）、QPS 涨 +9.9%；与 D01 修正顺序联用更跑出全场最高 8…",
+    "report_path": "./reports/req-d05/",
+    "pdf_path": "./reports/req-d05/req_d05_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d05/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d05/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d05/#ch3"
+      }
+    ],
+    "tags": [
+      "D05",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d06",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D06",
+    "badge_text": "D06 独立报告 · +218.9% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D06：分支分片索引（Branch-Sharded Indexer）+ 统一 `MemFabric` 单连接器",
+    "date": "2026-12-12",
+    "verdict": "Request Changes (需修复 vLLM 端 4 项 fail-open 单测)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 PASS",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +218.9% · TTFT P50 变化 -0.8%",
+    "summary": "D06 旨在把单棵大前缀树按首块哈希拆分成多把锁的分支分片索引，并把 Mooncake P2P 和 MemCache 池化合成一个 `UnifiedConnector`。16 卡 Motor 侧端到端实测验证了控制面稳定 0 报错运行，但我们在真实 `vllm-ascend v0.34.0` 上跑完单测时揪出 4 条 vLLM 端 `unified_connector.py` 故障隔离（fail-open）单测失败（…",
+    "report_path": "./reports/req-d06/",
+    "pdf_path": "./reports/req-d06/req_d06_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d06/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d06/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d06/#ch3"
+      }
+    ],
+    "tags": [
+      "D06",
+      "D系列",
+      "Request Changes"
+    ]
+  },
+  {
+    "id": "req-d07",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D07",
+    "badge_text": "D07 独立报告 · +108.9% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D07：上下文即服务（Context-as-a-Service）：离线预计算 + G4 对象存储 + NDS 直通",
+    "date": "2026-12-12",
+    "verdict": "Request Changes (16卡实测 P95 +108.9% · 需修 G4)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 PASS",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +108.9% · TTFT P50 变化 +0.8%",
+    "summary": "D07 面向“上下文即服务（离线预计算 + G4 对象存储直通）”。但我们在 16 卡 910B3 真机直接跑线上混合负载时实测发现明显负优化：单独开启 Motor 侧 D07 后，TTFT P95 从 5,653 ms 暴涨至 11,808 ms（+108.9%）、QPS 反降 -6.0%！且 Fleet C 真机单测同步抓出 vLLM 端 G4 指纹漂移检测失败（3/4 pass），证明该补丁当前绝不能直接裸开！…",
+    "report_path": "./reports/req-d07/",
+    "pdf_path": "./reports/req-d07/req_d07_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d07/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d07/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d07/#ch3"
+      }
+    ],
+    "tags": [
+      "D07",
+      "D系列",
+      "Request Changes"
+    ]
+  },
+  {
+    "id": "req-d08",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D08",
+    "badge_text": "D08 独立报告 · -39.2% (24卡在线排空耗时)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D08：前缀连续性保持 & 热度优先的智能 Drain（超越 Dynamo 请求级迁移）",
+    "date": "2026-12-12",
+    "verdict": "Approved (排空提速 39.2% · 0 跨超节点溢出)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "179.180.4.2 + 179.183.4.2 + 179.180.4.4 (24 卡 + 192 GiB RoCE MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "24× 昇腾 (12P+12D→8P+12D) + 192 GiB 真实 RoCE RDMA 在线缩容三臂实测（PR #1622 方案二核心） · 24卡在线排空耗时 -39.2% · 跨超节点溢出 (D08) 0.000 GiB",
+    "summary": "D08（前缀连续性保持 + 热度优先原地裁冷排空）正是我们 PR #1622 方案二最核心的存储自治算法！在真实 24 卡 + 192 GiB RoCE 集群实测在线缩容时：传统全量排空把冷热数据一股脑硬塞给同超节点，直接挤爆并把 7.664 GiB（高压测试更是 11.229 GiB / 35.96%）溢出到跨超节点；开启 D08 后，排空前原地扔掉 40% 冷块，搬运耗时从 2.506 s 缩至 1.523 s（…",
+    "report_path": "./reports/req-d08/",
+    "pdf_path": "./reports/req-d08/req_d08_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d08/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d08/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d08/#ch3"
+      }
+    ],
+    "tags": [
+      "D08",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d09",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D09",
+    "badge_text": "D09 独立报告 · 0.145 ms (256 MiB TP4→TP2×PCP2 重排)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D09：超节点 UB 异构并行度 KV 复用 + 硬件级 QoS 通道隔离",
+    "date": "2026-12-12",
+    "verdict": "Conditional (910B3 重排极快 0.145ms · 需修 3 项 vLLM 单测)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 PASS",
+    "hardware": "179.171.2.2 + 179.171.2.3 (双机 910B3 + 32 GiB 真实 RoCE MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "真实昇腾 910B3 NPU 异构布局重排 (`torch_npu` 256 MiB) + 双机 RoCE MemCache QoS 竞争实测 · 256 MiB TP4→TP2×PCP2 重排 0.145 ms · 跨并行拓扑 KV 复用率 0% → 100%",
+    "summary": "当 Prefill 集群用 TP=4 算完 KV、Decode 集群用 TP=2×PCP=2 接管时，没有 D09 的统一规范布局哈希，两套集群互相看不懂对方的缓存，跨拓扑复用率直接是 0%！我们在真实 910B3 上跑通了 256 MiB BF16 KV 张量的 TP4→TP2×PCP2 重排，仅需 0.145 ms（实测 HBM 吞吐 1475 GiB/s），开销几乎可忽略；双机 RoCE 竞争测试下 QoS 流…",
+    "report_path": "./reports/req-d09/",
+    "pdf_path": "./reports/req-d09/req_d09_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d09/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d09/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d09/#ch3"
+      }
+    ],
+    "tags": [
+      "D09",
+      "D系列",
+      "Conditional"
+    ]
+  },
+  {
+    "id": "req-d10",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D10",
+    "badge_text": "D10 独立报告 · +214.1% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D10：命中率与 MRC 感知的 TCO 联合规划器（Hit-Aware & Pool-Aware SLA Planner）",
+    "date": "2026-12-12",
+    "verdict": "Approved (零在线损耗 · 容量规划利器)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +214.1% · TTFT P50 变化 +1.2%",
+    "summary": "D10 是给架构师和运维用的“省钱计算器（命中率曲线 MRC + TCO 规划器）”：它旁路采集前缀命中分布，实时告诉你该配多少 GB DRAM 和多少 TB SSD 最划算。因为它是旁路统计模块，最核心的验收指标是“绝不能拖慢在线推理一毫秒”！16 卡真机实测确认开启 D10 零报错、热路径采样开销仅微秒级，且 Motor 全量单测 100% PASS！…",
+    "report_path": "./reports/req-d10/",
+    "pdf_path": "./reports/req-d10/req_d10_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d10/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d10/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d10/#ch3"
+      }
+    ],
+    "tags": [
+      "D10",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d11",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D11",
+    "badge_text": "D11 独立报告 · -11.3% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D11：双虚拟时钟物理 TTFT 预测路由（在线自校准 + Load-vs-Recompute 智能旁路）",
+    "date": "2026-12-12",
+    "verdict": "Approved (双仓全绿 + 16卡全维度正收益)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM PASS · C++17 N/A",
+    "hardware": "16× 昇腾 (8×910B3@179.180.4.2 + 8×910B2@179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 -11.3% · TTFT P50 变化 -10.8%",
+    "summary": "只看前缀命中率会把所有请求都挤到同一张“命中最高但排大长队”的卡上；D11 给每张卡建了一套物理 TTFT 虚拟时钟，实时算清楚“排队等命中的时间”和“换一张空闲卡重新算的时间”谁更短！在 16 卡真机实测中，D11（联合软版 E08 防爆盾）以 0 报错实现 TTFT P50 降 -10.8%、P95 降 -11.3%、QPS 同步正增长的全面共赢！…",
+    "report_path": "./reports/req-d11/",
+    "pdf_path": "./reports/req-d11/req_d11_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d11/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d11/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d11/#ch3"
+      }
+    ],
+    "tags": [
+      "D11",
+      "D系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-d12",
+    "category": "D",
+    "repo": "KV-Product · D 系列",
+    "pr_number": "D12",
+    "badge_text": "D12 独立报告 · 4.28× (8K 对比 Prefill 重算)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "D12：跨 Prefill 实例 HBM 显存直传（`P→P` HBM-to-HBM & 闲置 HBM 池化）",
+    "date": "2026-12-12",
+    "verdict": "Conditional (HBM P2P 实测快 3.3–4.3× · 需修 1 项 vLLM 单测)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 PASS",
+    "hardware": "179.171.2.2 + 179.171.2.3 (昇腾 910B3 + 32 GiB RoCE MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "真实昇腾 910B3 跨卡 HBM P2P vs 双机 32 GiB RoCE MemCache DRAM 池 vs 真实 910B3 36 层 Prefill 重算 · 8K 对比 Prefill 重算 4.28× · 16K 对比 DRAM 池拉取 3.34×",
+    "summary": "当 A 卡算过一段 8K–16K 长文且显存里还留着这份 KV 时，传统做法要么让 B 卡从头重算（16K 需 724 ms），要么先落盘到内存池再从内存拉（16K 需 715 ms）。D12 直接让 B 卡从 A 卡 HBM 显存点对点拉取：实测 8K 前缀提速 4.28×（461.5 → 107.9 ms），16K 前缀比 DRAM 池快 3.34×（714.7 → 214.2 ms）！…",
+    "report_path": "./reports/req-d12/",
+    "pdf_path": "./reports/req-d12/req_d12_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-d12/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-d12/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-d12/#ch3"
+      }
+    ],
+    "tags": [
+      "D12",
+      "D系列",
+      "Conditional"
+    ]
+  },
+  {
+    "id": "req-e01",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E01",
+    "badge_text": "E01 独立报告 · 5.98 ms (空源快返实测耗时)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E01：统一单入口 KV 迁移、退出黑名单、五扇关机门收口与 Pod 级迁移",
+    "date": "2026-12-12",
+    "verdict": "Approved (空源 5.98ms · 并发 11.55 GiB/s 零冲突)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "179.180.4.2 + 179.183.4.2 + 179.180.4.4 (3 节点 192 GiB RoCE MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "24× 昇腾 + 192 GiB RoCE RDMA 统一单入口排空、空源快返与双节点并发实测（PR #1622 方案二底座） · 空源快返实测耗时 5.98 ms · 双节点并发 RoCE 扇入 11.55 GiB/s",
+    "summary": "E01 把旧版混乱的多入口迁移、关机竞态和 K8s API 强绑定彻底收口成一个 Pod 级统一入口（含退出黑名单与五扇关机门）。在真实 3 节点 192 GiB RoCE 集群上：空节点缩容从死等 30 秒变成 5.98 毫秒秒返（快 5,017×）；两台机器同时缩容触发 Barrier(2) 并发排空，0.212s + 0.213s 同步收工、0 碰撞、聚合 RoCE 扇入高达 11.55 GiB/s！…",
+    "report_path": "./reports/req-e01/",
+    "pdf_path": "./reports/req-e01/req_e01_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e01/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e01/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e01/#ch3"
+      }
+    ],
+    "tags": [
+      "E01",
+      "E系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-e02",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E02",
+    "badge_text": "E02 独立报告 · +90.9% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E02：多租户 KV 池配额隔离、防噪音邻居与密码学盐值防串话",
+    "date": "2026-12-12",
+    "verdict": "Conditional (P50 降 10.2% 但满载 P95 反涨 · 需加 VIP 硬预留)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +90.9% · TTFT P50 变化 -10.2%",
+    "summary": "多租户场景最怕“坏邻居”把缓存全冲光。16 卡 910B3 真机实测揭示了一个极有价值的双刃剑现象：开启 E02 后，整体与 VIP 的中位 TTFT P50 确实变快了（整体 -10.2%，VIP 从 5,156 → 4,711 ms 降 -8.6%），但在全 8P 极度饱和时，因为缺少硬预留 VIP 通道，被限流重排的尾部请求饥饿堆积，导致整体/VIP 尾部 P95 反飙升至 21.0 秒（+90.9%）！…",
+    "report_path": "./reports/req-e02/",
+    "pdf_path": "./reports/req-e02/req_e02_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e02/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e02/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e02/#ch3"
+      }
+    ],
+    "tags": [
+      "E02",
+      "E系列",
+      "Conditional"
+    ]
+  },
+  {
+    "id": "req-e03",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E03",
+    "badge_text": "E03 独立报告 · 1.939× / 3.764× (INT8 / INT4 压缩比)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E03：DRAM/SSD 分层 KV 卸载轻量量化压缩（BF16/FP16 → INT8）",
+    "date": "2026-12-12",
+    "verdict": "Request Changes (RDMA 省 48–73% 但纯 Python 编码慢 60ms 必须改写算子!)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 N/A",
+    "hardware": "179.171.2.2 + 179.171.2.3 (双机 910B3 + 32 GiB RoCE MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "真实昇腾 910B3 BF16 多尺度 KV 张量 (2 MiB/块 × 32 块) + 双机 32 GiB RoCE RDMA 量化对比 · INT8 / INT4 压缩比 1.939× / 3.764× · 纯 RDMA GET 耗时降幅 -31.9% / -47.7%",
+    "summary": "E03 想法极好：把 16 位 BF16 KV 压成 INT8 或 INT4，实测在真实双机 RoCE MemCache 上确实把 2 MiB 块压到 1.939×（省 48.44% 内存与网卡流量） 和 3.764×（省 73.44%！），纯 RDMA 传输时间直接减半（0.405ms → 0.212ms），且重建精度高达 0.999！但真机实测揪出了一个致命性能坑：目前补丁里的 kv_codec.py 用纯 Py…",
+    "report_path": "./reports/req-e03/",
+    "pdf_path": "./reports/req-e03/req_e03_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e03/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e03/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e03/#ch3"
+      }
+    ],
+    "tags": [
+      "E03",
+      "E系列",
+      "Request Changes"
+    ]
+  },
+  {
+    "id": "req-e04",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E04",
+    "badge_text": "E04 独立报告 · 43.3× (8 MiB 连续块可分配量)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E04：DRAM 碎片自愈整理、零停机配置热重载与实时带宽遥测闭环",
+    "date": "2026-12-12",
+    "verdict": "Approved (连续分配暴涨 43.3× · 热重载 1.24ms 零停机)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "179.170.2.2 (昇腾 910B3 宿主机 ARM64 · 真实 MemCache MetaService + Motor Reloader)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "ARM64 C++17 -O3 真实 DefragPolicy 64-Rank 碎片压测 + 实机 MetaService 冷重启 vs 热重载对比 · 8 MiB 连续块可分配量 43.3× · 平均碎片浪费率 77.2% → 23.5%",
+    "summary": "内存池长跑后最怕“明明还剩一半空闲内存，却全是 2 MiB 碎洞，一个 8 MiB 大块都分不出来（假 OOM）”！我们在 179.170.2.2 直接编译运行 E04 真实 C++17 DefragPolicy：仅定向驱逐少量隔断碎洞的冷桥接块，就把 64 个 Rank 的平均碎片浪费率从 77.2% 压至 23.5%，8 MiB 连续可分配块数从 104 块暴涨到 4,503 块（43.3×！），全池扫描仅耗 0…",
+    "report_path": "./reports/req-e04/",
+    "pdf_path": "./reports/req-e04/req_e04_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e04/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e04/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e04/#ch3"
+      }
+    ],
+    "tags": [
+      "E04",
+      "E系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-e05",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E05",
+    "badge_text": "E05 独立报告 · +147.6% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E05：抢占卸载（Preempt Offload）与 HiSparse 协同 MemCache 共享池",
+    "date": "2026-12-12",
+    "verdict": "Request Changes (vLLM 端漏导 Sequence 致 NameError)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 N/A",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +147.6% · TTFT P50 变化 +6.4%",
+    "summary": "当高并发压爆单张卡显存触发抢占（Preempt）时，E05 试图把被踢出的 KV 卸载到共享池并在恢复时由 `PreemptResumeRouter` 定向找回。我们在 16 卡 C=80 高压下验证了 Motor 侧路由稳定性（0 报错），但 Fleet C 真机在 `vllm-ascend v0.34.0` 上一跑就当场揪出一个 P0 语法漏写 Bug：`vllm-ascend` 补丁漏写了 `from typi…",
+    "report_path": "./reports/req-e05/",
+    "pdf_path": "./reports/req-e05/req_e05_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e05/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e05/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e05/#ch3"
+      }
+    ],
+    "tags": [
+      "E05",
+      "E系列",
+      "Request Changes"
+    ]
+  },
+  {
+    "id": "req-e06",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E06",
+    "badge_text": "E06 独立报告 · 100.0% (8/8) (静默损坏 (SDC) 检出率)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E06：KV 静默损坏校验自愈（CRC32C 隔离）与蓝绿发版热点预热器",
+    "date": "2026-12-12",
+    "verdict": "Request Changes (100% 抓错 · 但纯 Python CRC32C 慢 277ms/MiB 须换 C 扩展!)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM PASS · C++17 PASS",
+    "hardware": "179.171.2.2 + 179.171.2.3 (双机 910B3 + 32 GiB RoCE MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "真实昇腾 910B3 BF16 KV 块 (64×1 MiB) + 双机 RoCE MemCache + 真实单比特翻转注入实测 · 静默损坏 (SDC) 检出率 100.0% (8/8) · 抓现行：纯 Python CRC 瓶颈! 277.1 ms/MiB",
+    "summary": "内存条或 RDMA 网卡偶尔发生单比特静默翻转（SDC），大模型读到坏 KV 不会报错，而是直接胡言乱语！E06 给每块 KV 加上 CRC32C 校验尾并在读坏时隔离自愈。我们在真实 910B3 + 双机 RoCE 池里人为翻转 8 块 KV 的 1 个比特：E06 实现 8/8（100.0%）精准拦截、56/56 正常块 0 误杀（基线 0% 漏过）！但真机压测挖出一个惊人性能陷阱：当前 integrity_gu…",
+    "report_path": "./reports/req-e06/",
+    "pdf_path": "./reports/req-e06/req_e06_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e06/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e06/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e06/#ch3"
+      }
+    ],
+    "tags": [
+      "E06",
+      "E系列",
+      "Request Changes"
+    ]
+  },
+  {
+    "id": "req-e07",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E07",
+    "badge_text": "E07 独立报告 · +249.2% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E07：KV Event 高速低延迟广播（高优驱逐插队 / 批量数组聚合 / O(1) 队列 / 瞬时抵消）",
+    "date": "2026-12-12",
+    "verdict": "Approved (推荐随 MemCache C++ 发布端联动合入)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +249.2% · TTFT P50 变化 +0.1%",
+    "summary": "传统 KV 事件广播是先来先服务单条发送，高并发下“缓存已被驱逐”的紧急通知被堵在几千条旧消息后面，导致路由器频繁按过期地图派错卡（幽灵命中）。E07 引入高优驱逐插队 + 批量聚合 + 瞬时抵消 + 事件延迟监控。16 卡真机实测与 2 万次事件追踪微基准验证了稳定运行与亚微秒级延迟监控能力！…",
+    "report_path": "./reports/req-e07/",
+    "pdf_path": "./reports/req-e07/req_e07_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e07/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e07/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e07/#ch3"
+      }
+    ],
+    "tags": [
+      "E07",
+      "E系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-e08",
+    "category": "E",
+    "repo": "KV-Product · E 系列",
+    "pr_number": "E08",
+    "badge_text": "E08 独立报告 · -11.3% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "E08：KV 亲和 × 长短隔离防爆盾（防单个超长请求打爆热 DP 的 HBM 缓存）",
+    "date": "2026-12-12",
+    "verdict": "Approved (推荐软版 E08 与 D11 融合合入)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "16× 昇腾 (8×910B3@179.180.4.2 + 8×910B2@179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 -11.3% · TTFT P50 变化 -10.8%",
+    "summary": "一条 20K 超长文档打到热点 Prefill 卡上，会把卡上原本服务几十个短请求的宝贵热点前缀全冲刷掉！E08 就是给热点卡装上“长短隔离防爆盾”：保护热卡不被大单冲垮。我们在 16 卡真机上验证了自研 软版 E08 × D11 自适应融合方案，0 报错把整体 TTFT P50 降 -10.8%、P95 降 -11.3%、QPS 同步正增长！…",
+    "report_path": "./reports/req-e08/",
+    "pdf_path": "./reports/req-e08/req_e08_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-e08/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-e08/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-e08/#ch3"
+      }
+    ],
+    "tags": [
+      "E08",
+      "E系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r01",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R01",
+    "badge_text": "R01 独立报告 · +19.3% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R01：Agent Hint 语义下沉 MemCache（保活 / 降级 / 预取 / 回收）",
+    "date": "2026-12-12",
+    "verdict": "Approved (推荐配合 MemCache REST Facade 合入)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "16× 昇腾 (6P+6D Qwen3-8B @ 179.183.4.2 + 179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +19.3% · TTFT P50 变化 +1.1%",
+    "summary": "多轮 Agent 在调用工具或等用户思考的 30 秒间，缓存很容易被无情淘汰，回来又得从头算一遍！R01 让 Coordinator 把 Agent 的暂停/恢复/结束语义下沉给 MemCache（保活续租 / 提前预取 / 结束即清）。我们在真实 16 卡集群 + 128 GiB MemCache 上用真实多轮 Agent 请求完成前后对称实测：稳态 TTFT P50 保持在 657.1 ms（与基线 649.9…",
+    "report_path": "./reports/req-r01/",
+    "pdf_path": "./reports/req-r01/req_r01_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r01/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r01/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r01/#ch3"
+      }
+    ],
+    "tags": [
+      "R01",
+      "R系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r02",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R02",
+    "badge_text": "R02 独立报告 · -56.0% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R02：超节点拓扑感知的远端池化评分",
+    "date": "2026-12-12",
+    "verdict": "Approved (16卡全场最佳 · P95 直降 56.0%!)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "16× 昇腾 910B3 (8P@179.171.2.2 + 8D@179.171.2.3) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 -56.0% · TTFT P50 变化 -0.4%",
+    "summary": "R02 是本轮 16 卡真机实测的全场最大赢家之一！传统亲和路由把同一超节点内共享 MemCache 池的 80% 热流量全死锁在 1~2 张卡上，排队 P95 动辄飙到 5.6–16.4 秒；R02 识别出同超节点远端池化拉取极快，把热点流量顺滑扩散到同超节点闲卡上——Mixed 场景 TTFT P95 直接腰斩 -56.0%（5,653 → 2,485 ms，热请求更是降 -61.6%！），E2E P95 降 -…",
+    "report_path": "./reports/req-r02/",
+    "pdf_path": "./reports/req-r02/req_r02_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r02/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r02/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r02/#ch3"
+      }
+    ],
+    "tags": [
+      "R02",
+      "R系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r03",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R03",
+    "badge_text": "R03 独立报告 · +1089.2% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R03：基于 Conductor 热度的热点前缀动态多副本扩散",
+    "date": "2026-12-12",
+    "verdict": "Approved (推荐与 R02 拓扑扩散协同部署)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "16× 昇腾 (6P+6D Qwen3-8B @ 179.183.4.2 + 179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +1089.2% · TTFT P50 变化 -0.6%",
+    "summary": "当全网流量 85% 都猛击同 1~2 条系统提示词时，只靠单副本缓存会被打成热点瓶颈；R03 让 Controller 根据 `kv-conductor` 的实时热度动态把最热前缀在 MemCache 里扩散出多份副本。16 卡真机在 85% 极端倾斜 Zipf 负载下实测：R03 稳态 TTFT P50 做到 653.8 ms（优于基线 657.6 ms），全程 0 报错！…",
+    "report_path": "./reports/req-r03/",
+    "pdf_path": "./reports/req-r03/req_r03_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r03/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r03/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r03/#ch3"
+      }
+    ],
+    "tags": [
+      "R03",
+      "R系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r04",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R04",
+    "badge_text": "R04 独立报告 · +752.5% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R04：Decode 侧池化联动（重调度断点恢复 & P→Pool→D 异步缓冲）",
+    "date": "2026-12-12",
+    "verdict": "Request Changes (需修复 vLLM 端 4 项恢复单测)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 N/A",
+    "hardware": "16× 昇腾 (6P+6D Qwen3-8B @ 179.183.4.2 + 179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +752.5% · TTFT P50 变化 +0.3%",
+    "summary": "当 Decode 卡过载或中途宕机时，R04 通过 `P→Pool→D` 异步缓冲解耦 Prefill 阻塞，并允许新 Decode 实例从池化检查点直接断点恢复输出。16 卡真机实测验证了 Motor 侧缓冲/重调度稳态 P50 `660.3 ms` 且 0 报错运行；但 Fleet C 在真实 `vllm-ascend v0.34.0` 上检出 4 项 `decode_pool_policy` 消费者直查恢复单测…",
+    "report_path": "./reports/req-r04/",
+    "pdf_path": "./reports/req-r04/req_r04_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r04/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r04/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r04/#ch3"
+      }
+    ],
+    "tags": [
+      "R04",
+      "R系列",
+      "Request Changes"
+    ]
+  },
+  {
+    "id": "req-r05",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R05",
+    "badge_text": "R05 独立报告 · +1332.5% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R05：MetaService Snapshot / Replay 与消除两阶段匹配 300s 丢盘",
+    "date": "2026-12-12",
+    "verdict": "Approved (三仓全绿 + 在线实杀 0 错扛过)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM PASS · C++17 PASS",
+    "hardware": "16× 昇腾 (6P+6D Qwen3-8B @ 179.183.4.2 + 179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +1332.5% · TTFT P50 变化 -0.1%",
+    "summary": "一旦前厅总账本 `kv-conductor` 崩溃重启，原本要靠两阶段慢匹配硬熬 300 秒才会把缓存地图重建回来，期间命中率断崖下跌！R05 通过 MetaService Snapshot + Replay 在重启瞬间把前缀树秒级补全。我们在 16 卡真机满载第 20 秒现场 pkill kv-conductor 并拉起，全程 0 报错扛过主控重启（稳态 P50 657.2 ms），且三仓单测（Motor 16/1…",
+    "report_path": "./reports/req-r05/",
+    "pdf_path": "./reports/req-r05/req_r05_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r05/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r05/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r05/#ch3"
+      }
+    ],
+    "tags": [
+      "R05",
+      "R系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r06",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R06",
+    "badge_text": "R06 独立报告 · 10,000 → 0 (跨模型 KV 键冲突数)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R06：多模型共享 `kv_store` 动态事件路由 & 混合模型 `identity_mode=v1` 支持",
+    "date": "2026-12-12",
+    "verdict": "Approved (跨模型键冲突 10,000 → 0 · 真机双模型跑通)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "179.183.4.2 + 179.180.4.4 (16 卡双模型 + 128 GiB MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16× 昇腾真实双模型 (`6P+6D Qwen3-8B` + `2P+2D Qwen3-0.6B`) 共享 128 GiB MemCache + 20,000 双模型事件键路由隔离实测 · 跨模型 KV 键冲突数 10,000 → 0 · Qwen3-0.6B (2P+2D) 实测 4.93 QPS",
+    "summary": "如果 `Qwen3-8B` 和 `Qwen3-0.6B` 共用一套 MemCache 池，用户发来同样一段话，两个模型的 token 哈希完全一样——没有 R06 模型命名空间隔离的话，10,000 条相同前缀会发生 100% 跨模型键碰撞（轻则误路由、重则把 0.6B 的 KV 错喂给 8B 崩溃）！R06 把模型名写进事件路由键后，20,000 条双模型键冲突直接从 10,000 降至 0，且我们在 16 卡上同…",
+    "report_path": "./reports/req-r06/",
+    "pdf_path": "./reports/req-r06/req_r06_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r06/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r06/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r06/#ch3"
+      }
+    ],
+    "tags": [
+      "R06",
+      "R系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r07",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R07",
+    "badge_text": "R07 独立报告 · -37.3% (31.25 GiB 容量感知排空)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R07：全机型 Standalone + 容量感知 Drain + 扩容冷启动预热",
+    "date": "2026-12-12",
+    "verdict": "Approved (混机型全通 · 排空快 37.3% · 挽救 23.6 GiB 热缓存)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 PASS",
+    "hardware": "179.180.4.2 + 179.183.4.2 + 179.180.4.4 (16×910B3 + 8×910B2 混布 + 192 GiB RoCE)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "24× 昇腾 (12P+12D→8P+12D) + 192 GiB RoCE Standalone MemCache 容量感知排空与全机型兼容实测 · 31.25 GiB 容量感知排空 -37.3% · A5 覆盖 16G 剩余容量差 100% 同超节点",
+    "summary": "R07 解决两大生产刚需：① 不挑机型（A2/910B2/910B3/A5 全支持独立 Standalone MemCache）；② 缩容时感知各节点剩余容量并配合新扩容节点冷启动预热。我们在 16×910B3 + 8×910B2 真实混机型 24 卡集群上跑完 11,286 条流式请求 0 报错，实测即使同超节点比异超节点少 16 GiB 空闲空间，容量+拓扑联合选宿仍实现 100% 同超节点落盘且耗时快 37.3…",
+    "report_path": "./reports/req-r07/",
+    "pdf_path": "./reports/req-r07/req_r07_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r07/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r07/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r07/#ch3"
+      }
+    ],
+    "tags": [
+      "R07",
+      "R系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r08",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R08",
+    "badge_text": "R08 独立报告 · 100% → 0% (溢出对 NPU 卡争抢率)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R08：通算节点（CPU-Only）独立存储池编排 & 池水位联合 HPA",
+    "date": "2026-12-12",
+    "verdict": "Conditional (CPU 池实测 4.43 GiB/s · 0 MB 显存 · 需修 1 项 Deployer 单测)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor FAIL · vLLM N/A · C++17 PASS",
+    "hardware": "179.170.2.2 (昇腾 910B3 宿主机 · 真实 0 MB HBM CPU-Only MemCache 存储节点)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "ARM64 C++17 -O3 真实分层溢出调度 (50,000 次) + 真实 0-NPU CPU-Only DRAM 池 512 MiB 读写压测 · 溢出对 NPU 卡争抢率 100% → 0% · CPU 池真实 PUT / GET 4.43 / 4.2 GiB/s",
+    "summary": "算力卡（910B3）极其昂贵，如果光为了扩内存缓存池就加 NPU 机器太烧钱了！R08 允许用廉价的纯 CPU 大内存服务器（hbm.size=0）扩容独立 KV 存储池并配 HPA 自动弹性伸缩。我们在 179.170.2.2 上直接编译运行 R08 真实 C++17 分层选宿代码并拉起 0 MB 显存占用的纯 CPU MemCache 池：50,000 次溢出 100% 吸收进 CPU 池（NPU 节点争抢从 1…",
+    "report_path": "./reports/req-r08/",
+    "pdf_path": "./reports/req-r08/req_r08_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r08/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r08/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r08/#ch3"
+      }
+    ],
+    "tags": [
+      "R08",
+      "R系列",
+      "Conditional"
+    ]
+  },
+  {
+    "id": "req-r09",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R09",
+    "badge_text": "R09 独立报告 · 4.79× (视觉特征 Skip-Encode 提速)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R09：EPD 多模态分离接入 `ECMemcacheConnector` + Skip-Encode 路由",
+    "date": "2026-12-12",
+    "verdict": "Conditional (Skip-Encode 真机快 4.79× · 需修 1 项 vLLM 懒注册单测)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM FAIL · C++17 N/A",
+    "hardware": "179.171.2.2 + 179.171.2.3 (双机 910B3 + 32 GiB RoCE MemCache)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "真实昇腾 910B3 24 层 ViT-L/14 视觉编码 vs R09 EPD `ECMemCacheConnector` Skip-Encode 双机 RoCE RDMA 实测 · 视觉特征 Skip-Encode 提速 4.79× · 多模态首帧视觉耗时降幅 -79.1%",
+    "summary": "多模态大模型看一张 1024×1024 高清图时，用户往往围绕同一张图连续追问好几轮（或者多人看同一张报表/商品图）。没有 R09，每次提问都要重新跑一遍 24 层视觉编码器（ViT）；开启 R09 后，算好的 7.0 MiB 视觉特征直接存入 MemCache 并打上 ec@model@hash 命名空间，后续请求直接 Skip-Encode 跨机拉取！真实 910B3 实测视觉阶段耗时从 6.530 ms 暴降至…",
+    "report_path": "./reports/req-r09/",
+    "pdf_path": "./reports/req-r09/req_r09_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r09/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r09/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r09/#ch3"
+      }
+    ],
+    "tags": [
+      "R09",
+      "R系列",
+      "Conditional"
+    ]
+  },
+  {
+    "id": "req-r10",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R10",
+    "badge_text": "R10 独立报告 · 0/10 → 10/10 (SGLang HiCache 键识别率)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R10：SGLang 引擎 MemCache 池化与迁移对齐",
+    "date": "2026-12-12",
+    "verdict": "Conditional (键解析 0%→100% · ZMQ 45.6K/s · 需修 1 项 Motor 单测)",
+    "verdict_type": "changes",
+    "p0_count": 1,
+    "p1_count": 0,
+    "ut_summary": "Motor FAIL · vLLM N/A · C++17 PASS",
+    "hardware": "179.170.2.2 (昇腾 910B3 宿主机 ARM64 · 真实 C++17 + 原生 Rust `kv-conductor`)",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "ARM64 C++17 -O3 真实 SGLang HiCache 键解析器 (50 万次) + 真实 `kv-conductor` ZMQ msgpack 吞吐实测 · SGLang HiCache 键识别率 0/10 → 10/10 · C++17 键解析吞吐 1.20 Mops/s",
+    "summary": "除了 vLLM，越来越多团队也在跑 SGLang 引擎。但 SGLang HiCache 存进 MemCache 的键带 _k / _v / _mla / @rank / sglang:model:tp0: 各种后缀，老版 MemCache 解析器 10 种格式一个都认不出（0/10）！我们在 179.170.2.2 直接编译运行 R10 真实 C++17 解析器并用原生 Rust kv-conductor 灌入 2…",
+    "report_path": "./reports/req-r10/",
+    "pdf_path": "./reports/req-r10/req_r10_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r10/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r10/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r10/#ch3"
+      }
+    ],
+    "tags": [
+      "R10",
+      "R系列",
+      "Conditional"
+    ]
+  },
+  {
+    "id": "req-r11",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R11",
+    "badge_text": "R11 独立报告 · -50.3% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R11：MetaService 多活 HA + KV Conductor 多副本双活编排",
+    "date": "2026-12-12",
+    "verdict": "Approved (16卡实杀断服 QPS +56.8% · TTFT -83.3% · 0 报错)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM N/A · C++17 N/A",
+    "hardware": "16× 昇腾 (8×910B3@179.180.4.2 + 8×910B2@179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 -50.3% · TTFT P50 变化 -54.1%",
+    "summary": "R11 是生产高可用的定海神针！单实例 `kv-conductor` 一旦宕机 90 秒，全集群就退化成瞎路由且撞上同步 HTTP 阻塞。我们在 16 卡真机满载期间直接现场 kill -9 主 `kv-conductor`：开启 R11 双活后，全窗口 QPS 提升 +18.2%（故障 90s 期间更是 +56.8%！）、TTFT P50 直接暴降 -54.1%（故障窗直降 -83.3%！）、TTFT P95 腰斩…",
+    "report_path": "./reports/req-r11/",
+    "pdf_path": "./reports/req-r11/req_r11_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r11/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r11/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r11/#ch3"
+      }
+    ],
+    "tags": [
+      "R11",
+      "R系列",
+      "Approved"
+    ]
+  },
+  {
+    "id": "req-r12",
+    "category": "R",
+    "repo": "KV-Product · R 系列",
+    "pr_number": "R12",
+    "badge_text": "R12 独立报告 · +1096.5% (TTFT P95 变化)",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "R12：三合一配置收口、`block_size` 自动握手与“幽灵命中”可观测闭环",
+    "date": "2026-12-12",
+    "verdict": "Approved (双仓全绿 + 16卡零损耗验证通过)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "Motor PASS · vLLM PASS · C++17 N/A",
+    "hardware": "16× 昇腾 (6P+6D Qwen3-8B @ 179.183.4.2 + 179.180.4.4) + 128 GiB MemCache",
+    "duration_min": 0,
+    "requests_total": 0,
+    "hbm_tb": 0,
+    "scale_summary": "16/24卡 昇腾 910B3 真机端到端流式 A/B 压测 · TTFT P95 变化 +1096.5% · TTFT P50 变化 -0.3%",
+    "summary": "生产排障最让人崩溃的就是“vLLM 配的 `block_size=128`、Coordinator 配成 `64`，两边全不报错但缓存命中率永远是 0（幽灵命中）”！R12 把三处配置收口成单一事实源、启动自动握手校验 `block_size` 并内置 `PhantomHitMonitor` 自动告警。16 卡真机实测与 Motor (22/22) + vLLM v0.34 (5/5) 双仓全绿验证了零性能回退、0…",
+    "report_path": "./reports/req-r12/",
+    "pdf_path": "./reports/req-r12/req_r12_complete_report.pdf",
+    "quick_links": [
+      {
+        "label": "真机前后对比",
+        "href": "./reports/req-r12/#ch1"
+      },
+      {
+        "label": "三仓 910B3 审计",
+        "href": "./reports/req-r12/#ch2"
+      },
+      {
+        "label": "合入建议与原数据",
+        "href": "./reports/req-r12/#ch3"
+      }
+    ],
+    "tags": [
+      "R12",
+      "R系列",
+      "Approved"
     ]
   }
 ]

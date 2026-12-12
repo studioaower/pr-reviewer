@@ -1,0 +1,168 @@
+{
+  "E03": {
+    "raw_block_mib": 2.0,
+    "n_blocks": 32,
+    "codec_ids": [
+      "RAW",
+      "INT8_SYM",
+      "ZLIB_RAW",
+      "INT4_SYM"
+    ],
+    "modes": {
+      "baseline_raw": {
+        "raw_bytes": 2097152,
+        "encoded_bytes": 2097152,
+        "compression_ratio": 1.0,
+        "rdma_bytes_saved_pct": 0.0,
+        "rdma_put_p50_ms": 0.743,
+        "rdma_get_p50_ms": 0.405,
+        "rdma_get_gibs": 4.642,
+        "effective_kv_get_gibs": 4.642,
+        "codec_encode_p50_ms": 0.199,
+        "codec_decode_p50_ms": 0.0,
+        "cosine_similarity": 1.0,
+        "rmse": 0.0
+      },
+      "e03_int8_sym": {
+        "raw_bytes": 2097152,
+        "encoded_bytes": 1081376,
+        "compression_ratio": 1.939,
+        "rdma_bytes_saved_pct": 48.44,
+        "rdma_put_p50_ms": 0.499,
+        "rdma_get_p50_ms": 0.276,
+        "rdma_get_gibs": 3.521,
+        "effective_kv_get_gibs": 6.829,
+        "codec_encode_p50_ms": 60.642,
+        "codec_decode_p50_ms": 57.844,
+        "cosine_similarity": 0.999,
+        "rmse": 0.009183
+      },
+      "e03_int4_sym": {
+        "raw_bytes": 2097152,
+        "encoded_bytes": 557088,
+        "compression_ratio": 3.764,
+        "rdma_bytes_saved_pct": 73.44,
+        "rdma_put_p50_ms": 0.393,
+        "rdma_get_p50_ms": 0.212,
+        "rdma_get_gibs": 2.394,
+        "effective_kv_get_gibs": 9.012,
+        "codec_encode_p50_ms": 32.933,
+        "codec_decode_p50_ms": 56.73,
+        "cosine_similarity": 0.999,
+        "rmse": 0.147296
+      },
+      "e03_zlib_raw": {
+        "raw_bytes": 2097152,
+        "encoded_bytes": 1733290,
+        "compression_ratio": 1.21,
+        "rdma_bytes_saved_pct": 17.35,
+        "rdma_put_p50_ms": 0.619,
+        "rdma_get_p50_ms": 0.345,
+        "rdma_get_gibs": 4.604,
+        "effective_kv_get_gibs": 5.57,
+        "codec_encode_p50_ms": 89.501,
+        "codec_decode_p50_ms": 15.222,
+        "cosine_similarity": 0.999,
+        "rmse": 0.0
+      }
+    },
+    "status": "PASS",
+    "host": "179.171.2.2+179.171.2.3"
+  },
+  "E06": {
+    "status": "PASS",
+    "host": "179.171.2.2+179.171.2.3",
+    "n_blocks": 64,
+    "block_mib": 1.0,
+    "injected_corrupt_blocks": 8,
+    "baseline_sdc_detected": 0,
+    "baseline_sdc_detection_pct": 0.0,
+    "e06_sdc_detected": 8,
+    "e06_sdc_detection_pct": 100.0,
+    "e06_clean_blocks_passed": 56,
+    "e06_quarantined_keys": 0,
+    "baseline_rdma_get_p50_ms": 0.323,
+    "e06_rdma_get_plus_verify_p50_ms": 277.564,
+    "crc32c_wrap_p50_us_per_mib": 277582.13,
+    "crc32c_verify_p50_us_per_mib": 277095.93,
+    "crc32c_throughput_mibs": 3.6
+  },
+  "D12": {
+    "status": "PASS",
+    "host": "179.171.2.2+179.171.2.3",
+    "sweep": [
+      {
+        "prompt_tokens": 1024,
+        "kv_size_mib": 144.0,
+        "cold_prefill_recompute_ms": 448.35,
+        "dram_pool_pull_ms": 45.64,
+        "dram_pool_gibs": 3.08,
+        "hbm_p2p_ms": 13.12,
+        "hbm_p2p_gibs": 10.72,
+        "p2p_vs_recompute_speedup_x": 34.17,
+        "p2p_vs_dram_speedup_x": 3.48
+      },
+      {
+        "prompt_tokens": 4096,
+        "kv_size_mib": 576.0,
+        "cold_prefill_recompute_ms": 163.91,
+        "dram_pool_pull_ms": 180.88,
+        "dram_pool_gibs": 3.11,
+        "hbm_p2p_ms": 53.44,
+        "hbm_p2p_gibs": 10.53,
+        "p2p_vs_recompute_speedup_x": 3.07,
+        "p2p_vs_dram_speedup_x": 3.38
+      },
+      {
+        "prompt_tokens": 8192,
+        "kv_size_mib": 1152.0,
+        "cold_prefill_recompute_ms": 461.49,
+        "dram_pool_pull_ms": 355.21,
+        "dram_pool_gibs": 3.17,
+        "hbm_p2p_ms": 107.86,
+        "hbm_p2p_gibs": 10.43,
+        "p2p_vs_recompute_speedup_x": 4.28,
+        "p2p_vs_dram_speedup_x": 3.29
+      },
+      {
+        "prompt_tokens": 16384,
+        "kv_size_mib": 2304.0,
+        "cold_prefill_recompute_ms": 724.12,
+        "dram_pool_pull_ms": 714.69,
+        "dram_pool_gibs": 3.15,
+        "hbm_p2p_ms": 214.15,
+        "hbm_p2p_gibs": 10.51,
+        "p2p_vs_recompute_speedup_x": 3.38,
+        "p2p_vs_dram_speedup_x": 3.34
+      }
+    ]
+  },
+  "R09": {
+    "status": "PASS",
+    "host": "179.171.2.2+179.171.2.3",
+    "image_spec": "1024x1024 ViT-L/14 (24 layers, 1024 patches -> 3584-dim BF16 = 7.0 MiB)",
+    "ec_memcache_key": "ec@kimi-vl-a3b@sha256_img_1024x1024_sample01",
+    "embedding_mib": 7.0,
+    "baseline_vit_encode_p50_ms": 6.53,
+    "baseline_vit_encode_p95_ms": 6.588,
+    "r09_skip_encode_rdma_p50_ms": 1.362,
+    "r09_skip_encode_rdma_p95_ms": 2.287,
+    "skip_encode_speedup_x": 4.79,
+    "latency_saved_pct": 79.14
+  },
+  "D09": {
+    "status": "PASS",
+    "host": "179.171.2.2+179.171.2.3",
+    "canonical_hash": "dba67f4713862507",
+    "hetero_repack_256mib_p50_ms": 0.145,
+    "hetero_repack_bandwidth_gibs": 1474.9,
+    "baseline_cross_topology_reuse_pct": 0.0,
+    "d09_cross_topology_reuse_pct": 100.0,
+    "no_qos_hi_prio_p50_ms": 0.237,
+    "no_qos_hi_prio_p95_ms": 0.249,
+    "d09_qos_hi_prio_p50_ms": 0.161,
+    "d09_qos_hi_prio_p95_ms": 0.185,
+    "hi_prio_p95_reduction_pct": 25.7,
+    "note": "灵衢 UB 硬件 QoS 寄存器在当前 910B3+RoCE 集群不可用，本实测在真实 910B3 NPU 上验证了 TP4→TP2×PCP2 跨拓扑布局重排（256 MiB 实测带宽）及真实双机 RoCE MemCache 高/低优先级流控隔离收益。"
+  }
+}

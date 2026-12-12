@@ -1,0 +1,58 @@
+{
+  "arm": "arm_c_scheme2_drain",
+  "total_scalein_sec": 4.872,
+  "drain_wall_sec": 1.523,
+  "seg_before_gib": {
+    "r0": 38.479,
+    "r1": 39.287,
+    "r2": 37.547
+  },
+  "seg_after_gib": {
+    "r0": 62.156,
+    "r1": 0.0,
+    "r2": 37.547
+  },
+  "delta_gib": {
+    "same_superpod_r0": 23.677,
+    "src_r1": -39.287,
+    "cross_superpod_r2": 0.0
+  },
+  "submit_resp": {
+    "drain_id": "78984368-5cf8-ada4-efe8-95f2984eb2d0",
+    "autonomous_target_selection": true
+  },
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 894,
+    "cold_evict_ratio": 0.4,
+    "drain_id": "78984368-5cf8-ada4-efe8-95f2984eb2d0",
+    "failed_keys": 0,
+    "moved_blobs": 1342,
+    "moved_bytes": 25329401856,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": true,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 1342,
+    "total_blobs": 1342,
+    "total_keys": 1342
+  },
+  "decommission_report": {
+    "source_uid": "pod-sp0-node1",
+    "job_id": "78984368-5cf8-ada4-efe8-95f2984eb2d0",
+    "src_rank": 1,
+    "node_label": "sp0-node1",
+    "state": "decommission_completed",
+    "cordoned": true,
+    "empty_source": false,
+    "initial_used_bytes": 42203086848,
+    "requests_drained": true,
+    "hot_migrated_keys": 1342,
+    "cold_dropped_keys": 894,
+    "skipped_keys": 0,
+    "skipped_dedup_keys": 0,
+    "failed_keys": 0,
+    "moved_bytes": 25329401856
+  }
+}
