@@ -471,12 +471,10 @@
     background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px;
     font-size: 12.8px; color: var(--ink-2); line-height: 1.68; white-space: pre-wrap;
   }
-  .copy-btn {
-    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
-    padding: 4px 11px; border-radius: 7px; font-size: 11.8px; font-weight: 700; cursor: pointer;
+  .top-link {
+    font-size: 12px; font-weight: 700; color: var(--ink-2); text-decoration: none; white-space: nowrap;
   }
-  .copy-btn:hover { border-color: var(--emerald); color: var(--emerald); }
-  .copy-btn.is-copied { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+  .top-link:hover { color: var(--accent); text-decoration: underline; }
 
   /* Hardware Plugin Cards (All 4 cards laid out side-by-side, 0 clicks) */
   .plug-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 14px 0; }
@@ -491,7 +489,7 @@
     .comic-grid, .comic-grid.cols-3, .comic-grid.cols-2, .rm-wrap, .plug-4, .chart-grid-2 { grid-template-columns: 1fr; }
   }
   @media print {
-    .no-print, .copy-btn { display: none !important; }
+    .no-print { display: none !important; }
     .anim-fast, .anim-slow, .anim-back, .anim-down, .anim-drop, .anim-warn { animation: none !important; }
     .comic-wrap, .flow-box, .plug-item { break-inside: avoid; }
     .panel { padding: 8px 9px; }
@@ -505,7 +503,7 @@
 <div class="toolbar no-print">
   <div class="toolbar-in">
     <div class="brand">
-      <a class="tbtn" href="../../" style="padding:4px 8px;font-size:11.2px;">← 报告库</a>
+      <a class="top-link" href="../../">← 报告库</a>
       <span class="brand-dot" style="background:var(--emerald)"></span>
       <span>1622+1847 vs 方案二</span>
     </div>
@@ -522,9 +520,7 @@
       <a class="toc-a" href="#ch9">09下载</a>
     </div>
     <div class="tool-acts">
-      <button class="tbtn" id="themeBtn" onclick="toggleTheme()">深色</button>
-      <a class="tbtn" href="./pr1622_scheme2_complete_report.pdf" download>下载 PDF</a>
-      <button class="tbtn tbtn-primary" onclick="window.print()">打印</button>
+      <a class="top-link" href="./pr1622_scheme2_complete_report.pdf" download style="color:var(--accent)">PDF 版 ↗</a>
     </div>
   </div>
 </div>
@@ -1721,8 +1717,7 @@
 
       <div class="pitch-box">
         <div class="pitch-hdr">
-          <strong style="font-size:13.6px"> 发给领导的 200 字极简探路版（直接发 WeLink / 飞书）</strong>
-          <button class="copy-btn no-print" onclick="copyText(this, 'pitch-short')"> 一键复制</button>
+          <strong style="font-size:13.6px">发给领导的 200 字极简探路版（直接选中复制发 WeLink / 飞书）</strong>
         </div>
         <div class="pitch-text" id="pitch-short">跟您同步下 PR #1622（KV 池化迁移）叠加 12/10 刚合入的 A5 PR #1847 的摸底和重构进展：
 我们在真机对原版 1622+1847 做了全量复现与源码核验，发现合入态仍有 12 项硬伤——包括 64-Pod 并发缩容互搬/误选坏卡事故率达 58.69%、85% 水位 10 万 Key 假 OOM 丢 37%，且合入版 1847 的同机单池文件锁与 1622 迁移互斥，多 Pod 同开第 2 个 Pod 直接启动崩溃。
@@ -1731,8 +1726,7 @@
 
       <div class="pitch-box">
         <div class="pitch-hdr">
-          <strong style="font-size:13.6px"> 上会 14 页 PPT 演讲结构提纲</strong>
-          <button class="copy-btn no-print" onclick="copyText(this, 'pitch-outline')"> 一键复制</button>
+          <strong style="font-size:13.6px">上会 14 页 PPT 演讲结构提纲</strong>
         </div>
         <div class="pitch-text" id="pitch-outline">P1 封面：PR #1622 + #1847 架构评审与方案二实测汇报
 P2 背景：厨师与 64G 脚边冰柜 —— 缩容前不救热缓存，TTFT 飙升 8-15 倍
@@ -1866,7 +1860,6 @@ P14 落地建议：一期立即合入方案二，二期在方案二底座上零�
       <div class="fix-card">
         <div class="fix-head">
           <div><span class="badge b-BLUE">本地/CI 一键隔离双仓验证命令（0 污染原仓库）</span> <strong style="margin-left:6px">应用 4 份叠栈补丁并全量跑通 Python + C++17 单测</strong></div>
-          <button class="copy-btn no-print" onclick="copyText(this, 'repro-cmd')"> 一键复制</button>
         </div>
         <pre class="fix-pre" id="repro-cmd">TMP_DIR=$(mktemp -d)
 # 1. MindIE-Motor 双补丁叠栈 + 10 项 Scheme 2 Python 单测
@@ -2041,21 +2034,6 @@ window.addEventListener('scroll', () => {
   navAs.forEach(a => a.classList.toggle('active', a === cur));
 }, { passive: true });
 
-
-function copyText(btn, id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const txt = el.innerText || el.textContent || '';
-  const done = () => {
-    const old = btn.textContent;
-    btn.textContent = '✓ 已复制';
-    btn.classList.add('is-copied');
-    setTimeout(() => { btn.textContent = old; btn.classList.remove('is-copied'); }, 1600);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(txt).then(done).catch(() => {});
-  }
-}
 
 const SC64 = [{"cluster_pods": 64, "concurrent_retiring_pods": 2, "baseline_ab_collision_rate_pct": 1.0, "baseline_l3_bad_target_rate_pct": 10.25, "baseline_total_hazard_rate_pct": 11.25, "scheme1_hazard_rate_pct": 0.0, "scheme2_hazard_rate_pct": 0.0, "scheme3_kv_migrations_required": 0}, {"cluster_pods": 64, "concurrent_retiring_pods": 8, "baseline_ab_collision_rate_pct": 10.75, "baseline_l3_bad_target_rate_pct": 9.81, "baseline_total_hazard_rate_pct": 20.56, "scheme1_hazard_rate_pct": 0.0, "scheme2_hazard_rate_pct": 0.0, "scheme3_kv_migrations_required": 0}, {"cluster_pods": 64, "concurrent_retiring_pods": 16, "baseline_ab_collision_rate_pct": 23.97, "baseline_l3_bad_target_rate_pct": 10.03, "baseline_total_hazard_rate_pct": 34.0, "scheme1_hazard_rate_pct": 0.0, "scheme2_hazard_rate_pct": 0.0, "scheme3_kv_migrations_required": 0}, {"cluster_pods": 64, "concurrent_retiring_pods": 32, "baseline_ab_collision_rate_pct": 48.62, "baseline_l3_bad_target_rate_pct": 10.06, "baseline_total_hazard_rate_pct": 58.69, "scheme1_hazard_rate_pct": 0.0, "scheme2_hazard_rate_pct": 0.0, "scheme3_kv_migrations_required": 0}];
 const RPC = [{"cluster_pods": 8, "baseline_pr1622_plan_rpc_count": 9, "baseline_pr1622_plan_ms": 55.0, "scheme1_plan_rpc_count": 9, "scheme1_plan_ms": 13.0, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}, {"cluster_pods": 32, "baseline_pr1622_plan_rpc_count": 33, "baseline_pr1622_plan_ms": 175.0, "scheme1_plan_rpc_count": 13, "scheme1_plan_ms": 15.5, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}, {"cluster_pods": 64, "baseline_pr1622_plan_rpc_count": 65, "baseline_pr1622_plan_ms": 335.0, "scheme1_plan_rpc_count": 13, "scheme1_plan_ms": 15.5, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}, {"cluster_pods": 128, "baseline_pr1622_plan_rpc_count": 129, "baseline_pr1622_plan_ms": 655.0, "scheme1_plan_rpc_count": 13, "scheme1_plan_ms": 15.5, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}];
