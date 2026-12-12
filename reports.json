@@ -3,11 +3,11 @@
     "id": "mindie-motor-pr-1622-scheme2",
     "repo": "Ascend/MindIE-Motor + memcache",
     "pr_number": "1622 (方案二)",
-    "badge_text": "★ 重点主推 · 原版 PR #1622 + #1847 (A5 合入版) vs 方案二 · 7 大交互沙盒白皮书",
+    "badge_text": "★ 重点主推 · 原版 PR #1622 + #1847 (A5 合入版) vs 方案二 · 零点击连环画白皮书",
     "pr_url": "https://gitcode.com/Ascend/MindIE-Motor/pull/1847",
-    "title": "原版 PR #1622 + PR #1847（A5 合入版 85492f22）vs 方案二：零基础全景交互式深度评测与实战白皮书",
+    "title": "原版 PR #1622 + PR #1847（A5 合入版 85492f22）vs 方案二：零点击图解与 24 卡实测白皮书",
     "date": "2026-12-12",
-    "verdict": "Approved (24卡+192G RDMA · 7大交互演示)",
+    "verdict": "Approved (24卡+192G RDMA · 0点击图解)",
     "verdict_type": "approved",
     "p0_count": 14,
     "p1_count": 4,
@@ -16,38 +16,38 @@
     "duration_min": 18.3,
     "requests_total": 16949,
     "hbm_tb": 1.5,
-    "scale_summary": "零基础入门 + 7 大交互沙盒 + 原版 1622+1847 (合入版 85492f22) 源码实锤 + 24 卡 192G RoCE 16,949 单实测",
-    "summary": "从零基础「厨师与脚边冰柜」大白话讲透 KV 池化、PR #1622 与 12/10 刚合入的 A5 PR #1847 (85492f22)，并内置 7 个实时可交互功能演示沙盒（缩容排空同屏动画、14 项缺陷源码 Diff 实验室、时序逐帧播放器、C++ 拓扑/哈希/What-If 滑块试算器、128 Rank 热力方阵、24 卡实时时间轴回放仪、A5 插件热插拔）。逐行核验实锤合入版 1622+1847 仍有 12 项主干活跃隐患（含 lifecycle.py:179 同机多 Pod 开迁移启动必崩）；真机 24 卡 192G RoCE 实测方案二排空提速 -39.2%（1.523s）、省 40% RDMA 流量、跨超节点溢出 0.000 GiB（原版溢出 7.664~11.229 GiB），附一键复制给领导话术、14 页 PPT 提纲与 10 大评审追问满分应答！",
+    "scale_summary": "ByteByteGo 零点击风格：5 张自动流动图 + 9 组四格连环画 + 24 卡 192G RoCE 16,949 单实测",
+    "summary": "彻底告别点点点！采用 ByteByteGo 风格，用 5 张自动循环流动架构图 + 9 组四格连环画故事板 + 6 张真机矢量曲线，一路往下滑即可零门槛读懂 KV 池化、PR #1622 与 12/10 合入版 A5 PR #1847 (85492f22)。逐行核验实锤合入版 1622+1847 仍有 12 项主干活跃隐患（含 lifecycle.py:179 同机多 Pod 开迁移启动必崩）；真机 24 卡 192G RoCE 实测方案二排空提速 -39.2%（1.523s）、省 40% RDMA 流量、跨超节点溢出 0.000 GiB（原版溢出 7.664~11.229 GiB），附一键复制给领导话术、14 页 PPT 提纲与 10 大评审追问全展开！",
     "report_path": "./reports/mindie-motor-pr-1622-scheme2/",
     "pdf_path": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf",
     "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch2",
     "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch9",
     "quick_links": [
       {
-        "label": "00 零基础 5 分钟通关",
+        "label": "00 零基础四格入门",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch00"
       },
       {
-        "label": "🎮 同屏缩容动画沙盒",
+        "label": "01 自动流动对比图",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch1"
       },
       {
-        "label": "🔬 1622+1847 14项Bug实验室",
+        "label": "02 1622+1847 四大事故漫画",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch2"
       },
       {
-        "label": "🎬 24卡 192G 实时回放仪",
+        "label": "06 24卡 192G 真机曲线",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch6"
       },
       {
-        "label": "💬 领导话术 & 10大追问",
+        "label": "08 领导话术 & 10大追问",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch8"
       }
     ],
     "tags": [
       "原版 1622+1847 vs 方案二",
-      "7大交互功能演示",
-      "零基础大白话",
+      "零点击连环画图解",
+      "自动流动架构图",
       "合入版1847冲突实锤",
       "24卡 192G 0跨域溢出",
       "领导话术一键复制"
