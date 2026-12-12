@@ -1,0 +1,176 @@
+{
+  "mode": "baseline_random",
+  "src_label": "sp0-node1",
+  "src_rank": 1,
+  "same_domain_rank": 0,
+  "cross_domain_rank": 2,
+  "total_keys_written": 4000,
+  "block_kb": 2048,
+  "total_written_mib": 8000.0,
+  "put_sec": 2.487,
+  "touch_hot_sec": 0.201,
+  "drain_wall_sec": 0.766,
+  "submit_resp": {
+    "autonomous_target_selection": false,
+    "cold_evict_ratio": 0.0,
+    "drain_id": "7bddeb7b-eb8a-58c4-fe45-d711dc48571a",
+    "dst_ranks": [
+      0,
+      2
+    ],
+    "preserve_prefix_affinity": false,
+    "src_ranks": [
+      1
+    ],
+    "status": "submitted",
+    "success": true
+  },
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 0,
+    "cold_evict_ratio": 0.0,
+    "drain_id": "7bddeb7b-eb8a-58c4-fe45-d711dc48571a",
+    "failed_keys": 0,
+    "moved_blobs": 4000,
+    "moved_bytes": 8388608000,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": false,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 4000,
+    "total_blobs": 4000,
+    "total_keys": 4000
+  },
+  "decommission_report": null,
+  "segment_delta_mib": {
+    "src_rank_1": -8000.0,
+    "same_superpod_rank_0": 8000.0,
+    "cross_superpod_rank_2": 0.0,
+    "intra_domain_bytes_pct": 100.0
+  },
+  "key_placement": {
+    "hot_keys_total": 2000,
+    "hot_keys_preserved": 2000,
+    "hot_keys_on_same_superpod": 2000,
+    "hot_keys_on_cross_superpod": 0,
+    "cold_keys_total": 2000,
+    "cold_keys_remaining": 2000,
+    "cold_keys_pruned_observed": 0,
+    "tp_groups_checked": 500,
+    "tp_groups_colocated": 500,
+    "tp_colocated_pct": 100.0
+  },
+  "hot_data_integrity": {
+    "verified_ok": 64,
+    "verified_total": 64
+  },
+  "zmq_dynamic_events": {
+    "total_frames_captured": 3986,
+    "extracted_models": [],
+    "sample": [
+      {
+        "ts": 1796980757.0908651,
+        "nframes": 3,
+        "topic": "kv",
+        "decoded": {
+          "events": [
+            {
+              "event_id": 4000,
+              "timestamp": 1796980757090,
+              "event_type": "removed",
+              "model_name": "deepseek-r1",
+              "block_size": 128,
+              "additional_salt": null,
+              "lora_name": null,
+              "tenant_id": "default",
+              "medium": "cpu",
+              "backend_id": "179.183.4.2",
+              "dp_rank": null,
+              "seq_hashes": [
+                14643132025311788733
+              ],
+              "object_keys": [
+                "deepseek-r1@0@003cb93ddb324cbbe3f102cfa4154ba861ca7eb94ef72028cb36dafe8fdafebd@0"
+              ],
+              "base_block_idx": null
+            },
+            {
+              "event_id": 0,
+              "timestamp": 1796980757090,
+              "event_type": "stored",
+              "model_name": "deepseek-r1",
+              "block_size": 128,
+              "additional_salt": null,
+              "lora_name": null,
+              "tenant_id": "default",
+              "medium": "cpu",
+              "backend_id": "179.180.4.2",
+              "dp_rank": null,
+              "seq_hashes": [
+                14643132025311788733
+              ],
+              "object_keys": [
+                "deepseek-r1@0@003cb93ddb324cbbe3f102cfa4154ba861ca7eb94ef72028cb36dafe8fdafebd@0"
+              ],
+              "base_block_idx": null,
+              "parent_hash": null,
+              "token_ids": null
+            }
+          ]
+        }
+      },
+      {
+        "ts": 1796980757.092853,
+        "nframes": 3,
+        "topic": "kv",
+        "decoded": {
+          "events": [
+            {
+              "event_id": 4001,
+              "timestamp": 1796980757092,
+              "event_type": "removed",
+              "model_name": "deepseek-r1",
+              "block_size": 128,
+              "additional_salt": null,
+              "lora_name": null,
+              "tenant_id": "default",
+              "medium": "cpu",
+              "backend_id": "179.183.4.2",
+              "dp_rank": null,
+              "seq_hashes": [
+                14643132025311788733
+              ],
+              "object_keys": [
+                "deepseek-r1@0@003cb93ddb324cbbe3f102cfa4154ba861ca7eb94ef72028cb36dafe8fdafebd@2"
+              ],
+              "base_block_idx": null
+            },
+            {
+              "event_id": 1,
+              "timestamp": 1796980757092,
+              "event_type": "stored",
+              "model_name": "deepseek-r1",
+              "block_size": 128,
+              "additional_salt": null,
+              "lora_name": null,
+              "tenant_id": "default",
+              "medium": "cpu",
+              "backend_id": "179.180.4.2",
+              "dp_rank": null,
+              "seq_hashes": [
+                14643132025311788733
+              ],
+              "object_keys": [
+                "deepseek-r1@0@003cb93ddb324cbbe3f102cfa4154ba861ca7eb94ef72028cb36dafe8fdafebd@2"
+              ],
+              "base_block_idx": null,
+              "parent_hash": null,
+              "token_ids": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

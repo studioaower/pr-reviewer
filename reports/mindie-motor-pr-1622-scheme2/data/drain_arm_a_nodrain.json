@@ -1,0 +1,23 @@
+{
+  "arm": "arm_a_nodrain",
+  "total_scalein_sec": 3.304,
+  "drain_wall_sec": 0.0,
+  "seg_before_gib": {
+    "r0": 38.865,
+    "r1": 38.355,
+    "r2": 38.162
+  },
+  "seg_after_gib": {
+    "r0": 42.715,
+    "r1": 0.0,
+    "r2": 41.555
+  },
+  "delta_gib": {
+    "same_superpod_r0": 3.85,
+    "src_r1": -38.355,
+    "cross_superpod_r2": 3.393
+  },
+  "submit_resp": null,
+  "query_resp": null,
+  "decommission_report": null
+}

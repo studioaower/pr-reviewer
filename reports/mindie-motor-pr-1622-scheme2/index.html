@@ -399,13 +399,14 @@
     <div class="toc-links">
       <a class="toc-a active" href="#ch0">摘要</a>
       <a class="toc-a" href="#ch1">01 架构</a>
-      <a class="toc-a" href="#ch2">02 13Bug</a>
-      <a class="toc-a" href="#ch3">03 64Pod</a>
-      <a class="toc-a" href="#ch4">04 10万Key</a>
+      <a class="toc-a" href="#ch2">02 Bug</a>
+      <a class="toc-a" href="#ch3">03 64P</a>
+      <a class="toc-a" href="#ch4">04 10万K</a>
       <a class="toc-a" href="#ch5">05 C++</a>
-      <a class="toc-a" href="#ch6">06 A5</a>
-      <a class="toc-a" href="#ch7">07 追问</a>
-      <a class="toc-a" href="#ch8">08 补丁</a>
+      <a class="toc-a" href="#ch6">06 24卡</a>
+      <a class="toc-a" href="#ch7">07 A5</a>
+      <a class="toc-a" href="#ch8">08 追问</a>
+      <a class="toc-a" href="#ch9">09 补丁</a>
     </div>
     <div class="tool-acts">
       <button class="tbtn" id="themeBtn" onclick="toggleTheme()">深色</button>
@@ -431,7 +432,7 @@
     <div class="meta-grid">
       <div class="meta-item">涉及代码仓与叠栈 PR<strong>MindIE-Motor (!3/!4) + memcache (!1/!2) · 40 文件 +4,217/-525</strong></div>
       <div class="meta-item">真机复现与全量单测<strong>13/13 旧 Bug 复现 · 方案二 111/111 项全绿 (103 Py + 8 C++17)</strong></div>
-      <div class="meta-item">实机大规模压测验证<strong>179.171.2.3 Linux · 64/128-Pod 缩容 + 100,000 Key C++17</strong></div>
+      <div class="meta-item">真实昇腾 24 卡 + 192 GiB RDMA<strong>179.180.4.2 / 179.183.4.2 / 179.180.4.4 · 16,949 次真机推理 · 0 错</strong></div>
       <div class="meta-item">演进路线定位<strong>一期主推方案二（0 K8s 耦合）→ 二期平滑演进方案三 0 返工</strong></div>
     </div>
   </header>
@@ -468,24 +469,24 @@
       <!-- KPI STRIP -->
       <div class="kpi-strip">
         <div class="kpi-box k-green">
-          <div class="kpi-big">0.00%</div>
-          <div class="kpi-lbl">64-Pod 并发缩容事故率</div>
-          <div class="kpi-sub">原版 58.69% → 0% · 128-Pod 选宿 655→6.5ms</div>
+          <div class="kpi-big">-39.2% / 1.52s</div>
+          <div class="kpi-lbl">24 卡在线实测排空耗时</div>
+          <div class="kpi-sub">基线 2.506s → 方案二 1.523s · 省 15.72 GiB RDMA</div>
         </div>
         <div class="kpi-box k-blue">
-          <div class="kpi-big">0 / 37,020</div>
-          <div class="kpi-lbl">85% 满载 10 万 Key 假 OOM</div>
-          <div class="kpi-sub">原版丢 37,020 块 → 方案二零失败 · 4.04× 提速</div>
+          <div class="kpi-big">0.000 GiB</div>
+          <div class="kpi-lbl">24 卡在线跨超节点溢出</div>
+          <div class="kpi-sub">基线溢出 7.664 GiB → 方案二 100% 留在本 SuperPod</div>
         </div>
         <div class="kpi-box k-purple">
-          <div class="kpi-big">100% 成团</div>
-          <div class="kpi-lbl">同超节点 / 前缀 / TP 共址率</div>
-          <div class="kpi-sub">原版 16.6%/0%/0% → 全 100% · 省 30–50% 流量</div>
+          <div class="kpi-big">0.00% / 0 OOM</div>
+          <div class="kpi-lbl">64-Pod 并发 &amp; 10 万 Key 压测</div>
+          <div class="kpi-sub">原版 58.69% 撞车 / 37,020 假 OOM → 双归零</div>
         </div>
         <div class="kpi-box k-amber">
-          <div class="kpi-big">111 / 111</div>
-          <div class="kpi-lbl">方案二全量单测全绿</div>
-          <div class="kpi-sub">13/13 旧 Bug 清零 · 103 Python + 8 C++17 PASS</div>
+          <div class="kpi-big">16,949 · 0 错</div>
+          <div class="kpi-lbl">24 卡真机三臂实测请求</div>
+          <div class="kpi-sub">Stage 1 5大 RDMA + Stage 2 三臂 + 111/111 单测全绿</div>
         </div>
       </div>
 
@@ -880,9 +881,128 @@
       </div>
     </section>
 
-    <!-- CH 06: A5 PLUGIN & 1GB HUGEPAGE FIX -->
+    <!-- CH 06: REAL 24-NPU + 192 GiB ROCE RDMA HARDWARE BENCHMARKS -->
     <section class="chapter" id="ch6">
-      <div class="ch-head"><span class="ch-num">06</span><h2 class="ch-title">A5 超节点零核心侵入插件（0 行 if/else）与 1GB 大页协议修复</h2></div>
+      <div class="ch-head"><span class="ch-num">06</span><h2 class="ch-title">真实 24 卡昇腾集群 + 192 GiB RoCE RDMA 全链路真机实测（Stage 1 + Stage 2）</h2></div>
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 真实编译 .so 装进 24 张昇腾卡跑真推理</span>
+          <p>前面的 64-Pod 和 10 万 Key 压测证明了算法复杂度，但评审一定会追问：<strong>“把方案二 <code>memcache !1 + !2</code> 真正编成 ARM64 动态库 <code>libmf_memcache.so</code>，拉起 192 GiB 跨机 RoCE RDMA 缓存池和 24 张昇腾卡跑真 Qwen3-8B 在线推理，边推边缩容表现到底怎么样？”</strong></p>
+          <p>我们实打实做了两阶段真机实验：<strong>Stage 1</strong> 在 3 台 910B3（<code>179.180.4.2</code> / <code>179.183.4.2</code> / <code>179.170.2.2</code>）上跑通 5 组真实 RoCE RDMA 硬件压测（8 GiB 多模型、双机同毫秒并发、31.25 GiB 非对称负载、44 GiB 跨域溢出边界）；<strong>Stage 2</strong> 在 24 张昇腾卡（<code>12P + 12D</code>，<code>179.180.4.2</code> + <code>179.183.4.2</code> + <code>179.180.4.4</code>）挂 192 GiB 真实编译的方案二缓存池，在 <strong>C=96、16 QPS 满载 Qwen3-8B 在线推理期间</strong>于 <code>t=150s</code> 实弹缩容 <code>sp0-node1</code>（4P + 64 GiB 缓存），三臂同口径跑完 <strong>16,949 次请求、0 错误</strong>！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · ARM64 真编译栈与 192 GiB 跨机 SuperPod 拓扑实测</span>
+          <p><strong>真实编译交付件</strong>：将 <code>memcache.patch (!1)</code> + <code>memcache-a5-incremental.patch (!2)</code> 合入 <code>Ascend/memcache</code>，在 ARM64 OpenEuler + CANN 9.2.1 环境下以 <code>-Werror</code> 编译出 <code>libmf_memcache.so</code>（4.7 MB）+ <code>_pymmc.so</code>（543 KB），配套 <code>MemFabric 1.5.0.dev20261203</code> 与匹配的 AICPU HYBM 1.5.0 核函数，部署至 3 节点 <code>sp0-node0</code>（Rank 0，SuperPod <code>sp0</code>）、<code>sp0-node1</code>（Rank 1，同域 <code>sp0</code>，缩容目标）、<code>sp1-node2</code>（Rank 2，跨域 <code>sp1</code>）。</p>
+          <p><strong>核心硬件实证</strong>：Stage 1 测得真实 RoCE 单流迁移带宽 <code>9.6–10.4 GiB/s</code>、双机并发汇入带宽 <strong><code>11.55 GiB/s</code></strong>，64/64 热块全量 2 MiB MD5 逐字节校验一致；Stage 2 在线 39.30 GiB 实弹排空中，方案二将排空耗时从 <strong><code>2.506 s</code> 压至 <code>1.523 s</code>（-39.2%）</strong>，原地剪枝 <code>894</code> 个冷块节省 <strong><code>15.72 GiB</code>（-40.0%）</strong>在线 RDMA 流量，并将跨 SuperPod 溢出从基线的 <strong><code>+7.664 GiB</code> 直接清零至 <code>0.000 GiB</code></strong>。</p>
+        </div>
+      </div>
+
+      <h3 style="font-size:15px;margin:14px 0 8px">6.1 Stage 1 · 3 节点 192 GiB RoCE RDMA 五大硬件实测全景表（真实 <code>libmf_memcache.so</code> + <code>MoveBlob</code>）</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>真机测试项</th><th>硬件配置与工作负载</th><th>基线对照（全量/显式目标）</th><th>方案二实测（自治+冷裁剪+A5）</th><th>真机量化收益与不变量验证</th></tr></thead>
+          <tbody>
+            <tr class="row-hi">
+              <td class="mono" style="font-weight:800">Test 1A<br/>空节点快退</td>
+              <td><code>sp0-node1</code> 0 字节空 Rank · 真实 <code>StorageDecommissionClient</code></td>
+              <td>原版 30,000 ms 超时/误判</td>
+              <td class="c-good"><strong>5.98 ms</strong> · <code>empty_source=true</code></td>
+              <td class="c-good">加速 <strong>5,017×</strong>；非法 <code>cold_evict_ratio=0.99</code> 精准返回 <code>HTTP 400</code></td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight:800">Test 1B<br/>8.0 GiB 多模型</td>
+              <td>4,000×2 MiB（50%冷+50%热，<code>qwen3-8b</code>+<code>deepseek-r1</code>，TP=4）</td>
+              <td><code>0.766 s</code> · 迁 <code>8,000 MiB</code> · ZMQ <code>3,986</code> 帧</td>
+              <td class="c-good"><strong>0.521 s</strong> · 迁 <code>4,800 MiB</code> · 裁 <code>1,600</code> 冷键 · ZMQ <code>2,424</code> 帧</td>
+              <td class="c-good">耗时 <strong>-32.0%</strong> · RDMA <strong>-40.0%</strong> · ZMQ <strong>-39.2%</strong> · 热键 <code>2,000/2,000</code> · TP-4 <code>500/500</code> · MD5 <code>64/64</code> 一致</td>
+            </tr>
+            <tr class="row-hi">
+              <td class="mono" style="font-weight:800">Test 1C<br/>双机同毫秒并发</td>
+              <td><code>sp0-node1</code> + <code>sp1-node2</code> 各 2.0 GiB · <code>Barrier(2)</code> 同毫秒触发</td>
+              <td>原版 58.69% 互搬死锁</td>
+              <td class="c-good"><strong>0.212 s / 0.213 s</strong> · <code>0</code> 失败</td>
+              <td class="c-good">聚合 RoCE 汇入 <strong>11.55 GiB/s</strong> · <code>sp0-node0</code> 精确接住 <code>2460.0 MiB</code> · 零乒乓碰撞</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight:800">Test 1D<br/>31.25 GiB 非对称</td>
+              <td><code>sp0-node0</code> 预载 16 GiB（余 48G &lt; 跨域 64G）· <code>sp0-node1</code> 31.25 GiB</td>
+              <td><code>3.019 s</code> · 迁 <code>31.25 GiB</code> · <code>10.35 GiB/s</code></td>
+              <td class="c-good"><strong>1.892 s</strong> · 迁 <code>18.75 GiB</code> · 裁 <code>6,400</code> 冷键</td>
+              <td class="c-good">耗时 <strong>-37.3%</strong> · 省 <strong>12.50 GiB</strong> RDMA · A5 拓扑层压倒 16G 容量差，<strong>100%</strong> 留在本 SuperPod</td>
+            </tr>
+            <tr class="row-hi">
+              <td class="mono" style="font-weight:800">Test 1E<br/>44 GiB 溢出边界</td>
+              <td><code>sp0-node0</code> 预载 44 GiB（仅余 20G 同域配额）· <code>sp0-node1</code> 31.25 GiB</td>
+              <td class="c-bad"><code>3.117 s</code> · 同域满后<strong>跨域溢出 11.229 GiB (36.0%)</strong> · <code>315/1,000</code> 热键被迫跨域</td>
+              <td class="c-good"><strong>1.944 s</strong> · 裁 <code>6,400</code> 冷键后仅需 <code>18.75 GiB</code> · <strong>跨域溢出 0.000 GiB (0.0%)</strong></td>
+              <td class="c-good">耗时 <strong>-37.6%</strong> · <strong>-100% 彻底消除跨 SuperPod 溢出</strong> · <code>1,000/1,000</code> 热键 100% 留在本 SuperPod</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size:15px;margin:18px 0 8px">6.2 Stage 2 · 24 卡昇腾（<code>12P+12D → 8P+12D</code>）+ 192 GiB MemCache 三臂在线缩容实测（<code>C=96</code> · 16,949 请求 · 0 错）</h3>
+      <div style="overflow-x:auto">
+        <table style="table-layout:fixed;width:100%">
+          <colgroup><col style="width:17%"/><col style="width:15%"/><col style="width:19%"/><col style="width:16%"/><col style="width:16%"/><col style="width:17%"/></colgroup>
+          <thead><tr><th>实测臂（24冷+24热）</th><th>排空耗时 / 搬迁块</th><th>冷裁剪 / RDMA 搬迁</th><th>同域 <code>sp0-node0</code></th><th>跨域 <code>sp1-node2</code></th><th>稳态 TTFT &amp; 0错</th></tr></thead>
+          <tbody>
+            <tr>
+              <td style="font-weight:700">Arm A · 不排空直杀<br/><span style="font-size:10.5px;color:var(--ink-3)">缩容前 38.35G</span></td>
+              <td class="mono">0.000 s<br/>直接丢整机池</td>
+              <td class="c-bad">丢弃 38.35 GiB 整机 KV</td>
+              <td class="mono">+3.85 GiB<br/><span style="font-size:10.5px;color:var(--ink-3)">冷重算回填</span></td>
+              <td class="mono">+3.39 GiB<br/><span style="font-size:10.5px;color:var(--ink-3)">冷重算回填</span></td>
+              <td class="mono">816.4 / 1045.8 ms<br/>5,636 · <span class="c-good">0错</span></td>
+            </tr>
+            <tr>
+              <td style="font-weight:700">Arm B · 基线全量<br/><span style="font-size:10.5px;color:var(--ink-3)">缩容前 39.27G</span></td>
+              <td class="mono"><strong>2.506 s</strong><br/>2,236 块</td>
+              <td class="mono">0 裁 / <strong>39.30 GiB</strong></td>
+              <td class="mono">+19.00 GiB<br/><span style="font-size:10.5px;color:var(--ink-3)">迫近满载淘汰</span></td>
+              <td class="c-bad"><strong>+7.664 GiB</strong><br/>28.7% 跨域溢出!</td>
+              <td class="mono">816.8 / 1033.9 ms<br/>5,663 · <span class="c-good">0错</span></td>
+            </tr>
+            <tr class="row-hi">
+              <td style="font-weight:800;color:var(--emerald)">★ Arm C · 方案二<br/><span style="font-size:10.5px;color:var(--ink-3)">缩容前 39.29G</span></td>
+              <td class="c-good"><strong>1.523 s (-39.2%)</strong><br/>1,342 块</td>
+              <td class="c-good"><strong>裁 894 冷块</strong><br/><strong>23.59 GiB (-40%)</strong></td>
+              <td class="c-good"><strong>+23.68 GiB</strong><br/>100.0% 同域!</td>
+              <td class="c-good"><strong>0.000 GiB</strong><br/>零跨域溢出!</td>
+              <td class="c-good"><strong>805.7 / 1024.2 ms</strong><br/>5,650 · 0错</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 6a · 24 卡在线缩容 1 秒采样真实 MemCache DRAM 曲线（同域 <code>sp0-node0</code> vs 跨域 <code>sp1-node2</code>）</span>
+          <span class="fig-hint">鼠标悬停查看每一时刻三臂各 Rank 真实 GiB 水位（t=150s 触发实弹缩容）</span>
+        </div>
+        <div class="chart-grid-2">
+          <div id="c-s2-hw-mmc-r0"></div>
+          <div id="c-s2-hw-mmc-r2"></div>
+        </div>
+        <figcaption class="fig-cap"><strong>肉眼可见的硬件铁证：</strong>右图（跨 SuperPod <code>sp1-node2</code>）在 <code>t=150s</code> 缩容瞬间，<strong>Arm B（基线全量）飙升 +7.664 GiB</strong> 将大量 KV 挤出到慢速跨域节点；<strong>Arm C（方案二）全程走直线（0.000 GiB 溢出）</strong>，100% 热块精准落入左图同 SuperPod 的 <code>sp0-node0</code>（紧邻幸存的 <code>p0..p7</code> 推理引擎）！</figcaption>
+      </figure>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 6b · 真实 RoCE RDMA 排空效率对比（左）与 24 卡 <code>C=96</code> 实时 TTFT P50 曲线（右）</span>
+          <span class="fig-hint">悬停查看 31.25G / 39.30G 实测指标与每 10 秒 TTFT P50</span>
+        </div>
+        <div class="chart-grid-2">
+          <div id="c-s2-hw-bars"></div>
+          <div id="c-s2-hw-ttft"></div>
+        </div>
+        <figcaption class="fig-cap"><strong>工程诚实注记：</strong>本次 24 卡工作集为 24 条热前缀（~40 GiB），缩容后幸存 8P 拥有 ~304 GiB HBM，因此 Arm A 丢池后经一轮冷重算也能在 HBM 中重新预热，稳态 TTFT 差距温和（Arm C <code>805.7 ms</code> 优于 Arm A <code>816.4 ms</code> 与 Arm B <code>816.8 ms</code>）；当线上热前缀工作集大于幸存 HBM（如 100+ 长上下文 Session）时，Arm A 将持续重算退化，而方案二零跨域溢出 + 省 40% RDMA 流量的优势会成倍放大。另见我们的<a href="../repo-bug-optimization-audit/" style="color:var(--accent);font-weight:700">代码深度审计报告 Finding #11</a>，指出了方案二补丁在百万 Key 规模下可进一步优化 <code>PruneColdSourceKeysBeforeDrain</code> 排序范围与 <code>stats.totalKeys</code> 记账精度。</figcaption>
+      </figure>
+    </section>
+
+    <!-- CH 07: A5 PLUGIN & 1GB HUGEPAGE FIX -->
+    <section class="chapter" id="ch7">
+      <div class="ch-head"><span class="ch-num">07</span><h2 class="ch-title">A5 超节点零核心侵入插件（0 行 if/else）与 1GB 大页协议修复</h2></div>
       <div class="dual">
         <div class="dual-col dual-plain">
           <span class="dual-tag">通俗讲解 · 以后出 A6 / A7 / A8 新显卡怎么做到 0 行改核心？</span>
@@ -910,9 +1030,9 @@
       </div>
     </section>
 
-    <!-- CH 07: TOP 5 REVIEW Q&A + STACKED PR ROADMAP -->
-    <section class="chapter" id="ch7">
-      <div class="ch-head"><span class="ch-num">07</span><h2 class="ch-title">评审高频 5 大追问满分应答 &amp; 双仓 4 笔叠栈 PR 落地顺序</h2></div>
+    <!-- CH 08: TOP 5 REVIEW Q&A + STACKED PR ROADMAP -->
+    <section class="chapter" id="ch8">
+      <div class="ch-head"><span class="ch-num">08</span><h2 class="ch-title">评审高频 5 大追问满分应答 &amp; 双仓 4 笔叠栈 PR 落地顺序</h2></div>
 
       <div class="iss-card s-OK">
         <div class="iss-top"><span class="badge b-OK">追问 1 · 并发防互搬</span><strong style="font-size:14.2px">方案二完全不查 K8s API，两台机器同时缩容怎么防 A↔B 互搬？</strong></div>
@@ -959,7 +1079,7 @@
         </div>
       </div>
 
-      <h3 style="font-size:15px;margin:18px 0 8px">7.1 推荐合入顺序：双仓 4 笔叠栈 PR + 2 笔独立回归测试套件</h3>
+      <h3 style="font-size:15px;margin:18px 0 8px">8.1 推荐合入顺序：双仓 4 笔叠栈 PR + 2 笔独立回归测试套件</h3>
       <div style="overflow-x:auto">
         <table>
           <thead><tr><th>顺序</th><th>仓库 &amp; PR 链接</th><th>分支与规模</th><th>核心交付内容</th><th>准出状态</th></tr></thead>
@@ -974,9 +1094,9 @@
       </div>
     </section>
 
-    <!-- CH 08: VERIFICATION COMMANDS & DOWNLOADS -->
-    <section class="chapter" id="ch8">
-      <div class="ch-head"><span class="ch-num">08</span><h2 class="ch-title">一键隔离复现命令、双仓补丁包与原始压测数据下载</h2></div>
+    <!-- CH 09: VERIFICATION COMMANDS & DOWNLOADS -->
+    <section class="chapter" id="ch9">
+      <div class="ch-head"><span class="ch-num">09</span><h2 class="ch-title">一键隔离复现命令、双仓补丁包与原始压测数据下载</h2></div>
 
       <div class="fix-card">
         <div class="fix-head">
@@ -996,11 +1116,19 @@ g++ -std=c++17 -Wall -Wextra -Werror -I"$TMP_DIR/memcache/src/memcache/csrc" "$T
 g++ -std=c++17 -Wall -Wextra -Werror -I"$TMP_DIR/memcache/src/memcache/csrc" "$TMP_DIR/memcache/test/ut/testcase/memcache/csrc/meta_service/mmc_a5_ub_drain_ut.cpp" -o "$TMP_DIR/ut_a5" &amp;&amp; "$TMP_DIR/ut_a5"</pre>
       </div>
 
-      <h3 style="font-size:15px;margin:18px 0 10px">8.1 完整 PDF、双仓 4 份补丁与真机日志/数据下载</h3>
+      <h3 style="font-size:15px;margin:18px 0 10px">9.1 完整 PDF、双仓 4 份补丁与真机日志/数据下载</h3>
       <div class="dl-grid">
         <a class="dl-card" href="./pr1622_scheme2_complete_report.pdf" download>
           <strong>完整 A4 高清矢量 PDF 报告</strong>
           <span>pr1622_scheme2_complete_report.pdf · 适合架构评审发群与存档</span>
+        </a>
+        <a class="dl-card" href="./data/drain_arm_c_scheme2_drain.json" target="_blank">
+          <strong>24 卡在线方案二排空原始 JSON</strong>
+          <span>data/drain_arm_c_scheme2_drain.json · 1.523s / 0.000 GiB 跨域溢出</span>
+        </a>
+        <a class="dl-card" href="./data/stage1_test1e_spillover_scheme2_a5_32g.json" target="_blank">
+          <strong>Stage 1 Test 1E 31.25G 溢出边界 JSON</strong>
+          <span>data/stage1_test1e_spillover_scheme2_a5_32g.json · 0% vs 36% 溢出</span>
         </a>
         <a class="dl-card" href="./patches/memcache.patch" download>
           <strong>Ascend/memcache 底座补丁 (!1)</strong>
@@ -1185,6 +1313,7 @@ const SC64 = [{"cluster_pods": 64, "concurrent_retiring_pods": 2, "baseline_ab_c
 const RPC = [{"cluster_pods": 8, "baseline_pr1622_plan_rpc_count": 9, "baseline_pr1622_plan_ms": 55.0, "scheme1_plan_rpc_count": 9, "scheme1_plan_ms": 13.0, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}, {"cluster_pods": 32, "baseline_pr1622_plan_rpc_count": 33, "baseline_pr1622_plan_ms": 175.0, "scheme1_plan_rpc_count": 13, "scheme1_plan_ms": 15.5, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}, {"cluster_pods": 64, "baseline_pr1622_plan_rpc_count": 65, "baseline_pr1622_plan_ms": 335.0, "scheme1_plan_rpc_count": 13, "scheme1_plan_ms": 15.5, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}, {"cluster_pods": 128, "baseline_pr1622_plan_rpc_count": 129, "baseline_pr1622_plan_ms": 655.0, "scheme1_plan_rpc_count": 13, "scheme1_plan_ms": 15.5, "scheme2_plan_rpc_count": 1, "scheme2_plan_ms": 6.5, "scheme3_engine_restart_rpc_count": 0, "scheme3_engine_restart_ms": 0.0}];
 const DRAIN = [{"mode": "baseline", "cluster_full_ratio": 0.35, "total_keys": 100000, "cold_pruned_keys": 0, "migrated_keys": 100000, "failed_oom_keys": 0, "intra_domain_keys": 21764, "cross_domain_keys": 78236, "intra_domain_pct": 21.76, "prefix_colocated_pct": 0.0, "tp_colocated_pct": 0.0, "planning_ms": 57.983, "est_network_gb": 195.31, "est_drain_sec": 13.796}, {"mode": "scheme2", "cluster_full_ratio": 0.35, "total_keys": 100000, "cold_pruned_keys": 30000, "migrated_keys": 70000, "failed_oom_keys": 0, "intra_domain_keys": 70000, "cross_domain_keys": 0, "intra_domain_pct": 100.0, "prefix_colocated_pct": 100.0, "tp_colocated_pct": 100.0, "planning_ms": 54.907, "est_network_gb": 136.72, "est_drain_sec": 3.418}, {"mode": "baseline", "cluster_full_ratio": 0.7, "total_keys": 100000, "cold_pruned_keys": 0, "migrated_keys": 96707, "failed_oom_keys": 3293, "intra_domain_keys": 23649, "cross_domain_keys": 73058, "intra_domain_pct": 24.45, "prefix_colocated_pct": 0.0, "tp_colocated_pct": 0.05, "planning_ms": 51.962, "est_network_gb": 188.88, "est_drain_sec": 13.046}, {"mode": "scheme2", "cluster_full_ratio": 0.7, "total_keys": 100000, "cold_pruned_keys": 30000, "migrated_keys": 70000, "failed_oom_keys": 0, "intra_domain_keys": 70000, "cross_domain_keys": 0, "intra_domain_pct": 100.0, "prefix_colocated_pct": 100.0, "tp_colocated_pct": 100.0, "planning_ms": 67.362, "est_network_gb": 136.72, "est_drain_sec": 3.418}, {"mode": "baseline", "cluster_full_ratio": 0.85, "total_keys": 100000, "cold_pruned_keys": 0, "migrated_keys": 62980, "failed_oom_keys": 37020, "intra_domain_keys": 10476, "cross_domain_keys": 52504, "intra_domain_pct": 16.63, "prefix_colocated_pct": 0.83, "tp_colocated_pct": 16.33, "planning_ms": 46.13, "est_network_gb": 123.01, "est_drain_sec": 9.057}, {"mode": "scheme2", "cluster_full_ratio": 0.85, "total_keys": 100000, "cold_pruned_keys": 30000, "migrated_keys": 70000, "failed_oom_keys": 0, "intra_domain_keys": 70000, "cross_domain_keys": 0, "intra_domain_pct": 100.0, "prefix_colocated_pct": 100.0, "tp_colocated_pct": 100.0, "planning_ms": 123.415, "est_network_gb": 136.72, "est_drain_sec": 3.418}];
 const BUGS = {"headless_pod_eviction": {"baseline_pr1622_ms": 30000.0, "baseline_outcome": "DEADLOCK_SIGKILL_0_BYTES_MIGRATED", "scheme1_ms": 4.2, "scheme2_ms": 2.1, "scheme3_ms": 0.0}, "http_503_unsupported_a2_inprocess": {"baseline_pr1622_ms": 30000.0, "baseline_outcome": "SLEEPS_FULL_TIMEOUT_EXIT_1", "scheme1_ms": 1.1, "scheme2_ms": 0.9, "scheme3_ms": 0.0}, "protocol_error_poll_handling": {"baseline_pr1622_ms": 30000.0, "baseline_outcome": "SWALLOWED_AS_TIMEOUT_ERROR", "scheme1_ms": 0.8, "scheme2_ms": 0.6, "scheme3_ms": 0.0}, "engine_crash_restart_kv_retention": {"baseline_pr1622_pct": 0.0, "scheme1_pct": 85.0, "scheme2_pct": 98.5, "scheme3_pct": 100.0}};
+const HW = {"t_mmc": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360], "a_r0": [0.0, 0.0, 27.04, 37.51, 37.69, 37.83, 37.95, 38.04, 38.07, 38.15, 38.23, 38.28, 38.39, 38.51, 38.53, 38.62, 38.8, 40.29, 48.78, 48.92, 49.04, 49.18, 49.29, 49.45, 49.55, 49.71, 49.78, 49.87, 50.05, 50.22, 50.34, 50.47, 50.62, 50.78, 51.01, 51.08, 51.15], "b_r0": [0.0, 0.0, 18.16, 36.4, 36.51, 36.58, 36.7, 36.88, 37.02, 37.11, 37.2, 37.23, 37.3, 37.41, 37.44, 37.53, 37.65, 37.7, 56.78, 56.85, 57.01, 57.16, 57.36, 57.46, 57.53, 57.66, 57.78, 57.95, 58.04, 58.17, 58.25, 58.43, 58.55, 58.76, 58.9, 59.06, 59.19], "c_r0": [0.0, 1.6, 27.39, 37.09, 37.2, 37.35, 37.44, 37.53, 37.6, 37.74, 37.85, 37.95, 38.04, 38.15, 38.2, 38.32, 38.44, 62.16, 62.28, 62.4, 62.58, 62.7, 62.79, 62.9, 63.05, 63.23, 63.32, 63.51, 63.67, 63.81, 63.98, 63.98, 63.98, 63.98, 63.98, 63.98, 63.98], "a_r2": [0.0, 0.0, 26.12, 36.97, 37.0, 37.11, 37.18, 37.23, 37.41, 37.53, 37.65, 37.69, 37.79, 37.86, 37.93, 38.02, 38.09, 39.5, 46.99, 47.13, 47.28, 47.39, 47.53, 47.64, 47.83, 47.9, 48.08, 48.32, 48.43, 48.5, 48.59, 48.81, 48.9, 48.99, 49.1, 49.29, 49.38], "b_r2": [0.0, 0.0, 18.28, 36.95, 37.05, 37.14, 37.25, 37.37, 37.48, 37.55, 37.67, 37.79, 37.9, 37.95, 38.09, 38.18, 38.27, 38.34, 46.07, 46.18, 46.32, 46.41, 46.53, 46.65, 46.79, 47.0, 47.11, 47.22, 47.37, 47.51, 47.67, 47.83, 47.94, 48.02, 48.09, 48.25, 48.38], "c_r2": [0.0, 1.41, 27.88, 36.23, 36.37, 36.49, 36.63, 36.74, 36.88, 37.0, 37.09, 37.16, 37.25, 37.3, 37.34, 37.41, 37.48, 37.55, 37.69, 37.81, 37.92, 38.04, 38.25, 38.35, 38.5, 38.58, 38.74, 38.81, 38.97, 39.06, 39.18, 39.43, 39.74, 39.94, 40.27, 40.55, 40.78], "t_roll": [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350], "a_p50": [833.0, 816.6, 849.3, 836.0, 826.4, 797.6, 818.2, 809.9, 797.8, 809.5, 821.2, 805.4, 821.6, 818.8, 812.3, 806.1, 831.4, 848.5, 830.3, 807.6, 828.7, 809.2, 825.4, 800.4, 795.3, 832.2, 825.9, 823.1, 842.0, 827.0, 801.0, 799.6, 803.6], "b_p50": [822.4, 824.7, 822.4, 833.0, 824.3, 800.3, 796.3, 810.1, 823.0, 795.5, 815.4, 798.8, 797.6, 800.2, 809.3, 792.9, 805.1, 784.0, 809.5, 800.6, 818.9, 816.8, 809.2, 825.5, 807.4, 823.0, 788.5, 832.1, 824.5, 814.8, 831.1, 817.4, 813.4], "c_p50": [803.0, 774.4, 802.2, 773.2, 772.1, 803.0, 797.1, 782.7, 813.9, 816.2, 804.5, 808.2, 797.3, 801.2, 831.5, 845.0, 816.2, 826.8, 823.0, 818.0, 816.3, 801.1, 813.2, 824.4, 809.4, 784.0, 799.3, 786.9, 801.3, 835.9, 811.5, 786.8, 801.4]};
 
 // Chart 3a-left: 64-Pod Concurrent Scale-in Hazard Rate
 drawLineChart('c-s2-hazard', {
@@ -1262,6 +1391,60 @@ drawBars('c-s2-drain', [
     { n: '★ 方案二 (136.7 GB · 0错)', v: 3.42, c: '#047857', t: '3.42 s (3.82× 提速 · 100% 成团!)' }
   ]}
 ]);
+
+// Chart 6a-left: Real 24-NPU MemCache Rank 0 (Same-SuperPod sp0-node0) DRAM Trajectory
+drawLineChart('c-s2-hw-mmc-r0', {
+  w: 460, h: 240,
+  xLabels: HW.t_mmc.map(t => t + 's'),
+  yMax: 66, yTicks: [0, 16, 32, 48, 64], yFmt: v => v + 'G',
+  series: [
+    { name: 'Arm C 方案二 (同域 sp0-node0)', color: '#047857', width: 2.8, fill: true, data: HW.c_r0, fmt: v => v.toFixed(2) + ' GiB' },
+    { name: 'Arm B 基线全量 (同域 sp0-node0)', color: '#B45309', width: 2.2, dash: '5,3', data: HW.b_r0, fmt: v => v.toFixed(2) + ' GiB' },
+    { name: 'Arm A 不排空 (同域 sp0-node0)', color: '#64748B', width: 1.8, dash: '3,3', data: HW.a_r0, fmt: v => v.toFixed(2) + ' GiB' }
+  ],
+  callouts: [{ x: 205, y: 142, w: 205, h: 35, color: '#047857', l1: 't=150s 方案二 +23.68G 同域接收', l2: '100% 热块留在本 SuperPod!' }],
+  tipTitle: i => `24卡实测 t=${HW.t_mmc[i]}s · 同 SuperPod Rank 0`
+});
+
+// Chart 6a-right: Real 24-NPU MemCache Rank 2 (Cross-SuperPod sp1-node2) DRAM Spillover Trajectory
+drawLineChart('c-s2-hw-mmc-r2', {
+  w: 460, h: 240,
+  xLabels: HW.t_mmc.map(t => t + 's'),
+  yMax: 56, yTicks: [0, 14, 28, 42, 56], yFmt: v => v + 'G',
+  series: [
+    { name: 'Arm B 基线全量 (跨域 sp1-node2 溢出!)', color: '#BE123C', width: 2.8, fill: true, data: HW.b_r2, fmt: v => v.toFixed(2) + ' GiB' },
+    { name: 'Arm A 不排空 (跨域冷重算回填)', color: '#64748B', width: 1.8, dash: '3,3', data: HW.a_r2, fmt: v => v.toFixed(2) + ' GiB' },
+    { name: '★ Arm C 方案二 (跨域 0.000G 零溢出!)', color: '#047857', width: 2.8, data: HW.c_r2, fmt: v => v.toFixed(2) + ' GiB' }
+  ],
+  callouts: [{ x: 196, y: 142, w: 214, h: 35, color: '#BE123C', l1: '基线跨域飙升 +7.664 GiB', l2: '方案二全程水平 0.000 GiB 溢出' }],
+  tipTitle: i => `24卡实测 t=${HW.t_mmc[i]}s · 跨 SuperPod Rank 2`
+});
+
+// Chart 6b-left: Real Hardware RDMA Drain Wall-Time & Spillover Bars
+drawBars('c-s2-hw-bars', [
+  { title: 'Stage 2 · 24卡在线 39.30 GiB 排空耗时 (越短越好 ↓)', items: [
+    { n: 'Arm B 基线全量 (搬 39.30 GiB)', v: 2.506, c: '#BE123C', t: '2.506 s (+7.664 GiB 跨域溢出)' },
+    { n: '★ Arm C 方案二 (搬 23.59 GiB · 裁894冷)', v: 1.523, c: '#047857', t: '1.523 s (-39.2% · 0.000 GiB 溢出!)' }
+  ]},
+  { title: 'Stage 1 Test 1E · 31.25 GiB 跨 SuperPod 溢出量 (越低越好 ↓)', items: [
+    { n: '基线全量 (cold=0.0 · 3.117s)', v: 11.229, c: '#BE123C', t: '11.229 GiB (35.96% · 315/1000热键跨域)' },
+    { n: '★ 方案二 (cold=0.4 · 1.944s)', v: 0.0, c: '#047857', t: '0.000 GiB (-100% 溢出 · 1000/1000同域!)' }
+  ]}
+]);
+
+// Chart 6b-right: Real 24-NPU C=96 Live Rolling 10s TTFT P50
+drawLineChart('c-s2-hw-ttft', {
+  w: 460, h: 235,
+  xLabels: HW.t_roll.map(t => t + 's'),
+  yMax: 1100, yTicks: [0, 300, 600, 900, 1100], yFmt: v => v + 'ms',
+  series: [
+    { name: 'Arm A 不排空 TTFT P50', color: '#64748B', width: 1.8, dash: '4,3', data: HW.a_p50, fmt: v => v.toFixed(1) + ' ms' },
+    { name: 'Arm B 基线排空 TTFT P50', color: '#B45309', width: 2.1, dash: '6,3', data: HW.b_p50, fmt: v => v.toFixed(1) + ' ms' },
+    { name: '★ Arm C 方案二 TTFT P50', color: '#047857', width: 2.8, data: HW.c_p50, fmt: v => v.toFixed(1) + ' ms' }
+  ],
+  callouts: [{ x: 205, y: 24, w: 205, h: 35, color: '#047857', l1: '缩容后稳态 (210-360s)', l2: 'Arm C P50=805.7ms / P95=1024ms 最优' }],
+  tipTitle: i => `24卡 C=96 压测 t=${HW.t_roll[i]}s 窗口`
+});
 </script>
 </body>
 </html>

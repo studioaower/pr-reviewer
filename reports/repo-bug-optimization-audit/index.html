@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MindIE-Motor &amp; MemCache 深度代码审计、14 项实锤 Bug 与 32 需求真机验证白皮书</title>
+<style>
+
+  :root {
+    --desk: #ECEFF4;
+    --paper: #FFFFFF;
+    --paper-soft: #F8FAFC;
+    --paper-tint: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --ink-3: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --crimson: #BE123C;
+    --crimson-soft: #FFF1F2;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-soft: #F5F3FF;
+    --grid: #E2E8F0;
+    --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.94);
+    --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] .toolbar { background: rgba(17,24,39,0.92); }
+  [data-theme="dark"] {
+    --desk: #070B14;
+    --paper: #0F172A;
+    --paper-soft: #162033;
+    --paper-tint: #1E293B;
+    --line: #23304A;
+    --line-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --ink-3: #94A3B8;
+    --accent: #60A5FA;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185;
+    --crimson-soft: rgba(244, 63, 94, 0.14);
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA;
+    --violet-soft: rgba(139, 92, 246, 0.14);
+    --grid: #1E2D47;
+    --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96);
+    --tip-ink: #0F172A;
+    --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--paper-tint);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Minimal Top Utility Bar (PDF Reader Toolbar) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 0 28px; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .doc-id {
+    font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: 0.01em;
+    display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  }
+  .doc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); }
+  .doc-dot.is-amber { background: var(--amber); }
+  .toc-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+  .toc-a {
+    text-decoration: none; color: var(--ink-3); font-size: 12.4px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+  }
+  .toc-a:hover, .toc-a.active { color: var(--ink); background: var(--paper-tint); }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tbtn {
+    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 8px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tbtn-primary:hover { opacity: 0.88; color: var(--paper); }
+  .back-link {
+    text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Centered Publication Paper Sheet */
+  .sheet-wrap { padding: 28px 18px 64px; }
+  .sheet {
+    max-width: 1080px; margin: 0 auto;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--paper-shadow); overflow: hidden;
+  }
+
+  /* Cover Masthead */
+  .cover {
+    padding: 46px 56px 38px;
+    border-bottom: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(29,78,216,0.035) 0%, var(--paper) 100%);
+  }
+  .cover-kicker {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+  .verdict-stamp {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .verdict-stamp.is-green {
+    background: var(--emerald-soft); color: var(--emerald);
+    border: 1px solid rgba(4,120,87,0.35);
+  }
+  .verdict-stamp.is-amber {
+    background: var(--amber-soft); color: var(--amber);
+    border: 1px solid rgba(180,83,9,0.35);
+  }
+  .cover h1 { margin: 0 0 10px; font-size: 29px; font-weight: 850; line-height: 1.28; letter-spacing: -0.025em; }
+  .cover-sub { margin: 0 0 26px; font-size: 15.5px; color: var(--ink-2); max-width: 840px; }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .meta-item { font-size: 12.2px; color: var(--ink-3); }
+  .meta-item strong { display: block; font-size: 14.2px; color: var(--ink); margin-top: 2px; font-weight: 800; }
+
+  /* Body & Chapters */
+  .body { padding: 0 56px 56px; }
+  .chapter { padding: 40px 0 34px; border-bottom: 1px solid var(--line); scroll-margin-top: 66px; }
+  .chapter:last-child { border-bottom: none; padding-bottom: 0; }
+  .ch-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .ch-num {
+    font-size: 13px; font-weight: 900; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 10px; border-radius: 6px; letter-spacing: 0.06em; flex-shrink: 0;
+  }
+  .ch-title { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+  .sub-h { margin: 22px 0 10px; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+
+  /* Executive KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 24px; }
+  .kpi-box {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; border-top: 3px solid var(--accent);
+  }
+  .kpi-box.is-red { border-top-color: var(--crimson); }
+  .kpi-box.is-green { border-top-color: var(--emerald); }
+  .kpi-box.is-amber { border-top-color: var(--amber); }
+  .kpi-box.is-violet { border-top-color: var(--violet); }
+  .kpi-big { font-size: 25px; font-weight: 850; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi-lbl { font-size: 12.8px; font-weight: 700; color: var(--ink-2); margin-top: 5px; }
+  .kpi-sub { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Dual-Layer Explanation Box */
+  .dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dual-col { border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line); min-width: 0; }
+  .dual-plain { background: var(--amber-soft); border-color: rgba(180,83,9,0.24); }
+  .dual-pro { background: var(--accent-soft); border-color: rgba(29,78,216,0.22); }
+  .dual-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.8px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 9px; border-radius: 5px; margin-bottom: 10px;
+  }
+  .dual-plain .dual-tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+  .dual-pro .dual-tag { background: rgba(29,78,216,0.14); color: var(--accent); }
+  .dual-col p { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+  .dual-col p:last-child { margin-bottom: 0; }
+
+  /* Figure Container */
+  .fig {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+    padding: 20px 22px 18px; margin: 20px 0; min-width: 0;
+  }
+  .fig.no-break-wrap { break-inside: auto !important; }
+  .fig-hdr {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .fig-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .fig-hint { font-size: 11.8px; color: var(--ink-3); font-weight: 600; }
+  .fig-cap { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--ink-2); }
+  .fig-cap strong { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* 3-State Cards & Node Cards */
+  .tri-card { border: 1px solid var(--line); border-radius: 10px; padding: 15px 16px; background: var(--paper-soft); }
+  .tri-card.c-amber { border-top: 3px solid var(--amber); }
+  .tri-card.c-green { border-top: 3px solid var(--emerald); background: var(--emerald-soft); }
+  .tri-card.c-red { border-top: 3px solid var(--crimson); background: var(--crimson-soft); }
+  .node-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper-soft); }
+  .node-ip { font-size: 16.5px; font-weight: 850; }
+  .node-bar { height: 7px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+  .node-fill { height: 100%; border-radius: 999px; }
+
+  /* Horizontal Comparison Bars */
+  .bg-grp { margin-bottom: 14px; }
+  .bg-grp:last-child { margin-bottom: 0; }
+  .bg-ttl { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+  .hbar { margin-bottom: 9px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 12.6px; margin-bottom: 4px; color: var(--ink-2); }
+  .hbar-track { height: 11px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 999px; }
+
+  /* Callout Notes */
+  .note {
+    padding: 13px 16px; border-radius: 9px; font-size: 13.3px; color: var(--ink-2); margin-top: 14px;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft);
+  }
+  .note.red { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .note.green { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .note.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+
+  /* Legend & SVG Hover Tooltip */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2.5px; }
+  .leg-dash { width: 14px; height: 0; border-top: 2.5px dashed currentColor; }
+  svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: var(--tip-bg); color: var(--tip-ink);
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28); max-width: 300px;
+  }
+
+  /* Expanded Issue / FAQ / Trace Cards */
+  .iss-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 10px; padding: 15px 18px; margin-bottom: 12px; background: var(--paper);
+    break-inside: avoid;
+  }
+  .iss-card.s-P1 { border-left-color: var(--amber); }
+  .iss-card.s-OK { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .iss-card.s-BLUE { border-left-color: var(--accent); }
+  .iss-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap; }
+  .b-P0 { background: var(--crimson-soft); color: var(--crimson); }
+  .b-P1 { background: var(--amber-soft); color: var(--amber); }
+  .b-OK { background: var(--emerald-soft); color: var(--emerald); }
+  .b-BLUE { background: var(--accent-soft); color: var(--accent); }
+  .b-GRAY { background: var(--paper-tint); color: var(--ink-3); }
+  .iss-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px;
+    font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .iss-grid > div { min-width: 0; overflow-wrap: anywhere; }
+  .iss-grid > div > strong:first-child { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
+
+  /* Expanded Inline OTel Trace Cards */
+  .tr-card {
+    border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px;
+    margin-bottom: 16px; background: var(--paper); break-inside: avoid;
+  }
+  .tr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tr-kicker { font-size: 11.2px; font-weight: 700; color: var(--ink-3); }
+  .tr-head h4 { margin: 3px 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); }
+  .tr-head p { margin: 0; font-size: 12.8px; color: var(--ink-2); }
+  .tr-badge { background: var(--paper-soft); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; text-align: right; flex-shrink: 0; }
+  .tr-strip { background: var(--paper-soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; }
+  .tr-bar-bg { height: 13px; border-radius: 5px; overflow: hidden; display: flex; border: 1px solid var(--line-strong); margin: 5px 0 6px; }
+  .tr-leg { display: flex; flex-wrap: wrap; gap: 11px; font-size: 11.5px; color: var(--ink-2); }
+  .tr-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .tr-row {
+    display: grid; grid-template-columns: 22px minmax(220px, 1.5fr) minmax(140px, 1fr) 72px;
+    gap: 10px; align-items: center; padding: 5px 8px; margin-bottom: 4px;
+    border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line);
+  }
+  .tr-idx { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .tr-gantt { height: 12px; background: var(--paper-tint); border-radius: 4px; position: relative; overflow: hidden; }
+  .tr-gbar { position: absolute; top: 2px; bottom: 2px; border-radius: 2.5px; }
+
+  /* Academic Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    color: var(--ink-3); font-weight: 700; background: var(--paper-soft);
+    border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); white-space: nowrap;
+  }
+  tr:hover td { background: var(--paper-soft); }
+  tr.row-hi td { background: var(--emerald-soft); }
+  tr.row-blue td { background: var(--accent-soft); }
+  .c-bad { color: var(--crimson); font-weight: 800; }
+  .c-good { color: var(--emerald); font-weight: 800; }
+  .c-warn { color: var(--amber); font-weight: 800; }
+  .tbl-ch8 td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; width: 145px; }
+  .tbl-ch8 td:nth-child(2) { width: 42%; color: var(--ink-2); }
+  .tbl-ch8 td:nth-child(3) { color: var(--ink-2); }
+
+  /* Code Remediation Blocks & Resource Download Cards */
+  .fix-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; margin-bottom: 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .fix-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .fix-pre {
+    margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
+    background: #0F172A; color: #E2E8F0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .dl-card {
+    display: block; text-decoration: none; color: var(--ink); min-width: 0;
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
+    transition: border-color 0.15s, transform 0.15s; overflow-wrap: anywhere;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
+  .dl-card span { display: block; font-size: 11.8px; color: var(--ink-3); overflow-wrap: anywhere; }
+
+  .sheet-foot {
+    padding: 20px 56px 28px; background: var(--paper-soft); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  @media screen and (max-width: 900px) {
+    .cover, .body, .sheet-foot { padding-left: 20px; padding-right: 20px; }
+    .meta-grid, .kpi-strip, .dual, .grid-2, .grid-3, .iss-grid, .dl-grid { grid-template-columns: 1fr; }
+    .tr-row { grid-template-columns: 22px 1fr 68px; }
+    .tr-gantt { display: none; }
+  }
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  @media print {
+    .toolbar, .no-print { display: none !important; }
+    body { background: #fff; font-size: 11px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-wrap { padding: 0; }
+    .sheet { border: none; box-shadow: none; max-width: 100%; border-radius: 0; }
+    .cover { padding: 14px 4px 16px; }
+    .cover h1 { font-size: 21px; }
+    .cover-sub { font-size: 12px; margin-bottom: 14px; }
+    .body { padding: 0 4px 10px; }
+    .chapter { padding: 18px 0 14px; }
+    .ch-title { font-size: 16px; }
+    .kpi-strip { gap: 8px; margin: 12px 0 14px; }
+    .kpi-box { padding: 10px 11px; }
+    .kpi-big { font-size: 19px; }
+    .dual { gap: 10px; margin-bottom: 12px; }
+    .dual-col { padding: 11px 13px; }
+    .dual-col p { font-size: 11px; }
+    .fig { padding: 12px 14px 10px; margin: 12px 0; break-inside: avoid; }
+    .dual, .iss-card, .node-card, .kpi-strip, .grid-3, .tri-card, .fix-card, .tr-card { break-inside: avoid; }
+    .ch-head { break-after: avoid; }
+    .fix-pre { font-size: 9.2px; padding: 7px 10px; }
+    .dl-grid { gap: 8px; break-inside: avoid; }
+    .iss-grid { font-size: 10.5px; gap: 8px; }
+    table { font-size: 9.2px; }
+    th, td { padding: 5px 4px; }
+    .sheet-foot { padding: 12px 4px 0; font-size: 10px; }
+  }
+
+  .brand { white-space: nowrap; flex-shrink: 0; }
+  .dual-tag { white-space: normal; line-height: 1.45; }
+  code { overflow-wrap: anywhere; word-break: break-word; }
+  .verdict-stamp.is-red { color: var(--crimson); background: var(--crimson-soft); border-color: #FECDD3; }
+  .b-CRIT { background: var(--crimson-soft); color: var(--crimson); }
+  .b-WARN { background: var(--amber-soft); color: var(--amber); }
+  .kpi-box.k-red::before { background: var(--crimson); }
+  .kpi-box.k-amber::before { background: var(--amber); }
+  .kpi-box.k-green::before { background: var(--emerald); }
+  .kpi-box.k-blue::before { background: var(--accent); }
+  .fix-pre .del { color: #FDA4AF; }
+  .fix-pre .add { color: #6EE7B7; }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <div class="toolbar-in">
+    <div class="brand">
+      <a class="tbtn" href="../../" style="padding:4px 9px;font-size:11.5px;">← 全部报告</a>
+      <span class="brand-dot" style="background:var(--crimson)"></span>
+      <span>代码深度审计 · 14 Bug</span>
+    </div>
+    <div class="toc-links">
+      <a class="toc-a active" href="#ch0">摘要</a>
+      <a class="toc-a" href="#ch1">01 总览</a>
+      <a class="toc-a" href="#ch2">02 五大P0</a>
+      <a class="toc-a" href="#ch3">03 六大P1</a>
+      <a class="toc-a" href="#ch4">04 性能</a>
+      <a class="toc-a" href="#ch5">05 32需求</a>
+      <a class="toc-a" href="#ch6">06 16卡实测</a>
+    </div>
+    <div class="tool-acts">
+      <button class="tbtn" id="themeBtn" onclick="toggleTheme()">深色</button>
+      <a class="tbtn" href="./repo_bug_optimization_audit.pdf" download>下载 PDF</a>
+      <button class="tbtn tbtn-primary" onclick="window.print()">打印</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-wrap">
+<article class="sheet">
+
+  <header class="cover" id="ch0">
+    <div class="cover-kicker">
+      <span>CODEBASE DEEP AUDIT · MINDIE-MOTOR (RUST + PYTHON) · ASCEND/MEMCACHE (C++17) · 32 REQUIREMENTS</span>
+      <span class="verdict-stamp is-red">发现 5 项 P0 致命 Bug + 6 项 P1 高危缺陷 + 3 项热点性能瓶颈（含实机 1,272% CPU 铁证）</span>
+    </div>
+    <h1>MindIE-Motor &amp; MemCache 仓库深度代码审计、14 项实锤 Bug 与 32 需求真机验证白皮书</h1>
+    <p class="cover-sub">
+      对 <code>repos/MindIE-Motor</code>（<code>HEAD 8c6c679f</code>，领先 47 commits）、<code>kv_product/memcache</code>（<code>HEAD 1064b0a3</code>）、PR #1622 方案二补丁及全部 32 项 KV 池化需求补丁进行逐行源码审计与真实昇腾 910B3 硬件实测，给出精确到 <code>file:line</code> 的根因定位、实机复现数据与即插即用修复方案。
+    </p>
+    <div class="meta-grid">
+      <div class="meta-item">审计代码范围<strong>MindIE-Motor (Python + Rust) · MemCache (C++17) · PR #1622 补丁</strong></div>
+      <div class="meta-item">实锤核心发现<strong>14 项已验证问题（5 P0 · 6 P1 · 2 P2 热点 · 1 P3 鲁棒性）</strong></div>
+      <div class="meta-item">真实昇腾集群实证<strong>179.180.4.2 / 179.171.2.2 / 179.171.2.3 / 179.170.2.2 · 6,946 真机请求 0 错</strong></div>
+      <div class="meta-item">32 项需求真机验证<strong>Motor 30/32 · vLLM v0.34 5/13 · C++17 5 单测 + R02/D07/E02 16卡实测</strong></div>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <section class="chapter" style="padding-top:26px;">
+      <div class="kpi-strip">
+        <div class="kpi-box k-red">
+          <div class="kpi-big">1,272% CPU</div>
+          <div class="kpi-lbl">P0 #1 实机抓现行（12P+1池）</div>
+          <div class="kpi-sub">8P+1池闲置即烧 899.9% · 单行改 0 降至 &lt;1%</div>
+        </div>
+        <div class="kpi-box k-amber">
+          <div class="kpi-big">5 P0 · 6 P1</div>
+          <div class="kpi-lbl">逐行核验致命/高危缺陷</div>
+          <div class="kpi-sub">覆盖死锁、UAF 崩溃、SIGFPE、TLS 退服、ZMQ 空转</div>
+        </div>
+        <div class="kpi-box k-blue">
+          <div class="kpi-big">65,536 次</div>
+          <div class="kpi-lbl">P2 #12 每请求冗余堆分配</div>
+          <div class="kpi-sub">128K 提示单次 /query · 去克隆 + 栈缓冲提速 2–5×</div>
+        </div>
+        <div class="kpi-box k-green">
+          <div class="kpi-big">30/32 · 5/13</div>
+          <div class="kpi-lbl">32 需求真机 910B3 全检</div>
+          <div class="kpi-sub">定位 10 项需求补丁真实单测缺陷（含 E05 NameError）</div>
+        </div>
+      </div>
+
+      <div class="dual" style="margin-bottom:0">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 这次审计挖出了哪 3 颗最吓人的“定时炸弹”？</span>
+          <p><strong>第一颗炸弹（立竿见影的偷电贼）</strong>：Rust 写的前厅总账本 <code>kv-conductor</code> 明明设了“没消息就歇 500 毫秒”，但真正收消息时手滑传了 <code>zmq::DONTWAIT</code>（绝不等待）。我们在真实 16 卡和 24 卡昇腾集群上用 <code>ps</code> 当场抓现行：<strong>1 台机器什么请求都没发，光 9 个监听线程就白烧 899.9% CPU（9 颗核 100% 满转），24 卡集群更是狂烧 1,272% CPU（近 13 颗核）！</strong>改掉一个词就省下十几颗 CPU 核心。</p>
+          <p><strong>第二颗炸弹（一卡全瘫）</strong>：Coordinator 在单线程 asyncio 事件循环里发同步短连接 HTTP 问 <code>kv-conductor</code>；MemCache C++ 拿着单键锁等 60 秒网络 RPC，一旦后台 LRU 淘汰撞上这把锁，整个分片直接冻住 60 秒！</p>
+          <p><strong>第三颗炸弹（退服即崩溃）</strong>：MemCache 客户端停机忘了注销 1 秒定时器，退出瞬间必踩野指针（我们 Stage 1 真机压测中当场复现 <code>std::bad_function_call</code>）；<code>GetNeedEvictList</code> 缺零除保护，退光最后一张卡直接 <code>SIGFPE</code> 秒崩！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 审计方法论与代码基线差异</span>
+          <p><strong>双仓基线差</strong>：<code>repos/MindIE-Motor</code>（<code>8c6c679f</code>）领先 <code>kv_product/MindIE-Motor</code>（<code>1b890eb0</code>）47 个提交，新增 A5 standalone MemCache 生命周期与实例熔断自愈；所有共享热路径缺陷（F01/F02/F07/F10/F12/F13）在两个仓库中均存在。</p>
+          <p><strong>零臆测铁律</strong>：本报告全部 14 项发现均基于实际源码读取，给出精确 <code>file:line</code> 锚点、完整故障机制与最小修复补丁；其中 <strong>F01、F02、F04 均已在真实昇腾 910B3 服务器上实机复现抓证</strong>，且连我们自己编写的 PR #1622 方案二 <code>memcache.patch</code> 也纳入严格自审（F11），不护短、全透明。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 01: MASTER TABLE + LIVE CPU PROOF -->
+    <section class="chapter" id="ch1">
+      <div class="ch-head"><span class="ch-num">01</span><h2 class="ch-title">14 项实锤 Bug 与性能优化总览表 &amp; P0 #1 真机 CPU 实证</h2></div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 1a · P0 Bug #1（<code>zmq_subscriber.rs:339</code>）真实昇腾服务器抓现行：闲置 <code>kv-conductor</code> 狂烧 CPU 核数</span>
+          <span class="fig-hint">真机 /proc/&lt;pid&gt;/stat 与 ps -eo pcpu 实测（179.171.2.2 &amp; 179.180.4.2）</span>
+        </div>
+        <div id="c-audit-cpu"></div>
+        <figcaption class="fig-cap"><strong>精确服从公式 <code>Idle CPU% = 100% × (N_prefill_DP + 1_pool)</code>：</strong>在 <code>179.171.2.2</code>（8P + 1 MemCache = 9 个 ZMQ 订阅线程）完全空载下，<code>/proc/14757/stat</code> 连续 3.0s 实测 <strong><code>899.9% CPU</code></strong>（精确 9.00 核 100% 满载）；在 <code>179.180.4.2</code>（12P + 1 MemCache = 13 订阅线程）实测 <strong><code>1,272% CPU</code></strong>（12.72 核满载）。将 <code>zmq::DONTWAIT</code> 改为 <code>0</code> 后，<code>ZMQ_RCVTIMEO=500ms</code> 立即生效，空载 CPU 降至 <code>&lt; 1%</code>！</figcaption>
+      </figure>
+
+      <div style="overflow-x:auto">
+        <table style="table-layout:fixed;width:100%">
+          <colgroup><col style="width:5%"/><col style="width:6%"/><col style="width:22%"/><col style="width:24%"/><col style="width:22%"/><col style="width:21%"/></colgroup>
+          <thead><tr><th>ID</th><th style="text-align:center">级别</th><th>子系统与精确源码位置</th><th>核心缺陷 / 性能瓶颈机制</th><th>生产危害 / 真机实证</th><th>最小修复方案</th></tr></thead>
+          <tbody><tr class='row-hi'><td class='mono' style='font-weight:800'>F01</td><td style='text-align:center'><span class="badge b-CRIT">P0</span></td><td style='font-weight:700'>Rust kv_conductor<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>zmq_subscriber.rs:204, 339-348</span></td><td>ZMQ 订阅线程传入 <code>zmq::DONTWAIT</code> 绕过 500ms <code>RCVTIMEO</code>，每 DP 永久 100% 满核空转</td><td>179.171.2.2 (8P+1池) 闲置实测 <strong>899.9% CPU</strong>；179.180.4.2 (12P+1池) 实测 <strong>1,272% CPU</strong></td><td style='color:var(--emerald)'>单 token 修复：<code>recv_multipart(zmq::DONTWAIT)</code> → <code>recv_multipart(0)</code></td></tr>
+<tr class='row-hi'><td class='mono' style='font-weight:800'>F02</td><td style='text-align:center'><span class="badge b-CRIT">P0</span></td><td style='font-weight:700'>Coordinator Python<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>kv_cache_affinity.py:210,220 · conductor_api_client.py:726 · instance_manager.py:417</span></td><td>在单线程 uvicorn 事件循环与全局 Mgmt 锁内同步调用短连接 HTTP (<code>Connection: close</code>) + CPU 分词</td><td>179.171.2.2 实测 <code>kv-conductor</code> 异常时事件循环卡死，TTFT 飙升至 <strong>32.8–63.1 s</strong></td><td style='color:var(--emerald)'>改用常驻池化 <code>httpx.AsyncClient</code> + <code>asyncio.to_thread</code> 分词；注册移出全局锁</td></tr>
+<tr class='row-hi'><td class='mono' style='font-weight:800'>F03</td><td style='text-align:center'><span class="badge b-CRIT">P0</span></td><td style='font-weight:700'>MemCache C++17<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>mmc_meta_manager.cpp:2686, 2747, 3586 · mmc_meta_container_lru.cpp:529</span></td><td><code>MoveBlob/RewarmBlob</code> 持 <code>objMeta->Mutex()</code> 跨越 60s 阻塞 <code>SyncCall</code>，与分片 <code>metaLock_+lruLock_</code> 级联锁死</td><td>单节点 RDMA 抖动即可冻结 1/N 全分片 <code>Get/Alloc/Evict</code> 长达 60s</td><td style='color:var(--emerald)'>参照 <code>RewarmRankGroup:811</code>，先挂读租约 + <code>ALLOCATED</code> 占位后释放 <code>guard</code> 再发 RPC</td></tr>
+<tr class='row-hi'><td class='mono' style='font-weight:800'>F04</td><td style='text-align:center'><span class="badge b-CRIT">P0</span></td><td style='font-weight:700'>MemCache C++17<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>mmc_client_default.cpp:220, 270, 1314, 1869 · mmc_client.cpp:54</span></td><td><code>Stop()/mmcc_uninit()</code> 永不注销周期任务，1s 后必发 Heap UAF / NULL 崩；<code>ExecuteConcurrently</code> 未判 <code>fut.valid()</code></td><td>Stage 1 实机客户端退出多次触发 <code>terminate: std::bad_function_call</code></td><td style='color:var(--emerald)'><code>Stop()</code> 与析构先调用 <code>UnregisterPeriodicTask</code>，并校验 <code>fut.valid()</code></td></tr>
+<tr class='row-hi'><td class='mono' style='font-weight:800'>F05</td><td style='text-align:center'><span class="badge b-CRIT">P0</span></td><td style='font-weight:700'>MemCache C++17<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>mmc_meta_manager.cpp:2696, 2784, 3461, 845</span></td><td><code>CopyBlob</code> 传通配符 <code>UINT32_MAX</code> 致 ZMQ <code>backend_id=''</code>；降级失败漏删 0-Blob 幽灵键；<code>RewarmRankGroup</code> 首项跳过致 <code>MEDIA_NONE</code> 脱离 LRU</td><td>HBM→DRAM 降级事件全丢、失败泄漏僵尸元数据、批量预热 DRAM 永久不可淘汰</td><td style='color:var(--emerald)'>透传真实 <code>actualDstRank</code>；失败调 <code>EraseIfEmpty</code>；按首个有效 <code>prepared[j]</code> 取 <code>srcMedia</code></td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F06</td><td style='text-align:center'><span class="badge b-WARN">P1</span></td><td style='font-weight:700'>Coordinator Mgmt<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>scheduler_server.py:609-615, 652-705</span></td><td>熔断自愈探针手写明文 TCP（无 TLS、IPv6 <code>Host</code> 缺方括号）且 <code>retry_timeout is None</code> 早退泄漏 Task</td><td>生产开启 TLS 或 IPv6 时，实例一旦熔断永无法自动恢复（永久退服）</td><td style='color:var(--emerald)'>复用 <code>CertUtil.create_ssl_context</code> + <code>format_address</code>，统一 <code>finally</code> 清理</td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F07</td><td style='text-align:center'><span class="badge b-WARN">P1</span></td><td style='font-weight:700'>Rust kv_conductor<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>registry.rs:59-64, 240-243, 290-313, 409</span></td><td>多 DP 同 <code>instance_id</code> 注册按实例级判重导致 <code>dp_rank &gt; 0</code> 历史 Replay 静默全跳；重注册不断向 <code>hbm_ip_index</code> 重复 push</td><td>重启/扩容后 DP 1..N-1 前缀树为空引起路由倾斜；长跑后事件扇出成倍膨胀</td><td style='color:var(--emerald)'>改为按 <code>(instance_id, dp_rank)</code> 判重；重注册先删旧 IP 且 push 前去重</td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F08</td><td style='text-align:center'><span class="badge b-WARN">P1</span></td><td style='font-weight:700'>NodeManager MemCache<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>migration.py:173, 243, 288 · lifecycle.py:413</span></td><td>非 400 拒绝排空遗留无 <code>response</code> 的 <code>operation.json</code> 永久锁死重试；并发 <code>exit_rejected</code> 抛 <code>RuntimeError</code>；停机直接 <code>SIGKILL</code></td><td>MetaService 瞬态 503/409 永久砖化该 Pod 缩容；硬杀引发 <code>-2017</code> 脏 GVA 读错</td><td style='color:var(--emerald)'>先解析 JSON 再判拒收清理日志；抽取 <code>_read_saved_exit_record</code>；先 <code>SIGTERM</code> 优雅关停</td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F09</td><td style='text-align:center'><span class="badge b-WARN">P1</span></td><td style='font-weight:700'>MemCache Allocator<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>mmc_global_allocator.h:420, 636-643 · mmc_meta_manager.h:352, 389</span></td><td><code>GetNeedEvictList</code> 缺少 <code>totalSize[i]==0</code> 保护触发整数除零 <code>SIGFPE</code>；<code>GetFreeSpace</code> <code>uint64_t</code> 下溢返 18 EB；<code>Stop()</code> 先毁 <code>threadPool_</code> 致 UAF</td><td>缩容最后一块同介质节点直接击穿 <code>mmc_meta_service</code> 进程崩溃</td><td style='color:var(--emerald)'>补零除守卫与饱和减法；<code>Stop()</code> 先清 <code>ssdPreFreeHandler_</code> 再依序停池</td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F10</td><td style='text-align:center'><span class="badge b-WARN">P1</span></td><td style='font-weight:700'>Coordinator Infra<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>tracing.py:72, 126 · http_client.py:466 · scheduler_client.py:409, 506</span></td><td>OTel 全局 Provider 仅允许设置一次，<code>update_config()</code> 热重载后 Tracing 永久失效；<code>id(tls_config)</code> ABA 复用；ZMQ 超时 tombstone 永不清理</td><td>热改配置丢全部 Trace 并漏线程；证书轮转串用旧 TLS 池；长跑 Worker 内存慢涨</td><td style='color:var(--emerald)'>直接调 <code>trace_provider.get_tracer()</code>；TLS 缓存按值元组建键；定时清扫过期 tombstone</td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F11</td><td style='text-align:center'><span class="badge b-WARN">P1</span></td><td style='font-weight:700'>PR #1622 补丁自审<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>memcache.patch:636-676, 795-865</span></td><td><code>PruneColdSourceKeysBeforeDrain</code> 拉取并排序 100% 全集群 Key（<code>O(N_cluster log N)</code>）且覆写 <code>stats.totalKeys</code>；小集群 OOM 重复锤跨域节点</td><td>百万 Key 集群单机缩容触发全集群排序尖峰与记账失真；小集群 OOM 重试浪费 7–9× RPC</td><td style='color:var(--emerald)'>按源节点键集局部取 LRU 序（<code>O(N_node log N_node)</code>）；保留 <code>prePruneTotalKeys</code>；重试上限钳制 <code>candidates.size()</code></td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F12</td><td style='text-align:center'><span class="badge b-BLUE">P2</span></td><td style='font-weight:700'>Rust kv_conductor<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>concurrent_tree.rs:186,199,212 · hashing.rs:134 · lower_tier.rs:475</span></td><td>查询热路径每块双次 <code>RwLock::read()</code> + <code>WorkerKey</code> 深克隆（128K 提示多达 65,536 次堆分配）、每块 <code>Vec&lt;u32&gt;</code> 与 <code>FxHashSet</code></td><td>32K–128K 长上下文高 QPS 下 Rayon 分配器锁竞争推高 <code>/query</code> P99 延迟 2–5×</td><td style='color:var(--emerald)'>合并单次读锁+借用不克隆；<code>hashing</code> 用栈数组 <code>[u32; 256]</code>；<code>lower_tier</code> 原地 <code>retain</code></td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F13</td><td style='text-align:center'><span class="badge b-BLUE">P2</span></td><td style='font-weight:700'>Coordinator Hot Path<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>scheduler_client.py:1707,1736,1813 · dispatch.py:561 · base.py:606,669 · tracing.py:250</span></td><td>Session 亲和单次请求发 3 次冗余 <code>GET_AVAILABLE_INSTANCES</code> ZMQ RPC；INFO 级别无条件递归脱敏与 <code>json.dumps</code>；SSE 拼接用不可变 <code>bytes</code></td><td>高并发多轮 Agent 下 3× Mgmt 序列化负载与单线程 uvicorn CPU 浪费</td><td style='color:var(--emerald)'>单次请求复用 <code>pool</code>；补 <code>logger.isEnabledFor(DEBUG)</code> 与 <code>span.is_recording()</code> 守卫；SSE 改 <code>bytearray</code></td></tr>
+<tr class=''><td class='mono' style='font-weight:800'>F14</td><td style='text-align:center'><span class="badge b-OK">P3</span></td><td style='font-weight:700'>MemCache Client/LS<br/><span class='mono' style='font-size:10.3px;color:var(--ink-3);word-break:break-all'>mmc_client_default.cpp:1224, 1559 · mmc_local_service_default.cpp:54, 1141</span></td><td><code>BatchRemoveLease</code> 部分失败漏还远端租约；<code>BatchWriteFinish</code> 提前置 <code>MarkWriteSuccess</code>；<code>OnLeaderChanged</code> 回调未反注册</td><td>弱网异常时远端租约泄漏至超时才释；主备切换竞态触发悬空回调</td><td style='color:var(--emerald)'>仅对 <code>rc==0</code> 项删本地跟踪并重试失败租约；成功后再标写完；析构反注册 leader 回调</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CH 02: 5 P0 CRITICAL BUGS -->
+    <section class="chapter" id="ch2">
+      <div class="ch-head"><span class="ch-num">02</span><h2 class="ch-title">五大 P0 致命 Bug 逐行剖析与即插即用修复代码</h2></div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <span class="badge b-CRIT">F01 · P0 致命 · 已真机实锤 899.9% / 1,272% CPU</span>
+          <strong>Rust <code>kv_conductor</code> ZMQ 订阅线程 <code>zmq::DONTWAIT</code> 绕过 500ms 超时引发每核 100% 忙等死循环</strong>
+        </div>
+        <div class="dual" style="margin:10px 14px">
+          <div class="dual-col dual-plain" style="padding:10px 12px">
+            <span class="dual-tag">大白话机制</span>
+            <p>第 205 行明明设了 500 毫秒等待闹钟，但第 339 行收件时传了 <code>DONTWAIT</code>（一毫秒不等立刻返回 <code>EAGAIN</code>），外层又把 <code>EAGAIN</code> 当正常直接 <code>continue</code>——每挂一张 Prefill 卡就多一颗 CPU 核心 100% 死转，32-DP 集群直接把宿主机 CPU 打爆触发 K8s CFS 限流！</p>
+          </div>
+          <div class="dual-col dual-pro" style="padding:10px 12px">
+            <span class="dual-tag">精确代码锚点</span>
+            <p><code>repos/MindIE-Motor/motor/kv_conductor/src/zmq_subscriber.rs:204-206, 339-348</code>。<code>libzmq</code> 规定 <code>ZMQ_DONTWAIT</code> 显式覆盖 <code>ZMQ_RCVTIMEO</code>，仅传 <code>flags = 0</code> 时才在内核 <code>poll()</code> 上阻塞最多 500ms 再返回检查 <code>cancel.is_cancelled()</code>。</p>
+          </div>
+        </div>
+        <pre class="fix-pre"><span class="del">- let parts = match socket.recv_multipart(zmq::DONTWAIT) {</span>
+<span class="add">+ // Pass flags=0 so ZMQ_RCVTIMEO (500ms) blocks cleanly until message or timeout</span>
+<span class="add">+ let parts = match socket.recv_multipart(0) {</span></pre>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <span class="badge b-CRIT">F02 · P0 致命 · 已真机复现 32.8–63.1s TTFT 卡死</span>
+          <strong>Coordinator 在单线程 asyncio 事件循环 &amp; 全局 Mgmt 锁内同步发短连接 HTTP（<code>Connection: close</code>）+ CPU 分词</strong>
+        </div>
+        <div class="dual" style="margin:10px 14px">
+          <div class="dual-col dual-plain" style="padding:10px 12px">
+            <span class="dual-tag">大白话机制</span>
+            <p>每个请求进来调度时，Python 单线程服务员既要亲自同步分词，又要新开一条 TCP/TLS 电话线打给 <code>kv-conductor</code> 并干等最多 3 秒、挂断销毁；Mgmt 管理面更狠——抱着全局实例大锁 <code>self._lock</code> 串行给每个 DP 打 15 秒同步电话，<code>kv-conductor</code> 抖一下整个推理集群瞬间假死！</p>
+          </div>
+          <div class="dual-col dual-pro" style="padding:10px 12px">
+            <span class="dual-tag">精确代码锚点</span>
+            <p><code>kv_cache_affinity.py:210, 220</code> → <code>conductor_api_client.py:726-736</code>（<code>SafeHTTPSClient</code> 默认 <code>ConnectionMode.SHORT</code>）+ 无条件 <code>logger.info</code> 序列化全量 match dict；管理面 <code>instance_manager.py:417-436</code> 持 <code>self._lock</code> 同步调用 <code>_register_kv_instance</code>（<code>timeout=15s × N</code>）。</p>
+          </div>
+        </div>
+        <pre class="fix-pre"><span class="add"># 1. Worker 热路径：常驻 Keep-Alive httpx.AsyncClient + asyncio.to_thread(_ensure_token_ids)</span>
+<span class="add"># 2. Mgmt 控制面：在 async with self._lock 退出后再 asyncio.create_task() 异步注册 kv-conductor</span>
+<span class="del">- logger.info("conductor query response: %s", parsed)</span>
+<span class="add">+ if logger.isEnabledFor(logging.DEBUG): logger.debug("conductor query response: %s", parsed)</span></pre>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <span class="badge b-CRIT">F03 · P0 致命 · 60 秒全分片级联冻锁</span>
+          <strong>MemCache <code>MmcMetaManager</code> 持 <code>objMeta-&gt;Mutex()</code> 跨越 60s <code>SyncCall</code>，与 LRU 淘汰双写锁级联卡死整分片</strong>
+        </div>
+        <pre class="fix-pre"><span class="del">// mmc_meta_manager.cpp:2747, 2686, 3586: 持 objMeta->Mutex() 直接调 SyncCall(..., 60s)</span>
+<span class="del">// mmc_meta_container_lru.cpp:529-550: 持 metaLock_(W) + lruLock_(W) 回调 EvictCallBack -> 等 objMeta->Mutex()!</span>
+<span class="add">// 修复（对齐 RewarmRankGroup:811-860 范式）：</span>
+<span class="add">// 1) 锁内校验 srcBlob + 挂读租约 + 分配 ALLOCATED 状态 dstBlob 并挂载到 objMeta</span>
+<span class="add">// 2) guard.unlock(); 调用 metaNetServer_->SyncCall(...); guard.lock();</span>
+<span class="add">// 3) 锁内复核状态转 MMC_WRITE_OK / 摘除源块（失败回滚），释放源块读租约</span></pre>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <span class="badge b-CRIT">F04 · P0 致命 · Stage 1 退出当场复现 std::bad_function_call</span>
+          <strong><code>MmcClientDefault::Stop()</code> 永不注销全局周期任务 → 1s 内必发 Heap UAF &amp; NULL 崩；<code>ExecuteConcurrently</code> 漏检 <code>fut.valid()</code></strong>
+        </div>
+        <pre class="fix-pre"><span class="del">// mmc_client_default.cpp:220, 1314 注册捕获裸 this 的 "client_lease_cleanup"(1s) &amp; "client_metric_report"(30s)</span>
+<span class="del">// mmc_client_default.cpp:270-300 Stop() 置 metaNetClient_=nullptr 后 mmcc_uninit() 直接 delete gClientHandler!</span>
+<span class="add">// 修复：在 Stop() 销毁线程池与置空 metaNetClient_ 之前及 ~MmcClientDefault() 中强制反注册：</span>
+<span class="add">UnregisterPeriodicTask("client_lease_cleanup");</span>
+<span class="add">UnregisterPeriodicTask("client_metric_report");</span>
+<span class="add">// 且在 ExecuteConcurrently() (line 1869) 检查 if (!fut.valid()) 回退同步执行，防抛 std::future_error 跨 C ABI 触发 std::terminate</span></pre>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <span class="badge b-CRIT">F05 · P0 致命 · 三个元数据状态机错乱 Bug 合集</span>
+          <strong><code>CopyBlob</code> 传 <code>UINT32_MAX</code> 致 ZMQ 事件失效、降级失败泄漏 0-Blob 幽灵键、<code>RewarmRankGroup</code> 首项跳过致 DRAM 脱离 LRU</strong>
+        </div>
+        <pre class="fix-pre"><span class="del">// Bug A (mmc_meta_manager.cpp:2696, 2784): dstLoc.rank_ 为通配符 UINT32_MAX，传入 UpdateState &amp; KvEventStored -> backend_id=""!</span>
+<span class="add">// Fix A: 从 CopyBlob 传出分配器解析后的真实 uint32_t &amp;actualDstRank，用于 UpdateState 与 KvEventStored</span>
+<span class="del">// Bug B (line 3461): 异步 MoveBlob 失败回调仅 PushRemoveList，从未调 EraseIfEmpty -> metaMap_ 永久泄漏 0-Blob 幽灵键</span>
+<span class="add">// Fix B: 失败摘除源块后调用 metaContainer_->EraseIfEmpty(keyL, ...)</span>
+<span class="del">// Bug C (line 845): 批量 Rewarm 第 0 项被跳过时 srcDescs[0].mediaType_ == UINT16_MAX -> MoveUp 返回 MEDIA_NONE -> 后续全部键脱离 LRU!</span>
+<span class="add">// Fix C: 从首个 prepared[j]==true 的条目（或 batch.srcBlobs.front().mediaType_）计算 srcMedia</span></pre>
+      </div>
+    </section>
+
+    <!-- CH 03: 6 P1 HIGH BUGS (INCLUDING SELF-AUDIT OF PR #1622) -->
+    <section class="chapter" id="ch3">
+      <div class="ch-head"><span class="ch-num">03</span><h2 class="ch-title">六大 P1 高危缺陷、竞态与 PR #1622 补丁严格自审</h2></div>
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 为什么这些 P1 平时看不见、一上生产就爆雷？</span>
+          <p>• <strong>F06（TLS 熔断变永封）</strong>：开发环境用 HTTP 测试全过，生产一开 HTTPS 加密或 IPv6，实例抖一下进熔断后，探针拿明文去敲加密门永远被拒，实例从此永不上线！</p>
+          <p>• <strong>F07（多 DP 失忆）</strong>：一台 8 卡机 8 个 DP 共享同一个 <code>instance_id</code>，<code>kv-conductor</code> 看到第 0 张卡注册过就跳过 1~7 号卡的历史缓存回放，重启后 7/8 缓存地图是白的！</p>
+          <p>• <strong>F09（除零击穿进程）</strong>：缩容退掉最后一台某介质节点时，分母 <code>totalSize[i]</code> 归零而分子还在滞后更新，直接触发 CPU 硬件除零异常（<code>SIGFPE</code>）把整个 MetaService 干崩！</p>
+          <p>• <strong>F11（严格自审我们自己的 PR #1622 方案二补丁！）</strong>：在我们 24 卡几千 Key 压测中它跑出了 1.523s 与 0 溢出，但读源码发现——如果未来单集群膨胀到 <strong>500 万 Key</strong>，<code>PruneColdSourceKeysBeforeDrain</code> 目前会拉取并排序全集群 Key（<code>O(N_cluster log N)</code>），应改成只对 retiring 源节点自身 Key 集按 LRU 序裁剪（<code>O(N_node log N_node)</code>）并保留裁剪前 <code>totalKeys</code>！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · P1 根因速查与关键修复补丁</span>
+          <p>• <strong>F06</strong> (<code>scheduler_server.py:609-615, 652-705</code>): <code>asyncio.open_connection</code> 缺 <code>ssl</code> 参数、未给 IPv6 加 <code>[]</code>、缺 <code>await writer.wait_closed()</code>、<code>retry_timeout is None</code> 跳过 <code>_recovery_timers.pop</code>。</p>
+          <p>• <strong>F08</strong> (<code>migration.py:173, 243, 288</code> + <code>lifecycle.py:413</code>): 仅 HTTP 400 删除未确认的 <code>operation.json</code>，409/503 留下残缺日志永久报 <code>RuntimeError</code>；<code>_kill_and_wait()</code> 跳过 <code>SIGTERM</code> 直接 <code>SIGKILL</code> 致远端 GVA 脏引用报错 <code>-2017</code>。</p>
+          <p>• <strong>F09</strong> (<code>mmc_global_allocator.h:420, 636</code> + <code>mmc_meta_manager.h:389</code>): <code>GetNeedEvictList</code> 漏写 <code>if (totalSize[i] == 0) continue;</code>，<code>GetFreeSpace</code> 缺防下溢保护，<code>Stop()</code> 先毁 <code>threadPool_</code> 后毁调用它的 <code>removeThreadPool_</code>。</p>
+          <p>• <strong>F10</strong> (<code>tracing.py:126</code> + <code>http_client.py:466</code> + <code>scheduler_client.py:506</code>): OTel <code>set_tracer_provider</code> 仅生效一次，热更后必须由新 <code>trace_provider.get_tracer()</code> 获取；TLS 缓存禁以 <code>id(obj)</code> 作键；ZMQ 超时 tombstone 需在 <code>_receive_loop</code> 周期清扫。</p>
+        </div>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-head">
+          <span class="badge b-WARN">F09 + F11 关键安全补丁（防 SIGFPE + 百万 Key 扩展性加固）</span>
+          <strong><code>mmc_global_allocator.h</code> 零除/下溢保护 &amp; 方案二 <code>memcache.patch</code> 百万 Key 局部裁剪优化</strong>
+        </div>
+        <pre class="fix-pre"><span class="del">// mmc_global_allocator.h:420 &amp; 636</span>
+<span class="del">- return totalSize[type] - usedSize[type];</span>
+<span class="add">+ return totalSize[type] &gt; usedSize[type] ? (totalSize[type] - usedSize[type]) : 0;</span>
+<span class="add">// GetNeedEvictList loop top:</span>
+<span class="add">+ if (totalSize[i] == 0) { continue; }</span>
+
+<span class="del">// PR #1622 memcache.patch:795-799 (F11 自审优化：避免全集群 O(N_cluster log N) 拷贝排序)</span>
+<span class="del">- const auto coldCandidates = metaContainer_-&gt;GetEvictCandidateKeys(media, clusterKeys);</span>
+<span class="add">+ // 仅对已快照的 srcKeysByMedia[media] 查询 LRU accessSequence 并局部 nth_element (O(N_node))</span>
+<span class="add">+ // 同时保留 prePruneTotalKeys，使 totalKeys == coldDroppedKeys + successfulKeys + failedKeys 严格守恒</span></pre>
+      </div>
+    </section>
+
+    <!-- CH 04: P2/P3 HOT-PATH PERFORMANCE OPTIMIZATIONS -->
+    <section class="chapter" id="ch4">
+      <div class="ch-head"><span class="ch-num">04</span><h2 class="ch-title">热点性能深挖（P2/P3）：Rust 65K 次堆分配风暴与 Coordinator 3× 冗余 RPC</h2></div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 为什么 128K 长文越长，调度器越慢？</span>
+          <p><strong>Rust <code>kv-conductor</code>（F12）</strong>：一条 128K 长上下文被切成上万个 KV 块。每次查询前缀树，代码在每一块上都要<strong>加两次读锁</strong>、把包含 2 个堆字符串的 <code>WorkerKey</code> 深拷贝一遍再扔掉，还要为每块新申请一个堆 <code>Vec&lt;u32&gt;</code> 来算哈希——单次请求白做多达 <strong>65,536 次 <code>malloc/free</code></strong>！改用栈数组 <code>[u32; 256]</code> + 合并单锁零克隆，查询热路径几乎做到 0 堆分配！</p>
+          <p><strong>Coordinator Python（F13）</strong>：开启 Session 亲和时，同一个请求在 1 毫秒内向 Mgmt 连续发了 <strong>3 次完全一样的 <code>GET_AVAILABLE_INSTANCES</code></strong>；同时就算生产只开 <code>INFO</code> 日志、没开 Trace 采样，每个请求依然先深拷贝整条对话 JSON 做敏感词脱敏和 <code>json.dumps</code>，全做完再丢掉！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 零拷贝改造与预期收益</span>
+          <p>• <strong><code>concurrent_tree.rs:197-229</code></strong>：单次 <code>current.read()</code> 同时取 <code>(block_hash, children.get(item).cloned())</code>；<code>active.len()==1</code> 热路径直接借用 <code>active.iter().next().unwrap()</code>，仅退出分支 <code>drain()</code> 移出所有权。</p>
+          <p>• <strong><code>hashing.rs:133-137</code> &amp; <code>lower_tier.rs:475-490</code></strong>：常见 <code>block_size &lt;= 256</code> 使用栈上 <code>[u32; 256]</code> 零堆分配；<code>lower_tier</code> 用原地 <code>active.retain(...)</code> 替代每块新建 <code>FxHashSet</code>。</p>
+          <p>• <strong><code>scheduler_client.py:1707,1736,1813</code></strong>：单请求复用首次拉取的 <code>pool</code>（减少 67% ZMQ 控制面 RPC）；<code>dispatch.py:561</code> / <code>base.py:606</code> 加 <code>logger.isEnabledFor(DEBUG)</code>，<code>tracing.py:250</code> 加 <code>span.is_recording()</code>，SSE 流解析改用 <code>bytearray</code>。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CH 05: ALL 32 REQUIREMENTS REAL-NPU VERIFICATION MATRIX -->
+    <section class="chapter" id="ch5">
+      <div class="ch-head"><span class="ch-num">05</span><h2 class="ch-title">32 项 KV 池化需求真机昇腾 910B3 全量验证矩阵（Fleet C 实测）</h2></div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · 32 项需求补丁到底哪些 100% 过关、哪些藏了真 Bug？</span>
+          <p>我们专门调动 16 张空闲昇腾 910B3（<code>179.171.2.3</code> 跑匹配版本的 <code>vllm-ascend v0.34.0-CANN9.3.0</code> + <code>MindIE-Motor</code>，<code>179.170.2.2</code> 挂齐全部 9 个第三方 C++ 库跑 ARM64 <code>g++ -std=c++17</code> 编译与单测），把 <strong>32 个需求（D01–D12、E01–E08、R01–R12）全部过了一遍真机实检</strong>！</p>
+          <p>结果非常清晰：<strong>MindIE-Motor 侧 30/32 全部 100% 绿灯通过</strong>（含之前在 D01 发现并修复后全绿的 32/32 单测），但也精准揪出了 <strong>2 项 Motor 补丁缺陷</strong>（<code>R08</code>、<code>R10</code>）和 <strong>8 项 <code>vllm-ascend</code> 补丁缺陷</strong>（例如 <code>E05</code> 居然漏写了 <code>from typing import Sequence</code> 直接 <code>NameError</code>！），证明真机全量验证绝不是走过场！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 10 项需求补丁实锤单测缺陷清单（真机抓证）</span>
+          <p>• <strong>Motor 补丁（2 项，各 1 条单测失败）</strong>：<code>R08</code> (<code>test_generate_yaml_kv_pool_worker_emits_deployment_and_hpa</code>, 26/27 pass)；<code>R10</code> (<code>test_native_engine_service_wires_hicache_and_scopes_drain_label</code>, 17/18 pass)。</p>
+          <p>• <strong>vLLM-Ascend v0.34.0 补丁（5/13 全绿，8 项有缺陷）</strong>：<code>D03 (6/6)</code>、<code>D11 (7/7)</code>、<code>E06 (14/14)</code>、<code>R05 (5/5)</code>、<code>R12 (5/5)</code> 全部 100% 通过！缺陷项：<strong><code>E05</code></strong> 缺失 <code>Sequence</code> 导入 <code>NameError</code>；<strong><code>E03</code></strong> (18/19，<code>test_connector_stats_and_prom_metrics</code>)；<strong><code>D07</code></strong> (3/4，G4 指纹漂移检测)；<strong><code>D12</code></strong> (9/10，disabled lease 拒收)；<strong><code>R09</code></strong> (12/13，lazy EC 注册)；<strong><code>D09</code></strong> (11/14，TP2×PCP2 跨布局)；<strong><code>D06</code></strong> (5/9，fail-open 隔离)；<strong><code>R04</code></strong> (7/11，consumer 直查恢复)。</p>
+          <p>• <strong>MemCache C++17（18 项全检）</strong>：<code>D03</code>、<code>D04</code>、<code>D08</code>、<code>D09</code>、<code>E04</code> <strong>5/5 独立 C++17 单测在 ARM64 实机编译运行 100% PASS</strong>；<code>14/18</code> 需求新增头文件 100% 语法零错误，其余大型集成 UT 需完整 CMake 链接 <code>libmf_memcache.so</code>。</p>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto">
+        <table style="table-layout:fixed;width:100%">
+          <colgroup><col style="width:7%"/><col style="width:33%"/><col style="width:20%"/><col style="width:20%"/><col style="width:20%"/></colgroup>
+          <thead><tr><th>ID</th><th>需求名称</th><th>MindIE-Motor (910B3)</th><th>vLLM-Ascend v0.34 (910B3)</th><th>MemCache C++17 (ARM64)</th></tr></thead>
+          <tbody><tr><td class='mono' style='font-weight:800'>D01</td><td style='font-size:11.6px'>D01-conditional-disaggregation</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>32 passed in 1.98s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D02</td><td style='font-size:11.6px'>D02-inflight-prefix-coalescing-and-approx-routing</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>20 passed in 2.10s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D03</td><td style='font-size:11.6px'>D03-worker-kv-event-consolidator</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>18 passed in 2.10s</span></td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>6 passed in 0.11s</span></td><td><span class='c-good'>UT PASS</span> (1)<br/><span style='font-size:10.3px;color:var(--ink-3)'>hdr 3/3 · cpp 1/2</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D04</td><td style='font-size:11.6px'>D04-ssd-frequency-admission-filter</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>13 passed in 1.41s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span class='c-good'>UT PASS</span> (1)<br/><span style='font-size:10.3px;color:var(--ink-3)'>hdr 11/12 · cpp 8/11</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D05</td><td style='font-size:11.6px'>D05-late-binding-queue-wspt-temperature</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>29 passed in 2.37s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D06</td><td style='font-size:11.6px'>D06-branch-sharded-indexer-and-unified-connector</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>12 passed in 0.92s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>4 failed, 5 passed, 3 warnings in 20</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 4/4</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 3/4</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D07</td><td style='font-size:11.6px'>D07-context-as-a-service-g4-nds</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>13 passed in 1.84s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>1 failed, 3 passed, 3 warnings in 13</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 3/3</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 3/3</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D08</td><td style='font-size:11.6px'>D08-prefix-grouped-hotness-drain</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>19 passed in 1.30s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span class='c-good'>UT PASS</span> (1)<br/><span style='font-size:10.3px;color:var(--ink-3)'>hdr 4/4 · cpp 3/3</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D09</td><td style='font-size:11.6px'>D09-ub-heterogeneous-parallel-and-hw-qos</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>12 passed in 2.01s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>3 failed, 11 passed, 17 warnings in </span></td><td><span class='c-good'>UT PASS</span> (1)<br/><span style='font-size:10.3px;color:var(--ink-3)'>hdr 10/10 · cpp 4/7</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D10</td><td style='font-size:11.6px'>D10-hit-aware-mrc-tco-planner</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>27 passed in 2.39s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D11</td><td style='font-size:11.6px'>D11-ttft-virtual-clock-routing</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>24 passed in 1.42s</span></td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>7 passed, 3 warnings in 16.87s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>D12</td><td style='font-size:11.6px'>D12-cross-prefill-hbm-p2p-and-pooling</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>17 passed in 1.56s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>1 failed, 9 passed, 3 warnings in 16</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 2/3</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 1/1</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E01</td><td style='font-size:11.6px'>E01-unified-pod-level-kv-migration</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>25 passed in 2.24s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E02</td><td style='font-size:11.6px'>E02-multi-tenant-kv-quota-and-fair-share</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>18 passed in 1.60s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 6/7</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 4/6</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E03</td><td style='font-size:11.6px'>E03-kv-offload-quantization-and-compression</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>14 passed in 1.24s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>1 failed, 18 passed, 3 warnings in 1</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E04</td><td style='font-size:11.6px'>E04-slab-defrag-and-hot-config-reload</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>20 passed in 0.41s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span class='c-good'>UT PASS</span> (1)<br/><span style='font-size:10.3px;color:var(--ink-3)'>hdr 5/5 · cpp 4/5</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E05</td><td style='font-size:11.6px'>E05-preempt-offload-and-hisparse-pool-synergy</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>14 passed in 1.26s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>3 warnings, 1 error in 15.85s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E06</td><td style='font-size:11.6px'>E06-kv-checksum-quarantine-and-release-warmer</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>12 passed in 1.98s</span></td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>14 passed, 3 warnings in 15.57s</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 2/2</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 0/0</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E07</td><td style='font-size:11.6px'>E07-fast-kv-event-broadcast</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>15 passed in 1.04s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 4/5</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 5/6</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>E08</td><td style='font-size:11.6px'>E08-long-request-hot-dp-shield</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>17 passed in 1.50s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R01</td><td style='font-size:11.6px'>R01-agent-hint-memcache-lifecycle</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>18 passed in 1.53s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 1/1</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 2/2</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R02</td><td style='font-size:11.6px'>R02-topology-aware-remote-scoring</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>24 passed in 1.58s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R03</td><td style='font-size:11.6px'>R03-hot-prefix-dynamic-replication</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>19 passed in 2.14s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 6/6</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 3/3</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R04</td><td style='font-size:11.6px'>R04-decode-pool-recovery-and-buffering</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>20 passed in 1.97s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>4 failed, 7 passed, 3 warnings in 16</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R05</td><td style='font-size:11.6px'>R05-metaservice-snapshot-replay</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>16 passed in 1.23s</span></td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>5 passed, 3 warnings in 13.42s</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 12/12</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 8/8</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R06</td><td style='font-size:11.6px'>R06-multi-model-kv-events-and-hybrid-v1</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>13 passed in 1.23s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 2/2</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 2/3</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R07</td><td style='font-size:11.6px'>R07-all-hardware-standalone-drain-warmup</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>19 passed in 1.48s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 4/4</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 2/2</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R08</td><td style='font-size:11.6px'>R08-cpu-only-storage-pool-and-hpa</td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>1 failed, 26 passed in 1.60s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 5/5</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 2/2</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R09</td><td style='font-size:11.6px'>R09-epd-ecmemcache-and-skip-encode</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>27 passed in 1.93s</span></td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>1 failed, 12 passed, 3 warnings in 1</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R10</td><td style='font-size:11.6px'>R10-sglang-memcache-pool-and-migration</td><td><span class='c-bad'>FAIL</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>1 failed, 17 passed in 1.82s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--accent);font-weight:700'>hdr 1/1</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>cpp 0/1</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R11</td><td style='font-size:11.6px'>R11-metaservice-ha-and-conductor-replicas</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>35 passed in 1.57s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr>
+<tr><td class='mono' style='font-weight:800'>R12</td><td style='font-size:11.6px'>R12-unified-config-blocksize-and-observability</td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>22 passed in 5.22s</span></td><td><span class='c-good'>PASS</span><br/><span style='font-size:10.3px;color:var(--ink-3)'>5 passed in 0.50s</span></td><td><span style='color:var(--ink-3)'>N/A</span></td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CH 06: FLEET B 16x ASCEND 910B3 LIVE E2E BENCHMARK (R02 / D07 / E02) -->
+    <section class="chapter" id="ch6">
+      <div class="ch-head"><span class="ch-num">06</span><h2 class="ch-title">16 卡 910B3 端到端增补实测（R02 / D07 / E02）与硬件遥测档案</h2></div>
+
+      <div class="kpi-strip">
+        <div class="kpi-box k-green">
+          <div class="kpi-big">-56.0%</div>
+          <div class="kpi-lbl">R02 Mixed TTFT P95</div>
+          <div class="kpi-sub">5,653ms → 2,485ms · QPS +5.3%</div>
+        </div>
+        <div class="kpi-box k-blue">
+          <div class="kpi-big">-26.2%</div>
+          <div class="kpi-lbl">R02 Zipf 热前缀 P95</div>
+          <div class="kpi-sub">16,384ms → 12,092ms · P50 -8.6%</div>
+        </div>
+        <div class="kpi-box k-amber">
+          <div class="kpi-big">6,946 单</div>
+          <div class="kpi-lbl">7 组满载实测 · 0 报错</div>
+          <div class="kpi-sub">16×910B3 (8P+8D) + 128 GiB 池</div>
+        </div>
+        <div class="kpi-box k-red">
+          <div class="kpi-big">100% / 925GB</div>
+          <div class="kpi-lbl">实机硬件满载抓证</div>
+          <div class="kpi-sub">Prefill 8卡齐峰 100% · 4,071 W</div>
+        </div>
+      </div>
+
+      <div class="dual">
+        <div class="dual-col dual-plain">
+          <span class="dual-tag">通俗讲解 · R02 为什么大胜？D07 和 E02 为什么亮黄牌？</span>
+          <p>我们在同 RoCE 平面（<code>10.20.15.x</code>）拉起 <strong>16 张昇腾 910B3（<code>179.171.2.2</code> 8P + <code>179.171.2.3</code> 8D + <code>128 GiB</code> MemCache 池）</strong>，连续跑了 7 组满载对比（<code>6,946</code> 条真实流式请求、<strong>0 报错</strong>，<code>179.171.2.2</code> 8 卡 AI Core 峰值飙满 <strong>100.0% / 2,918 W / 92.8% HBM</strong>）：</p>
+          <p>• <strong>R02（热前缀扩散调度）完胜！</strong>热点问题涌入时，原版亲和把 80% 流量全堵死在 1~2 张卡上；R02 把热前缀平摊到温副本卡上，<strong>Mixed 场景 P95 暴降 56.0%</strong>（热请求 P95 更是狂降 <strong>-61.6%</strong>），Zipf 热点 P95 也降 <strong>-26.2%</strong>，QPS 同步涨 <strong>+3.8%~+5.3%</strong>！</p>
+          <p>• <strong>D07 与 E02 客观测出真实短板（绝不报喜不报忧）：</strong>单独开 <code>D07</code> 缺少已修复的 vLLM 端准入配合，反致路由抖动、P95 涨至 <code>11.8s</code>；<code>E02</code> 虽然把 VIP 中位 TTFT 压低 <strong>-8.6%</strong>（整体 P50 <strong>-10.2%</strong>），但在全 8P 饱和时因缺少真抢占导致尾部 P95 翻倍至 <code>21.0s</code>——生产必须配合 <strong>D01 修复版 + R02</strong> 或预留专属 VIP 通道！</p>
+        </div>
+        <div class="dual-col dual-pro">
+          <span class="dual-tag">专业剖析 · 同平面 16 卡硬件指标与三项需求实测结论</span>
+          <p>• <strong>实机集群拓扑</strong>：<code>179.171.2.2</code>（8×910B3 Prefill + MetaService + 64 GiB LS0 + Coordinator + <code>kv-conductor</code>）与 <code>179.171.2.3</code>（8×910B3 Decode + 64 GiB LS1）同属 <code>10.20.15.x</code> RoCE 平面；5s 粒度 <code>npu-smi</code> 遥测记录到双机合并峰值显存 <strong><code>924.8 GB</code></strong>（<code>475.3 GB</code> @ 92.8% + <code>449.5 GB</code> @ 87.8%）、合并峰值功耗 <strong><code>4,071 W</code></strong>（<code>2,917.9 W</code> + <code>1,153.1 W</code>）。</p>
+          <p>• <strong>R02 推荐直接合入生产</strong>：无需改动 vLLM 引擎内核，纯调度层热点扩散即可把高并发 Mixed 尾部 P95 从 <code>5,653 ms</code> 压至 <code>2,485 ms</code>（<code>-56.0%</code>）、E2E P95 压降 <code>-34.2%</code>。</p>
+          <p>• <strong>D07 / E02 准入条件</strong>：<code>D07</code> 需先修复 Fleet C 检出的 vLLM 端 G4 指纹漂移单测失败后再合入；<code>E02</code> 需增加 VIP 最小保留实例（Hard Reservation）避免高饱和下的长尾饥饿。</p>
+        </div>
+      </div>
+
+      <figure class="fig">
+        <div class="fig-hdr">
+          <span class="fig-title">图 6a · 16 卡 910B3（8P+8D）实测 TTFT P95 对比（ms · 越低越好 ↓）</span>
+          <span class="fig-hint">Fleet B 7 组实测 · 6,946 条真实 Qwen3-8B 请求 · 0 报错</span>
+        </div>
+        <div id="c-fb-p95"></div>
+        <figcaption class="fig-cap"><strong>R02 在 Zipf 与 Mixed 两种高压负载下双双压降尾部延迟（-26.2% / -56.0%）；D07 与 E02 尾部反劣化根因已定位。</strong>悬停柱条查看精确 P50 / P95 / QPS 指标。</figcaption>
+      </figure>
+
+      <div style="overflow-x:auto">
+        <table style="table-layout:fixed;width:100%">
+          <colgroup><col style="width:24%"/><col style="width:12%"/><col style="width:15%"/><col style="width:16%"/><col style="width:18%"/><col style="width:15%"/></colgroup>
+          <thead><tr><th>测试臂（90s）与负载</th><th>请求/报错</th><th>QPS</th><th>TTFT P50</th><th>TTFT P95</th><th>实测结论</th></tr></thead>
+          <tbody>
+            <tr><td style="font-weight:700"><span class="mono">base_zipf</span><br/><span style="font-size:10.3px;color:var(--ink-3)">Zipf 超热前缀</span></td><td class="mono">1103 / 0</td><td class="mono">11.68</td><td class="mono">731.6 ms</td><td class="mono">16384.5 ms</td><td>Zipf 基线</td></tr>
+            <tr class="row-hi"><td style="font-weight:800"><span class="mono">r02_zipf (R02)</span><br/><span style="font-size:10.3px;color:var(--ink-3)">Zipf 超热前缀</span></td><td class="mono">1141 / 0</td><td class="mono c-good">12.12<br/>(+3.8%)</td><td class="mono c-good">668.6 ms<br/>(-8.6%)</td><td class="mono c-good">12092.2 ms<br/>(-26.2%)</td><td><span class="badge b-OK">推荐合入</span></td></tr>
+            <tr><td style="font-weight:700"><span class="mono">base_mixed</span><br/><span style="font-size:10.3px;color:var(--ink-3)">80%热 + 20%冷</span></td><td class="mono">1148 / 0</td><td class="mono">12.10</td><td class="mono">715.8 ms</td><td class="mono">5653.1 ms</td><td>Mixed 基线</td></tr>
+            <tr class="row-hi"><td style="font-weight:800"><span class="mono">r02_mixed (R02)</span><br/><span style="font-size:10.3px;color:var(--ink-3)">80%热 + 20%冷</span></td><td class="mono">1203 / 0</td><td class="mono c-good">12.74<br/>(+5.3%)</td><td class="mono c-good">712.7 ms<br/>(E2E -34%)</td><td class="mono c-good">2484.9 ms<br/>(-56.0%!)</td><td><span class="badge b-OK">全场最佳</span></td></tr>
+            <tr><td style="font-weight:700"><span class="mono">d07_mixed (D07)</span><br/><span style="font-size:10.3px;color:var(--ink-3)">80%热 + 20%冷</span></td><td class="mono">1075 / 0</td><td class="mono c-bad">11.37<br/>(-6.0%)</td><td class="mono">721.6 ms</td><td class="mono c-bad">11807.6 ms<br/>(+108.9%)</td><td><span class="badge b-CRIT">需修 G4</span></td></tr>
+            <tr><td style="font-weight:700"><span class="mono">base_dual_tenant</span><br/><span style="font-size:10.3px;color:var(--ink-3)">双租户 75/25</span></td><td class="mono">661 / 0</td><td class="mono">6.89</td><td class="mono">5384.1 ms</td><td class="mono">10980.0 ms</td><td>双租户基线</td></tr>
+            <tr><td style="font-weight:700"><span class="mono">e02_dual_tenant</span><br/><span style="font-size:10.3px;color:var(--ink-3)">双租户 75/25</span></td><td class="mono">615 / 0</td><td class="mono c-bad">6.33<br/>(-8.1%)</td><td class="mono c-good">4836.2 ms<br/>(-10.2%)</td><td class="mono c-bad">20959.5 ms<br/>(+90.9%)</td><td><span class="badge b-WARN">P50优P95劣</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="break-inside:avoid;page-break-inside:avoid">
+      <h3 style="font-size:15px;margin:18px 0 10px">6.1 原始真机审计数据与高清 PDF 下载</h3>
+      <div class="dl-grid">
+        <a class="dl-card" href="./repo_bug_optimization_audit.pdf" download>
+          <strong>完整 A4 高清矢量 PDF 报告</strong>
+          <span>repo_bug_optimization_audit.pdf · 14 项 Bug + 32 需求 + 16 卡实测</span>
+        </a>
+        <a class="dl-card" href="./data/fleet_b_16npu_results.json" target="_blank">
+          <strong>Fleet B 16 卡端到端实测 JSON</strong>
+          <span>data/fleet_b_16npu_results.json · 6,946 单 · 0 报错</span>
+        </a>
+        <a class="dl-card" href="./data/fc_32req_npu_audit.json" target="_blank">
+          <strong>32 需求 Motor 真机审计 JSON</strong>
+          <span>data/fc_32req_npu_audit.json · 179.171.2.3 实测</span>
+        </a>
+        <a class="dl-card" href="./data/fc_13req_vllm34_audit.json" target="_blank">
+          <strong>13 需求 vLLM-Ascend v0.34 JSON</strong>
+          <span>data/fc_13req_vllm34_audit.json · 179.171.2.3 CANN 9.3 实测</span>
+        </a>
+        <a class="dl-card" href="./data/fc_18req_cpp_audit_v2.json" target="_blank">
+          <strong>18 需求 C++17 MemCache JSON</strong>
+          <span>data/fc_18req_cpp_audit_v2.json · 179.170.2.2 ARM64 实测</span>
+        </a>
+      </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="sheet-foot">
+    <span>MindIE-Motor &amp; Ascend/MemCache 深度代码审计与 32 需求真机验证白皮书</span>
+    <span><a href="../../" style="color:var(--accent);text-decoration:none;font-weight:700">← 返回 PR Reviewer 报告库首页</a></span>
+  </footer>
+</article>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? '深色' : '浅色';
+}
+
+const tipEl = document.getElementById('tip');
+function showTip(e, html) {
+  tipEl.innerHTML = html;
+  tipEl.style.display = 'block';
+  const x = Math.min(window.innerWidth - 310, e.clientX + 14);
+  const y = Math.min(window.innerHeight - 160, e.clientY + 14);
+  tipEl.style.left = Math.max(8, x) + 'px';
+  tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+function drawLineChart(elId, opts) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const W = opts.w || 920, H = opts.h || 255;
+  const pad = { t: 18, r: opts.y2Max ? 54 : 20, b: 30, l: 48 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(opts.xLabels.length, 2);
+  const xp = i => pad.l + (i / (n - 1)) * iw;
+  const yp = (v, ym, isLog) => {
+    if (v === null || v === undefined) return null;
+    if (isLog) {
+      const lv = Math.log10(Math.max(100, v)), l0 = Math.log10(500), l1 = Math.log10(ym);
+      return pad.t + ih * (1 - Math.min(1, Math.max(0, (lv - l0) / (l1 - l0))));
+    }
+    return pad.t + ih * (1 - Math.min(1, Math.max(0, v / ym)));
+  };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="user-select:none">`;
+  svg += `<rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" rx="5" fill="var(--svg-bg)"/>`;
+  (opts.bands || []).forEach((b, idx) => {
+    const x1 = xp(b.i0), x2 = xp(b.i1);
+    if (idx % 2 === 0) svg += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2-x1).toFixed(1)}" height="${ih}" fill="var(--line)" opacity="0.45"/>`;
+    if (x2 - x1 > 34) svg += `<text x="${((x1+x2)/2).toFixed(1)}" y="${pad.t+12}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink-3)">${b.label}</text>`;
+  });
+  (opts.yTicks || [0,25,50,75,100]).forEach(yv => {
+    const y = yp(yv, opts.yMax, opts.logY);
+    svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    svg += `<text x="${pad.l-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.yFmt(yv)}</text>`;
+  });
+  if (opts.y2Max && opts.y2Ticks) {
+    opts.y2Ticks.forEach(yv => {
+      const y = yp(yv, opts.y2Max, false);
+      svg += `<text x="${W-pad.r+6}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.y2Fmt(yv)}</text>`;
+    });
+  }
+  (opts.vMarkers || []).forEach(vm => {
+    const x = xp(vm.idx);
+    svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t+ih}" stroke="${vm.color}" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+    const anc = vm.align || 'start', dx = anc === 'end' ? -5 : 5;
+    svg += `<text x="${(x+dx).toFixed(1)}" y="${pad.t+(vm.dy||14)}" text-anchor="${anc}" font-size="10.2" font-weight="800" fill="${vm.color}">${vm.label}</text>`;
+  });
+  opts.series.forEach(s => {
+    let d = '', pts = [], started = false;
+    s.data.forEach((v, i) => {
+      const y = yp(v, s.y2 ? opts.y2Max : opts.yMax, s.y2 ? false : opts.logY);
+      if (y === null || isNaN(y)) { started = false; return; }
+      const x = xp(i);
+      d += (started ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : ` M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      pts.push([x, y]);
+      started = true;
+    });
+    if (s.area && pts.length > 1) {
+      const base = pad.t + ih;
+      const ad = `M ${pts[0][0].toFixed(1)} ${base} ` + pts.map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1][0].toFixed(1)} ${base} Z`;
+      svg += `<path d="${ad}" fill="${s.color}" opacity="0.11"/>`;
+    }
+    if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  (opts.callouts || []).forEach(c => {
+    svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="7" fill="var(--paper)" stroke="${c.color}" stroke-width="1.5" opacity="0.96"/>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+15}" text-anchor="middle" font-size="10.2" font-weight="800" fill="${c.color}">${c.l1}</text>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+28}" text-anchor="middle" font-size="9.5" fill="var(--ink-2)">${c.l2}</text>`;
+  });
+  const step = Math.max(1, Math.floor(n / 10));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${xp(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.xLabels[i]}</text>`;
+  }
+  svg += `<line class="ch-line" x1="0" y1="${pad.t}" x2="0" y2="${pad.t+ih}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>`;
+  svg += `<rect class="ch-zone" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+
+  const hz = el.querySelector('.ch-zone'), ch = el.querySelector('.ch-line');
+  hz.addEventListener('mousemove', e => {
+    const r = hz.getBoundingClientRect();
+    const idx = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
+    const x = xp(idx);
+    ch.setAttribute('x1', x); ch.setAttribute('x2', x); ch.setAttribute('opacity', '0.45');
+    let html = `<div style="font-weight:800;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.3);padding-bottom:3px">${opts.tipHdr(idx)}</div>`;
+    opts.series.forEach(s => {
+      const v = s.data[idx];
+      html += `<div style="display:flex;justify-content:space-between;gap:14px"><span><span style="color:${s.color}">●</span> ${s.name}</span><strong>${(v===null||v===undefined)?'—':s.fmt(v)}</strong></div>`;
+    });
+    showTip(e, html);
+  });
+  hz.addEventListener('mouseleave', () => { ch.setAttribute('opacity', '0'); hideTip(); });
+}
+
+function drawBars(elId, groups) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = groups.map(g => {
+    const mx = Math.max(...g.items.map(it => it.v), 1);
+    return `<div class="bg-grp"><div class="bg-ttl">${g.title}</div>` + g.items.map(it => {
+      const pct = Math.max(3, it.v / mx * 100);
+      return `<div class="hbar"><div class="hbar-top"><span>${it.n}</span><strong class="mono" style="color:${it.c}">${it.t}</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${it.c}"></div></div></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+}
+
+// Top nav scroll-spy
+const navAs = [...document.querySelectorAll('.toc-a')];
+const navSecs = navAs.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 110;
+  let cur = navAs[0];
+  for (let i = 0; i < navSecs.length; i++) if (navSecs[i].offsetTop <= y) cur = navAs[i];
+  navAs.forEach(a => a.classList.toggle('active', a === cur));
+}, { passive: true });
+
+
+drawBars('c-audit-cpu', [
+  { title: 'P0 Bug #1 (zmq::DONTWAIT) 真机实测 kv-conductor CPU 占用 (%) — 越低越好 ↓', items: [
+    { n: '24卡集群 179.180.4.2 (12P+1池=13订阅 · 现行代码)', v: 1272.0, c: '#BE123C', t: '1,272% CPU (12.72 颗 Kunpeng 核满转!)' },
+    { n: '16卡集群 179.171.2.2 (8P+1池=9订阅 · 100% 空载!)', v: 899.9, c: '#B45309', t: '899.9% CPU (精确 9.00 核白烧!)' },
+    { n: '★ 修复后 flags=0 (ZMQ_RCVTIMEO=500ms 生效)', v: 0.8, c: '#047857', t: '< 1.0% CPU (省 9–13 颗核心 · >1,000× 降耗!)' }
+  ]}
+]);
+
+drawBars('c-fb-p95', [
+  { title: 'Mixed 混合负载 TTFT P95 (ms · 越低越好 ↓)', items: [
+    { n: 'Baseline (原版 8P+8D)', v: 5653.1, c: '#64748B', t: '5653.1 ms · QPS 12.10' },
+    { n: '★ R02 热前缀扩散', v: 2484.9, c: '#047857', t: '2484.9 ms (-56.0%!) · QPS 12.74 (+5.3%)' },
+    { n: 'D07 单独开启 (缺vLLM端G4修复)', v: 11807.6, c: '#BE123C', t: '11807.6 ms (+108.9% 抖动)' }
+  ]},
+  { title: 'Zipf 超热前缀 & 双租户 TTFT P95 (ms · 越低越好 ↓)', items: [
+    { n: 'Zipf Baseline', v: 16384.5, c: '#64748B', t: '16384.5 ms · P50 731.6 ms' },
+    { n: '★ Zipf + R02 热前缀扩散', v: 12092.2, c: '#1D4ED8', t: '12092.2 ms (-26.2%) · P50 668.6 ms (-8.6%)' },
+    { n: 'Dual-Tenant Baseline', v: 10980.0, c: '#64748B', t: '10980.0 ms · P50 5384.1 ms' },
+    { n: 'Dual-Tenant + E02 (P50 -10% / P95 劣化)', v: 20959.5, c: '#B45309', t: '20959.5 ms (+90.9% 尾部饥饿)' }
+  ]}
+]);
+</script>
+</body>
+</html>

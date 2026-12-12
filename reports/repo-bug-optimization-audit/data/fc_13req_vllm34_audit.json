@@ -1,0 +1,119 @@
+[
+  {
+    "req_id": "D03",
+    "req": "D03-worker-kv-event-consolidator",
+    "apply": "PASS",
+    "status": "PASS",
+    "summary": "6 passed in 0.11s",
+    "fail_tail": "",
+    "elapsed_s": 2.18
+  },
+  {
+    "req_id": "D06",
+    "req": "D06-branch-sharded-indexer-and-unified-connector",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "4 failed, 5 passed, 3 warnings in 20.77s",
+    "fail_tail": "nd will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.finitef\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/ut/distributed/test_ascend_unified_connector.py::TestAscendUnifiedConnectorEndToEnd::test_layerwise_dual_stream_flow_with_hma_multigroup_blocks\nFAILED tests/ut/distributed/test_ascend_unified_connector.py::TestAscendUnifiedConnectorEndToEnd::test_pool_failure_is_isolated_when_fail_open_enabled\nFAILED tests/ut/distributed/test_ascend_unified_connector.py::TestAscendUnifiedConnectorEndToEnd::test_pool_failure_raises_when_fail_open_disabled_and_p2p_always_raises\nFAILED tests/ut/distributed/test_ascend_unified_connector.py::TestAscendUnifiedConnectorEndToEnd::test_registration_and_global_memfabric_te_handle_dedup\n4 failed, 5 passed, 3 warnings in 20.77s\n",
+    "elapsed_s": 25.71
+  },
+  {
+    "req_id": "D07",
+    "req": "D07-context-as-a-service-g4-nds",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "1 failed, 3 passed, 3 warnings in 13.54s",
+    "fail_tail": "ill be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.isfinited\")\n\n../../usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49\n  /usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.finitef\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/ut/distributed/ascend_store/test_memcache_g4_nds.py::TestMemcacheG4Nds::test_compute_g4_layout_fingerprint_detects_model_dtype_and_parallel_drift\n1 failed, 3 passed, 3 warnings in 13.54s\n",
+    "elapsed_s": 18.24
+  },
+  {
+    "req_id": "D09",
+    "req": "D09-ub-heterogeneous-parallel-and-hw-qos",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "3 failed, 11 passed, 17 warnings in 16.74s",
+    "fail_tail": "3/lib/python3.12/site-packages/torch/jit/_script.py:365: 14 warnings\n  /usr/local/python3.12.13/lib/python3.12/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.\n    warnings.warn(\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/ut/distributed/ascend_store/test_ub_qos_and_canonical_layout.py::TestCanonicalHeterogeneousLayout::test_ac2_deepseek_v4_tp2xpcp2_to_tp4xpcp1_100pct_hit_and_bit_exact\nFAILED tests/ut/distributed/ascend_store/test_ub_qos_and_canonical_layout.py::TestCanonicalHeterogeneousLayout::test_legacy_mode_unchanged_and_hybrid_mamba_preserves_pcp_shard\nFAILED tests/ut/distributed/ascend_store/test_ub_qos_and_canonical_layout.py::TestCanonicalHeterogeneousLayout::test_small_io_risk_warning_and_backend_transfer_plan\n3 failed, 11 passed, 17 warnings in 16.74s\n",
+    "elapsed_s": 22.03
+  },
+  {
+    "req_id": "D11",
+    "req": "D11-ttft-virtual-clock-routing",
+    "apply": "PASS",
+    "status": "PASS",
+    "summary": "7 passed, 3 warnings in 16.87s",
+    "fail_tail": "",
+    "elapsed_s": 22.14
+  },
+  {
+    "req_id": "D12",
+    "req": "D12-cross-prefill-hbm-p2p-and-pooling",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "1 failed, 9 passed, 3 warnings in 16.20s",
+    "fail_tail": " next release; use triton.language.extra.cann.libdevice.isfinited instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.isfinited\")\n\n../../usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49\n  /usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.finitef\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/ut/distributed/ascend_store/test_p2p_prefix_transfer.py::TestLookupKeyServerAndD2DPullerIntegration::test_lookup_server_disabled_lease_manager_returns_clean_rejection\n1 failed, 9 passed, 3 warnings in 16.20s\n",
+    "elapsed_s": 21.25
+  },
+  {
+    "req_id": "E03",
+    "req": "E03-kv-offload-quantization-and-compression",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "1 failed, 18 passed, 3 warnings in 15.87s",
+    "fail_tail": "inited is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.isfinited\")\n\n../../usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49\n  /usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.finitef\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/ut/distributed/kv_transfer/test_kv_codec.py::TestBufferTransferAndMetricsWiring::test_connector_stats_and_prom_metrics\n1 failed, 18 passed, 3 warnings in 15.87s\n",
+    "elapsed_s": 20.96
+  },
+  {
+    "req_id": "E05",
+    "req": "E05-preempt-offload-and-hisparse-pool-synergy",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "3 warnings, 1 error in 15.85s",
+    "fail_tail": "ed and will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.isfinited\")\n\n../../usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49\n  /usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.finitef\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nERROR tests/ut/kv_offload/test_preempt_pool_spill.py - NameError: name 'Seque...\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n3 warnings, 1 error in 15.85s\n",
+    "elapsed_s": 20.9
+  },
+  {
+    "req_id": "E06",
+    "req": "E06-kv-checksum-quarantine-and-release-warmer",
+    "apply": "PASS",
+    "status": "PASS",
+    "summary": "14 passed, 3 warnings in 15.57s",
+    "fail_tail": "",
+    "elapsed_s": 20.7
+  },
+  {
+    "req_id": "R04",
+    "req": "R04-decode-pool-recovery-and-buffering",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "4 failed, 7 passed, 3 warnings in 16.82s",
+    "fail_tail": "nguage.extra.cann.libdevice.finitef instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.finitef\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/ut/distributed/ascend_store/test_decode_pool_recovery.py::TestPoolSchedulerR04Integration::test_backward_compat_save_decode_cache_without_r04_saves_first_block\nFAILED tests/ut/distributed/ascend_store/test_decode_pool_recovery.py::TestPoolSchedulerR04Integration::test_consumer_direct_pool_lookup_for_resume_and_buffered_requests\nFAILED tests/ut/distributed/ascend_store/test_decode_pool_recovery.py::TestPoolSchedulerR04Integration::test_producer_pool_spool_only_marks_meta_and_releases_hbm_immediately\nFAILED tests/ut/distributed/ascend_store/test_decode_pool_recovery.py::TestPoolSchedulerR04Integration::test_short_output_skipped_and_long_output_batched_by_stride_8\n4 failed, 7 passed, 3 warnings in 16.82s\n",
+    "elapsed_s": 22.1
+  },
+  {
+    "req_id": "R05",
+    "req": "R05-metaservice-snapshot-replay",
+    "apply": "PASS",
+    "status": "PASS",
+    "summary": "5 passed, 3 warnings in 13.42s",
+    "fail_tail": "",
+    "elapsed_s": 18.08
+  },
+  {
+    "req_id": "R09",
+    "req": "R09-epd-ecmemcache-and-skip-encode",
+    "apply": "PASS",
+    "status": "FAIL",
+    "summary": "1 failed, 12 passed, 3 warnings in 15.30s",
+    "fail_tail": " will be removed in the next release; use triton.language.extra.cann.libdevice.isfinited instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.isfinited\")\n\n../../usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49\n  /usr/local/python3.12.13/lib/python3.12/site-packages/triton/language/extra/cann/extension/math_ops.py:49: FutureWarning: triton.language.extra.cann.extension.finitef is deprecated and will be removed in the next release; use triton.language.extra.cann.libdevice.finitef instead.\n    @_deprecated(replacement=\"triton.language.extra.cann.libdevice.finitef\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/ut/distributed/ec_transfer/test_ec_memcache_r09.py::TestECMemcacheConnectorR09::test_register_connector_lazily_registers_ec_memcache_connector\n1 failed, 12 passed, 3 warnings in 15.30s\n",
+    "elapsed_s": 20.39
+  },
+  {
+    "req_id": "R12",
+    "req": "R12-unified-config-blocksize-and-observability",
+    "apply": "PASS",
+    "status": "PASS",
+    "summary": "5 passed in 0.50s",
+    "fail_tail": "",
+    "elapsed_s": 2.28
+  }
+]

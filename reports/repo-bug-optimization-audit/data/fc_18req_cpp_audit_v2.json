@@ -1,0 +1,427 @@
+[
+  {
+    "req_id": "D03",
+    "req": "D03-worker-kv-event-consolidator",
+    "apply": "PASS",
+    "headers_syntax": "3/3",
+    "cpp_compile_syntax": "1/2",
+    "ut_results": [
+      {
+        "file": "test_mmc_kv_event_local_sink.cpp",
+        "status": "PASS",
+        "summary": "[  OK  ] MmcLocalEventSinkTest.BatcherNoOpWhenDisabledAndIsolatesCallbackExceptions | [SUMMARY] passed=4 failed=0"
+      }
+    ],
+    "elapsed_s": 12.89,
+    "cpp_errors": [
+      "mmc_local_service_default.cpp: In file included from /tmp/fc_cpp_D03/src/memcache/csrc/local_service/mmc_local_service_default.cpp:28:"
+    ]
+  },
+  {
+    "req_id": "D04",
+    "req": "D04-ssd-frequency-admission-filter",
+    "apply": "PASS",
+    "headers_syntax": "11/12",
+    "cpp_compile_syntax": "8/11",
+    "ut_results": [
+      {
+        "file": "mmc_config_reload_utils.cpp",
+        "status": "SYNTAX_OK_NEEDS_CMAKE_LINK",
+        "err": [
+          "/usr/bin/ld: /tmp/ccpd9v3p.o: in function `ock::mmc::GetValidatedInt(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, ock::mmc::KVParser&, ock::mmc::MmcRef<ock::mmc::Validator> const&, int&)':",
+          "mmc_config_reload_utils.cpp:(.text+0x4dc): undefined reference to `ock::mmc::KVParser::GetItem(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&)'"
+        ]
+      },
+      {
+        "file": "test_mmc_config_reload_whitelist.cpp",
+        "status": "SYNTAX_OK_NEEDS_CMAKE_LINK",
+        "err": [
+          "/usr/bin/ld: /tmp/ccRoHW4K.o: in function `TestMmcConfigReloadWhitelist_WhitelistCoversSharedAndServiceItems::Body()':",
+          "test_mmc_config_reload_whitelist.cpp:(.text+0x2b4): undefined reference to `ock::mmc::IsDynamicConfigKey(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)'"
+        ]
+      },
+      {
+        "file": "test_mmc_meta_config_reload.cpp",
+        "status": "SYNTAX_OK_NEEDS_CMAKE_LINK",
+        "err": [
+          "/usr/bin/ld: /tmp/cczx0T6g.o: in function `TestMmcMetaConfigReload::SetUp()':",
+          "test_mmc_meta_config_reload.cpp:(.text._ZN23TestMmcMetaConfigReload5SetUpEv[_ZN23TestMmcMetaConfigReload5SetUpEv]+0x34): undefined reference to `ock::mmc::MFLoggerApi::LoadLibrary()'"
+        ]
+      },
+      {
+        "file": "ssd_admission_filter_test.cpp",
+        "status": "PASS",
+        "summary": "[  OK  ] SsdAdmissionFilterTest.ConcurrentShardedAccessIsThreadSafe | [SUMMARY] passed=9 failed=0"
+      }
+    ],
+    "elapsed_s": 137.06,
+    "header_errors": [
+      "mmc_config_const.h: /tmp/fc_cpp_D04/src/memcache/csrc/config/mmc_config_const.h:127:11: error: ‘size_t’ does not name a type"
+    ],
+    "cpp_errors": [
+      "mmc_local_service_default.cpp: In file included from /tmp/fc_cpp_D04/src/memcache/csrc/local_service/mmc_local_service_default.cpp:28:",
+      "mmc_meta_service.cpp: In file included from /tmp/fc_cpp_D04/src/memcache/csrc/meta_service/mmc_meta_service.cpp:20:",
+      "pymmc.cpp: /tmp/fc_cpp_D04/src/memcache/csrc/python_wrapper/pymmc.cpp:14:10: fatal error: pybind11/numpy.h: No such file or directory"
+    ]
+  },
+  {
+    "req_id": "D06",
+    "req": "D06-branch-sharded-indexer-and-unified-connector",
+    "apply": "PASS",
+    "headers_syntax": "4/4",
+    "cpp_compile_syntax": "3/4",
+    "ut_results": [
+      {
+        "file": "test_bm_proxy.cpp",
+        "status": "SYNTAX_OK_NEEDS_CMAKE_LINK",
+        "err": [
+          "/usr/bin/ld: /tmp/ccn2kfgZ.o: in function `std::thread::_State_impl<std::thread::_Invoker<std::tuple<TestBmProxy_ConcurrentAccess::Body()::{lambda()#1}> > >::_M_run()':",
+          "test_bm_proxy.cpp:(.text+0x120): undefined reference to `ock::mmc::MmcBmProxy::Put(mmc_buffer const*, unsigned long, unsigned long)'"
+        ]
+      }
+    ],
+    "elapsed_s": 27.55,
+    "cpp_errors": [
+      "pymmc.cpp: /tmp/fc_cpp_D06/src/memcache/csrc/python_wrapper/pymmc.cpp:13:10: fatal error: pybind11/numpy.h: No such file or directory"
+    ]
+  },
+  {
+    "req_id": "D07",
+    "req": "D07-context-as-a-service-g4-nds",
+    "apply": "PASS",
+    "headers_syntax": "3/3",
+    "cpp_compile_syntax": "3/3",
+    "ut_results": [
+      {
+        "file": "test_g4_storage_backend.cpp",
+        "status": "SYNTAX_OK_NEEDS_CMAKE_LINK",
+        "err": [
+          "/usr/bin/ld: /tmp/cc8vNmsM.o: in function `ock::mmc::(anonymous namespace)::TestG4StorageBackend_Crc32cMatchesRfc3720Vector()':",
+          "test_g4_storage_backend.cpp:(.text+0x18): undefined reference to `ock::mmc::ComputeCrc32c(void const*, unsigned long, unsigned int)'"
+        ]
+      }
+    ],
+    "elapsed_s": 17.27
+  },
+  {
+    "req_id": "D08",
+    "req": "D08-prefix-grouped-hotness-drain",
+    "apply": "PASS",
+    "headers_syntax": "4/4",
+    "cpp_compile_syntax": "3/3",
+    "ut_results": [
+      {
+        "file": "mmc_drain_planner_test.cpp",
+        "status": "PASS",
+        "summary": "[  OK  ] MmcDrainPlannerTest.FallbackLruDescOrdersHottestPrefixFirst | [SUMMARY] passed=7 failed=0"
+      },
+      {
+        "file": "mmc_meta_service_http_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_D08/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp: In member function ‘void MmcMetaServiceHttpTest::StartService()’:",
+          "/tmp/fc_cpp_D08/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp:215:12: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 64.9
+  },
+  {
+    "req_id": "D09",
+    "req": "D09-ub-heterogeneous-parallel-and-hw-qos",
+    "apply": "PASS",
+    "headers_syntax": "10/10",
+    "cpp_compile_syntax": "4/7",
+    "ut_results": [
+      {
+        "file": "test_mmc_ub_qos.cpp",
+        "status": "PASS",
+        "summary": "[  OK  ] MmcUbQosTest.SmallCpIoWarningRule | [SUMMARY] passed=6 failed=0"
+      }
+    ],
+    "elapsed_s": 48.03,
+    "cpp_errors": [
+      "mmc_client_default.cpp: In file included from /tmp/fc_cpp_D09/src/memcache/csrc/client/mmc_client_default.cpp:25:",
+      "mmc_local_service_default.cpp: In file included from /tmp/fc_cpp_D09/src/memcache/csrc/local_service/mmc_local_service_default.cpp:28:",
+      "pymmc.cpp: /tmp/fc_cpp_D09/src/memcache/csrc/python_wrapper/pymmc.cpp:13:10: fatal error: pybind11/numpy.h: No such file or directory"
+    ]
+  },
+  {
+    "req_id": "D12",
+    "req": "D12-cross-prefill-hbm-p2p-and-pooling",
+    "apply": "PASS",
+    "headers_syntax": "2/3",
+    "cpp_compile_syntax": "1/1",
+    "ut_results": [
+      {
+        "file": "test_mmc_configuration.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "In file included from /tmp/fc_cpp_D12/src/memcache/csrc/config/mmc_configuration.h:41,",
+          "                 from /tmp/fc_cpp_D12/test/ut/testcase/memcache/csrc/config/test_mmc_configuration.cpp:24:"
+        ]
+      }
+    ],
+    "elapsed_s": 14.52,
+    "header_errors": [
+      "mmc_config_const.h: /tmp/fc_cpp_D12/src/memcache/csrc/config/mmc_config_const.h:133:11: error: ‘size_t’ does not name a type"
+    ]
+  },
+  {
+    "req_id": "E02",
+    "req": "E02-multi-tenant-kv-quota-and-fair-share",
+    "apply": "PASS",
+    "headers_syntax": "6/7",
+    "cpp_compile_syntax": "4/6",
+    "ut_results": [
+      {
+        "file": "tenant_quota_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_E02/test/ut/testcase/memcache/csrc/meta_service/tenant_quota_test.cpp: In function ‘void TenantQuotaManagerTest_AC1_NoisyNeighborDoublePoolBurstPreservesVipReserved100Percent()’:",
+          "/tmp/fc_cpp_E02/test/ut/testcase/memcache/csrc/meta_service/tenant_quota_test.cpp:164:52: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 59.29,
+    "header_errors": [
+      "mmc_config_const.h: /tmp/fc_cpp_E02/src/memcache/csrc/config/mmc_config_const.h:128:11: error: ‘size_t’ does not name a type"
+    ],
+    "cpp_errors": [
+      "mmc_meta_manager.cpp: /tmp/fc_cpp_E02/src/memcache/csrc/meta_service/mmc_meta_manager.cpp: In member function ‘ock::mmc::Result ock::mmc::MmcMetaManager::Alloc(const string&, const ock::mmc::AllocOptions&, uint64_t, uint64_t, ock::mmc::MmcMemMetaDesc&)’:",
+      "mmc_meta_service.cpp: In file included from /tmp/fc_cpp_E02/src/memcache/csrc/meta_service/mmc_meta_service.cpp:20:"
+    ]
+  },
+  {
+    "req_id": "E04",
+    "req": "E04-slab-defrag-and-hot-config-reload",
+    "apply": "PASS",
+    "headers_syntax": "5/5",
+    "cpp_compile_syntax": "4/5",
+    "ut_results": [
+      {
+        "file": "defrag_evict_test.cpp",
+        "status": "PASS",
+        "summary": "[  OK  ] DefragPolicyTest.DryRunPlansWithoutEvictionAndCapsMaxKeys | [SUMMARY] passed=17 failed=0"
+      },
+      {
+        "file": "mmc_meta_service_http_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_E04/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp: In member function ‘void MmcMetaServiceHttpTest::StartService()’:",
+          "/tmp/fc_cpp_E04/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp:217:12: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 80.12,
+    "cpp_errors": [
+      "mmc_meta_service_process.cpp: In file included from /tmp/fc_cpp_E04/src/memcache/csrc/meta_service/mmc_meta_service_process.h:17,"
+    ]
+  },
+  {
+    "req_id": "E06",
+    "req": "E06-kv-checksum-quarantine-and-release-warmer",
+    "apply": "PASS",
+    "headers_syntax": "2/2",
+    "cpp_compile_syntax": "0/0",
+    "ut_results": [
+      {
+        "file": "integrity_guard_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_E06/test/ut/testcase/memcache/csrc/meta_service/integrity_guard_test.cpp: In function ‘void MmcIntegrityTrailerTest_RoundtripAndSingleBitFlipDetection()’:",
+          "/tmp/fc_cpp_E06/test/ut/testcase/memcache/csrc/meta_service/integrity_guard_test.cpp:85:57: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 10.18
+  },
+  {
+    "req_id": "E07",
+    "req": "E07-fast-kv-event-broadcast",
+    "apply": "PASS",
+    "headers_syntax": "4/5",
+    "cpp_compile_syntax": "5/6",
+    "ut_results": [
+      {
+        "file": "test_mmc_kv_event_publisher.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "In file included from /work/work/memcache_3rdparty/3rdparty/msgpack-c/include/msgpack/v1/pack_decl.hpp:15,",
+          "                 from /work/work/memcache_3rdparty/3rdparty/msgpack-c/include/msgpack/pack_decl.hpp:13,"
+        ]
+      }
+    ],
+    "elapsed_s": 21.83,
+    "header_errors": [
+      "mmc_config_const.h: /tmp/fc_cpp_E07/src/memcache/csrc/config/mmc_config_const.h:138:11: error: ‘size_t’ does not name a type"
+    ],
+    "cpp_errors": [
+      "pymmc.cpp: /tmp/fc_cpp_E07/src/memcache/csrc/python_wrapper/pymmc.cpp:13:10: fatal error: pybind11/numpy.h: No such file or directory"
+    ]
+  },
+  {
+    "req_id": "R01",
+    "req": "R01-agent-hint-memcache-lifecycle",
+    "apply": "PASS",
+    "headers_syntax": "1/1",
+    "cpp_compile_syntax": "2/2",
+    "ut_results": [
+      {
+        "file": "mmc_meta_service_http_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_R01/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp: In member function ‘void MmcMetaServiceHttpTest::StartService()’:",
+          "/tmp/fc_cpp_R01/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp:215:12: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 38.78
+  },
+  {
+    "req_id": "R03",
+    "req": "R03-hot-prefix-dynamic-replication",
+    "apply": "PASS",
+    "headers_syntax": "6/6",
+    "cpp_compile_syntax": "3/3",
+    "ut_results": [
+      {
+        "file": "mmc_meta_service_http_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_R03/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp: In member function ‘void MmcMetaServiceHttpTest::StartService()’:",
+          "/tmp/fc_cpp_R03/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp:215:12: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 65.66
+  },
+  {
+    "req_id": "R05",
+    "req": "R05-metaservice-snapshot-replay",
+    "apply": "PASS",
+    "headers_syntax": "12/12",
+    "cpp_compile_syntax": "8/8",
+    "ut_results": [
+      {
+        "file": "test_mmc_kv_event_replay.cpp",
+        "status": "SYNTAX_OK_NEEDS_CMAKE_LINK",
+        "err": [
+          "/usr/bin/ld: /tmp/ccyAj0z3.o: in function `MmcKvEventReplayTest_PublisherRetainsBatchInReplayBufferEvenWhenPubSendFails()':",
+          "test_mmc_kv_event_replay.cpp:(.text+0x1dd4): undefined reference to `ock::mmc::kv_event::KvEventPublisher::KvEventPublisher(ock::mmc::kv_event::KvEventConfig, std::unique_ptr<ock::mmc::kv_event::IKvEventTransport, std::default_delete<ock::mmc::kv_event::IKvEventTransport> >)'"
+        ]
+      },
+      {
+        "file": "mmc_meta_service_http_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_R05/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp: In member function ‘void MmcMetaServiceHttpTest::StartService()’:",
+          "/tmp/fc_cpp_R05/test/ut/testcase/memcache/csrc/meta_service/mmc_meta_service_http_test.cpp:215:12: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 88.95
+  },
+  {
+    "req_id": "R06",
+    "req": "R06-multi-model-kv-events-and-hybrid-v1",
+    "apply": "PASS",
+    "headers_syntax": "2/2",
+    "cpp_compile_syntax": "2/3",
+    "ut_results": [
+      {
+        "file": "test_mmc_kv_event.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_R06/test/ut/testcase/memcache/csrc/kv_event/test_mmc_kv_event.cpp: In function ‘void MmcKvEventFieldTest_CountMatchesEmittedKeys()’:",
+          "/tmp/fc_cpp_R06/test/ut/testcase/memcache/csrc/kv_event/test_mmc_kv_event.cpp:297:67: error: expected ‘;’ before ‘<<’ token"
+        ]
+      },
+      {
+        "file": "test_mmc_kv_event_publisher.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "In file included from /work/work/memcache_3rdparty/3rdparty/msgpack-c/include/msgpack/v1/pack_decl.hpp:15,",
+          "                 from /work/work/memcache_3rdparty/3rdparty/msgpack-c/include/msgpack/pack_decl.hpp:13,"
+        ]
+      }
+    ],
+    "elapsed_s": 11.92,
+    "cpp_errors": [
+      "mmc_kv_event.cpp: In file included from /work/work/memcache_3rdparty/3rdparty/msgpack-c/include/msgpack/v1/pack_decl.hpp:15,"
+    ]
+  },
+  {
+    "req_id": "R07",
+    "req": "R07-all-hardware-standalone-drain-warmup",
+    "apply": "PASS",
+    "headers_syntax": "4/4",
+    "cpp_compile_syntax": "2/2",
+    "ut_results": [
+      {
+        "file": "test_mmc_configuration.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "In file included from /tmp/fc_cpp_R07/src/memcache/csrc/config/mmc_configuration.h:40,",
+          "                 from /tmp/fc_cpp_R07/test/ut/testcase/memcache/csrc/config/test_mmc_configuration.cpp:24:"
+        ]
+      },
+      {
+        "file": "test_meta_manager.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_R07/test/ut/testcase/memcache/csrc/meta_service/test_meta_manager.cpp: In static member function ‘static ock::mmc::MmcMemBlobPtr ock::mmc::TestMmcMetaManager::AddRewarmTestBlob(ock::mmc::MmcMetaManagerPtr&, const string&, const MmcMemObjMetaPtr&, ock::mmc::MediaType, ock::mmc::BlobState)’:",
+          "/tmp/fc_cpp_R07/test/ut/testcase/memcache/csrc/meta_service/test_meta_manager.cpp:118:13: error: ‘ADD_FAILURE’ was not declared in this scope; did you mean ‘EXIT_FAILURE’?"
+        ]
+      }
+    ],
+    "elapsed_s": 51.07
+  },
+  {
+    "req_id": "R08",
+    "req": "R08-cpu-only-storage-pool-and-hpa",
+    "apply": "PASS",
+    "headers_syntax": "5/5",
+    "cpp_compile_syntax": "2/2",
+    "ut_results": [
+      {
+        "file": "mmc_locality_distribution_test.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_R08/test/ut/testcase/memcache/csrc/common/mmc_locality_distribution_test.cpp: In member function ‘void MmcLocalityDistributionTest_FiveWritersThreeMemoryNodesLocalAffinityIsEven::Body()’:",
+          "/tmp/fc_cpp_R08/test/ut/testcase/memcache/csrc/common/mmc_locality_distribution_test.cpp:359:21: error: expected ‘;’ before ‘<<’ token"
+        ]
+      },
+      {
+        "file": "test_local_first_strategy.cpp",
+        "status": "SYNTAX_OK_NEEDS_CMAKE_LINK",
+        "err": [
+          "/usr/bin/ld: /tmp/cc599hE7.o: in function `TestMetaServiceBackendId_GetBackendIdForRank_Unregistered::Body()':",
+          "test_local_first_strategy.cpp:(.text+0x380): undefined reference to `ock::mmc::MmcMetaManager::GetBackendId[abi:cxx11](unsigned int) const'"
+        ]
+      }
+    ],
+    "elapsed_s": 54.56
+  },
+  {
+    "req_id": "R10",
+    "req": "R10-sglang-memcache-pool-and-migration",
+    "apply": "PASS",
+    "headers_syntax": "1/1",
+    "cpp_compile_syntax": "0/1",
+    "ut_results": [
+      {
+        "file": "test_mmc_kv_event.cpp",
+        "status": "COMPILE_ERR",
+        "err": [
+          "/tmp/fc_cpp_R10/test/ut/testcase/memcache/csrc/kv_event/test_mmc_kv_event.cpp: In function ‘void MmcKvEventParseTest_ExtractSupportsSglangHiCacheSuffixesAndNamespaces()’:",
+          "/tmp/fc_cpp_R10/test/ut/testcase/memcache/csrc/kv_event/test_mmc_kv_event.cpp:203:52: error: expected ‘;’ before ‘<<’ token"
+        ]
+      }
+    ],
+    "elapsed_s": 6.08,
+    "cpp_errors": [
+      "mmc_kv_event.cpp: In file included from /work/work/memcache_3rdparty/3rdparty/msgpack-c/include/msgpack/v1/pack_decl.hpp:15,"
+    ]
+  }
+]

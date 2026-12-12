@@ -3,33 +3,33 @@
     "id": "mindie-motor-pr-1622-scheme2",
     "repo": "Ascend/MindIE-Motor + memcache",
     "pr_number": "1622 (方案二)",
-    "badge_text": "PR #1622 + #1847 · 方案二 (一期主推)",
+    "badge_text": "PR #1622 + #1847 · 方案二 (24卡+192G RDMA真机实测)",
     "pr_url": "https://gitcode.com/aower/memcache/pull/1",
-    "title": "PR #1622 + #1847 方案二：MemCache 存储层闭环自治排空、13 项缺陷复现与压测白皮书",
-    "date": "2026-12-11",
-    "verdict": "Approved (一期主推方案二)",
+    "title": "PR #1622 + #1847 方案二：24 卡 192 GiB RoCE RDMA 实机自治排空、13 项缺陷复现与压测白皮书",
+    "date": "2026-12-12",
+    "verdict": "Approved (24卡+RDMA实测通过)",
     "verdict_type": "approved",
     "p0_count": 13,
     "p1_count": 4,
-    "ut_summary": "13/13 旧 PR Bug 稳定复现清零 · 方案二 111/111 全量单测 PASS（103 Py + 8 C++17）",
-    "hardware": "179.171.2.3 Linux 实机 · MindIE-Motor (!3/!4) + Ascend/memcache (!1/!2) 双仓 40 文件",
-    "duration_min": 0,
-    "requests_total": 0,
-    "hbm_tb": 0,
-    "scale_summary": "64/128-Pod 并发缩容 + 100,000 Key / 128 Rank (4 超节点) C++17 排空压测",
-    "summary": "保留原报告 1（方案三）并新增一期主推的【方案二】完整评审：彻底剥离 K8s API/RBAC 依赖，6 跳缩减为 2 跳直达 C++ 存储控制面。64-Pod 并发缩容事故率 58.69%→0.00%，128-Pod 选宿 655→6.5ms (100.8×)，85% 满载 10 万 Key 假 OOM 从 37,020 降至 0 失败、原地裁冷省 30–50% 带宽且提速 4.04×，A5/A6/A7/A8 核心 0 行 if/else 侵入，二期升方案三 100% 复用底座。",
+    "ut_summary": "Stage 1 五大真机 RDMA 全过 (64/64 MD5 位级一致) · Stage 2 16,949 请求 0 错 · 111/111 UT PASS",
+    "hardware": "24× 昇腾 (16×910B3 + 8×910B2, 12P+12D→8P+12D) + 192 GiB RoCE MemCache · 179.180.4.2 / 179.183.4.2 / 179.180.4.4",
+    "duration_min": 18.3,
+    "requests_total": 16949,
+    "hbm_tb": 1.5,
+    "scale_summary": "24 卡 3-Arm 在线缩容 16,949 请求 (0 错) + 3 节点 192 GiB 真机 RoCE RDMA 5 项实测 + 10 万 Key 压测",
+    "summary": "保留原报告 1（方案三）并完成一期主推【方案二】真机 24 卡 + 192 GiB 真实 RoCE RDMA 实测：Stage 1 五项 RDMA 验证中，空源快返 5.98ms (5,017×)、8–31.25 GiB 排空降时 -32.0%~-37.6%、2 节点并发无冲突 11.55 GiB/s、满载高压 0.000 GiB 跨超节点溢出（基线溢出 11.229 GiB / 35.96%）；Stage 2 真实 24 卡 Qwen3-8B 三臂 16,949 请求在线缩容，方案二排空耗时 1.523s vs 2.506s (-39.2%)、原地裁冷省 15.72 GiB (-40.0%)、100% 落入同超节点且 0.000 GiB 跨超节点溢出（基线溢出 +7.664 GiB）、稳态 TTFT P50 805.7ms 全场最佳！",
     "report_path": "./reports/mindie-motor-pr-1622-scheme2/",
     "pdf_path": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf",
     "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch7",
     "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch8",
     "quick_links": [
       {
-        "label": "13 项旧 Bug 实机复现",
+        "label": "13 项旧 Bug 复现",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch2"
       },
       {
-        "label": "64-Pod & 10万Key 压测",
-        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch4"
+        "label": "24卡 + 192G RDMA 实测",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch6"
       },
       {
         "label": "C++ 5步流水线与 A5 插件",
@@ -40,17 +40,71 @@
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch7"
       },
       {
-        "label": "双仓补丁与原日志下载",
+        "label": "真机 JSON 与补丁下载",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch8"
       }
     ],
     "tags": [
       "PR #1622 方案二",
+      "24卡 192G RoCE实测",
+      "排空-39.2% 0跨超节点溢出",
+      "16,949请求 0错",
       "PR #1847 A5插件",
-      "MemCache C++自治排空",
-      "13项Bug复现",
-      "0 K8s依赖",
-      "10万Key 0 OOM"
+      "13项Bug清零"
+    ]
+  },
+  {
+    "id": "repo-bug-optimization-audit",
+    "repo": "MindIE-Motor + Ascend/memcache",
+    "pr_number": "Audit + 32 Reqs",
+    "badge_text": "仓库深度审计 · 14 项实锤 Bug & 32 需求真机全检",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "MindIE-Motor & MemCache 深度代码审计（14 项 Bug 与热点优化）、32 需求真机全检与 16 卡实测白皮书",
+    "date": "2026-12-12",
+    "verdict": "Action Required (5×P0 / 6×P1)",
+    "verdict_type": "changes",
+    "p0_count": 5,
+    "p1_count": 6,
+    "ut_summary": "32 需求真机全检 (Motor 30/32 · vLLM v0.34 5/13 · C++17 5 UT) + 16 卡 6,946 单 0 错",
+    "hardware": "16× 昇腾 910B3 (8P+8D) + 128 GiB MemCache · 179.171.2.2 / 179.171.2.3 / 179.170.2.2 / 179.180.4.2",
+    "duration_min": 11.1,
+    "requests_total": 6946,
+    "hbm_tb": 1.0,
+    "scale_summary": "16×910B3 7 组满载 6,946 请求 (0 错 · 100% AI Core / 925 GB HBM) + 32 需求全检 + 14 项源码审计",
+    "summary": "对 MindIE-Motor (Python + Rust) 与 MemCache (C++17) 进行逐行源码审计，实锤 14 项精确到 file:line 的缺陷与热点优化：现场抓证 Rust kv-conductor zmq::DONTWAIT 引发空载 899.9%~1,272% CPU 死循环（改 1 token 降至 <1%）、Coordinator 同步短连接阻塞事件循环致 32.8–63.1s TTFT 卡死、MemCache 持锁跨 60s RPC 级联冻锁与退出 Heap UAF、除零 SIGFPE、以及 PR #1622 补丁百万 Key 局部裁剪自审优化；同时完成全部 32 项需求 910B3 真机全检（定位 10 项真实补丁单测缺陷）与 16 卡端到端增补实测（R02 Mixed TTFT P95 -56.0% 完胜，客观测出 D07/E02 尾部退化根因）。",
+    "report_path": "./reports/repo-bug-optimization-audit/",
+    "pdf_path": "./reports/repo-bug-optimization-audit/repo_bug_optimization_audit.pdf",
+    "remediation_anchor": "./reports/repo-bug-optimization-audit/#ch2",
+    "data_anchor": "./reports/repo-bug-optimization-audit/#ch6",
+    "quick_links": [
+      {
+        "label": "14 项总览 & 1272% CPU 实证",
+        "href": "./reports/repo-bug-optimization-audit/#ch1"
+      },
+      {
+        "label": "五大 P0 致命 Bug 修复",
+        "href": "./reports/repo-bug-optimization-audit/#ch2"
+      },
+      {
+        "label": "六大 P1 & PR #1622 自审",
+        "href": "./reports/repo-bug-optimization-audit/#ch3"
+      },
+      {
+        "label": "32 需求真机全检矩阵",
+        "href": "./reports/repo-bug-optimization-audit/#ch5"
+      },
+      {
+        "label": "16卡 R02/D07/E02 实测",
+        "href": "./reports/repo-bug-optimization-audit/#ch6"
+      }
+    ],
+    "tags": [
+      "14项源码Bug审计",
+      "P0 1272% CPU抓现行",
+      "32需求真机全检",
+      "R02 P95降56%",
+      "Rust 65K堆分配优化",
+      "16卡 6,946请求"
     ]
   },
   {

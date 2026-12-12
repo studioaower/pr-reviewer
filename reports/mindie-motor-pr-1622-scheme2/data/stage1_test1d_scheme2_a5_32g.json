@@ -1,0 +1,55 @@
+{
+  "mode": "scheme2_a5_32g",
+  "preload_r0_gib": 16.0,
+  "preload_r2_gib": 0.0,
+  "src_r1_gib": 31.25,
+  "drain_wall_sec": 1.892,
+  "moved_gib": 18.75,
+  "effective_rdma_gbps": 9.91,
+  "cold_dropped_keys": 6400,
+  "successful_keys": 9600,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "delta_gib": {
+    "same_superpod_r0": 18.75,
+    "src_r1": -31.25,
+    "cross_superpod_r2": 0.0
+  },
+  "intra_superpod_pct": 100.0,
+  "cross_superpod_pct": 0.0,
+  "sample_1000_hot": {
+    "alive": 1000,
+    "on_r0_same_sp": 1000,
+    "on_r2_cross_sp": 0
+  },
+  "sample_1000_oldest_cold_alive": 0,
+  "submit_resp": {
+    "autonomous_target_selection": true,
+    "cold_evict_ratio": 0.4,
+    "drain_id": "bbf584f8-8116-ed9b-cd72-02206795478e",
+    "dst_ranks": [],
+    "preserve_prefix_affinity": true,
+    "src_ranks": [
+      1
+    ],
+    "status": "submitted",
+    "success": true
+  },
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 6400,
+    "cold_evict_ratio": 0.4,
+    "drain_id": "bbf584f8-8116-ed9b-cd72-02206795478e",
+    "failed_keys": 0,
+    "moved_blobs": 9600,
+    "moved_bytes": 20132659200,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": true,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 9600,
+    "total_blobs": 9600,
+    "total_keys": 9600
+  }
+}

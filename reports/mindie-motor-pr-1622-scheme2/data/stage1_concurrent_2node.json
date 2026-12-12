@@ -1,0 +1,82 @@
+{
+  "test": "concurrent_2node_atomic_cordon",
+  "survivor_rank": 0,
+  "retiring_ranks": [
+    1,
+    2
+  ],
+  "keys_each": 1024,
+  "block_kb": 2048,
+  "drain_sp0_node1": {
+    "node_label": "sp0-node1",
+    "http_code": 200,
+    "submit": {
+      "autonomous_target_selection": true,
+      "cold_evict_ratio": 0.4,
+      "drain_id": "4b5cb0eb-57ba-3068-3033-0aabd845f06c",
+      "dst_ranks": [],
+      "preserve_prefix_affinity": true,
+      "src_ranks": [
+        1
+      ],
+      "status": "submitted",
+      "success": true
+    },
+    "wall_s": 0.212,
+    "query": {
+      "cancelled_keys": 0,
+      "cold_dropped_keys": 409,
+      "cold_evict_ratio": 0.4,
+      "drain_id": "4b5cb0eb-57ba-3068-3033-0aabd845f06c",
+      "failed_keys": 0,
+      "moved_blobs": 615,
+      "moved_bytes": 1289748480,
+      "oom_keys": 0,
+      "preserve_prefix_affinity": true,
+      "skipped_keys": 0,
+      "status": "done",
+      "success": true,
+      "successful_keys": 615,
+      "total_blobs": 615,
+      "total_keys": 615
+    }
+  },
+  "drain_sp1_node2": {
+    "node_label": "sp1-node2",
+    "http_code": 200,
+    "submit": {
+      "autonomous_target_selection": true,
+      "cold_evict_ratio": 0.4,
+      "drain_id": "b6e3cfdf-d3a7-5a0d-8232-c7719c18494d",
+      "dst_ranks": [],
+      "preserve_prefix_affinity": true,
+      "src_ranks": [
+        2
+      ],
+      "status": "submitted",
+      "success": true
+    },
+    "wall_s": 0.213,
+    "query": {
+      "cancelled_keys": 0,
+      "cold_dropped_keys": 409,
+      "cold_evict_ratio": 0.4,
+      "drain_id": "b6e3cfdf-d3a7-5a0d-8232-c7719c18494d",
+      "failed_keys": 0,
+      "moved_blobs": 615,
+      "moved_bytes": 1289748480,
+      "oom_keys": 0,
+      "preserve_prefix_affinity": true,
+      "skipped_keys": 0,
+      "status": "done",
+      "success": true,
+      "successful_keys": 615,
+      "total_blobs": 615,
+      "total_keys": 615
+    }
+  },
+  "survivor_used_before_mib": 0.0,
+  "survivor_used_after_mib": 2460.0,
+  "retiring_r1_after_mib": 0.0,
+  "retiring_r2_after_mib": 0.0
+}
