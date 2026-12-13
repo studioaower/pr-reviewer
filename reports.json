@@ -3,54 +3,54 @@
     "id": "mindie-motor-pr-1622-scheme2",
     "repo": "Ascend/MindIE-Motor + memcache",
     "pr_number": "1622 (方案二)",
-    "badge_text": "★ 重点主推 · 原版 PR #1622 + #1847 (A5 合入版) vs 方案二 · 零点击连环画白皮书",
+    "badge_text": "★ 重点主推 · 原版本 (PR #1622 + #1847) vs 方案二 · 完整时序图与数据溯源白皮书",
     "pr_url": "https://gitcode.com/Ascend/MindIE-Motor/pull/1847",
-    "title": "原版 PR #1622 + PR #1847（A5 合入版 85492f22）vs 方案二：零点击图解与 24 卡实测白皮书",
-    "date": "2026-12-12",
-    "verdict": "Approved (24卡+192G RDMA · 0点击图解)",
+    "title": "原版本（PR #1622 + PR #1847）vs 方案二：从零读懂的架构解剖、代码时序与全数据溯源白皮书",
+    "date": "2026-12-13",
+    "verdict": "Approved (0按钮长篇白皮书 · 21页全图PDF)",
     "verdict_type": "approved",
     "p0_count": 14,
     "p1_count": 4,
-    "ut_summary": "原版 1622+1847 实锤 12 项主干活跃雷（含合入版多 Pod 启动必崩）· 24 卡 16,949 请求 0 错 · 111/111 UT PASS",
-    "hardware": "24× 昇腾 (16×910B3 + 8×910B2, 12P+12D→8P+12D) + 192 GiB RoCE MemCache · 179.180.4.2 / 179.183.4.2 / 179.180.4.4",
+    "ut_summary": "原版 1622+1847 实锤 12 项主干活跃缺陷（含合入版 L179 启动必崩）· 24 卡 16,949 请求 0 错 · 111/111 UT PASS",
+    "hardware": "24× 昇腾 910B3 (12P+12D→8P+12D) + 192 GiB RoCE MemCache · 179.180.4.2 / 179.183.4.2 / 179.180.4.4",
     "duration_min": 18.3,
     "requests_total": 16949,
     "hbm_tb": 1.5,
-    "scale_summary": "ByteByteGo 零点击风格：5 张自动流动图 + 9 组四格连环画 + 24 卡 192G RoCE 16,949 单实测",
-    "summary": "彻底告别点点点！采用 ByteByteGo 风格，用 5 张自动循环流动架构图 + 9 组四格连环画故事板 + 6 张真机矢量曲线，一路往下滑即可零门槛读懂 KV 池化、PR #1622 与 12/10 合入版 A5 PR #1847 (85492f22)。逐行核验实锤合入版 1622+1847 仍有 12 项主干活跃隐患（含 lifecycle.py:179 同机多 Pod 开迁移启动必崩）；真机 24 卡 192G RoCE 实测方案二排空提速 -39.2%（1.523s）、省 40% RDMA 流量、跨超节点溢出 0.000 GiB（原版溢出 7.664~11.229 GiB），附一键复制给领导话术、14 页 PPT 提纲与 10 大评审追问全展开！",
+    "scale_summary": "零按钮 9 章长篇白皮书：完整 6 跳 vs 2 跳 UML 时序图 + 冷热手算账 + 四大实验数据身份证",
+    "summary": "全程零按钮、不跳步、有严密逻辑衔接的完整技术白皮书！聚焦原版本（PR #1622 + 12/10 合入版 A5 PR #1847 85492f22）vs 方案二：从 KV Cache、MemCache 6 角色、冷热 LRU 链表与超节点讲起，给出逐行可查的「6 跳 vs 2 跳」纵向 UML 时序图与源码路径，手算 11.23 GiB 溢出归零，深挖 4 条故障因果链与 C++17 核心算法源码，并公开全部 4 组实验的「数据来源身份证」（严格区分真机实测 / C++ 实跑 / 控制面仿真与公式）。",
     "report_path": "./reports/mindie-motor-pr-1622-scheme2/",
     "pdf_path": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf",
-    "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch2",
-    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch9",
+    "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch4",
+    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch6",
     "quick_links": [
       {
-        "label": "00 零基础四格入门",
-        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch00"
-      },
-      {
-        "label": "01 自动流动对比图",
+        "label": "01 背景与冷热原理",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch1"
       },
       {
-        "label": "02 1622+1847 四大事故漫画",
+        "label": "02 6跳 vs 2跳时序图",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch2"
       },
       {
-        "label": "06 24卡 192G 真机曲线",
-        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch6"
+        "label": "03 11.23G→0 手算账",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch3"
       },
       {
-        "label": "08 领导话术 & 10大追问",
-        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch8"
+        "label": "04 12项缺陷因果链",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch4"
+      },
+      {
+        "label": "06 全数据来源身份证",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch6"
       }
     ],
     "tags": [
       "原版 1622+1847 vs 方案二",
-      "零点击连环画图解",
-      "自动流动架构图",
+      "6跳vs2跳完整时序图",
+      "冷热LRU原理与手算",
+      "全数据来源身份证",
       "合入版1847冲突实锤",
-      "24卡 192G 0跨域溢出",
-      "领导话术一键复制"
+      "0按钮 21页全图PDF"
     ],
     "category": "pr"
   },
