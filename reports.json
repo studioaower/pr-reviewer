@@ -7,7 +7,7 @@
     "pr_url": "https://gitcode.com/Ascend/MindIE-Motor/pull/1847",
     "title": "原版本（PR #1622 + PR #1847）vs 方案二：从零读懂的架构解剖、代码时序与全数据溯源白皮书",
     "date": "2026-12-13",
-    "verdict": "Approved (0按钮长篇白皮书 · 21页全图PDF)",
+    "verdict": "Approved (0按钮长篇白皮书 · 24页全图PDF)",
     "verdict_type": "approved",
     "p0_count": 14,
     "p1_count": 4,
@@ -50,7 +50,7 @@
       "冷热LRU原理与手算",
       "全数据来源身份证",
       "合入版1847冲突实锤",
-      "0按钮 21页全图PDF"
+      "0按钮 24页全图PDF"
     ],
     "category": "pr"
   },

@@ -562,19 +562,57 @@
   }
   .rm-item strong { display: block; color: var(--ink); font-size: 12.4px; margin-bottom: 2px; }
 
+  /* Plain-Language 3-Line Translation Box paired with every code block */
+  .code-plain {
+    margin: 10px 0 6px; padding: 10px 14px; border-radius: 8px;
+    background: var(--emerald-soft); border-left: 4px solid var(--emerald);
+    font-size: 12.6px; color: var(--ink-2); line-height: 1.68; break-inside: avoid;
+  }
+  .code-plain.is-red { background: var(--crimson-soft); border-left-color: var(--crimson); }
+  .code-plain strong { color: var(--ink); }
+
+  /* Side-by-Side Real JSON Annotated Comparison */
+  .json-cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 16px; break-inside: avoid; }
+  .json-pane { border: 1.4px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--paper); }
+  .json-pane.is-bad { border-color: rgba(190,18,60,0.4); }
+  .json-pane.is-good { border-color: rgba(4,120,87,0.42); }
+  .json-hdr { padding: 8px 12px; font-size: 11.8px; font-weight: 800; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .json-hdr span:last-child { white-space: nowrap; font-size: 10.8px; opacity: 0.85; }
+  .json-pane.is-bad .json-hdr { background: var(--crimson-soft); color: var(--crimson); }
+  .json-pane.is-good .json-hdr { background: var(--emerald-soft); color: var(--emerald); }
+  .json-pre {
+    margin: 0; padding: 11px 13px; background: #0F172A; color: #E2E8F0;
+    font-family: Menlo, Consolas, monospace; font-size: 11px; line-height: 1.68;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .jh-bad { background: rgba(244,63,94,0.28); color: #FECDD3; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-good { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-cm { color: #94A3B8; font-style: normal; }
+
+  /* Executive 1-Page Summary Table on Cover */
+  .exec-wrap {
+    margin: 14px 0 4px; border: 1.4px solid var(--line-strong); border-radius: 10px;
+    background: var(--paper); padding: 12px 14px; break-inside: avoid;
+  }
+  .exec-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .exec-hdr strong { font-size: 13.4px; color: var(--ink); }
+  .exec-hdr span { font-size: 11.4px; color: var(--ink-3); }
+  .exec-wrap table { margin: 0; font-size: 12px; }
+  .exec-wrap th, .exec-wrap td { padding: 6px 8px; }
+
   @media screen and (max-width: 900px) {
-    .gloss-grid, .prov-grid, .chain-flow, .rm-wrap, .plug-4, .chart-grid-2, .roadmap { grid-template-columns: 1fr; }
+    .gloss-grid, .prov-grid, .chain-flow, .rm-wrap, .plug-4, .chart-grid-2, .roadmap, .json-cmp { grid-template-columns: 1fr; }
     .prov-cell { border-right: none; }
   }
   @media print {
     .no-print { display: none !important; }
     .anim-fast, .anim-slow, .anim-back, .anim-down, .anim-warn { animation: none !important; }
-    .diag-box, .prov-card, .chain-card, .math-box, .gloss-card, .plug-item, .pitch-box, .chart-card { break-inside: avoid; }
-    .code-blk { background: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1; font-size: 9.8px; white-space: pre-wrap !important; word-break: break-word !important; }
-    .code-blk .bad { color: #BE123C !important; }
-    .code-blk .good { color: #047857 !important; }
+    .diag-box, .prov-card, .chain-card, .math-box, .gloss-card, .plug-item, .pitch-box, .chart-card, .json-cmp, .exec-wrap, .code-plain { break-inside: avoid; }
+    .code-blk, .json-pre { background: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1; font-size: 9.6px; white-space: pre-wrap !important; word-break: break-word !important; }
+    .code-blk .bad, .jh-bad { background: #FFE4E6 !important; color: #BE123C !important; }
+    .code-blk .good, .jh-good { background: #D1FAE5 !important; color: #047857 !important; }
     .code-blk .kw { color: #1D4ED8 !important; }
-    .code-blk .cm { color: #475569 !important; }
+    .code-blk .cm, .jh-cm { color: #475569 !important; }
   }
 
 </style>
@@ -634,7 +672,33 @@
       <div class="rm-item"><strong>第 03 章 · 手算冷热与溢出账</strong>用真实 3 机 64G 冰柜，拿小学生加减法算清 11.23 GiB 溢出为何能直接变成 0.000 GiB。</div>
       <div class="rm-item"><strong>第 04 章 · 原版为何必炸（4 因果链）</strong>深入 12/10 合入版 1847 多 Pod 崩溃新炸弹（L179）、A↔B 互搬、30s 死等与 14 项总表。</div>
       <div class="rm-item"><strong>第 05 章 · 方案二 C++ 内部剖析</strong>拿一条真实 Key 走完 5 道工序：原子封门 → 裁冷防死锁 → 拓扑分级 → 前缀/TP 共址 → ZMQ。</div>
-      <div class="rm-item"><strong>第 06–09 章 · 全数据溯源 + 实战</strong>每一项数字的出身身份证、原始 JSON、推导公式、6 张曲线、代码地图与上会汇报话术。</div>
+      <div class="rm-item"><strong>第 06–09 章 · 全数据溯源 + 实战</strong>每一项数字的出身身份证、原始 JSON 样张批注、7 张曲线、代码地图与上会汇报话术。</div>
+    </div>
+
+    <div class="exec-wrap">
+      <div class="exec-hdr">
+        <strong>30 秒一页速览：原版本（PR #1622 + 合入版 #1847）vs 方案二 10 项核心硬指标总表</strong>
+        <span>每项数字均标明数据出身，详细推演与原始 JSON 见后文对应章节</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>对比维度</th><th>✕ 原版本（PR #1622 + 合入版 #1847）</th><th>★ 方案二（存储层自治排空）</th><th>数据出身 &amp; 章节</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>控制面协调跳数</strong></td><td class="c-bad">6 跳绕路（经 Controller + K8s + 串行问 N 台邻居）</td><td class="c-good"><strong>2 跳直达总账房 MetaService（砍掉 4 跳 / -67%）</strong></td><td>源码核实 · 第 02 章</td></tr>
+            <tr><td><strong>K8s API / RBAC 依赖</strong></td><td class="c-bad">强耦合（无 K8s 权限或裸机/容器部署不可用）</td><td class="c-good"><strong>零依赖（K8s / 裸机 / Docker 全形态通吃）</strong></td><td>源码核实 · 第 02 章</td></tr>
+            <tr class="row-hi"><td><strong>A5 同机多 Pod + 迁移</strong></td><td class="c-bad">✕ <code>lifecycle.py:179</code> 互斥，第 2 Pod 启动必崩！</td><td class="c-good"><strong>✓ Client/Provider 解耦（空源 5.98ms 秒退，0 崩溃）</strong></td><td>合入源码 + 真机 · 第 04 章</td></tr>
+            <tr><td><strong>冷热数据搬运策略</strong></td><td class="c-bad">冷热一锅端全搬，冷垃圾挤爆同超节点空位</td><td class="c-good"><strong>顺 LRU 尾原地删 30–40% 冷块（0 网卡流量）</strong></td><td>真机验证 · 第 03 章</td></tr>
+            <tr class="row-hi"><td><strong>24 卡在线排空耗时 / 溢出</strong></td><td class="mono c-bad">2.506 s / 跨超节点溢出 +7.664 GiB（搬 39.30G）</td><td class="mono c-good"><strong>1.523 s (-39.2%) / 0.000 GiB 溢出（省 15.7G）</strong></td><td>24卡真机实测 · 第 06 章</td></tr>
+            <tr class="row-hi"><td><strong>3 机 44G 高压溢出 / 热键</strong></td><td class="mono c-bad">3.117 s / 溢出 +11.229 GiB（315/1000 热键流落跨域）</td><td class="mono c-good"><strong>1.944 s (-37.6%) / 0.000 GiB（1000/1000 留本域）</strong></td><td>3机RDMA实测 · 第 03/06 章</td></tr>
+            <tr><td><strong>64-Pod 并发缩容事故率</strong></td><td class="mono c-bad">58.69%（无锁 A↔B 互搬 48.6% + 误选 L3 坏卡 10.1%）</td><td class="mono c-good"><strong>0.00%（C++ drainingRanks_ 内存一把锁原子封门）</strong></td><td>并发仿真 + 真机双机并发 · 第 04/06 章</td></tr>
+            <tr><td><strong>128-Pod 单次选宿开销</strong></td><td class="mono c-bad">129 次串行 RPC / 655.0 ms（O(N) 线性恶化）</td><td class="mono c-good"><strong>1 次直连 RPC / 6.5 ms（O(1) 恒定，快 100.8×）</strong></td><td>5ms RTT 模型 · 第 02/06 章</td></tr>
+            <tr><td><strong>85% 满载 10 万 Key 假 OOM</strong></td><td class="mono c-bad">37,020 块失败 (37.02%) · 同域仅 16.6%</td><td class="mono c-good"><strong>0 失败 (0.00%) · 100% 同超节点 + 100% TP/前缀共址</strong></td><td>C++17 生产代码实跑 · 第 05/06 章</td></tr>
+            <tr><td><strong>主干缺陷 &amp; A5/A6 扩展</strong></td><td class="c-bad">12 项主干活跃缺陷 + 15+ 处 <code>if is_a5</code> 硬编码</td><td class="c-good"><strong>12 项全清零 + 双仓插件注册表（扩 A6 核心 0 行改动）</strong></td><td>111/111 UT 全绿 · 第 04/08 章</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </header>
 
@@ -1128,8 +1192,11 @@
       </div>
 
       <h3 class="sub-h">2.3 真实代码路径逐行对照：打开仓库就能核对的「原版 6 跳 vs 方案二 2 跳」源码串联</h3>
-      <div class="prose">
-        <p>为了让你不仅从图上看懂，更能直接对照仓库源码验证，下面把原版和方案二最核心的执行链路代码摘录并加上中文逐行注释：</p>
+      <div class="code-plain is-red">
+        <strong>不看代码也能秒懂（原版 3 句话总结）：</strong><br/>
+        ① 退服机明明自己旁边就站着总账房 <code>MetaService</code>，却偏要先打电话给不知情的 <code>Controller</code> 要搬家名单；<br/>
+        ② <code>Controller</code> 自己也没账，先去查 K8s，再挨个打电话问全集群 128 台邻居“你们剩多少内存”；<br/>
+        ③ 结果这 128 台邻居自己还是没账，又齐刷刷回头问同一个总账房 <code>MetaService</code>——白兜一大圈还把并发锁搞没了！
       </div>
 
       <div class="code-blk"><span class="cm"># ==================== 原版本 PR #1622 真实代码路径（6 跳绕圈的源码证据） ====================</span>
@@ -1151,6 +1218,13 @@ before = _provider_inventory(source, inventory)                        <span cla
 <span class="cm"># [跳 6] motor/node_manager/core/services/memcache/migration.py:287</span>
 requests.post(f"{self._drain_api_url}/api/v1/drain_jobs",            <span class="cm"># 兜了一大圈，最后还是发给同一个 MetaService!</span>
               json={"node_label": node_label, "target_node_labels": plan["targets"]})</div>
+
+      <div class="code-plain">
+        <strong>不看代码也能秒懂（方案二 3 句话总结）：</strong><br/>
+        ① 退服机直接跳过 <code>Controller</code>、跳过 <code>K8s API</code>、跳过 128 台邻居，1 个电话直接打给总账房 <code>MetaService</code>；<br/>
+        ② 电话里只说 3 件事：“我是谁（<code>sp0-node1</code>）、允许删掉 40% 最冷僵尸块、优先放同超节点且同文档放一起”；<br/>
+        ③ 总账房在自己内存一把锁里秒算全部落点并指挥底层 RDMA 搬完热菜，全程只发 1 次 RPC！
+      </div>
 
       <div class="code-blk"><span class="cm"># ==================== 方案二真实代码路径（2 跳直达总账房，砍掉全部多余 4 跳！） ====================</span>
 <span class="cm"># [跳 1] examples/deployer/prestop/prestop.py → migration_api.py → decommission.py:StorageDecommissionClient</span>
@@ -1283,7 +1357,87 @@ payload = {
         <div class="chain-hdr"><span class="sub-tag is-bad">因果链 1 · 最致命新炸弹</span><span>12/10 合入版 PR #1847（85492f22）在 A5 同机多 Pod 下与 PR #1622 迁移彻底互斥，第 2 个 Pod 启动必崩！</span></div>
         <div class="prose" style="margin:6px 0 8px">
           <p><strong>背景逻辑：</strong>一台 A5 服务器往往有 8～16 张昇腾卡，生产中经常在同一台物理机上切出 2 个以上 Pod（例如 Pod 1 跑 Prefill，Pod 2 跑 Decode）。12 月 10 日刚合入主干的 PR #1847 为了避免每 Pod 重复开 MemCache 池浪费内存，新增了宿主机共享文件锁 <code>/run/mindie-motor/memcache/provider.lock</code>：谁先抢到锁（如 Pod 1）就拉起本机 MemCache 进程当<strong>房东（Provider）</strong>，后启动的 Pod 2 没抢到锁则 <code>self._provider_lease = None</code>，老老实实以纯客户端身份连 Pod 1 的池当<strong>租客（Client）</strong>。</p>
-          <p><strong>灾难发生在合入版 <code>motor/node_manager/core/services/memcache/lifecycle.py:174-181</code>：</strong></p>
+        </div>
+
+        <svg viewBox="0 0 840 242" style="width:100%;height:auto;margin:4px 0 10px">
+          <defs>
+            <marker id="arrR3" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#BE123C"/></marker>
+            <marker id="arrG3" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#047857"/></marker>
+          </defs>
+          <!-- Left: Merged PR #1847 Crash Sequence -->
+          <rect x="4" y="4" width="412" height="234" rx="8" fill="#FFF1F2" stroke="#BE123C" stroke-width="1.4"/>
+          <text x="16" y="22" font-size="10.4" font-weight="800" fill="#BE123C">完整时序图 C-左 · ✕ 合入版 PR #1847：同机第 2 Pod 启动必崩!</text>
+
+          <rect x="16"  y="32" width="90" height="32" rx="5" fill="#FFFFFF" stroke="#047857"/>
+          <text x="61"  y="46" text-anchor="middle" font-size="9.2" font-weight="800" fill="#047857">Pod 1 (P)</text>
+          <text x="61"  y="58" text-anchor="middle" font-size="7.8" fill="#475569">先启动</text>
+
+          <rect x="148" y="32" width="112" height="32" rx="5" fill="#FFFBEB" stroke="#B45309"/>
+          <text x="204" y="46" text-anchor="middle" font-size="9" font-weight="800" fill="#B45309">provider.lock</text>
+          <text x="204" y="58" text-anchor="middle" font-size="7.8" fill="#92400E">宿主机单池文件锁</text>
+
+          <rect x="302" y="32" width="102" height="32" rx="5" fill="#FFE4E6" stroke="#BE123C" stroke-width="1.5"/>
+          <text x="353" y="46" text-anchor="middle" font-size="9.2" font-weight="800" fill="#BE123C">Pod 2 (D)</text>
+          <text x="353" y="58" text-anchor="middle" font-size="7.8" fill="#9F1239">同机后启动</text>
+
+          <line x1="61"  y1="64" x2="61"  y2="206" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+          <line x1="204" y1="64" x2="204" y2="206" stroke="#FCD34D" stroke-dasharray="3 3"/>
+          <line x1="353" y1="64" x2="353" y2="206" stroke="#FDA4AF" stroke-dasharray="3 3"/>
+
+          <!-- Step 1 -->
+          <line x1="61" y1="90" x2="197" y2="90" stroke="#047857" stroke-width="1.8" marker-end="url(#arrG3)"/>
+          <text x="130" y="84" text-anchor="middle" font-size="8.4" font-weight="700" fill="#047857">① 抢到锁 → 起 64G 池</text>
+          <!-- Step 2 -->
+          <line x1="353" y1="120" x2="211" y2="120" stroke="#BE123C" stroke-width="1.8" marker-end="url(#arrR3)"/>
+          <text x="282" y="114" text-anchor="middle" font-size="8.4" font-weight="700" fill="#BE123C">② 抢锁失败 (已被 Pod 1 占)</text>
+          <!-- Step 3 -->
+          <line x1="204" y1="146" x2="346" y2="146" stroke="#BE123C" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arrR3)"/>
+          <text x="278" y="140" text-anchor="middle" font-size="8.2" fill="#9F1239">③ _provider_lease = None</text>
+          <!-- Crash Box -->
+          <rect x="218" y="158" width="186" height="44" rx="6" fill="#BE123C"/>
+          <text x="311" y="175" text-anchor="middle" font-size="9" font-weight="900" fill="#FFFFFF">④ lifecycle.py:179 抛 ValueError!</text>
+          <text x="311" y="191" text-anchor="middle" font-size="8" fill="#FFE4E6">开了1622迁移就拒启 → CrashLoopBackOff</text>
+          <text x="210" y="226" text-anchor="middle" font-size="8.8" font-weight="800" fill="#BE123C">结论：A5 多 Pod 共享池与 PR #1622 迁移水火不容!</text>
+
+          <!-- Right: Scheme 2 Clean Decoupling -->
+          <rect x="424" y="4" width="412" height="234" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.5"/>
+          <text x="436" y="22" font-size="10.4" font-weight="800" fill="#047857">完整时序图 C-右 · ★ 方案二：Client 与 Provider 彻底解耦!</text>
+
+          <rect x="436" y="32" width="104" height="32" rx="5" fill="#FFFFFF" stroke="#047857"/>
+          <text x="488" y="46" text-anchor="middle" font-size="9.2" font-weight="800" fill="#047857">Pod 1 (房东)</text>
+          <text x="488" y="58" text-anchor="middle" font-size="7.8" fill="#065F46">持有 64G 共享池</text>
+
+          <rect x="572" y="32" width="110" height="32" rx="5" fill="#FFFFFF" stroke="#1D4ED8"/>
+          <text x="627" y="46" text-anchor="middle" font-size="9.2" font-weight="800" fill="#1D4ED8">Pod 2 (纯租客)</text>
+          <text x="627" y="58" text-anchor="middle" font-size="7.8" fill="#1E40AF">不建池 · 0 崩溃启动</text>
+
+          <rect x="712" y="32" width="112" height="32" rx="5" fill="#D1FAE5" stroke="#047857" stroke-width="1.5"/>
+          <text x="768" y="46" text-anchor="middle" font-size="9.2" font-weight="800" fill="#047857">MetaService</text>
+          <text x="768" y="58" text-anchor="middle" font-size="7.8" fill="#065F46">全集群总账房</text>
+
+          <line x1="488" y1="64" x2="488" y2="206" stroke="#6EE7B7" stroke-dasharray="3 3"/>
+          <line x1="627" y1="64" x2="627" y2="206" stroke="#93C5FD" stroke-dasharray="3 3"/>
+          <line x1="768" y1="64" x2="768" y2="206" stroke="#047857" stroke-dasharray="3 3"/>
+
+          <!-- S2 Step 1 -->
+          <rect x="556" y="78" width="144" height="30" rx="5" fill="#EFF6FF" stroke="#1D4ED8"/>
+          <text x="628" y="96" text-anchor="middle" font-size="8.4" font-weight="800" fill="#1D4ED8">① Pod 2 正常启动共享 Pod 1 池</text>
+          <!-- S2 Step 2 -->
+          <line x1="627" y1="132" x2="761" y2="132" stroke="#047857" stroke-width="1.8" marker-end="url(#arrG3)"/>
+          <text x="692" y="125" text-anchor="middle" font-size="7.9" font-weight="700" fill="#047857">② Pod 2 缩容：空源 5.98ms 秒退</text>
+          <!-- S2 Step 3 -->
+          <line x1="488" y1="168" x2="761" y2="168" stroke="#047857" stroke-width="2.2" marker-end="url(#arrG3)"/>
+          <text x="626" y="161" text-anchor="middle" font-size="8.4" font-weight="800" fill="#047857">③ 仅房东 Pod 1 缩容：1 RPC 直连总账房安全排空 64G!</text>
+          <rect x="444" y="180" width="376" height="24" rx="5" fill="#D1FAE5" stroke="#047857"/>
+          <text x="632" y="196" text-anchor="middle" font-size="8.6" font-weight="800" fill="#065F46">✓ 多 Pod 共享池与 KV 自治排空 100% 兼容、零崩溃!</text>
+          <text x="630" y="226" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">结论：租客自由启停，房东退服才搬家，各司其职!</text>
+        </svg>
+
+        <div class="code-plain is-red">
+          <strong>不看代码也能秒懂（这 5 行原版合入源码到底错在哪？）：</strong><br/>
+          ① 宿主机文件锁本来就是故意让第 2 个 Pod 不建本地池（<code>_provider_lease is None</code>）去复用第 1 个 Pod 的池；<br/>
+          ② 但合入版第 179 行却写死“只要没建本地池、且开启了迁移功能，就立刻抛 <code>ValueError</code> 报错退出”；<br/>
+          ③ 结果就是：在 A5 物理机上只要开 2 个 Pod 并开启 KV 迁移，第 2 个 Pod 永远启动失败！
         </div>
         <div class="code-blk"><span class="cm"># 2026-12-10 已合入主干的 PR #1847 (commit 85492f22) · lifecycle.py:174-181</span>
 <span class="kw">if</span> self._provider_lease <span class="kw">is None</span>:
@@ -1353,6 +1507,87 @@ payload = {
       <!-- CAUSAL CHAIN 3: 30s DEADLOCKS -->
       <div class="chain-card is-amber">
         <div class="chain-hdr"><span class="sub-tag is-bad">因果链 3 · 3 类确定性 30 秒卡死</span><span>Headless 子 Pod 死等、A2 503 死睡、协议错空转 + 脏 KV 未熔断</span></div>
+
+        <svg viewBox="0 0 840 236" style="width:100%;height:auto;margin:6px 0 10px">
+          <defs>
+            <marker id="arrR4" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#BE123C"/></marker>
+            <marker id="arrG4" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#047857"/></marker>
+          </defs>
+          <!-- Left: Headless 30s Deadlock -->
+          <rect x="4" y="4" width="412" height="228" rx="8" fill="#FFF1F2" stroke="#BE123C" stroke-width="1.4"/>
+          <text x="16" y="22" font-size="10.4" font-weight="800" fill="#BE123C">完整时序图 D-左 · ✕ 原版：单删 Headless 子 Pod 卡死 30s!</text>
+
+          <rect x="16"  y="32" width="82" height="32" rx="5" fill="#FFFFFF" stroke="#475569"/>
+          <text x="57"  y="46" text-anchor="middle" font-size="9" font-weight="800" fill="#0F172A">K8s 删单机</text>
+          <text x="57"  y="58" text-anchor="middle" font-size="7.6" fill="#475569">仅删子 Pod</text>
+
+          <rect x="116" y="32" width="96" height="32" rx="5" fill="#FFE4E6" stroke="#BE123C"/>
+          <text x="164" y="46" text-anchor="middle" font-size="9" font-weight="800" fill="#BE123C">Headless子Pod</text>
+          <text x="164" y="58" text-anchor="middle" font-size="7.6" fill="#9F1239">装着 64G KV</text>
+
+          <rect x="230" y="32" width="90" height="32" rx="5" fill="#FFFBEB" stroke="#B45309"/>
+          <text x="275" y="46" text-anchor="middle" font-size="9" font-weight="800" fill="#B45309">Controller</text>
+          <text x="275" y="58" text-anchor="middle" font-size="7.6" fill="#92400E">scale_in_mig</text>
+
+          <rect x="336" y="32" width="70" height="32" rx="5" fill="#F1F5F9" stroke="#64748B"/>
+          <text x="371" y="46" text-anchor="middle" font-size="8.8" font-weight="800" fill="#475569">主 Pod</text>
+          <text x="371" y="58" text-anchor="middle" font-size="7.6" fill="#64748B">未被删!</text>
+
+          <line x1="57"  y1="64" x2="57"  y2="202" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+          <line x1="164" y1="64" x2="164" y2="202" stroke="#FDA4AF" stroke-dasharray="3 3"/>
+          <line x1="275" y1="64" x2="275" y2="202" stroke="#FCD34D" stroke-dasharray="3 3"/>
+          <line x1="371" y1="64" x2="371" y2="202" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+
+          <line x1="57" y1="88" x2="157" y2="88" stroke="#BE123C" stroke-width="1.8" marker-end="url(#arrR4)"/>
+          <text x="108" y="82" text-anchor="middle" font-size="8.2" font-weight="700" fill="#BE123C">① preStop (30s)</text>
+
+          <line x1="164" y1="114" x2="268" y2="114" stroke="#BE123C" stroke-width="1.8" marker-end="url(#arrR4)"/>
+          <text x="216" y="108" text-anchor="middle" font-size="8" font-weight="700" fill="#BE123C">② _plan_exit(headless)</text>
+
+          <line x1="275" y1="142" x2="171" y2="142" stroke="#B45309" stroke-width="1.6" stroke-dasharray="3 2" marker-end="url(#arrR4)"/>
+          <text x="224" y="136" text-anchor="middle" font-size="8" font-weight="700" fill="#B45309">③ wait_for_ingress=True</text>
+          <text x="342" y="136" text-anchor="middle" font-size="7.6" fill="#64748B">主 Pod 压根</text>
+          <text x="342" y="148" text-anchor="middle" font-size="7.6" fill="#64748B">没在缩容!</text>
+
+          <rect x="120" y="156" width="284" height="42" rx="6" fill="#BE123C"/>
+          <text x="262" y="173" text-anchor="middle" font-size="8.8" font-weight="900" fill="#FFFFFF">④ 每 250ms 死循环空等满 30,000 ms!</text>
+          <text x="262" y="189" text-anchor="middle" font-size="8" fill="#FFE4E6">超时被 K8s SIGKILL 强杀 → 0 字节迁出，64G 全清零!</text>
+          <text x="210" y="220" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C">源码 100% 确定性复现 (repro_pr1622_clean.log)</text>
+
+          <!-- Right: Scheme 2 2.1ms Instant Drain -->
+          <rect x="424" y="4" width="412" height="228" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.5"/>
+          <text x="436" y="22" font-size="10.4" font-weight="800" fill="#047857">完整时序图 D-右 · ★ 方案二：子 Pod 2.1ms 直连立即排空!</text>
+
+          <rect x="436" y="32" width="84" height="32" rx="5" fill="#FFFFFF" stroke="#475569"/>
+          <text x="478" y="46" text-anchor="middle" font-size="9" font-weight="800" fill="#0F172A">K8s 删单机</text>
+          <text x="478" y="58" text-anchor="middle" font-size="7.6" fill="#475569">仅删子 Pod</text>
+
+          <rect x="546" y="32" width="118" height="32" rx="5" fill="#FFFFFF" stroke="#047857"/>
+          <text x="605" y="46" text-anchor="middle" font-size="9" font-weight="800" fill="#047857">Headless子Pod</text>
+          <text x="605" y="58" text-anchor="middle" font-size="7.6" fill="#065F46">decommission.py</text>
+
+          <rect x="692" y="32" width="132" height="32" rx="5" fill="#D1FAE5" stroke="#047857" stroke-width="1.5"/>
+          <text x="758" y="46" text-anchor="middle" font-size="9" font-weight="800" fill="#047857">MemCache MetaService</text>
+          <text x="758" y="58" text-anchor="middle" font-size="7.6" fill="#065F46">不等主 Pod · 立刻搬!</text>
+
+          <line x1="478" y1="64" x2="478" y2="202" stroke="#CBD5E1" stroke-dasharray="3 3"/>
+          <line x1="605" y1="64" x2="605" y2="202" stroke="#6EE7B7" stroke-dasharray="3 3"/>
+          <line x1="758" y1="64" x2="758" y2="202" stroke="#047857" stroke-dasharray="3 3"/>
+
+          <line x1="478" y1="90" x2="598" y2="90" stroke="#047857" stroke-width="1.8" marker-end="url(#arrG4)"/>
+          <text x="538" y="84" text-anchor="middle" font-size="8.2" font-weight="700" fill="#047857">① preStop</text>
+
+          <line x1="605" y1="124" x2="751" y2="124" stroke="#047857" stroke-width="2.2" marker-end="url(#arrG4)"/>
+          <text x="680" y="117" text-anchor="middle" font-size="8.3" font-weight="800" fill="#047857">② 2.1ms 直发 POST /drain_jobs</text>
+
+          <line x1="758" y1="158" x2="612" y2="158" stroke="#047857" stroke-width="1.8" stroke-dasharray="3 2" marker-end="url(#arrG4)"/>
+          <text x="684" y="151" text-anchor="middle" font-size="8.2" font-weight="700" fill="#047857">③ 立刻封门裁冷 + RDMA 抢救完毕</text>
+
+          <rect x="444" y="172" width="376" height="28" rx="5" fill="#D1FAE5" stroke="#047857"/>
+          <text x="632" y="190" text-anchor="middle" font-size="8.6" font-weight="800" fill="#065F46">✓ 不依赖主节点、不卡 30 秒，热 KV 100% 安全迁出后 exit 0!</text>
+          <text x="630" y="220" text-anchor="middle" font-size="8.6" font-weight="800" fill="#047857">响应速度：30,000 ms 死锁 → 2.1 ms 放行（快 14,285×）</text>
+        </svg>
+
         <div class="chain-flow">
           <div class="chain-step"><span class="chain-step-lbl" style="color:var(--crimson)">① 多机单删 Headless 子 Pod 卡死 30s</span><code>scale_in_migration.py</code> 规定子 Pod 必须等主节点也进入缩容才放行；单删子 Pod 时主节点根本没被删，子 Pod 干等 30 秒耗尽超时，<strong>0 字节迁出就被 SIGKILL 强杀</strong>。</div>
           <div class="chain-step"><span class="chain-step-lbl" style="color:var(--crimson)">② HTTP 503 &amp; 协议错均硬扛 30s</span>A2 进程内模式不支持排空返回 HTTP 503，但 <code>prestop.py</code> 没当成快速跳过而是睡满 30s 报 <code>exit 1</code>；轮询遇 400/500 协议错也会被 <code>kv_migration.py</code> 吞掉空转满 30s。</div>
@@ -1370,6 +1605,12 @@ payload = {
           <div class="chain-step"><span class="chain-step-lbl" style="color:var(--crimson)">① standalone.py:456-496 配置校验雷</span>无条件禁止 K8s 官方注入的 A5 环境变量 <code>ASCEND_GLOBAL_RESOURCE_CONFIG</code>；不会去掉 <code>#</code> 行内注释；不认 <code>64GiB</code> 写法；拒认 A5 原生协议 <code>device_ub_rtp / uboe</code>。</div>
           <div class="chain-step"><span class="chain-step-lbl" style="color:var(--crimson)">② Python bool==int 乌龙 &amp; 原地改字典</span><code>worker.py:39</code> 把 <code>False == 0</code> 误当 Rank 0；<code>worker.py:42</code> 把 <code>True == 1</code> 拼出 <code>"PID True"</code>；<code>vllm/config.py:152</code> 原地 <code>pop('engine_id')</code> 破坏配置幂等。</div>
           <div class="chain-step is-fix"><span class="chain-step-lbl" style="color:var(--emerald)">③ memcache 1GB 大页退化 2MB（致命隐雷）</span>A5 用复合协议 <code>host_shm:device_ub_rtp</code> 时，原版 <code>mmc_configuration.h</code> 用字符串全等判假导致大页退回 2MB，真机注册内存直接失败！方案二改位掩码 100% 强制 1GB 对齐。</div>
+        </div>
+        <div class="code-plain">
+          <strong>不看 C++ 也能秒懂（这 6 行修复救了 A5 真机内存注册）：</strong><br/>
+          ① A5 硬件使用复合传输协议字符串（例如 <code>host_shm:device_ub_rtp</code>），需要 <strong>1GB 大页对齐</strong>才能把内存注册给网卡；<br/>
+          ② 原版用死板的 <code>==</code> 字符串全等判断，遇到带冒号的复合协议全判成“假”，于是偷偷退化成 2MB 对齐导致真机报错；<br/>
+          ③ 方案二改成先解析协议位掩码再做按位与，任何组合协议只要包含高速总线就 100% 强制 1GB 对齐！
         </div>
         <div class="code-blk"><span class="cm">// Ascend/memcache/src/memcache/csrc/config/mmc_configuration.h:570（方案二 memcache !2 关键修复）</span>
 <span class="bad">- if (protocol == "device_rdma" || protocol == "device_urma" || protocol == "device_sdma") {</span>
@@ -1508,8 +1749,11 @@ payload = {
       </div>
 
       <h3 class="sub-h">5.2 真实 C++17 核心选宿源码逐行导读（仅 28 行代码，彻底解决共址 + 拓扑 + 0 假 OOM）</h3>
-      <div class="prose">
-        <p>下面是直接从我们提交的 <code>Ascend/memcache !1</code>（<code>src/memcache/csrc/meta_service/mmc_drain_affinity.h</code>）中摘录的真实生产代码——也是第 06 章 10 万 Key 压测直接编译运行的代码，请看它如何用极简、无锁的纯数学逻辑一次性解决三大难题：</p>
+      <div class="code-plain">
+        <strong>不看 C++ 也能秒懂（这 28 行代码只干了 3 件极聪明的小事）：</strong><br/>
+        ① <strong>把一家人绑在一起（第 1 个函数）：</strong>先把 Key 尾巴上的卡号 <code>@0/@1/@2/@3</code> 去掉、再只留文档前 8 位指纹，这样<strong>同一篇长文档的所有前后块 + 4 张卡的分片</strong>算出的目标机器编号完全一致，搬家后绝不被拆散；<br/>
+        ② <strong>优先放同栋楼（第 2 个函数上半段）：</strong>只在同超节点邻居数组 <code>[0 .. localCount-1]</code> 里按序找空位，绝不轻易跨超节点溢出；<br/>
+        ③ <strong>绝不偷懒报假 OOM（第 2 个函数下半段）：</strong>首选邻居满了就顺着往下一台查，把同超节点全部查完才平滑溢到跨超节点——只要全集群哪怕还有 1 台机器装得下，失败数永远是 <code>0</code>！
       </div>
       <div class="code-blk"><span class="cm">// src/memcache/csrc/meta_service/mmc_drain_affinity.h（方案二真实 C++17 生产代码）</span>
 <span class="kw">inline</span> std::string ExtractDrainAffinityGroup(<span class="kw">const</span> std::string &amp;objectKey) {
@@ -1665,6 +1909,57 @@ payload = {
               – 方案二 128-Pod：1 次 <code>POST /drain_jobs</code> 直连 MetaService = <strong><code>1 RPC</code></strong>，耗时 <code>5 + 1.5 = 6.5 ms</code>（快 <strong><code>100.8×</code></strong>）。<br/>
             • <strong>30,000 ms 卡死（非仿真，是真实源码 100% 确定性复现）：</strong>见仓库实跑日志 <code>repro_pr1622_clean.log</code>（7/7）与 <code>repro_pr1847_clean.log</code>（6/6），无头子 Pod、503、协议错在原版代码中均 100% 稳定触发 30 秒耗尽超时！
           </div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">6.1 真机实测原始 JSON 样张并排批注（上会演示可直接指着原始数据讲！）</h3>
+      <div class="prose">
+        <p>下面是 24 张昇腾卡真实压测落盘的两份<strong>原汁原味 JSON 原始输出</strong>（完整文件可在第 09 章直接点开下载）。把左边原版与右边方案二并排一对照，<strong>排空耗时、裁冷块数、RDMA 搬运字节数、跨超节点溢出量</strong>四个最核心的数字一目了然、无可辩驳：</p>
+      </div>
+      <div class="json-cmp">
+        <div class="json-pane is-bad">
+          <div class="json-hdr"><span>✕ 原版 · drain_arm_b_base_drain.json</span><span>真机落盘</span></div>
+          <pre class="json-pre">{
+  "arm": "arm_b_base_drain",
+  "drain_wall_sec": <span class="jh-bad">2.506</span>,  <span class="jh-cm">// 耗时 2.506 秒</span>
+  "delta_gib": {
+    "same_superpod_r0": 19.002,  <span class="jh-cm">// 同域 +19.00G</span>
+    "src_r1": -39.27,            <span class="jh-cm">// 源机清空 39.27G</span>
+    "cross_superpod_r2": <span class="jh-bad">+7.664</span>  <span class="jh-cm">// ✕ 跨域溢出 7.66G!</span>
+  },
+  "submit_resp": {
+    "autonomous_target_selection": <span class="jh-bad">false</span> <span class="jh-cm">// 静态指定</span>
+  },
+  "query_resp": {
+    "cold_evict_ratio": <span class="jh-bad">0.0</span>,    <span class="jh-cm">// ✕ 冷热全搬</span>
+    "cold_dropped_keys": <span class="jh-bad">0</span>,
+    "moved_blobs": 2236,
+    "moved_bytes": <span class="jh-bad">42203086848</span>, <span class="jh-cm">// 39.30 GiB RDMA</span>
+    "preserve_prefix_affinity": <span class="jh-bad">false</span> <span class="jh-cm">// ✕ 无共址</span>
+  }
+}</pre>
+        </div>
+        <div class="json-pane is-good">
+          <div class="json-hdr"><span>★ 方案二 · drain_arm_c_scheme2_drain.json</span><span>真机落盘</span></div>
+          <pre class="json-pre">{
+  "arm": "arm_c_scheme2_drain",
+  "drain_wall_sec": <span class="jh-good">1.523</span>,  <span class="jh-cm">// ✓ 仅 1.523s (-39.2%)</span>
+  "delta_gib": {
+    "same_superpod_r0": 23.677,  <span class="jh-cm">// ✓ 热块全落同域!</span>
+    "src_r1": -39.287,           <span class="jh-cm">// 源机清空 39.29G</span>
+    "cross_superpod_r2": <span class="jh-good">0.0</span>     <span class="jh-cm">// ✓ 跨域 0.000 GiB!</span>
+  },
+  "submit_resp": {
+    "autonomous_target_selection": <span class="jh-good">true</span>  <span class="jh-cm">// ✓ 存储自治</span>
+  },
+  "query_resp": {
+    "cold_evict_ratio": <span class="jh-good">0.4</span>,    <span class="jh-cm">// ✓ 原地裁冷 40%</span>
+    "cold_dropped_keys": <span class="jh-good">894</span>,   <span class="jh-cm">// ✓ 删894冷 (0流量)</span>
+    "moved_blobs": 1342,         <span class="jh-cm">// 1342+894=2236守恒</span>
+    "moved_bytes": <span class="jh-good">25329401856</span>, <span class="jh-cm">// ✓ 23.59G (省15.7G)</span>
+    "preserve_prefix_affinity": <span class="jh-good">true</span>  <span class="jh-cm">// ✓ 前缀/TP共址</span>
+  }
+}</pre>
         </div>
       </div>
     </section>
