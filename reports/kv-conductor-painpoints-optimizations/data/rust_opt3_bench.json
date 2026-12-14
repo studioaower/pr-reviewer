@@ -1,0 +1,16 @@
+{
+  "hash_bench": [
+    {"tokens": 4096, "blocks": 32, "before_us": 12.083, "after_us": 11.273, "speedup": 1.07, "sink": 0},
+    {"tokens": 16384, "blocks": 128, "before_us": 47.835, "after_us": 45.418, "speedup": 1.05, "sink": 0},
+    {"tokens": 32768, "blocks": 256, "before_us": 95.813, "after_us": 90.824, "speedup": 1.05, "sink": 0},
+    {"tokens": 65536, "blocks": 512, "before_us": 192.610, "after_us": 182.420, "speedup": 1.06, "sink": 0},
+    {"tokens": 131072, "blocks": 1024, "before_us": 392.150, "after_us": 380.154, "speedup": 1.03, "sink": 0}
+  ],
+  "radix_match_bench": [
+    {"tokens": 4096, "blocks": 32, "before_us": 8.728, "after_us": 6.723, "speedup": 1.30, "sink": 0},
+    {"tokens": 16384, "blocks": 128, "before_us": 34.980, "after_us": 26.915, "speedup": 1.30, "sink": 0},
+    {"tokens": 32768, "blocks": 256, "before_us": 70.108, "after_us": 53.657, "speedup": 1.31, "sink": 0},
+    {"tokens": 65536, "blocks": 512, "before_us": 142.087, "after_us": 105.433, "speedup": 1.35, "sink": 0},
+    {"tokens": 131072, "blocks": 1024, "before_us": 283.394, "after_us": 217.565, "speedup": 1.30, "sink": 0}
+  ]
+}

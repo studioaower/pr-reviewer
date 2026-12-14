@@ -1,0 +1,9 @@
+--- cpu.max / quota ---
+800000 100000
+--- cpu.stat ---
+usage_usec 30629525823
+user_usec 14411101495
+system_usec 16218424327
+nr_periods 38774
+nr_throttled 38107
+throttled_usec 26526458876

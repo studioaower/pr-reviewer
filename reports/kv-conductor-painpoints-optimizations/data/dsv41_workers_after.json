@@ -1,0 +1,174 @@
+{
+    "indexer": [
+        {
+            "model_name": "dsv41-flash",
+            "tenant_id": "default",
+            "total_blocks": 0,
+            "worker_count": 0
+        },
+        {
+            "model_name": "/mnt/weight/DeepSeek-V4.1-Flash-1017-w4a8",
+            "tenant_id": "default",
+            "total_blocks": 0,
+            "worker_count": 0
+        }
+    ],
+    "workers": [
+        {
+            "block_size": 128,
+            "endpoints": {
+                "0": {
+                    "dp_rank": 0,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.251.237:5557"
+                    },
+                    "replay_endpoint": "tcp://192.168.251.237:5657"
+                },
+                "1": {
+                    "dp_rank": 1,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.251.237:5558"
+                    },
+                    "replay_endpoint": "tcp://192.168.251.237:5658"
+                },
+                "2": {
+                    "dp_rank": 2,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.251.237:5559"
+                    },
+                    "replay_endpoint": "tcp://192.168.251.237:5659"
+                },
+                "3": {
+                    "dp_rank": 3,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.251.237:5560"
+                    },
+                    "replay_endpoint": "tcp://192.168.251.237:5660"
+                }
+            },
+            "instance_id": "vllm-prefill-6",
+            "model_name": "dsv41-flash",
+            "tenant_id": "default"
+        },
+        {
+            "block_size": 128,
+            "endpoints": {
+                "0": {
+                    "dp_rank": 0,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "cpu": "tcp://mindie-motor-kvs-master.kv-conductor-lab.svc.cluster.local:5557",
+                        "disk": "tcp://mindie-motor-kvs-master.kv-conductor-lab.svc.cluster.local:5557",
+                        "npu": "tcp://mindie-motor-kvs-master.kv-conductor-lab.svc.cluster.local:5557"
+                    },
+                    "replay_endpoint": null
+                }
+            },
+            "instance_id": "mooncake-pool",
+            "model_name": "/mnt/weight/DeepSeek-V4.1-Flash-1017-w4a8",
+            "tenant_id": "default"
+        },
+        {
+            "block_size": 128,
+            "endpoints": {
+                "0": {
+                    "dp_rank": 0,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "cpu": "tcp://mindie-motor-kvs-master.kv-conductor-lab.svc.cluster.local:5557",
+                        "disk": "tcp://mindie-motor-kvs-master.kv-conductor-lab.svc.cluster.local:5557",
+                        "npu": "tcp://mindie-motor-kvs-master.kv-conductor-lab.svc.cluster.local:5557"
+                    },
+                    "replay_endpoint": null
+                }
+            },
+            "instance_id": "mooncake-pool-dsv41",
+            "model_name": "dsv41-flash",
+            "tenant_id": "default"
+        },
+        {
+            "block_size": 128,
+            "endpoints": {
+                "0": {
+                    "dp_rank": 0,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.227.10:5557"
+                    },
+                    "replay_endpoint": "tcp://192.168.227.10:5657"
+                },
+                "1": {
+                    "dp_rank": 1,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.227.10:5558"
+                    },
+                    "replay_endpoint": "tcp://192.168.227.10:5658"
+                },
+                "2": {
+                    "dp_rank": 2,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.227.10:5559"
+                    },
+                    "replay_endpoint": "tcp://192.168.227.10:5659"
+                },
+                "3": {
+                    "dp_rank": 3,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.227.10:5560"
+                    },
+                    "replay_endpoint": "tcp://192.168.227.10:5660"
+                }
+            },
+            "instance_id": "vllm-prefill-2",
+            "model_name": "dsv41-flash",
+            "tenant_id": "default"
+        },
+        {
+            "block_size": 128,
+            "endpoints": {
+                "0": {
+                    "dp_rank": 0,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.149.30:5557"
+                    },
+                    "replay_endpoint": "tcp://192.168.149.30:5657"
+                },
+                "1": {
+                    "dp_rank": 1,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.149.30:5558"
+                    },
+                    "replay_endpoint": "tcp://192.168.149.30:5658"
+                },
+                "2": {
+                    "dp_rank": 2,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.149.30:5559"
+                    },
+                    "replay_endpoint": "tcp://192.168.149.30:5659"
+                },
+                "3": {
+                    "dp_rank": 3,
+                    "engine_type": "vLLM",
+                    "medium_endpoints": {
+                        "npu": "tcp://192.168.149.30:5560"
+                    },
+                    "replay_endpoint": "tcp://192.168.149.30:5660"
+                }
+            },
+            "instance_id": "vllm-prefill-1",
+            "model_name": "dsv41-flash",
+            "tenant_id": "default"
+        }
+    ]
+}

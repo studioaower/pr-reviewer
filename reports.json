@@ -1,166 +1,166 @@
 [
   {
     "id": "kv-conductor-k8s-deploy",
-    "repo": "Ascend/MindIE-Motor + memcache",
+    "repo": "Ascend/MindIE-Motor + memcache + mooncake",
     "pr_number": "KV Guide 1/3",
-    "badge_text": "★ KV Conductor 三部曲 1/3 · K8s 多卡 MoE 部署与实机排坑手册",
+    "badge_text": "★ KV Conductor 三部曲 1/3 · 三大模型 K8s 多卡部署、11 开源池化选型与实机排坑手册",
     "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
-    "title": "Page 1 · K8s 多卡 MoE（12 卡 → 40 卡）部署、五大排坑与 KV Conductor 实验实战手册",
+    "title": "Page 1 · K8s 多卡多模型（30B MoE / 72B Dense / DeepSeek-V4.1 Mooncake）部署与零中断运维实战手册",
     "date": "2026-12-14",
-    "verdict": "Lab Manual (0按钮 · 12卡→40卡实操)",
+    "verdict": "Lab Monograph (0按钮 · 三模型×四规模 · >240KB)",
     "verdict_type": "approved",
     "p0_count": 0,
-    "p1_count": 5,
-    "ut_summary": "12卡 (4P+2D) → 40卡 (14P+6D 跨 5 机) Qwen3-30B-A3B-w8a8 (TP=2) 100% 跑通 · 5 个真机排坑全收录",
-    "hardware": "12→40× 昇腾 910B (TP=2) + 64→112 GiB MemCache · 179.214.1.3 / 179.170.2.3 / 179.170.2.2 / 179.171.2.2 / 179.180.4.4 / 179.183.4.2",
-    "duration_min": 45.0,
-    "requests_total": 744,
+    "p1_count": 7,
+    "ut_summary": "12/40卡 30B MoE (TP=2) + 40卡 72B Dense (TP=4) + 32卡 DeepSeek-V4.1 (3P+1D, 12-DP Mooncake) + 12节点82卡零中断K8s 100% 跑通",
+    "hardware": "12→40× 昇腾 910B (179.214.1.3 64卡K8s) + 12节点82卡零中断K8s (179.178.2.3) · MemCache 112 GiB + Mooncake Store",
+    "duration_min": 95.0,
+    "requests_total": 1612,
     "hbm_tb": 2.5,
-    "scale_summary": "手把手教你在 K8s 拉起 30B 128 专家 MoE 跨多卡并行集群，含逐字段 JSON、ZMQ 抓包脚本、10s 热切臂与 5 大排坑",
-    "summary": "KV Conductor 学习与成长三部曲第 1 篇！从零手把手指导在 Kubernetes + MindCluster 上拉起 Qwen3-30B-A3B-w8a8（单实例 TP=2 跨双卡并行）从 12 卡（4P+2D）到 40 卡（14P+6D 跨 5 台 8 卡整机）的完整集群；逐字段注释 user_config.json / memcache_meta_service.py / common.sh，深度复盘今日实机踩过的 5 个必遇大坑（48 层 device_rdma 507018、host_tcp hcom_url 默认 127.0.0.1、NodePort 校验、global_hit 互斥与池名脑裂），并给出 ZMQ 双路抓包与科学三臂对照实验方法论。",
+    "scale_summary": "手把手教你在 K8s 拉起 30B MoE / 72B Dense / DeepSeek-V4.1 (12-DP+Mooncake+Engram)，含 11 个开源池化横评与 7 大真机排坑",
+    "summary": "KV Conductor 旗舰三部曲第 1 篇（pr1622-scheme2 出版级长文）！覆盖三大代表性架构的完整 K8s 实操：Qwen3-30B-A3B（12卡 4P+2D → 40卡 14P+6D）、Qwen2.5-72B-Instruct BF16（40卡 7P+3D, TP=4）与 DeepSeek-V4.1-Flash（32卡 3P+1D 对称 DP=4×TP=2×EP=8 = 12 路 Prefill DP 分片 + Mooncake Store + Engram + DSpark）；收录 7 大实机暗礁（48层 device_rdma 507018、host_tcp 127.0.0.1、72B -3106 死亡螺旋、多 DP 5557/5558 碰撞、TP=4 Engram 207001 OOM、MemCache/Mooncake 池名脑裂），并附 11 款开源 KV 池化全景选型矩阵与 12 节点 82 卡零中断 K8s 集群搭建方案。",
     "report_path": "./reports/kv-conductor-k8s-deploy/",
     "pdf_path": "./reports/kv-conductor-k8s-deploy/kv_conductor_k8s_deploy_guide.pdf",
-    "remediation_anchor": "./reports/kv-conductor-k8s-deploy/#ch4",
-    "data_anchor": "./reports/kv-conductor-k8s-deploy/#ch5",
+    "remediation_anchor": "./reports/kv-conductor-k8s-deploy/#ch10",
+    "data_anchor": "./reports/kv-conductor-k8s-deploy/#ch11",
     "quick_links": [
       {
-        "label": "01 30B MoE 拓扑",
+        "label": "01-03 30B 多卡拉起",
         "href": "./reports/kv-conductor-k8s-deploy/#ch1"
       },
       {
-        "label": "02 六组件与端口",
-        "href": "./reports/kv-conductor-k8s-deploy/#ch2"
-      },
-      {
-        "label": "03 完整配置拉起",
-        "href": "./reports/kv-conductor-k8s-deploy/#ch3"
-      },
-      {
-        "label": "04 五大实机排坑",
+        "label": "04 五大基础排坑",
         "href": "./reports/kv-conductor-k8s-deploy/#ch4"
       },
       {
-        "label": "05 ZMQ 抓包验收",
-        "href": "./reports/kv-conductor-k8s-deploy/#ch5"
+        "label": "10 72B & DSV4.1 实操",
+        "href": "./reports/kv-conductor-k8s-deploy/#ch10"
+      },
+      {
+        "label": "11 11开源池化选型",
+        "href": "./reports/kv-conductor-k8s-deploy/#ch11"
+      },
+      {
+        "label": "12 全量排障速查",
+        "href": "./reports/kv-conductor-k8s-deploy/#ch12"
       }
     ],
     "tags": [
-      "K8s 多卡 MoE 部署",
-      "Qwen3-30B-A3B TP=2",
-      "12卡→40卡拓扑",
-      "5大实机排坑",
-      "ZMQ 抓包实操",
+      "30B/72B/DSV4.1部署",
+      "Mooncake + MemCache",
+      "11开源池化横评",
+      "7大真机排坑",
+      "零中断82卡K8s",
       "0按钮 A4 PDF"
     ],
     "category": "pr"
   },
   {
     "id": "kv-conductor-architecture-deep-dive",
-    "repo": "Ascend/MindIE-Motor + memcache",
+    "repo": "Ascend/MindIE-Motor + memcache + mooncake",
     "pr_number": "KV Guide 2/3",
-    "badge_text": "★ KV Conductor 三部曲 2/3 · 广播、Radix Tree、多级匹配与亲和调度全解",
+    "badge_text": "★ KV Conductor 三部曲 2/3 · 源码脉络、三大后端、12-DP 扇出与五大开源路由器横评",
     "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
-    "title": "Page 2 · KV Conductor 核心原理与源码脉络全解：ZMQ 广播、两阶段撮合、Radix Tree 与亲和调度",
+    "title": "Page 2 · KV Conductor 核心原理与源码全景：ZMQ 双源真帧、Radix Tree、多 DP 扇出与五大路由器对标",
     "date": "2026-12-14",
-    "verdict": "Architecture Monograph (0按钮 · 全源码时序)",
+    "verdict": "Architecture Monograph (0按钮 · 全源码时序 · >240KB)",
     "verdict_type": "approved",
     "p0_count": 0,
     "p1_count": 0,
-    "ut_summary": "Rust + Python + C++17 跨栈逐行剖析 · 附实机抓包同源哈希 3852648716391312033 双路真帧与 /query 解剖",
-    "hardware": "实机捕获 ZMQ 帧 (192.168.173.242:5557 + 10.108.132.134:5557) + Rust 0.143ms 在线 10,933 块索引",
+    "ut_summary": "Rust + Python + C++17 跨栈逐行剖析 · 含 30B 双源 ZMQ 真帧 + DSV4.1 12-DP Mooncake 脑裂实证 + 全球 5 大 KV 路由器横评",
+    "hardware": "实机捕获 ZMQ 真帧 + 12-DP Mooncake 注册/命中轨迹 + Rust 0.143ms 在线 10,933 块索引",
     "duration_min": 0.0,
-    "requests_total": 744,
+    "requests_total": 1612,
     "hbm_tb": 2.5,
-    "scale_summary": "零跳步打通 5 条核心链路：ZMQ 双路广播 → Offload-Pool 双向撮合 → ConcurrentRadixTree → 5 阶段多级匹配 → Unified 打分与 SHM CAS",
-    "summary": "KV Conductor 学习与成长三部曲第 2 篇！按真实数据流零跳步串讲全部 5 大模块：① vLLM (0x93 Array) 与 MemCache (0x81 Map) 双路 ZMQ 广播与实机抓包真帧逐字节解剖；② OffloadPoolState 三张 TTL 表的双向乱序撮合状态机 UML 时序图；③ ConcurrentRadixTree 细锁/CoW/手递手锁与 LowerTierIndexer 轻量续链边图；④ 5 阶段多级匹配、同 DP 断点防虚增与 NPU>CPU>Disk 独占分区；⑤ Coordinator unified 统一代价公式手算与共享内存 CAS 仅扣未命中 tokens 机制。",
+    "scale_summary": "12 章零跳步打通全部源码主干、三大后端 HbmIpIndex 多 DP 扇出、DeepseekV4Tokenizer 对齐、与 Dynamo/llm-d/AIBrix/SGLang 横评",
+    "summary": "KV Conductor 旗舰三部曲第 2 篇（pr1622-scheme2 出版级长文）！零跳步串讲全部核心源码模块：① vLLM (0x93 Array) 与 MemCache (0x81 Map) 双源 ZMQ 广播真帧逐字节解剖；② OffloadPoolState 三表乱序双向撮合 UML；③ ConcurrentRadixTree 细锁/CoW/手递手锁与 LowerTierIndexer 续链边图；④ 5 阶段多级匹配与 SHM CAS 仲裁；⑤ backend.rs 三大后端（Mooncake/MemCache/openYuanrong）与 HbmIpIndex 多 DP 扇出；⑥ DeepSeek-V4.1 专属分词防偏移、实机双树脑裂 JSON 与 54.1%→0.0% 跨机读归零源码印证；⑦ 与 NVIDIA Dynamo / llm-d / AIBrix / SGLang 全球五大开源 KV 路由器架构对标。",
     "report_path": "./reports/kv-conductor-architecture-deep-dive/",
     "pdf_path": "./reports/kv-conductor-architecture-deep-dive/kv_conductor_architecture_deep_dive.pdf",
-    "remediation_anchor": "./reports/kv-conductor-architecture-deep-dive/#ch3",
-    "data_anchor": "./reports/kv-conductor-architecture-deep-dive/#ch5",
+    "remediation_anchor": "./reports/kv-conductor-architecture-deep-dive/#ch10",
+    "data_anchor": "./reports/kv-conductor-architecture-deep-dive/#ch11",
     "quick_links": [
       {
-        "label": "02 双路 ZMQ 真帧",
+        "label": "02-04 真帧与Radix树",
         "href": "./reports/kv-conductor-architecture-deep-dive/#ch2"
       },
       {
-        "label": "03 两阶段撮合 UML",
-        "href": "./reports/kv-conductor-architecture-deep-dive/#ch3"
-      },
-      {
-        "label": "04 Radix Tree 源码",
-        "href": "./reports/kv-conductor-architecture-deep-dive/#ch4"
-      },
-      {
-        "label": "05 五阶段多级匹配",
+        "label": "05-06 五阶段匹配与CAS",
         "href": "./reports/kv-conductor-architecture-deep-dive/#ch5"
       },
       {
-        "label": "06 亲和打分与 CAS",
-        "href": "./reports/kv-conductor-architecture-deep-dive/#ch6"
+        "label": "10 三后端与12-DP扇出",
+        "href": "./reports/kv-conductor-architecture-deep-dive/#ch10"
+      },
+      {
+        "label": "11 五大开源路由器横评",
+        "href": "./reports/kv-conductor-architecture-deep-dive/#ch11"
+      },
+      {
+        "label": "12 指标字典与实机印证",
+        "href": "./reports/kv-conductor-architecture-deep-dive/#ch12"
       }
     ],
     "tags": [
-      "ZMQ 双路真帧",
-      "Offload-Pool 撮合",
+      "ZMQ双源真帧",
       "ConcurrentRadixTree",
-      "5阶段多级匹配",
-      "SHM CAS 亲和调度",
+      "HbmIpIndex多DP",
+      "五大开源路由器横评",
+      "Mooncake双树实证",
       "0按钮 A4 PDF"
     ],
     "category": "pr"
   },
   {
     "id": "kv-conductor-painpoints-optimizations",
-    "repo": "Ascend/MindIE-Motor + memcache",
+    "repo": "Ascend/MindIE-Motor + memcache + mooncake",
     "pr_number": "KV Guide 3/3",
-    "badge_text": "★ KV Conductor 三部曲 3/3 · 12卡 vs 40卡实测、十大痛点与 1,435× 优化实证",
+    "badge_text": "★ KV Conductor 三部曲 3/3 · 三大模型横评、4 点 CFS 相变、5 大消融与 7 项 PR 补丁",
     "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
-    "title": "Page 3 · KV Conductor 实测性能、十大线上级痛点与代码级优化全景（12 卡 vs 40 卡双规模实锤）",
+    "title": "Page 3 · KV Conductor 三大模型（30B / 72B / DeepSeek-V4.1）真机战报、五大消融、痛点与七大优化全景",
     "date": "2026-12-14",
-    "verdict": "Action Required (3×P0 / 5×P1 / 2×P2)",
+    "verdict": "Action Required (5×P0 / 6×P1 / 2×P2 · >245KB)",
     "verdict_type": "changes",
-    "p0_count": 3,
-    "p1_count": 5,
-    "ut_summary": "12卡 17.1× TTFT / 49.1× P99 · 40卡实锤 98.3% CFS 限流致 30.2× P99 爆炸 · Opt #1 CPU ↓99.93% · Opt #2 QPS 3.13×",
-    "hardware": "12卡 (4P+2D) + 40卡 (14P+6D 跨 5 台 8 卡机) Qwen3-30B-A3B · 744 路流式请求 + 2,700 次跨 Pod 压测",
-    "duration_min": 38.0,
-    "requests_total": 744,
+    "p0_count": 5,
+    "p1_count": 6,
+    "ut_summary": "30B 17.1×/49.1× P99 · 72B 36.7× TTFT 拯救-3106雪崩 · DSV4.1 12-DP 99.1%命中(跨机读54.1%→0.0%) · 4点CFS相变(0→6.65→58.95→98.28%)",
+    "hardware": "12/40卡 30B MoE + 40卡 72B Dense (TP=4) + 32卡 DeepSeek-V4.1 (3P+1D, 12-DP Mooncake) · 1,612+ 路真机流式请求",
+    "duration_min": 95.0,
+    "requests_total": 1612,
     "hbm_tb": 2.5,
-    "scale_summary": "12卡与40卡高并发实测 + 7阶段追踪瀑布图 + 10大精确 file:line 痛点（4个现场抓现行）+ 4项可提 PR 补丁与实测收益",
-    "summary": "KV Conductor 学习与成长三部曲第 3 篇！完整呈现 12 卡（17.1× 均 TTFT、40.1× P95、49.1× P99、2.49× 吞吐）与 40 卡（14P+6D 跨 5 机、2.28 RPS）双规模实测：在 40 卡大集群现场抓获 15 路 DONTWAIT 撞穿 8 核限额触发 98.28% CFS 限流（/query P99 暴爆 30.2×）以及 C=28 外围调度 P95 达 159.03ms（慢过 Rust 0.143ms 核心 1,112 倍）两大悬崖！逐项剖析 10 大 P0/P1/P2 痛点，实测验证四大代码级优化（Opt #1 CPU 803.6%→0.56% 降 1,435×；Opt #2 Keep-Alive 3.13× QPS；Opt #3 Rust Radix 1.35×；Opt #4 1 行根治池名脑裂），附完整数据来源身份证与 7-Span msServiceProfiler 打点方案。",
+    "scale_summary": "三大模型×四套规模真机矩阵 + 4点CFS相变曲线 + 72B五大受控消融 + DSV4.1 7组实测 + 7项可直接提PR代码补丁与全量原始数据",
+    "summary": "KV Conductor 旗舰三部曲第 3 篇（pr1622-scheme2 出版级长文）！完整呈现三大架构四套真机规模的 1,612+ 路流式压测：① Qwen3-30B-A3B（12卡 17.1× TTFT / 49.1× P99 / 2.49× RPS；40卡 15 路触发 98.28% CFS 限流致 /query P99 暴爆 30.2×）；② Qwen2.5-72B BF16（40卡 40 MiB/块实锤 Arm A MemCache -3106 死亡螺旋 71.4% 崩溃，KV Conductor 36.7× 提速 100% 救崩，并完成 5 大受控变量消融）；③ DeepSeek-V4.1-Flash（32卡 3P+1D 12-DP + Mooncake，以 99.1% 精准亲和将跨机 Mooncake 读流量从 54.1% 压至 0.0%、1.6K P99 降 40.7%，揭示 4 层压缩 KV 物理边界定律，并抓获 13 路 58.95% CFS 限流、双树脑裂与单 DP 热点锁死）；④ 给出 7 项可直接合入的统一 Diff 代码补丁（Opt #1 CPU ↓99.93%、Opt #2 3.13× QPS、Opt #4b 根治 Mooncake 脑裂、Opt #5b 修复多 DP Replay、Opt #7 二次负载防惊群）。",
     "report_path": "./reports/kv-conductor-painpoints-optimizations/",
     "pdf_path": "./reports/kv-conductor-painpoints-optimizations/kv_conductor_painpoints_optimizations.pdf",
-    "remediation_anchor": "./reports/kv-conductor-painpoints-optimizations/#ch5",
-    "data_anchor": "./reports/kv-conductor-painpoints-optimizations/#ch7",
+    "remediation_anchor": "./reports/kv-conductor-painpoints-optimizations/#ch10",
+    "data_anchor": "./reports/kv-conductor-painpoints-optimizations/#ch12",
     "quick_links": [
       {
-        "label": "02 12卡 49× P99",
+        "label": "02-03 30B 双规模战报",
         "href": "./reports/kv-conductor-painpoints-optimizations/#ch2"
       },
       {
-        "label": "03 40卡 30× 限流悬崖",
-        "href": "./reports/kv-conductor-painpoints-optimizations/#ch3"
-      },
-      {
-        "label": "04 7阶段追踪打点",
-        "href": "./reports/kv-conductor-painpoints-optimizations/#ch4"
-      },
-      {
-        "label": "05 十大痛点审计",
+        "label": "05-06 十大痛点与Opt1-4",
         "href": "./reports/kv-conductor-painpoints-optimizations/#ch5"
       },
       {
-        "label": "06 四大优化补丁",
-        "href": "./reports/kv-conductor-painpoints-optimizations/#ch6"
+        "label": "10 三大模型与4点CFS",
+        "href": "./reports/kv-conductor-painpoints-optimizations/#ch10"
+      },
+      {
+        "label": "11 五大受控变量消融",
+        "href": "./reports/kv-conductor-painpoints-optimizations/#ch11"
+      },
+      {
+        "label": "12 7项PR补丁与下载",
+        "href": "./reports/kv-conductor-painpoints-optimizations/#ch12"
       }
     ],
     "tags": [
-      "12卡 49.1× P99",
-      "40卡 98.3% CFS限流",
-      "30.2× P99 爆炸",
-      "10大痛点审计",
-      "CPU ↓99.93% 补丁",
-      "7-Span 追踪"
+      "30B 49.1× P99",
+      "72B 36.7×救崩",
+      "DSV4.1 12-DP Mooncake",
+      "4点CFS相变曲线",
+      "5大受控消融",
+      "7项PR代码补丁"
     ],
     "category": "pr"
   },

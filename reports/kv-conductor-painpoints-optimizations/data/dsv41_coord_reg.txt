@@ -1,0 +1,18 @@
+(MgmtServer pid=99) INFO 12-14 13:48:53 [api_client][conductor_api_client.py:207] Pool registered: backend=Mooncake endpoint=tcp://*:5557
+(MgmtServer pid=99) INFO 12-14 13:48:53 [domain][instance_manager.py:443] Refresh instances done: E=0, P=0, D=1, U=0
+(MgmtServer pid=99) INFO 12-14 13:49:35 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-2 dp=0 replay=tcp://192.168.227.10:5657
+(MgmtServer pid=99) INFO 12-14 13:49:35 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-2 dp=1 replay=tcp://192.168.227.10:5658
+(MgmtServer pid=99) INFO 12-14 13:49:35 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-2 dp=2 replay=tcp://192.168.227.10:5659
+(MgmtServer pid=99) INFO 12-14 13:49:36 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-2 dp=3 replay=tcp://192.168.227.10:5660
+(MgmtServer pid=99) INFO 12-14 13:49:36 [domain][instance_manager.py:443] Refresh instances done: E=0, P=1, D=1, U=0
+(MgmtServer pid=99) INFO 12-14 13:51:52 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-1 dp=0 replay=tcp://192.168.149.30:5657
+(MgmtServer pid=99) INFO 12-14 13:51:52 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-1 dp=1 replay=tcp://192.168.149.30:5658
+(MgmtServer pid=99) INFO 12-14 13:51:52 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-1 dp=2 replay=tcp://192.168.149.30:5659
+(MgmtServer pid=99) INFO 12-14 13:51:52 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-1 dp=3 replay=tcp://192.168.149.30:5660
+(MgmtServer pid=99) INFO 12-14 13:51:52 [domain][instance_manager.py:443] Refresh instances done: E=0, P=2, D=1, U=0
+(MgmtServer pid=99) INFO 12-14 13:53:49 [domain][instance_manager.py:443] Refresh instances done: E=0, P=2, D=1, U=0
+(MgmtServer pid=99) INFO 12-14 13:56:15 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-6 dp=0 replay=tcp://192.168.251.237:5657
+(MgmtServer pid=99) INFO 12-14 13:56:15 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-6 dp=1 replay=tcp://192.168.251.237:5658
+(MgmtServer pid=99) INFO 12-14 13:56:15 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-6 dp=2 replay=tcp://192.168.251.237:5659
+(MgmtServer pid=99) INFO 12-14 13:56:15 [api_client][conductor_api_client.py:261] HBM DP registered (ZMQ+HTTP): backend=Mooncake instance=vllm-prefill-6 dp=3 replay=tcp://192.168.251.237:5660
+(MgmtServer pid=99) INFO 12-14 13:56:15 [domain][instance_manager.py:443] Refresh instances done: E=0, P=3, D=1, U=0
