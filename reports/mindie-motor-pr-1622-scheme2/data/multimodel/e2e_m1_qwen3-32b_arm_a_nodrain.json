@@ -1,0 +1,176 @@
+{
+  "cluster": "179.178.2.3 / 179.180.3.3 / 179.180.3.2 (100GbE 178.27.3.1/28/27)",
+  "tag": "qwen3-32b_arm_a_nodrain",
+  "model": "qwen3-32b",
+  "prompt_tokens_target": 8000,
+  "cold_count": 10,
+  "hot_count": 14,
+  "conc": 4,
+  "retiring_endpoints": [
+    "http://179.180.3.3:18100/v1/chat/completions",
+    "http://179.180.3.3:18101/v1/chat/completions",
+    "http://179.180.3.3:18102/v1/chat/completions",
+    "http://179.180.3.3:18103/v1/chat/completions"
+  ],
+  "surviving_endpoints": [
+    "http://179.178.2.3:18100/v1/chat/completions",
+    "http://179.178.2.3:18101/v1/chat/completions",
+    "http://179.178.2.3:18102/v1/chat/completions",
+    "http://179.178.2.3:18103/v1/chat/completions"
+  ],
+  "seg_before_gib": {
+    "rank-0-dram": 30.0,
+    "rank-1-dram": 46.094,
+    "rank-2-dram": 0.0
+  },
+  "seg_after_gib": {
+    "rank-0-dram": 30.0,
+    "rank-2-dram": 0.0
+  },
+  "scalein_wall_s": 3.705,
+  "drain": {
+    "arm": "arm_a_nodrain",
+    "tag": "qwen3-32b_arm_a_nodrain",
+    "drain_wall_sec": 0.0,
+    "moved_gib": 0.0,
+    "cold_dropped_keys": 0,
+    "successful_keys": 0,
+    "failed_keys": 0,
+    "oom_keys": 0,
+    "pre_gib": {
+      "r0": 30.0,
+      "r1": 46.094,
+      "r2": 0.0
+    },
+    "post_gib": {
+      "r0": 30.0,
+      "r1": 0.0,
+      "r2": 0.0
+    },
+    "delta_gib": {
+      "same_superpod_r0": 0.0,
+      "src_r1": -46.094,
+      "cross_superpod_r2": 0.0
+    },
+    "used_real_decommission_client": false,
+    "client_report": null,
+    "query_resp": {}
+  },
+  "phases": {
+    "cold_fill": {
+      "total": 10,
+      "ok": 10,
+      "errors": 0,
+      "wall_s": 32.8,
+      "qps": 0.305,
+      "prompt_tokens_total": 79407,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2009.42,
+        "p50": 1992.68,
+        "p90": 2125.67,
+        "p95": 2125.67,
+        "p99": 2125.67,
+        "max": 2125.67
+      },
+      "e2e_ms": {
+        "mean": 11459.56,
+        "p50": 12318.84,
+        "p95": 12549.25
+      }
+    },
+    "hot_pre_r0": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 44.5,
+      "qps": 0.315,
+      "prompt_tokens_total": 111021,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 1999.98,
+        "p50": 1995.58,
+        "p90": 2077.11,
+        "p95": 2103.71,
+        "p99": 2103.71,
+        "max": 2103.71
+      },
+      "e2e_ms": {
+        "mean": 11585.72,
+        "p50": 12265.22,
+        "p95": 12626.78
+      }
+    },
+    "hot_pre_r1": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 10.11,
+      "qps": 1.385,
+      "prompt_tokens_total": 111021,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 236.91,
+        "p50": 214.73,
+        "p90": 341.91,
+        "p95": 365.47,
+        "p99": 365.47,
+        "max": 365.47
+      },
+      "e2e_ms": {
+        "mean": 2483.42,
+        "p50": 2451.91,
+        "p95": 2726.2
+      }
+    },
+    "post_recovery_w1": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 49.01,
+      "qps": 0.286,
+      "prompt_tokens_total": 111021,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2029.43,
+        "p50": 2022.12,
+        "p90": 2077.44,
+        "p95": 2154.47,
+        "p99": 2154.47,
+        "max": 2154.47
+      },
+      "e2e_ms": {
+        "mean": 12746.03,
+        "p50": 13549.44,
+        "p95": 13744.44
+      }
+    },
+    "post_steady_w2": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 9.84,
+      "qps": 1.422,
+      "prompt_tokens_total": 111021,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 246.63,
+        "p50": 209.19,
+        "p90": 374.71,
+        "p95": 421.14,
+        "p99": 421.14,
+        "max": 421.14
+      },
+      "e2e_ms": {
+        "mean": 2485.39,
+        "p50": 2470.55,
+        "p95": 2682.92
+      }
+    }
+  }
+}

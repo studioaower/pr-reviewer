@@ -1,0 +1,192 @@
+{
+  "cluster": "179.178.2.3 / 179.180.3.3 / 179.180.3.2 (100GbE 178.27.3.1/28/27)",
+  "tag": "qwen3-32b_arm_b_pr1622",
+  "model": "qwen3-32b",
+  "prompt_tokens_target": 8000,
+  "cold_count": 10,
+  "hot_count": 14,
+  "conc": 4,
+  "retiring_endpoints": [
+    "http://179.180.3.3:18100/v1/chat/completions",
+    "http://179.180.3.3:18101/v1/chat/completions",
+    "http://179.180.3.3:18102/v1/chat/completions",
+    "http://179.180.3.3:18103/v1/chat/completions"
+  ],
+  "surviving_endpoints": [
+    "http://179.178.2.3:18100/v1/chat/completions",
+    "http://179.178.2.3:18101/v1/chat/completions",
+    "http://179.178.2.3:18102/v1/chat/completions",
+    "http://179.178.2.3:18103/v1/chat/completions"
+  ],
+  "seg_before_gib": {
+    "rank-0-dram": 30.0,
+    "rank-1-dram": 46.094,
+    "rank-2-dram": 0.0
+  },
+  "seg_after_gib": {
+    "rank-0-dram": 63.984,
+    "rank-2-dram": 12.078
+  },
+  "scalein_wall_s": 60.899,
+  "drain": {
+    "arm": "arm_b_pr1622",
+    "tag": "qwen3-32b_arm_b_pr1622",
+    "drain_wall_sec": 57.141,
+    "moved_gib": 46.094,
+    "cold_dropped_keys": 0,
+    "successful_keys": 2950,
+    "failed_keys": 0,
+    "oom_keys": 0,
+    "pre_gib": {
+      "r0": 30.0,
+      "r1": 46.094,
+      "r2": 0.0
+    },
+    "post_gib": {
+      "r0": 63.984,
+      "r1": 0.0,
+      "r2": 12.078
+    },
+    "delta_gib": {
+      "same_superpod_r0": 33.984,
+      "src_r1": -46.094,
+      "cross_superpod_r2": 12.078
+    },
+    "used_real_decommission_client": false,
+    "client_report": null,
+    "query_resp": {
+      "cancelled_keys": 0,
+      "cold_dropped_keys": 0,
+      "cold_evict_ratio": 0.0,
+      "drain_id": "29ac41e8-d743-2809-3a8e-bf75e20e37c6",
+      "failed_keys": 0,
+      "moved_blobs": 2950,
+      "moved_bytes": 49492787200,
+      "oom_keys": 0,
+      "preserve_prefix_affinity": false,
+      "skipped_keys": 0,
+      "status": "done",
+      "success": true,
+      "successful_keys": 2950,
+      "total_blobs": 2950,
+      "total_keys": 2950
+    }
+  },
+  "phases": {
+    "cold_fill": {
+      "total": 10,
+      "ok": 10,
+      "errors": 0,
+      "wall_s": 33.06,
+      "qps": 0.303,
+      "prompt_tokens_total": 79407,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2011.1,
+        "p50": 1999.73,
+        "p90": 2111.47,
+        "p95": 2111.47,
+        "p99": 2111.47,
+        "max": 2111.47
+      },
+      "e2e_ms": {
+        "mean": 11596.33,
+        "p50": 12452.53,
+        "p95": 12710.91
+      }
+    },
+    "hot_pre_r0": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 41.38,
+      "qps": 0.338,
+      "prompt_tokens_total": 111021,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2012.2,
+        "p50": 1992.54,
+        "p90": 2158.6,
+        "p95": 2184.42,
+        "p99": 2184.42,
+        "max": 2184.42
+      },
+      "e2e_ms": {
+        "mean": 10810.85,
+        "p50": 11583.2,
+        "p95": 12399.21
+      }
+    },
+    "hot_pre_r1": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 10.05,
+      "qps": 1.393,
+      "prompt_tokens_total": 111021,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 259.99,
+        "p50": 215.57,
+        "p90": 385.19,
+        "p95": 422.7,
+        "p99": 422.7,
+        "max": 422.7
+      },
+      "e2e_ms": {
+        "mean": 2505.41,
+        "p50": 2492.47,
+        "p95": 2814.47
+      }
+    },
+    "post_recovery_w1": {
+      "total": 14,
+      "ok": 6,
+      "errors": 8,
+      "wall_s": 42.82,
+      "qps": 0.14,
+      "prompt_tokens_total": 47519,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 5109.58,
+        "p50": 6103.48,
+        "p90": 6711.0,
+        "p95": 6711.0,
+        "p99": 6711.0,
+        "max": 6711.0
+      },
+      "e2e_ms": {
+        "mean": 7840.69,
+        "p50": 8382.42,
+        "p95": 11675.43
+      }
+    },
+    "post_steady_w2": {
+      "total": 14,
+      "ok": 10,
+      "errors": 4,
+      "wall_s": 30.4,
+      "qps": 0.329,
+      "prompt_tokens_total": 79245,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2982.24,
+        "p50": 581.08,
+        "p90": 6970.09,
+        "p95": 6970.09,
+        "p99": 6970.09,
+        "max": 6970.09
+      },
+      "e2e_ms": {
+        "mean": 5209.6,
+        "p50": 2769.91,
+        "p95": 9312.25
+      }
+    }
+  }
+}

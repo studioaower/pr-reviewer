@@ -389,7 +389,7 @@
   code, .mono, pre { font-family: Menlo, Consolas, monospace !important; }
   .brand { white-space: nowrap; flex-shrink: 0; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 12.2px; }
   .brand-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .toc-a { padding: 4px 6px !important; font-size: 11.5px !important; }
+  .toc-a { padding: 4px 5px !important; font-size: 11.1px !important; }
   .top-link { font-size: 11.8px; font-weight: 700; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
   .top-link:hover { color: var(--accent); text-decoration: underline; }
 
@@ -636,6 +636,7 @@
       <a class="toc-a" href="#ch7">07曲线</a>
       <a class="toc-a" href="#ch8">08代码地图</a>
       <a class="toc-a" href="#ch9">09汇报下载</a>
+      <a class="toc-a" href="#ch10">10多模型</a>
     </div>
     <div class="tool-acts">
       <a class="top-link" href="./pr1622_scheme2_complete_report.pdf" download style="color:var(--accent)">PDF 版 ↗</a>
@@ -662,8 +663,8 @@
     <div class="meta-grid">
       <div class="meta-item">主角 A：上游原版本（1622 + 1847）<strong><a href="https://gitcode.com/Ascend/MindIE-Motor/pull/1622" target="_blank" style="color:var(--accent)">PR #1622 (c87ec487)</a> + <a href="https://gitcode.com/Ascend/MindIE-Motor/pull/1847" target="_blank" style="color:var(--accent)">PR #1847 (合入 85492f22)</a></strong></div>
       <div class="meta-item">主角 B：我们的方案二（双仓 4 PR）<strong>MindIE-Motor (!3/!4) + memcache (!1/!2) · 40 文件 +4,217/-525</strong></div>
-      <div class="meta-item">真机硬件实测环境（Raw IP）<strong>24×昇腾 910B3 + 192 GiB RoCE · 179.180.4.2 / 179.183.4.2 / 179.180.4.4</strong></div>
-      <div class="meta-item">证据体系（严格区分来源）<strong>真机 16,949 单实测 + C++17 10万 Key 实跑 + 控制面仿真 + 13/13 源码复现</strong></div>
+      <div class="meta-item">真机硬件实测环境（Raw IP）<strong>24×910B3 (179.180.4.2/183.4.2/180.4.4) + 16×910B3 多模型 (179.178.2.3/180.3.3/180.3.2)</strong></div>
+      <div class="meta-item">证据体系（严格区分来源）<strong>5大模型10组192G排空 + 4模型E2E实机 + 10万Key C++ + 控制面仿真 + 13/13源码复现</strong></div>
     </div>
 
     <div class="roadmap">
@@ -2226,6 +2227,153 @@ g++ -std=c++17 -Wall -Wextra -Werror -I"$TMP_DIR/memcache/src/memcache/csrc" "$T
       </div>
     </section>
 
+
+    <!-- ====================================================================== -->
+    <!-- CHAPTER 10: MULTI-MODEL REAL-HARDWARE VERIFICATION                     -->
+    <!-- ====================================================================== -->
+    <section class="sec" id="ch10">
+      <div class="sec-h">
+        <span class="sec-num">10</span>
+        <h2>跨五大模型真机对比实验：3.8 MiB MLA 到 40 MiB Dense 全谱系缩容实测</h2>
+        <span class="sec-kicker">MULTI-MODEL HARDWARE MATRIX</span>
+      </div>
+
+      <div class="bridge">
+        <strong>承上启下（为什么要补做多模型对比？）：</strong>
+        前面第 6–7 章的 24 卡真机实验是在单模型 <code>Qwen3-8B</code>（36 层 Dense、18.0 MiB/块）上完成的。工程上必须回答一个尖锐质疑：<strong>如果换成 KV 极小的 MLA 模型（<code>DeepSeek-V2-Lite-Chat</code>，3.8 MiB/块）、稀疏激活 MoE（<code>Qwen3-30B-A3B-w8a8</code>，12.0 MiB/块 TP=2）、重型深层 Dense（<code>Qwen3-32B</code> 64 层 32.0 MiB/块 TP=2，乃至 <code>Qwen2.5-72B</code> 80 层 40.0 MiB/块 TP=4），方案二是否依然全面胜出？会不会暴露单模型看不到的隐藏坑？</strong><br>
+        为此，我们在全新搭建的独立 K8s 集群 <strong><code>179.178.2.3</code>（存活 <code>sp0-node0</code>）/ <code>179.180.3.3</code>（退服 <code>sp0-node1</code>）/ <code>179.180.3.2</code>（跨超节点 <code>sp1-node2</code>）</strong>（100GbE <code>data0.173</code> 数据平面 <code>178.27.3.1 / 178.27.3.28 / 178.27.3.27</code>，与前文 <code>179.214.1.3</code> 集群 100% 物理隔离）上，从零编译部署方案二 <code>MemCache 1.5.0</code> + <code>vllm-ascend 0.34.0</code> + 真实 <code>StorageDecommissionClient</code>，完整执行了<strong>「5 大模型 × 2 方案 = 10 组 192 GiB 存储排空扫描」+「3 款全新架构 × 3 组 = 9 场 16 卡在线缩容端到端实测」</strong>（与前文 <code>Qwen3-8B</code> 合并组成 <strong>4 模型实机 E2E + 5 模型存储排空全谱系矩阵</strong>）。
+      </div>
+
+      <h3 class="sub-h">10.1 Stage 1 · 五大模型 192 GiB 存储层排空物理扫描（10.5× 块尺寸跨度） <span class="sub-tag is-hw">L1 真机硬件 · 10 组 192 GiB 实测</span></h3>
+      <div class="prose">
+        <p><strong>实验控制变量：</strong>每组运行前均重启三节点 192 GiB 内存池（每机 64 GiB DRAM，100GbE <code>host_tcp</code>）清零状态；向同超节点存活机 <code>179.178.2.3</code>（Rank 0）预填 <strong>44.00 GiB</strong> 模拟其他租户热前缀（仅剩 <strong>20.00 GiB</strong> 空余）；向退服机 <code>179.180.3.3</code>（Rank 1）严格按各模型真实 128-token KV 块与 TP 分片尺寸写入 <strong>28.00 GiB</strong>（40% 冷块 + 60% 热块，冷热之间留 250ms 间隔并对全部热块执行真实 <code>batch_get_into</code> 刷至 LRU 头部）；跨超节点机 <code>179.180.3.2</code>（Rank 2）保持 64.00 GiB 全空。随后分别触发 <strong>原版 PR #1622+#1847</strong>（<code>cold=0.0</code>、随机双宿 <code>[sp0-node0, sp1-node2]</code>、<code>affinity=false</code>）与 <strong>方案二</strong>（无目标自治、<code>cold=0.40</code>、<code>affinity=true</code>），并对热键执行逐字节回读校验。</p>
+      </div>
+
+      <table class="tbl" style="font-size:11.3px">
+        <thead>
+          <tr>
+            <th>模型架构</th>
+            <th>单块 / TP</th>
+            <th>键数</th>
+            <th>原版耗时</th>
+            <th>原版 r2 溢出</th>
+            <th>★ 方案二耗时</th>
+            <th>★ 方案二溢出</th>
+            <th>★ 冷裁 / 实搬</th>
+            <th>TP共址 / 校验</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-hi"><td><strong>DeepSeek-V2-Lite-Chat</strong><br><span style="font-size:11px;color:var(--ink-3)">27L MLA MoE</span></td><td class="mono">3.8 MiB<br><span style="font-size:11px;color:var(--ink-3)">TP=1 · 3.8M/片</span></td><td class="mono">7,545</td><td class="mono c-bad">26.593 s<br><span style="font-size:11px">搬 28.00G</span></td><td class="mono c-bad">+7.991 GiB<br><span style="font-size:11px">28.55% · 290 热键</span></td><td class="mono c-good"><strong>12.738 s</strong><br><span style="font-size:11px">-52.1% (2.09×)</span></td><td class="mono c-good"><strong>0.000 GiB</strong><br><span style="font-size:11px">0 热键跨域</span></td><td class="mono">3,018 键<br><span style="font-size:11px">搬 16.80G (-40%)</span></td><td class="mono">100.0%<br><span style="font-size:11px">校验 16/16</span></td></tr><tr class=""><td><strong>Qwen3-30B-A3B-w8a8</strong><br><span style="font-size:11px;color:var(--ink-3)">48L 128E Sparse MoE</span></td><td class="mono">12.0 MiB<br><span style="font-size:11px;color:var(--ink-3)">TP=2 · 6.0M/片</span></td><td class="mono">4,778</td><td class="mono c-bad">22.275 s<br><span style="font-size:11px">搬 28.00G</span></td><td class="mono c-bad">+7.980 GiB<br><span style="font-size:11px">28.52% · 247 热键</span></td><td class="mono c-good"><strong>20.876 s</strong><br><span style="font-size:11px">-6.3% (1.07×)</span></td><td class="mono c-good"><strong>0.000 GiB</strong><br><span style="font-size:11px">0 热键跨域</span></td><td class="mono">1,911 键<br><span style="font-size:11px">搬 16.80G (-40%)</span></td><td class="mono">99.6% (边界1分片)<br><span style="font-size:11px">校验 15/16</span></td></tr><tr class=""><td><strong>Qwen3-8B</strong><br><span style="font-size:11px;color:var(--ink-3)">36L Medium Dense</span></td><td class="mono">18.0 MiB<br><span style="font-size:11px;color:var(--ink-3)">TP=1 · 18.0M/片</span></td><td class="mono">1,592</td><td class="mono c-bad">31.436 s<br><span style="font-size:11px">搬 27.98G</span></td><td class="mono c-bad">+7.998 GiB<br><span style="font-size:11px">28.58% · 275 热键</span></td><td class="mono c-good"><strong>18.332 s</strong><br><span style="font-size:11px">-41.7% (1.71×)</span></td><td class="mono c-good"><strong>0.000 GiB</strong><br><span style="font-size:11px">0 热键跨域</span></td><td class="mono">636 键<br><span style="font-size:11px">搬 16.80G (-40%)</span></td><td class="mono">100.0%<br><span style="font-size:11px">校验 14/14</span></td></tr><tr class=""><td><strong>Qwen3-32B BF16</strong><br><span style="font-size:11px;color:var(--ink-3)">64L Heavy Dense</span></td><td class="mono">32.0 MiB<br><span style="font-size:11px;color:var(--ink-3)">TP=2 · 16.0M/片</span></td><td class="mono">1,792</td><td class="mono c-bad">26.614 s<br><span style="font-size:11px">搬 28.00G</span></td><td class="mono c-bad">+7.969 GiB<br><span style="font-size:11px">28.50% · 294 热键</span></td><td class="mono c-good"><strong>20.991 s</strong><br><span style="font-size:11px">-21.1% (1.27×)</span></td><td class="mono c-good"><strong>0.000 GiB</strong><br><span style="font-size:11px">0 热键跨域</span></td><td class="mono">716 键<br><span style="font-size:11px">搬 16.81G (-40%)</span></td><td class="mono">100.0%<br><span style="font-size:11px">校验 16/16</span></td></tr><tr class="row-hi"><td><strong>Qwen2.5-72B-Instruct</strong><br><span style="font-size:11px;color:var(--ink-3)">80L Ultra-Dense</span></td><td class="mono">40.0 MiB<br><span style="font-size:11px;color:var(--ink-3)">TP=4 · 10.0M/片</span></td><td class="mono">2,864</td><td class="mono c-bad">28.052 s<br><span style="font-size:11px">搬 27.97G</span></td><td class="mono c-bad">+7.939 GiB<br><span style="font-size:11px">28.42% · 290 热键</span></td><td class="mono c-good"><strong>14.799 s</strong><br><span style="font-size:11px">-47.2% (1.90×)</span></td><td class="mono c-good"><strong>0.000 GiB</strong><br><span style="font-size:11px">0 热键跨域</span></td><td class="mono">1,145 键<br><span style="font-size:11px">搬 16.79G (-40%)</span></td><td class="mono">99.6% (边界1分片)<br><span style="font-size:11px">校验 15/16</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 10-1 · 五大模型 28 GiB 排空耗时 (s ↓)</strong><span>179.178.2.3 三机 100GbE 实测</span></div>
+          <div id="c-mm-s1-wall"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 10-2 · 五大模型跨超节点 Rank 2 溢出 (GiB ↓)</strong><span>原版 ~8.0G vs 方案二 0.000G</span></div>
+          <div id="c-mm-s1-spill"></div>
+        </div>
+      </div>
+
+      <div class="plain-box">
+        <strong>Stage 1 五模型物理扫描的 4 条硬核结论（含坦诚物理拆解与意外捕获的真实 Bug）：</strong>
+        <ul style="margin:6px 0 0 18px;line-height:1.8">
+          <li><strong>结论 1 · 全架构 100% 根除跨超节点溢出：</strong>从 3.8 MiB MLA 到 40.0 MiB 72B Dense，原版全部触发确定性容量溢出（<code>44 + 28 = 72 &gt; 64 GiB</code>），把 <strong>7.939 ~ 7.998 GiB（28.42% ~ 28.58%）</strong> 与 <strong>247 ~ 294 / 1,000</strong> 抽样热键驱逐到跨超节点 Rank 2；方案二全系精准裁冷 40%（<code>44 + 16.8 = 60.8 &lt; 64 GiB</code>），5 款模型跨超节点溢出全部钉死 <strong><code>0.000 GiB</code>（0 热键跨域）</strong>。</li>
+          <li><strong>结论 2 · 为什么 MLA（3.8 MiB）提速最大（-52.1% / 2.09×）而 30B/32B 耗时降幅相对温和？</strong>
+            <code>DeepSeek-V2-Lite</code> 28 GiB 对应高达 <strong>7,545 个小键</strong>（是 <code>Qwen3-8B</code> 的 4.74×），元数据锁与逐键 RPC 开销占主导，原位裁掉 3,018 个冷键直接砍掉 40% RPC 往返，耗时从 <code>26.593 s</code> 腰斩至 <code>12.738 s</code>；而在 <code>Qwen3-30B-A3B</code>（<code>-6.3%</code>）和 <code>Qwen3-32B</code>（<code>-21.1%</code>）上，坦诚解释原因：<code>host_tcp</code> 下单收端（<code>r1 → r0</code>）与双收端（<code>r1 → r0 + r2</code>）存在 TCP 并发流扇出差——原版靠溢出 8 GiB 到第二台收端短暂蹭到了双收端 TCP 带宽，却付出了 <strong>29.4% 热键跨超节点驱逐</strong> 的惨痛代价。</li>
+          <li><strong>结论 3 · 多模型实测直接捕获 1 个此前单模型零暴露的真实边界 Bug（TP 组边界分片剪切）：</strong>
+            请看上表最后两列：<code>Qwen3-30B-A3B</code>（<code>4,778</code> 键，TP=2）与 <code>Qwen2.5-72B</code>（<code>2,864</code> 键，TP=4）在方案二下 TP 共址为 <strong><code>99.6%</code></strong>、校验为 <strong><code>15/16</code></strong>（而偶数倍的 <code>Qwen3-32B</code> 为 <code>100.0% / 16/16</code>）！追查源码 <code>mmc_drain_affinity.h:57</code> 立即锁定根因：<code>floor(4778 × 0.40) = 1911</code>（奇数）、<code>floor(2864 × 0.40) = 1145</code>（<code>1145 % 4 = 1</code>），冷裁窗口按<strong>单 Key 向下取整</strong>而非按<strong>逻辑 TP 块整组对齐</strong>，恰巧在冷热交界处切掉了边界块的 <strong>1 个 TP 分片</strong>！这正是“必须做多模型多 TP 实测”的直接工程回报（只需按前缀逻辑块成组裁冷即可升至 100.0%）。</li>
+        </ul>
+      </div>
+
+      <h3 class="sub-h">10.2 Stage 2 · 三款全新架构 16 卡在线缩容端到端真机实测（9 场实机 + 归档 Qwen3-8B = 4 模型全覆盖） <span class="sub-tag is-hw">L1 真机硬件 · 16×昇腾 910B3</span></h3>
+      <div class="prose">
+        <p><strong>端到端在线缩容流程（严格同 Prompt 种子隔离复现）：</strong>每场实验启动 <strong>16 张昇腾 910B3</strong>（<code>179.178.2.3</code> 存活节点 8 卡 + <code>179.180.3.3</code> 退服节点 8 卡），挂载编译版 Scheme 2 <code>MemCache 1.5.0</code>（启用 <code>alloc_strategy=local_first</code>，保证节点推理产生的 KV 优先落本地 DRAM）并预填存活节点 Rank 0 背景租户缓存；先向退服节点打入多批 <strong>~8,250 token</strong> 长文档冷尾流量与热前缀流量，使真实模型 KV 自然填满退服节点 Rank 1；随后在 <strong>Phase 3 触发实时缩容</strong>（停掉退服节点全部 vLLM 引擎 → 按 Arm A 不排空 / Arm B 原版全量双宿排空 / Arm C 真实 <code>StorageDecommissionClient</code> 自治排空 → 强杀退服节点 Rank 1 LocalService）；最后在 <strong>Phase 4 立即将全部热前缀切流至从未见过这些请求、L1 HBM 为空的存活节点 <code>179.178.2.3</code></strong>，观测首波恢复成功数、TTFT 与 vLLM 引擎真实上报的 <code>External prefix cache hit rate</code>。</p>
+      </div>
+
+      <table class="tbl" style="font-size:11.3px">
+        <thead>
+          <tr>
+            <th>模型与 16 卡拓扑</th>
+            <th>实验组</th>
+            <th>W1 成功率</th>
+            <th>排空耗时 / 实搬</th>
+            <th>r0 增量</th>
+            <th>r2 溢出</th>
+            <th>W1 TTFT (均值/P50)</th>
+            <th>W2 均值</th>
+            <th>L2 命中</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class=""><td rowspan="3"><strong>DeepSeek-V2-Lite-Chat</strong><br><span style="font-size:11px;color:var(--ink-3)">27L MLA · TP=1 × 8/机 (16卡)<br>单块 3.8 MiB · r0 预填 54G</span></td><td><strong>Arm A · 不排空</strong></td><td class="mono c-good"><strong>32/32 (100%)</strong></td><td class="mono ">0.000 s (不搬)</td><td class="mono">+0.00 GiB</td><td class="mono "><strong>+0.00 GiB</strong></td><td class="mono">2491.3 / 2693.1 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 3006.8 ms</span></td><td class="mono">242.2 ms</td><td class="mono c-bad">0.0%</td></tr><tr class=""><td><strong>Arm B · 原版 1622+1847</strong></td><td class="mono c-good"><strong>32/32 (100%)</strong></td><td class="mono c-bad">14.118 s<br><span style="font-size:11px">搬 13.29G · 裁 0</span></td><td class="mono">+9.98 GiB</td><td class="mono c-bad"><strong>+3.29 GiB</strong></td><td class="mono">988.4 / 701.9 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 1906.0 ms</span></td><td class="mono">231.2 ms</td><td class="mono c-good">99.5%</td></tr><tr class="row-hi"><td><strong>★ Arm C · 方案二自治退服</strong></td><td class="mono c-good"><strong>32/32 (100%)</strong></td><td class="mono c-good"><strong>4.602 s</strong><br><span style="font-size:11px">搬 7.98G · 裁 1,434</span></td><td class="mono">+7.98 GiB</td><td class="mono c-good"><strong>+0.00 GiB</strong></td><td class="mono">1380.2 / 1325.0 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 2356.8 ms</span></td><td class="mono">229.5 ms</td><td class="mono c-good">99.7%</td></tr><tr class=""><td rowspan="3"><strong>Qwen3-30B-A3B-w8a8</strong><br><span style="font-size:11px;color:var(--ink-3)">48L MoE · TP=2 × 4/机 (16卡)<br>单块 12.0 MiB · r0 预填 38G</span></td><td><strong>Arm A · 不排空</strong></td><td class="mono c-good"><strong>28/28 (100%)</strong></td><td class="mono ">0.000 s (不搬)</td><td class="mono">+0.00 GiB</td><td class="mono "><strong>+0.00 GiB</strong></td><td class="mono">2440.4 / 837.6 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 4878.7 ms</span></td><td class="mono">441.7 ms</td><td class="mono c-bad">0.0%</td></tr><tr class=""><td><strong>Arm B · 原版 1622+1847</strong></td><td class="mono c-good"><strong>28/28 (100%)</strong></td><td class="mono c-bad">34.346 s<br><span style="font-size:11px">搬 34.60G · 裁 0</span></td><td class="mono">+25.98 GiB</td><td class="mono c-bad"><strong>+8.59 GiB</strong></td><td class="mono">4947.8 / 4780.9 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 9213.9 ms</span></td><td class="mono">437.0 ms</td><td class="mono c-good">99.8%</td></tr><tr class="row-hi"><td><strong>★ Arm C · 方案二自治退服</strong></td><td class="mono c-good"><strong>28/28 (100%)</strong></td><td class="mono c-good"><strong>21.609 s</strong><br><span style="font-size:11px">搬 20.77G · 裁 2,362</span></td><td class="mono">+20.77 GiB</td><td class="mono c-good"><strong>+0.00 GiB</strong></td><td class="mono">4388.5 / 3882.6 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 7778.6 ms</span></td><td class="mono">438.5 ms</td><td class="mono c-good">99.8%</td></tr><tr class=""><td rowspan="3"><strong>Qwen3-32B BF16</strong><br><span style="font-size:11px;color:var(--ink-3)">64L Dense · TP=2 × 4/机 (16卡)<br>单块 32.0 MiB · r0 预填 30G</span></td><td><strong>Arm A · 不排空</strong></td><td class="mono c-good"><strong>14/14 (100%)</strong></td><td class="mono ">0.000 s (不搬)</td><td class="mono">+0.00 GiB</td><td class="mono "><strong>+0.00 GiB</strong></td><td class="mono">2029.4 / 2022.1 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 2154.5 ms</span></td><td class="mono">246.6 ms</td><td class="mono c-bad">0.5%</td></tr><tr class=""><td><strong>Arm B · 原版 1622+1847</strong></td><td class="mono c-bad"><strong>6/14 (失败8单!)</strong></td><td class="mono c-bad">57.141 s<br><span style="font-size:11px">搬 46.09G · 裁 0</span></td><td class="mono">+33.98 GiB</td><td class="mono c-bad"><strong>+12.08 GiB</strong></td><td class="mono">5109.6 / 6103.5 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 6711.0 ms</span></td><td class="mono">2982.2 ms</td><td class="mono c-good">99.7%</td></tr><tr class="row-hi"><td><strong>★ Arm C · 方案二自治退服</strong></td><td class="mono c-good"><strong>14/14 (100%)</strong></td><td class="mono c-good"><strong>27.361 s</strong><br><span style="font-size:11px">搬 27.66G · 裁 1,180</span></td><td class="mono">+27.66 GiB</td><td class="mono c-good"><strong>+0.00 GiB</strong></td><td class="mono">6810.5 / 8013.7 ms<br><span style="font-size:11px;color:var(--ink-3)">P95 8336.1 ms</span></td><td class="mono">208.4 ms</td><td class="mono c-good">99.8%</td></tr>
+        </tbody>
+      </table>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 10-3 · 三模型 16 卡在线缩容排空耗时 (s ↓)</strong><span>方案二快 1.59×~3.07× · 零溢出</span></div>
+          <div id="c-mm-e2e-drain"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 10-4 · 三模型首波 W1 恢复 TTFT 均值 (ms ↓)</strong><span>MLA 加速 vs 48L/64L 算存剪刀差</span></div>
+          <div id="c-mm-e2e-ttft"></div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">10.3 多模型实机炸出的 2 个重量级生产现象（单测 Qwen3-8B 绝不会发现！） <span class="sub-tag is-bad">真机现场铁证</span></h3>
+
+      <div class="diag-box is-red">
+        <div class="diag-hdr">
+          <span class="diag-title">现象一 · 64 层 <code>Qwen3-32B</code> 实机现场铁证：原版 PR #1622+#1847 塞爆本域 + 跨域溢出，直接引爆 <code>-3106</code> 读租约超时致 57.1% 请求崩溃！</span>
+          <span class="diag-sub">179.178.2.3 引擎真实日志 · vllm_n0_qwen3-32b_arm_b_pr1622_0.log</span>
+        </div>
+        <div class="prose" style="margin-top:4px">
+          <p>在 <code>Qwen3-32B</code> BF16（64 层、32 MiB/块、退服节点持有 <strong>46.09 GiB</strong> 真实 KV）上，原版 PR #1622+#1847 不裁冷、耗时 <strong><code>57.141 s</code></strong> 把存活节点 Rank 0 从 30.00 GiB 硬塞到 <strong><code>63.984 / 64.000 GiB</code>（99.975% 满载！）</strong>，并将 <strong><code>+12.078 GiB</code>（26.2%）</strong> 溢出到跨超节点 Rank 2。切流瞬间，存活节点 4 组 TP=2 引擎并发向已饱和的 Rank 0 与跨节点 Rank 2 拉取 16 MiB/片 × 64 块时，单次 <code>BatchGet</code> 跌穿 MemCache 默认 <strong><code>5,906 ms</code> 读租约上限</strong>，现场触发 <code>error_codes=[-3106]</code>，<strong>vLLM 引擎直接 <code>Failing 1 request(s) due to KV load failure</code>，导致首波 W1 14 条线上请求当场失败 8 条（失败率 57.1%！），连第二波 W2 仍有 4/14 失败！</strong></p>
+        </div>
+        <pre class="fix-pre" style="margin:6px 0 8px">WARN  [MMC mmc_client_default.cpp:827 BatchGet] batch get lease expired, key=Qwen3-32B@dcp:0@head_or_tp_rank:1@pp_rank:0@...@ebab04ed, timeoutMs=5906
+ERROR [memcache_backend.py:621] Failed to get 62 keys out of 62. error_codes=[-3106]. Check key existence and memory state.
+ERROR [scheduler.py:3915] Failing 1 request(s) due to KV load failure (failure_policy=fail, 7937 tokens affected).</pre>
+        <div class="diag-note">
+          <strong>对比方案二 Arm C：</strong>原位冷裁 <strong>1,180</strong> 个冷分片（省去 18.43 GiB 搬运），排空仅需 <strong><code>27.361 s</code>（快 2.09× / -52.1%）</strong>，迁移 27.66 GiB 全部落入本域且为存活节点保留 <strong>6.34 GiB 健康缓冲余量</strong>（<code>57.66 / 64.0 GiB</code>）、跨超节点溢出 <strong><code>0.000 GiB</code></strong>，首波 W1 <strong>14/14（100% 零错误）</strong>全部成功，L2 外存命中率 <strong>99.8%</strong>，W2 稳态恢复至 <strong>208.4 ms</strong>！同时该日志也实锤了非层间整块 Key 采用内联 <code>@head_or_tp_rank:1@</code> 格式，验证了进一步增强前缀提取函数的必要性。
+        </div>
+      </div>
+
+      <div class="diag-box is-blue">
+        <div class="diag-hdr">
+          <span class="diag-title">现象二 · 「算存比剪刀差定律」：为什么 MLA 提速 44.6%，而 48L MoE / 64L Dense 在非层间 <code>host_tcp</code> 下命中 L2 反而慢于重算？</span>
+          <span class="diag-sub">跨三架构实机对比揭示的下一代核心优化方向</span>
+        </div>
+        <div class="prose" style="margin-top:4px">
+          <p>把三款模型 <strong>Arm A（纯 NPU 重算）</strong> 与 <strong>Arm C（99.7%–99.8% L2 MemCache 命中，非层间 <code>host_tcp</code>）</strong> 的首波 W1 均值并排一放，一条单调物理规律跃然纸上：</p>
+          <ul style="margin:6px 0 6px 18px;line-height:1.8">
+            <li><strong><code>DeepSeek-V2-Lite-Chat</code>（27L MLA，3.8 MiB/块 → 8K 请求仅 243 MiB KV）：</strong>纯重算 <code>2,491.3 ms</code> → 方案二 L2 命中 <strong><code>1,380.2 ms</code>（提速 -44.6%，P50 -50.8%！）</strong>——低字节 MLA 即使在 <code>host_tcp</code> 上也大幅跑赢重算。</li>
+            <li><strong><code>Qwen3-30B-A3B-w8a8</code>（48L Sparse MoE，仅 3B 激活参数，12.0 MiB/块 → 8K 请求 768 MiB KV）：</strong>纯重算仅 <code>2,440.4 ms</code>（P50 仅 837.6 ms），但非层间 <code>host_tcp</code> 加载 L2 却耗时 <strong><code>4,388.5 ms</code>（慢 1.80×，但仍优于原版 Arm B 的 4,947.8 ms！）</strong>。</li>
+            <li><strong><code>Qwen3-32B</code> BF16（64L Heavy Dense，32.0 MiB/块 → 8K 请求 2.00 GiB KV）：</strong>纯重算 <code>2,029.4 ms</code>，而非层间 <code>host_tcp</code> 把每块拆成 <strong>128 个零散 128 KiB 切片</strong> 触发 <code>aggregateNum_=122</code> 逐块串行 flush，使 99.8% 命中加载耗时飙至 <strong><code>6,810.5 ms</code>（慢 3.36×！）</strong>。</li>
+          </ul>
+          <p><strong>硬核工程指导意义：</strong>① <strong>方案二在存储排空层面全系大胜</strong>（三模型在线排空提速 <strong>1.59× / 2.09× / 3.07×</strong>、跨域溢出全系归零、64L 重模型避免 57.1% 业务崩溃）；② <strong>但外存拉取侧绝不能“一刀切盲目命中”</strong>——在缺乏 RDMA/UB 的 <code>host_tcp</code> 链路上，对 48L/64L 深层模型必须配合<strong>开启 <code>use_layerwise=true</code> 层间流水掩盖 + 传输感知的「算存比跳过门控（Compute-vs-Fetch Gate）」</strong>，否则 L2 命中反而倒挂 TTFT！</p>
+        </div>
+      </div>
+
+      <h3 class="sub-h">10.4 多模型真机原始数据溯源与下载（19 份独立 JSON 全部可查）</h3>
+      <div class="dl-grid">
+        <a class="dl-card" href="./data/multimodel/stage1_m1_deepseek-v2-lite_scheme2_autonomous.json" target="_blank"><strong>Stage1 · DeepSeek-V2-Lite 方案二</strong><span>12.738s (-52.1%) · 7,545 MLA 键 · 0 溢出</span></a>
+        <a class="dl-card" href="./data/multimodel/stage1_m1_qwen3-30b-a3b_scheme2_autonomous.json" target="_blank"><strong>Stage1 · Qwen3-30B-A3B 方案二</strong><span>20.876s · 4,778 TP=2 分片 · 0 溢出</span></a>
+        <a class="dl-card" href="./data/multimodel/stage1_m1_qwen3-8b_scheme2_autonomous.json" target="_blank"><strong>Stage1 · Qwen3-8B 方案二</strong><span>18.332s (-41.7%) · 1,592 键 · 0 溢出</span></a>
+        <a class="dl-card" href="./data/multimodel/stage1_m1_qwen3-32b_scheme2_autonomous.json" target="_blank"><strong>Stage1 · Qwen3-32B 方案二</strong><span>20.991s (-21.1%) · 1,792 TP=2 · 100%共址</span></a>
+        <a class="dl-card" href="./data/multimodel/stage1_m1_qwen25-72b_scheme2_autonomous.json" target="_blank"><strong>Stage1 · Qwen2.5-72B 方案二</strong><span>14.799s (-47.2%) · 2,864 TP=4 · 0 溢出</span></a>
+        <a class="dl-card" href="./data/multimodel/e2e_m1_deepseek-v2-lite_arm_c_scheme2.json" target="_blank"><strong>Stage2 · 16卡 MLA 方案二 E2E</strong><span>4.602s (快3.07×) · 99.7% 命中 · W1 -44.6%</span></a>
+        <a class="dl-card" href="./data/multimodel/e2e_m1_qwen3-30b-a3b_arm_c_scheme2.json" target="_blank"><strong>Stage2 · 16卡 30B-MoE 方案二 E2E</strong><span>21.609s (快1.59×) · 0 溢出 · 99.8% 命中</span></a>
+        <a class="dl-card" href="./data/multimodel/e2e_m1_qwen3-32b_arm_c_scheme2.json" target="_blank"><strong>Stage2 · 16卡 32B-Dense 方案二 E2E</strong><span>27.361s (快2.09×) · 14/14 零失败 · 0 溢出</span></a>
+        <a class="dl-card" href="./data/multimodel/e2e_m1_qwen3-32b_arm_b_pr1622.json" target="_blank"><strong>Stage2 · 16卡 32B 原版崩溃铁证</strong><span>57.141s · +12.08G 溢出 · -3106 致 8/14 失败</span></a>
+      </div>
+    </section>
+
+
   </div>
 
   <footer class="sheet-foot">
@@ -2457,6 +2605,59 @@ drawLineChart('c-s2-hw-ttft', {
   callouts: [{ x: 520, y: 24, w: 295, h: 36, color: '#047857', l1: 't=150s 缩容后稳态窗口 (240–420s)', l2: 'Arm C P50 = 802.0ms (优于 B 817.7ms / A 815.1ms)' }],
   tipTitle: i => `24卡真机 C=96 压测 t=${HW.t_roll[i]}s 窗口`
 });
+
+
+const MM = {"s1": [{"key": "deepseek-v2-lite", "name": "DeepSeek-V2-Lite-Chat", "blk": 3.8, "tp": 1, "keys": 7545, "b_wall": 26.593, "s_wall": 12.738, "b_r2": 7.991, "s_r2": 0.0, "b_hot_r2": 290, "drop": 3018}, {"key": "qwen3-30b-a3b", "name": "Qwen3-30B-A3B-w8a8", "blk": 12.0, "tp": 2, "keys": 4778, "b_wall": 22.275, "s_wall": 20.876, "b_r2": 7.98, "s_r2": 0.0, "b_hot_r2": 247, "drop": 1911}, {"key": "qwen3-8b", "name": "Qwen3-8B", "blk": 18.0, "tp": 1, "keys": 1592, "b_wall": 31.436, "s_wall": 18.332, "b_r2": 7.998, "s_r2": 0.0, "b_hot_r2": 275, "drop": 636}, {"key": "qwen3-32b", "name": "Qwen3-32B BF16", "blk": 32.0, "tp": 2, "keys": 1792, "b_wall": 26.614, "s_wall": 20.991, "b_r2": 7.969, "s_r2": 0.0, "b_hot_r2": 294, "drop": 716}, {"key": "qwen25-72b", "name": "Qwen2.5-72B-Instruct", "blk": 40.0, "tp": 4, "keys": 2864, "b_wall": 28.052, "s_wall": 14.799, "b_r2": 7.939, "s_r2": 0.0, "b_hot_r2": 290, "drop": 1145}], "e2e": {"deepseek-v2-lite": {"name": "DeepSeek-V2-Lite-Chat", "a_w1": 2491.32, "a_p50": 2693.13, "b_w1": 988.42, "b_p50": 701.88, "c_w1": 1380.21, "c_p50": 1325.03, "b_ok": 32, "b_tot": 32, "c_ok": 32, "c_tot": 32, "b_drain": 14.118, "c_drain": 4.602, "b_r2": 3.293, "c_r2": 0.0, "b_moved": 13.293, "c_moved": 7.976, "c_drop": 1434}, "qwen3-30b-a3b": {"name": "Qwen3-30B-A3B-w8a8", "a_w1": 2440.42, "a_p50": 837.62, "b_w1": 4947.83, "b_p50": 4780.87, "c_w1": 4388.52, "c_p50": 3882.59, "b_ok": 28, "b_tot": 28, "c_ok": 28, "c_tot": 28, "b_drain": 34.346, "c_drain": 21.609, "b_r2": 8.59, "c_r2": 0.0, "b_moved": 34.605, "c_moved": 20.766, "c_drop": 2362}, "qwen3-32b": {"name": "Qwen3-32B BF16", "a_w1": 2029.43, "a_p50": 2022.12, "b_w1": 5109.58, "b_p50": 6103.48, "c_w1": 6810.54, "c_p50": 8013.71, "b_ok": 6, "b_tot": 14, "c_ok": 14, "c_tot": 14, "b_drain": 57.141, "c_drain": 27.361, "b_r2": 12.078, "c_r2": 0.0, "b_moved": 46.094, "c_moved": 27.656, "c_drop": 1180}}};
+
+drawBars('c-mm-s1-wall', MM.s1.map(r => ({
+  title: `${r.name} (${r.blk} MiB · TP=${r.tp} · ${r.keys}键)`,
+  items: [
+    { n: '原版 PR #1622+#1847 (28G全搬)', v: r.b_wall, c: '#BE123C', t: `${r.b_wall.toFixed(3)} s (溢出 +${r.b_r2.toFixed(2)}G)` },
+    { n: '★ 方案二 (裁冷40% · 仅搬16.8G)', v: r.s_wall, c: '#047857', t: `${r.s_wall.toFixed(3)} s (${((r.s_wall-r.b_wall)/r.b_wall*100).toFixed(1)}% · 0G溢出)` }
+  ]
+})));
+
+drawBars('c-mm-s1-spill', MM.s1.map(r => ({
+  title: `${r.name} 跨超节点 Rank 2 溢出 (GiB ↓)`,
+  items: [
+    { n: '原版 PR #1622+#1847', v: r.b_r2, c: '#BE123C', t: `+${r.b_r2.toFixed(3)} GiB (${r.b_hot_r2} 热键跨域!)` },
+    { n: '★ 方案二 (零溢出)', v: r.s_r2, c: '#047857', t: `0.000 GiB (裁冷 ${r.drop} 键 · 100%本域)` }
+  ]
+})));
+
+drawBars('c-mm-e2e-drain', [
+  { title: 'DeepSeek-V2-Lite (16卡 · 13.3G)', items: [
+    { n: 'Arm B 原版全量 (溢出+3.29G)', v: MM.e2e['deepseek-v2-lite'].b_drain, c: '#BE123C', t: `${MM.e2e['deepseek-v2-lite'].b_drain.toFixed(3)} s` },
+    { n: '★ Arm C 方案二 (0G溢出 · 裁1434键)', v: MM.e2e['deepseek-v2-lite'].c_drain, c: '#047857', t: `${MM.e2e['deepseek-v2-lite'].c_drain.toFixed(3)} s (快 3.07×!)` }
+  ]},
+  { title: 'Qwen3-30B-A3B-w8a8 (16卡 · 34.6G)', items: [
+    { n: 'Arm B 原版全量 (溢出+8.59G)', v: MM.e2e['qwen3-30b-a3b'].b_drain, c: '#BE123C', t: `${MM.e2e['qwen3-30b-a3b'].b_drain.toFixed(3)} s` },
+    { n: '★ Arm C 方案二 (0G溢出 · 裁2362片)', v: MM.e2e['qwen3-30b-a3b'].c_drain, c: '#047857', t: `${MM.e2e['qwen3-30b-a3b'].c_drain.toFixed(3)} s (快 1.59×!)` }
+  ]},
+  { title: 'Qwen3-32B BF16 (16卡 · 46.1G)', items: [
+    { n: 'Arm B 原版全量 (溢出+12.08G · 8/14失败!)', v: MM.e2e['qwen3-32b'].b_drain, c: '#BE123C', t: `${MM.e2e['qwen3-32b'].b_drain.toFixed(3)} s (57.1% 失败!)` },
+    { n: '★ Arm C 方案二 (0G溢出 · 14/14全成功)', v: MM.e2e['qwen3-32b'].c_drain, c: '#047857', t: `${MM.e2e['qwen3-32b'].c_drain.toFixed(3)} s (快 2.09×!)` }
+  ]}
+]);
+
+drawBars('c-mm-e2e-ttft', [
+  { title: 'DeepSeek-V2-Lite (27L MLA · 3.8M/块)', items: [
+    { n: 'Arm A 不排空 (0%命中 · 纯重算)', v: MM.e2e['deepseek-v2-lite'].a_w1, c: '#64748B', t: `${MM.e2e['deepseek-v2-lite'].a_w1.toFixed(1)} ms` },
+    { n: 'Arm B 原版 (99.5%命中 · 溢出24.8%)', v: MM.e2e['deepseek-v2-lite'].b_w1, c: '#B45309', t: `${MM.e2e['deepseek-v2-lite'].b_w1.toFixed(1)} ms` },
+    { n: '★ Arm C 方案二 (99.7%本域 · -44.6%)', v: MM.e2e['deepseek-v2-lite'].c_w1, c: '#047857', t: `${MM.e2e['deepseek-v2-lite'].c_w1.toFixed(1)} ms` }
+  ]},
+  { title: 'Qwen3-30B-A3B (48L MoE · 12M/块 · host_tcp剪刀差)', items: [
+    { n: 'Arm A 不排空 (3B激活纯重算快!)', v: MM.e2e['qwen3-30b-a3b'].a_w1, c: '#64748B', t: `${MM.e2e['qwen3-30b-a3b'].a_w1.toFixed(1)} ms` },
+    { n: 'Arm B 原版 (host_tcp 跨节点拖慢)', v: MM.e2e['qwen3-30b-a3b'].b_w1, c: '#BE123C', t: `${MM.e2e['qwen3-30b-a3b'].b_w1.toFixed(1)} ms` },
+    { n: '★ Arm C 方案二 (优于原版 -11.3%)', v: MM.e2e['qwen3-30b-a3b'].c_w1, c: '#047857', t: `${MM.e2e['qwen3-30b-a3b'].c_w1.toFixed(1)} ms` }
+  ]},
+  { title: 'Qwen3-32B BF16 (64L Dense · 32M/块 · 租约悬崖)', items: [
+    { n: 'Arm A 不排空 (纯重算 14/14)', v: MM.e2e['qwen3-32b'].a_w1, c: '#64748B', t: `${MM.e2e['qwen3-32b'].a_w1.toFixed(1)} ms (14/14)` },
+    { n: 'Arm B 原版 (-3106 仅 6/14 成功!)', v: MM.e2e['qwen3-32b'].b_w1, c: '#BE123C', t: `${MM.e2e['qwen3-32b'].b_w1.toFixed(1)} ms (仅 6/14!)` },
+    { n: '★ Arm C 方案二 (14/14 零错 · 需layerwise)', v: MM.e2e['qwen3-32b'].c_w1, c: '#047857', t: `${MM.e2e['qwen3-32b'].c_w1.toFixed(1)} ms (14/14)` }
+  ]}
+]);
+
 </script>
 </body>
 </html>

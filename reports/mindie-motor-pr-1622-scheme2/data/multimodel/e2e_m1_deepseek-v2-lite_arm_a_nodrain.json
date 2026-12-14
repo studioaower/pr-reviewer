@@ -1,0 +1,184 @@
+{
+  "cluster": "179.178.2.3 / 179.180.3.3 / 179.180.3.2 (100GbE 178.27.3.1/28/27)",
+  "tag": "deepseek-v2-lite_arm_a_nodrain",
+  "model": "deepseek-v2-lite",
+  "prompt_tokens_target": 8000,
+  "cold_count": 24,
+  "hot_count": 32,
+  "conc": 8,
+  "retiring_endpoints": [
+    "http://179.180.3.3:18100/v1/chat/completions",
+    "http://179.180.3.3:18101/v1/chat/completions",
+    "http://179.180.3.3:18102/v1/chat/completions",
+    "http://179.180.3.3:18103/v1/chat/completions",
+    "http://179.180.3.3:18104/v1/chat/completions",
+    "http://179.180.3.3:18105/v1/chat/completions",
+    "http://179.180.3.3:18106/v1/chat/completions",
+    "http://179.180.3.3:18107/v1/chat/completions"
+  ],
+  "surviving_endpoints": [
+    "http://179.178.2.3:18100/v1/chat/completions",
+    "http://179.178.2.3:18101/v1/chat/completions",
+    "http://179.178.2.3:18102/v1/chat/completions",
+    "http://179.178.2.3:18103/v1/chat/completions",
+    "http://179.178.2.3:18104/v1/chat/completions",
+    "http://179.178.2.3:18105/v1/chat/completions",
+    "http://179.178.2.3:18106/v1/chat/completions",
+    "http://179.178.2.3:18107/v1/chat/completions"
+  ],
+  "seg_before_gib": {
+    "rank-0-dram": 54.0,
+    "rank-1-dram": 13.293,
+    "rank-2-dram": 0.0
+  },
+  "seg_after_gib": {
+    "rank-0-dram": 54.0,
+    "rank-2-dram": 0.0
+  },
+  "scalein_wall_s": 3.711,
+  "drain": {
+    "arm": "arm_a_nodrain",
+    "tag": "deepseek-v2-lite_arm_a_nodrain",
+    "drain_wall_sec": 0.0,
+    "moved_gib": 0.0,
+    "cold_dropped_keys": 0,
+    "successful_keys": 0,
+    "failed_keys": 0,
+    "oom_keys": 0,
+    "pre_gib": {
+      "r0": 54.0,
+      "r1": 13.293,
+      "r2": 0.0
+    },
+    "post_gib": {
+      "r0": 54.0,
+      "r1": 0.0,
+      "r2": 0.0
+    },
+    "delta_gib": {
+      "same_superpod_r0": 0.0,
+      "src_r1": -13.293,
+      "cross_superpod_r2": 0.0
+    },
+    "used_real_decommission_client": false,
+    "client_report": null,
+    "query_resp": {}
+  },
+  "phases": {
+    "cold_fill": {
+      "total": 24,
+      "ok": 24,
+      "errors": 0,
+      "wall_s": 10.35,
+      "qps": 2.318,
+      "prompt_tokens_total": 198328,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2164.43,
+        "p50": 2343.18,
+        "p90": 2544.78,
+        "p95": 2547.1,
+        "p99": 2549.25,
+        "max": 2549.25
+      },
+      "e2e_ms": {
+        "mean": 3324.31,
+        "p50": 3457.26,
+        "p95": 3775.31
+      }
+    },
+    "hot_pre_r0": {
+      "total": 32,
+      "ok": 32,
+      "errors": 0,
+      "wall_s": 13.45,
+      "qps": 2.38,
+      "prompt_tokens_total": 264102,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2085.15,
+        "p50": 2129.97,
+        "p90": 2439.2,
+        "p95": 2442.07,
+        "p99": 2443.63,
+        "max": 2443.63
+      },
+      "e2e_ms": {
+        "mean": 3268.06,
+        "p50": 3263.69,
+        "p95": 3565.92
+      }
+    },
+    "hot_pre_r1": {
+      "total": 32,
+      "ok": 32,
+      "errors": 0,
+      "wall_s": 5.97,
+      "qps": 5.363,
+      "prompt_tokens_total": 264102,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 238.19,
+        "p50": 231.57,
+        "p90": 257.11,
+        "p95": 268.1,
+        "p99": 302.12,
+        "max": 302.12
+      },
+      "e2e_ms": {
+        "mean": 1363.53,
+        "p50": 1342.57,
+        "p95": 1528.18
+      }
+    },
+    "post_recovery_w1": {
+      "total": 32,
+      "ok": 32,
+      "errors": 0,
+      "wall_s": 15.27,
+      "qps": 2.096,
+      "prompt_tokens_total": 264102,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 2491.32,
+        "p50": 2693.13,
+        "p90": 3002.04,
+        "p95": 3006.76,
+        "p99": 3007.12,
+        "max": 3007.12
+      },
+      "e2e_ms": {
+        "mean": 3667.82,
+        "p50": 3946.48,
+        "p95": 4228.99
+      }
+    },
+    "post_steady_w2": {
+      "total": 32,
+      "ok": 32,
+      "errors": 0,
+      "wall_s": 5.59,
+      "qps": 5.728,
+      "prompt_tokens_total": 264102,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 242.22,
+        "p50": 236.26,
+        "p90": 266.15,
+        "p95": 272.79,
+        "p99": 287.62,
+        "max": 287.62
+      },
+      "e2e_ms": {
+        "mean": 1370.69,
+        "p50": 1356.21,
+        "p95": 1553.51
+      }
+    }
+  }
+}

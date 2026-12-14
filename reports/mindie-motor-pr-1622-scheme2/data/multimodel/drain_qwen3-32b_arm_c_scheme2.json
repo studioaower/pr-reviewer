@@ -1,0 +1,60 @@
+{
+  "arm": "arm_c_scheme2",
+  "tag": "qwen3-32b_arm_c_scheme2",
+  "drain_wall_sec": 27.361,
+  "moved_gib": 27.656,
+  "cold_dropped_keys": 1180,
+  "successful_keys": 1770,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "pre_gib": {
+    "r0": 30.0,
+    "r1": 46.094,
+    "r2": 0.0
+  },
+  "post_gib": {
+    "r0": 57.656,
+    "r1": 0.0,
+    "r2": 0.0
+  },
+  "delta_gib": {
+    "same_superpod_r0": 27.656,
+    "src_r1": -46.094,
+    "cross_superpod_r2": 0.0
+  },
+  "used_real_decommission_client": true,
+  "client_report": {
+    "source_uid": "s2-node1-qwen3-32b_arm_c_scheme2",
+    "job_id": "8e2d68c7-562c-c8e2-14bf-38eeb2266478",
+    "src_rank": 1,
+    "node_label": "sp0-node1",
+    "state": "decommission_completed",
+    "cordoned": true,
+    "empty_source": false,
+    "initial_used_bytes": 49492787200,
+    "requests_drained": true,
+    "hot_migrated_keys": 1770,
+    "cold_dropped_keys": 1180,
+    "skipped_keys": 0,
+    "skipped_dedup_keys": 0,
+    "failed_keys": 0,
+    "moved_bytes": 29695672320
+  },
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 1180,
+    "cold_evict_ratio": 0.4,
+    "drain_id": "8e2d68c7-562c-c8e2-14bf-38eeb2266478",
+    "failed_keys": 0,
+    "moved_blobs": 1770,
+    "moved_bytes": 29695672320,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": true,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 1770,
+    "total_blobs": 1770,
+    "total_keys": 1770
+  }
+}

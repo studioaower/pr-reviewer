@@ -1,0 +1,74 @@
+{
+  "cluster": "179.178.2.3 / 179.180.3.3 / 179.180.3.2 (100GbE 178.27.3.1/28/27)",
+  "model": "qwen3-30b-a3b",
+  "display": "Qwen3-30B-A3B-w8a8 (48L 128E Sparse MoE)",
+  "arch": "Sparse MoE",
+  "tp": 2,
+  "kv_kib_per_tok": 96.0,
+  "block_mib": 12.0,
+  "shard_mib": 6.0,
+  "mode": "baseline_pr1622",
+  "media": "cpu",
+  "total_keys_on_src": 4778,
+  "n_groups": 2389,
+  "cold_groups": 955,
+  "hot_groups": 1434,
+  "preload_r0_gib": 44.0,
+  "src_r1_gib": 28.0,
+  "drain_wall_sec": 22.275,
+  "moved_gib": 27.996,
+  "effective_gbps": 1.26,
+  "cold_dropped_keys": 0,
+  "successful_keys": 4778,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "delta_gib": {
+    "same_superpod_r0": 19.996,
+    "src_r1": -27.996,
+    "cross_superpod_r2": 7.98
+  },
+  "intra_superpod_pct": 71.48,
+  "cross_superpod_pct": 28.52,
+  "tp_colocation_pct": 100.0,
+  "sample_hot": {
+    "n": 1000,
+    "alive": 1000,
+    "on_r0_same_sp": 753,
+    "on_r2_cross_sp": 247
+  },
+  "sample_cold_oldest_alive": 1000,
+  "bit_exact_verify": "16/16",
+  "submit_resp": {
+    "autonomous_target_selection": false,
+    "cold_evict_ratio": 0.0,
+    "drain_id": "98c197a6-5f17-7572-798f-6f36081e1490",
+    "dst_ranks": [
+      0,
+      2,
+      3
+    ],
+    "preserve_prefix_affinity": false,
+    "src_ranks": [
+      1
+    ],
+    "status": "submitted",
+    "success": true
+  },
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 0,
+    "cold_evict_ratio": 0.0,
+    "drain_id": "98c197a6-5f17-7572-798f-6f36081e1490",
+    "failed_keys": 0,
+    "moved_blobs": 4778,
+    "moved_bytes": 30060576768,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": false,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 4778,
+    "total_blobs": 4778,
+    "total_keys": 4778
+  }
+}

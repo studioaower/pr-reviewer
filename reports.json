@@ -171,22 +171,22 @@
     "badge_text": "★ 重点主推 · 原版本 (PR #1622 + #1847) vs 方案二 · 完整时序图与数据溯源白皮书",
     "pr_url": "https://gitcode.com/Ascend/MindIE-Motor/pull/1847",
     "title": "原版本（PR #1622 + PR #1847）vs 方案二：从零读懂的架构解剖、代码时序与全数据溯源白皮书",
-    "date": "2026-12-13",
-    "verdict": "Approved (0按钮长篇白皮书 · 24页全图PDF)",
+    "date": "2026-12-15",
+    "verdict": "Approved (0按钮10章白皮书 · 5大模型全谱系实测 · 30页PDF)",
     "verdict_type": "approved",
     "p0_count": 14,
     "p1_count": 4,
-    "ut_summary": "原版 1622+1847 实锤 12 项主干活跃缺陷（含合入版 L179 启动必崩）· 24 卡 16,949 请求 0 错 · 111/111 UT PASS",
-    "hardware": "24× 昇腾 910B3 (12P+12D→8P+12D) + 192 GiB RoCE MemCache · 179.180.4.2 / 179.183.4.2 / 179.180.4.4",
-    "duration_min": 18.3,
-    "requests_total": 16949,
+    "ut_summary": "5大模型10组192G排空(全系0溢出·MLA快2.09×) + 4模型E2E实机(32B原版-3106致57.1%崩溃·方案二14/14零错快2.09×) + 111/111 UT",
+    "hardware": "24×910B3 (179.180.4.2/183.4.2/180.4.4) + 16×910B3 多模型 (179.178.2.3/180.3.3/180.3.2 · 100GbE 192 GiB MemCache)",
+    "duration_min": 48.5,
+    "requests_total": 17219,
     "hbm_tb": 1.5,
-    "scale_summary": "零按钮 9 章长篇白皮书：完整 6 跳 vs 2 跳 UML 时序图 + 冷热手算账 + 四大实验数据身份证",
-    "summary": "全程零按钮、不跳步、有严密逻辑衔接的完整技术白皮书！聚焦原版本（PR #1622 + 12/10 合入版 A5 PR #1847 85492f22）vs 方案二：从 KV Cache、MemCache 6 角色、冷热 LRU 链表与超节点讲起，给出逐行可查的「6 跳 vs 2 跳」纵向 UML 时序图与源码路径，手算 11.23 GiB 溢出归零，深挖 4 条故障因果链与 C++17 核心算法源码，并公开全部 4 组实验的「数据来源身份证」（严格区分真机实测 / C++ 实跑 / 控制面仿真与公式）。",
+    "scale_summary": "零按钮 10 章长篇白皮书：6跳vs2跳时序图 + 冷热手算账 + 5大模型(3.8M MLA→40M 72B)存储排空 + 4模型16-24卡实机E2E对照",
+    "summary": "全程零按钮、不跳步、有严密逻辑衔接的完整技术白皮书（新增第 10 章跨五大模型真机全谱系对比）！聚焦原版本（PR #1622 + 12/10 合入版 A5 PR #1847 85492f22）vs 方案二：从 KV Cache 与冷热 LRU 讲起，给出完整「6 跳 vs 2 跳」纵向 UML 时序图与源码路径，手算 11.23 GiB 溢出归零，深挖 4 条故障因果链与 C++17 核心算法；并在独立集群 179.178.2.3/179.180.3.3/179.180.3.2 上完成 5 大架构（DeepSeek-V2-Lite 3.8M MLA / Qwen3-30B-A3B 12M MoE / Qwen3-8B 18M / Qwen3-32B 32M / Qwen2.5-72B 40M）10 组 192 GiB 排空 + 3 款全新模型 9 场 16 卡在线缩容实测——实锤方案二全系零溢出且快 1.59×~3.07×，更在 64L Qwen3-32B 上抓获原版塞爆本域引发 -3106 读租约超时致 57.1% 业务崩溃铁证，并揭示 48L/64L host_tcp 算存比剪刀差与 TP 组边界分片剪切细节。",
     "report_path": "./reports/mindie-motor-pr-1622-scheme2/",
     "pdf_path": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf",
     "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch4",
-    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch6",
+    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2/#ch10",
     "quick_links": [
       {
         "label": "01 背景与冷热原理",
@@ -197,25 +197,25 @@
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch2"
       },
       {
-        "label": "03 11.23G→0 手算账",
-        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch3"
-      },
-      {
         "label": "04 12项缺陷因果链",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch4"
       },
       {
         "label": "06 全数据来源身份证",
         "href": "./reports/mindie-motor-pr-1622-scheme2/#ch6"
+      },
+      {
+        "label": "10 五大模型实机对比",
+        "href": "./reports/mindie-motor-pr-1622-scheme2/#ch10"
       }
     ],
     "tags": [
       "原版 1622+1847 vs 方案二",
+      "5大模型全谱系实测",
+      "32B原版-3106崩溃铁证",
       "6跳vs2跳完整时序图",
-      "冷热LRU原理与手算",
-      "全数据来源身份证",
-      "合入版1847冲突实锤",
-      "0按钮 24页全图PDF"
+      "算存比剪刀差",
+      "0按钮 30页全图PDF"
     ],
     "category": "pr"
   },

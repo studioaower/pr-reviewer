@@ -1,0 +1,44 @@
+{
+  "arm": "arm_b_pr1622",
+  "tag": "deepseek-v2-lite_arm_b_pr1622",
+  "drain_wall_sec": 14.118,
+  "moved_gib": 13.293,
+  "cold_dropped_keys": 0,
+  "successful_keys": 3585,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "pre_gib": {
+    "r0": 54.0,
+    "r1": 13.293,
+    "r2": 0.0
+  },
+  "post_gib": {
+    "r0": 63.985,
+    "r1": 0.0,
+    "r2": 3.293
+  },
+  "delta_gib": {
+    "same_superpod_r0": 9.985,
+    "src_r1": -13.293,
+    "cross_superpod_r2": 3.293
+  },
+  "used_real_decommission_client": false,
+  "client_report": null,
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 0,
+    "cold_evict_ratio": 0.0,
+    "drain_id": "c6804758-ae7d-72eb-2683-aaea2d9e3172",
+    "failed_keys": 0,
+    "moved_blobs": 3585,
+    "moved_bytes": 14273003520,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": false,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 3585,
+    "total_blobs": 3585,
+    "total_keys": 3585
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "arm": "arm_c_scheme2",
+  "tag": "deepseek-v2-lite_arm_c_scheme2",
+  "drain_wall_sec": 4.602,
+  "moved_gib": 0.0,
+  "cold_dropped_keys": 0,
+  "successful_keys": 0,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "pre_gib": {
+    "r0": 54.0,
+    "r1": 13.293,
+    "r2": 0.0
+  },
+  "post_gib": {
+    "r0": 61.976,
+    "r1": 0.0,
+    "r2": 0.0
+  },
+  "delta_gib": {
+    "same_superpod_r0": 7.976,
+    "src_r1": -13.293,
+    "cross_superpod_r2": 0.0
+  },
+  "used_real_decommission_client": true,
+  "client_report": {
+    "source_uid": "s2-node1-deepseek-v2-lite_arm_c_scheme2",
+    "job_id": "36810b9e-59d9-bb48-f34a-4fa85101d17c",
+    "src_rank": 1,
+    "node_label": "sp0-node1",
+    "state": "decommission_completed",
+    "cordoned": true,
+    "empty_source": false,
+    "initial_used_bytes": 14273003520,
+    "requests_drained": true,
+    "hot_migrated_keys": 2151,
+    "cold_dropped_keys": 1434,
+    "skipped_keys": 0,
+    "skipped_dedup_keys": 0,
+    "failed_keys": 0,
+    "moved_bytes": 8563802112
+  },
+  "query_resp": {}
+}
