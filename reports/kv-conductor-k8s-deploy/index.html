@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page 1 · K8s 多卡 MoE（12卡→40卡）部署与实验实战手册 · MindIE-Motor KV Conductor</title>
+  <style>
+
+  :root {
+    --desk: #ECEFF4;
+    --paper: #FFFFFF;
+    --paper-soft: #F8FAFC;
+    --paper-tint: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --ink-3: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --crimson: #BE123C;
+    --crimson-soft: #FFF1F2;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-soft: #F5F3FF;
+    --grid: #E2E8F0;
+    --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.94);
+    --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] .toolbar { background: rgba(17,24,39,0.92); }
+  [data-theme="dark"] {
+    --desk: #070B14;
+    --paper: #0F172A;
+    --paper-soft: #162033;
+    --paper-tint: #1E293B;
+    --line: #23304A;
+    --line-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --ink-3: #94A3B8;
+    --accent: #60A5FA;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185;
+    --crimson-soft: rgba(244, 63, 94, 0.14);
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA;
+    --violet-soft: rgba(139, 92, 246, 0.14);
+    --grid: #1E2D47;
+    --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96);
+    --tip-ink: #0F172A;
+    --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--paper-tint);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Minimal Top Utility Bar (PDF Reader Toolbar) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 0 28px; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .doc-id {
+    font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: 0.01em;
+    display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  }
+  .doc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); }
+  .doc-dot.is-amber { background: var(--amber); }
+  .toc-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+  .toc-a {
+    text-decoration: none; color: var(--ink-3); font-size: 12.4px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+  }
+  .toc-a:hover, .toc-a.active { color: var(--ink); background: var(--paper-tint); }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tbtn {
+    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 8px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tbtn-primary:hover { opacity: 0.88; color: var(--paper); }
+  .back-link {
+    text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Centered Publication Paper Sheet */
+  .sheet-wrap { padding: 28px 18px 64px; }
+  .sheet {
+    max-width: 1080px; margin: 0 auto;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--paper-shadow); overflow: hidden;
+  }
+
+  /* Cover Masthead */
+  .cover {
+    padding: 46px 56px 38px;
+    border-bottom: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(29,78,216,0.035) 0%, var(--paper) 100%);
+  }
+  .cover-kicker {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+  .verdict-stamp {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .verdict-stamp.is-green {
+    background: var(--emerald-soft); color: var(--emerald);
+    border: 1px solid rgba(4,120,87,0.35);
+  }
+  .verdict-stamp.is-amber {
+    background: var(--amber-soft); color: var(--amber);
+    border: 1px solid rgba(180,83,9,0.35);
+  }
+  .cover h1 { margin: 0 0 10px; font-size: 29px; font-weight: 850; line-height: 1.28; letter-spacing: -0.025em; }
+  .cover-sub { margin: 0 0 26px; font-size: 15.5px; color: var(--ink-2); max-width: 840px; }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .meta-item { font-size: 12.2px; color: var(--ink-3); }
+  .meta-item strong { display: block; font-size: 14.2px; color: var(--ink); margin-top: 2px; font-weight: 800; }
+
+  /* Body & Chapters */
+  .body { padding: 0 56px 56px; }
+  .chapter { padding: 40px 0 34px; border-bottom: 1px solid var(--line); scroll-margin-top: 66px; }
+  .chapter:last-child { border-bottom: none; padding-bottom: 0; }
+  .ch-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .ch-num {
+    font-size: 13px; font-weight: 900; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 10px; border-radius: 6px; letter-spacing: 0.06em; flex-shrink: 0;
+  }
+  .ch-title { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+  .sub-h { margin: 22px 0 10px; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+
+  /* Executive KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 24px; }
+  .kpi-box {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; border-top: 3px solid var(--accent);
+  }
+  .kpi-box.is-red { border-top-color: var(--crimson); }
+  .kpi-box.is-green { border-top-color: var(--emerald); }
+  .kpi-box.is-amber { border-top-color: var(--amber); }
+  .kpi-box.is-violet { border-top-color: var(--violet); }
+  .kpi-big { font-size: 25px; font-weight: 850; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi-lbl { font-size: 12.8px; font-weight: 700; color: var(--ink-2); margin-top: 5px; }
+  .kpi-sub { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Dual-Layer Explanation Box */
+  .dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dual-col { border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line); min-width: 0; }
+  .dual-plain { background: var(--amber-soft); border-color: rgba(180,83,9,0.24); }
+  .dual-pro { background: var(--accent-soft); border-color: rgba(29,78,216,0.22); }
+  .dual-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.8px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 9px; border-radius: 5px; margin-bottom: 10px;
+  }
+  .dual-plain .dual-tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+  .dual-pro .dual-tag { background: rgba(29,78,216,0.14); color: var(--accent); }
+  .dual-col p { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+  .dual-col p:last-child { margin-bottom: 0; }
+
+  /* Figure Container */
+  .fig {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+    padding: 20px 22px 18px; margin: 20px 0; min-width: 0;
+  }
+  .fig.no-break-wrap { break-inside: auto !important; }
+  .fig-hdr {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .fig-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .fig-hint { font-size: 11.8px; color: var(--ink-3); font-weight: 600; }
+  .fig-cap { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--ink-2); }
+  .fig-cap strong { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* 3-State Cards & Node Cards */
+  .tri-card { border: 1px solid var(--line); border-radius: 10px; padding: 15px 16px; background: var(--paper-soft); }
+  .tri-card.c-amber { border-top: 3px solid var(--amber); }
+  .tri-card.c-green { border-top: 3px solid var(--emerald); background: var(--emerald-soft); }
+  .tri-card.c-red { border-top: 3px solid var(--crimson); background: var(--crimson-soft); }
+  .node-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper-soft); }
+  .node-ip { font-size: 16.5px; font-weight: 850; }
+  .node-bar { height: 7px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+  .node-fill { height: 100%; border-radius: 999px; }
+
+  /* Horizontal Comparison Bars */
+  .bg-grp { margin-bottom: 14px; }
+  .bg-grp:last-child { margin-bottom: 0; }
+  .bg-ttl { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+  .hbar { margin-bottom: 9px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 12.6px; margin-bottom: 4px; color: var(--ink-2); }
+  .hbar-track { height: 11px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 999px; }
+
+  /* Callout Notes */
+  .note {
+    padding: 13px 16px; border-radius: 9px; font-size: 13.3px; color: var(--ink-2); margin-top: 14px;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft);
+  }
+  .note.red { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .note.green { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .note.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+
+  /* Legend & SVG Hover Tooltip */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2.5px; }
+  .leg-dash { width: 14px; height: 0; border-top: 2.5px dashed currentColor; }
+  svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: var(--tip-bg); color: var(--tip-ink);
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28); max-width: 300px;
+  }
+
+  /* Expanded Issue / FAQ / Trace Cards */
+  .iss-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 10px; padding: 15px 18px; margin-bottom: 12px; background: var(--paper);
+    break-inside: avoid;
+  }
+  .iss-card.s-P1 { border-left-color: var(--amber); }
+  .iss-card.s-OK { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .iss-card.s-BLUE { border-left-color: var(--accent); }
+  .iss-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap; }
+  .b-P0 { background: var(--crimson-soft); color: var(--crimson); }
+  .b-P1 { background: var(--amber-soft); color: var(--amber); }
+  .b-OK { background: var(--emerald-soft); color: var(--emerald); }
+  .b-BLUE { background: var(--accent-soft); color: var(--accent); }
+  .b-GRAY { background: var(--paper-tint); color: var(--ink-3); }
+  .iss-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px;
+    font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .iss-grid > div { min-width: 0; overflow-wrap: anywhere; }
+  .iss-grid > div > strong:first-child { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
+
+  /* Expanded Inline OTel Trace Cards */
+  .tr-card {
+    border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px;
+    margin-bottom: 16px; background: var(--paper); break-inside: avoid;
+  }
+  .tr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tr-kicker { font-size: 11.2px; font-weight: 700; color: var(--ink-3); }
+  .tr-head h4 { margin: 3px 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); }
+  .tr-head p { margin: 0; font-size: 12.8px; color: var(--ink-2); }
+  .tr-badge { background: var(--paper-soft); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; text-align: right; flex-shrink: 0; }
+  .tr-strip { background: var(--paper-soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; }
+  .tr-bar-bg { height: 13px; border-radius: 5px; overflow: hidden; display: flex; border: 1px solid var(--line-strong); margin: 5px 0 6px; }
+  .tr-leg { display: flex; flex-wrap: wrap; gap: 11px; font-size: 11.5px; color: var(--ink-2); }
+  .tr-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .tr-row {
+    display: grid; grid-template-columns: 22px minmax(220px, 1.5fr) minmax(140px, 1fr) 72px;
+    gap: 10px; align-items: center; padding: 5px 8px; margin-bottom: 4px;
+    border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line);
+  }
+  .tr-idx { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .tr-gantt { height: 12px; background: var(--paper-tint); border-radius: 4px; position: relative; overflow: hidden; }
+  .tr-gbar { position: absolute; top: 2px; bottom: 2px; border-radius: 2.5px; }
+
+  /* Academic Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    color: var(--ink-3); font-weight: 700; background: var(--paper-soft);
+    border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); white-space: nowrap;
+  }
+  tr:hover td { background: var(--paper-soft); }
+  tr.row-hi td { background: var(--emerald-soft); }
+  tr.row-blue td { background: var(--accent-soft); }
+  .c-bad { color: var(--crimson); font-weight: 800; }
+  .c-good { color: var(--emerald); font-weight: 800; }
+  .c-warn { color: var(--amber); font-weight: 800; }
+  .tbl-ch8 td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; width: 145px; }
+  .tbl-ch8 td:nth-child(2) { width: 42%; color: var(--ink-2); }
+  .tbl-ch8 td:nth-child(3) { color: var(--ink-2); }
+
+  /* Code Remediation Blocks & Resource Download Cards */
+  .fix-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; margin-bottom: 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .fix-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .fix-pre {
+    margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
+    background: #0F172A; color: #E2E8F0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .dl-card {
+    display: block; text-decoration: none; color: var(--ink); min-width: 0;
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
+    transition: border-color 0.15s, transform 0.15s; overflow-wrap: anywhere;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
+  .dl-card span { display: block; font-size: 11.8px; color: var(--ink-3); overflow-wrap: anywhere; }
+
+  .sheet-foot {
+    padding: 20px 56px 28px; background: var(--paper-soft); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  @media screen and (max-width: 900px) {
+    .cover, .body, .sheet-foot { padding-left: 20px; padding-right: 20px; }
+    .meta-grid, .kpi-strip, .dual, .grid-2, .grid-3, .iss-grid, .dl-grid { grid-template-columns: 1fr; }
+    .tr-row { grid-template-columns: 22px 1fr 68px; }
+    .tr-gantt { display: none; }
+  }
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  @media print {
+    .toolbar, .no-print { display: none !important; }
+    body { background: #fff; font-size: 11px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-wrap { padding: 0; }
+    .sheet { border: none; box-shadow: none; max-width: 100%; border-radius: 0; }
+    .cover { padding: 14px 4px 16px; }
+    .cover h1 { font-size: 21px; }
+    .cover-sub { font-size: 12px; margin-bottom: 14px; }
+    .body { padding: 0 4px 10px; }
+    .chapter { padding: 18px 0 14px; }
+    .ch-title { font-size: 16px; }
+    .kpi-strip { gap: 8px; margin: 12px 0 14px; }
+    .kpi-box { padding: 10px 11px; }
+    .kpi-big { font-size: 19px; }
+    .dual { gap: 10px; margin-bottom: 12px; }
+    .dual-col { padding: 11px 13px; }
+    .dual-col p { font-size: 11px; }
+    .fig { padding: 12px 14px 10px; margin: 12px 0; break-inside: avoid; }
+    .dual, .iss-card, .node-card, .kpi-strip, .grid-3, .tri-card, .fix-card, .tr-card { break-inside: avoid; }
+    .ch-head { break-after: avoid; }
+    .fix-pre { font-size: 9.2px; padding: 7px 10px; }
+    .dl-grid { gap: 8px; break-inside: avoid; }
+    .iss-grid { font-size: 10.5px; gap: 8px; }
+    table { font-size: 9.2px; }
+    th, td { padding: 5px 4px; }
+    .sheet-foot { padding: 12px 4px 0; font-size: 10px; }
+  }
+
+
+  body { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", sans-serif !important; }
+  code, .mono, pre { font-family: Menlo, Consolas, monospace !important; }
+  .brand { white-space: nowrap; flex-shrink: 0; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 12.2px; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .toc-a { padding: 4px 6px !important; font-size: 11.5px !important; }
+  .top-link { font-size: 11.8px; font-weight: 700; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+  .top-link:hover { color: var(--accent); text-decoration: underline; }
+
+  /* Gentle Auto-Flowing Zero-Click Animations */
+  @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+  @keyframes flowLeft  { from { stroke-dashoffset: 0; }  to { stroke-dashoffset: 36; } }
+  @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+  @keyframes pulseSoft { 0%,100% { opacity: 1; } 50% { opacity: 0.52; } }
+  .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
+  .anim-slow { stroke-dasharray: 5 7; animation: flowRight 2.1s linear infinite; }
+  .anim-back { stroke-dasharray: 6 6; animation: flowLeft 1.25s linear infinite; }
+  .anim-down { stroke-dasharray: 5 5; animation: flowDown 1.3s linear infinite; }
+  .anim-warn { animation: pulseSoft 1.8s ease-in-out infinite; }
+
+  /* Narrative Bridge Banner ("承上启下") at the start of every chapter */
+  .bridge {
+    margin: 0 0 18px; padding: 11px 15px; border-radius: 9px;
+    background: var(--accent-soft); border-left: 4px solid var(--accent);
+    font-size: 13px; color: var(--ink-2); line-height: 1.72;
+  }
+  .bridge strong { color: var(--ink); }
+
+  /* Rich Long-Form Prose Styling */
+  .prose { font-size: 13.6px; color: var(--ink-2); line-height: 1.82; margin: 10px 0 14px; }
+  .prose strong { color: var(--ink); }
+  .prose p { margin: 0 0 11px; }
+  .sub-h {
+    font-size: 15.6px; font-weight: 800; color: var(--ink);
+    margin: 22px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .sub-tag {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px;
+    background: var(--paper-soft); border: 1px solid var(--line-strong); color: var(--ink-2);
+  }
+  .sub-tag.is-hw { background: var(--emerald-soft); border-color: rgba(4,120,87,0.35); color: var(--emerald); }
+  .sub-tag.is-cpp { background: var(--accent-soft); border-color: rgba(29,78,216,0.32); color: var(--accent); }
+  .sub-tag.is-sim { background: var(--amber-soft); border-color: rgba(180,83,9,0.35); color: var(--amber); }
+  .sub-tag.is-bad { background: var(--crimson-soft); border-color: rgba(190,18,60,0.35); color: var(--crimson); }
+
+  /* Diagram Frames */
+  .diag-box {
+    margin: 14px 0 18px; border: 1.4px solid var(--line-strong); border-radius: 11px;
+    background: var(--paper); padding: 14px 16px 15px; break-inside: avoid;
+  }
+  .diag-box.is-red { border-color: rgba(190,18,60,0.36); background: linear-gradient(180deg, var(--crimson-soft) 0%, var(--paper) 42px); }
+  .diag-box.is-green { border-color: rgba(4,120,87,0.38); background: linear-gradient(180deg, var(--emerald-soft) 0%, var(--paper) 42px); }
+  .diag-box.is-blue { border-color: rgba(29,78,216,0.32); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--paper) 42px); }
+  .diag-hdr {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px dashed var(--line-strong);
+  }
+  .diag-title { font-size: 13.8px; font-weight: 800; color: var(--ink); }
+  .diag-sub { font-size: 11.6px; color: var(--ink-3); font-weight: 600; }
+  .diag-note {
+    margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+    background: var(--paper-soft); border: 1px solid var(--line);
+    font-size: 12.4px; color: var(--ink-2); line-height: 1.65;
+  }
+  .diag-note strong { color: var(--ink); }
+
+  /* Concept Glossary Grid */
+  .gloss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 12px 0 16px; }
+  .gloss-card {
+    border: 1px solid var(--line-strong); border-radius: 9px; padding: 12px 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .gloss-term { font-size: 13.6px; font-weight: 800; color: var(--ink); margin-bottom: 5px; display: flex; justify-content: space-between; gap: 6px; }
+  .gloss-en { font-size: 11px; font-family: Menlo, Consolas, monospace; color: var(--accent); font-weight: 700; }
+  .gloss-body { font-size: 12.5px; color: var(--ink-2); line-height: 1.65; }
+  .gloss-body strong { color: var(--ink); }
+
+  /* Step-by-Step Arithmetic / Formula Box */
+  .math-box {
+    margin: 12px 0 16px; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--paper-soft); padding: 13px 16px; break-inside: avoid;
+  }
+  .math-box.is-red { border-left: 4px solid var(--crimson); }
+  .math-box.is-green { border-left: 4px solid var(--emerald); }
+  .math-box.is-blue { border-left: 4px solid var(--accent); }
+  .math-title { font-size: 13.4px; font-weight: 800; color: var(--ink); margin-bottom: 7px; }
+  .math-steps { margin: 0; padding-left: 20px; font-size: 12.8px; color: var(--ink-2); line-height: 1.78; }
+  .math-steps li { margin-bottom: 4px; }
+  .math-steps strong { color: var(--ink); }
+
+  /* Data Provenance ID Card */
+  .prov-card {
+    margin: 14px 0 18px; border: 1.5px solid var(--line-strong); border-radius: 11px;
+    background: var(--paper); overflow: hidden; break-inside: avoid;
+  }
+  .prov-head {
+    padding: 10px 15px; display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line);
+  }
+  .prov-head.is-hw { background: var(--emerald-soft); }
+  .prov-head.is-cpp { background: var(--accent-soft); }
+  .prov-head.is-sim { background: var(--amber-soft); }
+  .prov-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .prov-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .prov-cell { padding: 11px 14px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); line-height: 1.66; }
+  .prov-cell:nth-child(2n) { border-right: none; }
+  .prov-cell.full { grid-column: 1 / -1; border-right: none; }
+  .prov-cell:last-child { border-bottom: none; }
+  .prov-lbl { display: block; font-size: 11.4px; font-weight: 800; color: var(--ink-3); letter-spacing: 0.2px; margin-bottom: 4px; }
+  .prov-cell strong { color: var(--ink); }
+
+  /* Causal Chain Cards */
+  .chain-card {
+    margin: 14px 0 18px; border: 1px solid var(--line-strong); border-left: 4px solid var(--crimson);
+    border-radius: 10px; background: var(--paper); padding: 14px 16px; break-inside: avoid;
+  }
+  .chain-card.is-amber { border-left-color: var(--amber); }
+  .chain-hdr { font-size: 14.4px; font-weight: 800; color: var(--ink); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .chain-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+  .chain-step { padding: 10px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper-soft); font-size: 12.3px; color: var(--ink-2); line-height: 1.6; }
+  .chain-step.is-fix { background: var(--emerald-soft); border-color: rgba(4,120,87,0.35); }
+  .chain-step-lbl { display: block; font-size: 11.2px; font-weight: 800; margin-bottom: 4px; }
+
+  /* Code Snippet Block */
+  .code-blk {
+    background: #0F172A; color: #E2E8F0; border-radius: 8px; padding: 11px 14px;
+    font-family: Menlo, Consolas, monospace; font-size: 11.4px; line-height: 1.62;
+    overflow-x: auto; margin: 9px 0 12px; white-space: pre;
+  }
+  .code-blk .cm { color: #94A3B8; }
+  .code-blk .bad { color: #FDA4AF; font-weight: 700; }
+  .code-blk .good { color: #6EE7B7; font-weight: 700; }
+  .code-blk .kw { color: #93C5FD; }
+
+  /* 128-Rank Static Heatmap Matrix */
+  .rm-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  .rm-panel { padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+  .rm-title { font-size: 12.6px; font-weight: 800; margin-bottom: 4px; }
+  .rm-stat { font-size: 11.4px; color: var(--ink-2); margin-bottom: 8px; }
+  .sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .sp-box { padding: 7px; border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line); }
+  .sp-box.is-sp0 { border-color: var(--accent); background: var(--accent-soft); }
+  .sp-hdr { font-size: 10.2px; font-weight: 800; color: var(--ink-2); margin-bottom: 4px; }
+  .rm-cells { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2.5px; }
+  .rm-cell { height: 10px; border-radius: 2px; display: block; }
+  .rm-src { background: #1D4ED8; }
+  .rm-hot { background: #047857; }
+  .rm-cross { background: #D97706; }
+  .rm-oom { background: #BE123C; }
+  .rm-idle { background: #CBD5E1; opacity: 0.65; }
+
+  /* Pitch & Plugin Cards */
+  .pitch-box { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-soft); padding: 13px 15px; margin-bottom: 12px; break-inside: avoid; }
+  .pitch-hdr { font-size: 13.6px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+  .pitch-text {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px;
+    font-size: 12.8px; color: var(--ink-2); line-height: 1.72; white-space: pre-wrap;
+  }
+  .plug-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 14px 0; }
+  .plug-item { border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; background: var(--paper); break-inside: avoid; }
+  .plug-item.is-a5 { border: 1.6px solid var(--emerald); background: var(--emerald-soft); }
+  .plug-item h4 { margin: 0 0 6px; font-size: 13.4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .plug-item p { margin: 4px 0; font-size: 12.2px; color: var(--ink-2); line-height: 1.58; }
+
+  .chart-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+  /* Roadmap Box */
+  .roadmap {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px;
+    margin: 14px 0 4px;
+  }
+  .rm-item {
+    padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--paper-soft); font-size: 12px; color: var(--ink-2); line-height: 1.5;
+  }
+  .rm-item strong { display: block; color: var(--ink); font-size: 12.4px; margin-bottom: 2px; }
+
+  /* Plain-Language 3-Line Translation Box paired with every code block */
+  .code-plain {
+    margin: 10px 0 6px; padding: 10px 14px; border-radius: 8px;
+    background: var(--emerald-soft); border-left: 4px solid var(--emerald);
+    font-size: 12.6px; color: var(--ink-2); line-height: 1.68; break-inside: avoid;
+  }
+  .code-plain.is-red { background: var(--crimson-soft); border-left-color: var(--crimson); }
+  .code-plain strong { color: var(--ink); }
+
+  /* Side-by-Side Real JSON Annotated Comparison */
+  .json-cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 16px; break-inside: avoid; }
+  .json-pane { border: 1.4px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--paper); }
+  .json-pane.is-bad { border-color: rgba(190,18,60,0.4); }
+  .json-pane.is-good { border-color: rgba(4,120,87,0.42); }
+  .json-hdr { padding: 8px 12px; font-size: 11.8px; font-weight: 800; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .json-hdr span:last-child { white-space: nowrap; font-size: 10.8px; opacity: 0.85; }
+  .json-pane.is-bad .json-hdr { background: var(--crimson-soft); color: var(--crimson); }
+  .json-pane.is-good .json-hdr { background: var(--emerald-soft); color: var(--emerald); }
+  .json-pre {
+    margin: 0; padding: 11px 13px; background: #0F172A; color: #E2E8F0;
+    font-family: Menlo, Consolas, monospace; font-size: 11px; line-height: 1.68;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .jh-bad { background: rgba(244,63,94,0.28); color: #FECDD3; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-good { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-cm { color: #94A3B8; font-style: normal; }
+
+  /* Executive 1-Page Summary Table on Cover */
+  .exec-wrap {
+    margin: 14px 0 4px; border: 1.4px solid var(--line-strong); border-radius: 10px;
+    background: var(--paper); padding: 12px 14px; break-inside: avoid;
+  }
+  .exec-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .exec-hdr strong { font-size: 13.4px; color: var(--ink); }
+  .exec-hdr span { font-size: 11.4px; color: var(--ink-3); }
+  .exec-wrap table { margin: 0; font-size: 12px; }
+  .exec-wrap th, .exec-wrap td { padding: 6px 8px; }
+
+  @media screen and (max-width: 900px) {
+    .gloss-grid, .prov-grid, .chain-flow, .rm-wrap, .plug-4, .chart-grid-2, .roadmap, .json-cmp { grid-template-columns: 1fr; }
+    .prov-cell { border-right: none; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    .anim-fast, .anim-slow, .anim-back, .anim-down, .anim-warn { animation: none !important; }
+    .diag-box, .prov-card, .chain-card, .math-box, .gloss-card, .plug-item, .pitch-box, .chart-card, .json-cmp, .exec-wrap, .code-plain { break-inside: avoid; }
+    .code-blk, .json-pre { background: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1; font-size: 9.6px; white-space: pre-wrap !important; word-break: break-word !important; }
+    .code-blk .bad, .jh-bad { background: #FFE4E6 !important; color: #BE123C !important; }
+    .code-blk .good, .jh-good { background: #D1FAE5 !important; color: #047857 !important; }
+    .code-blk .kw { color: #1D4ED8 !important; }
+    .code-blk .cm, .jh-cm { color: #475569 !important; }
+  }
+
+
+  /* Trilogy Cross-Page Navigation Strip */
+  .trilogy-nav {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    margin: 0 0 18px; break-inside: avoid;
+  }
+  .trilogy-card {
+    display: block; text-decoration: none; padding: 11px 14px; border-radius: 10px;
+    border: 1.4px solid var(--line-strong); background: var(--paper); color: var(--ink-2);
+    transition: border-color .15s, background .15s;
+  }
+  .trilogy-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .trilogy-card.is-current {
+    border: 2px solid var(--accent); background: var(--accent-soft); color: var(--ink);
+  }
+  .trilogy-num { font-size: 10.8px; font-weight: 800; letter-spacing: .3px; color: var(--accent); text-transform: uppercase; }
+  .trilogy-title { font-size: 13px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+  .trilogy-sub { font-size: 11.4px; color: var(--ink-3); margin-top: 2px; line-height: 1.45; }
+
+  /* Terminal / Shell Command Block */
+  .cmd-blk {
+    background: #0B1120; color: #E2E8F0; border-radius: 8px; padding: 11px 14px;
+    font-family: Menlo, Consolas, monospace; font-size: 11.3px; line-height: 1.6;
+    overflow-x: auto; margin: 8px 0 12px; white-space: pre; border-left: 3.5px solid #38BDF8;
+  }
+  .cmd-blk .ps { color: #38BDF8; font-weight: 700; }
+  .cmd-blk .cm { color: #94A3B8; }
+  .cmd-blk .ok { color: #6EE7B7; font-weight: 700; }
+  .cmd-blk .err { color: #FDA4AF; font-weight: 700; }
+
+  /* Compact 2-Column Pitfall / Tip Grid */
+  .pitfall-card {
+    margin: 12px 0 16px; border: 1.3px solid var(--line-strong); border-left: 4px solid var(--crimson);
+    border-radius: 10px; background: var(--paper); padding: 13px 16px; break-inside: avoid;
+  }
+  .pitfall-card.is-amber { border-left-color: var(--amber); }
+  .pitfall-card.is-green { border-left-color: var(--emerald); }
+  .pitfall-hdr { font-size: 14px; font-weight: 800; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Waterfall Bar Table */
+  .wf-row { display: grid; grid-template-columns: 185px 1fr 125px; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 12.2px; }
+  .wf-row:last-child { border-bottom: none; }
+  .wf-track { background: var(--paper-soft); height: 18px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); position: relative; }
+  .wf-fill { height: 100%; border-radius: 4px; }
+
+  /* 3-Column Metrics Grid */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 18px; }
+  .kpi-box {
+    border: 1.3px solid var(--line-strong); border-radius: 10px; padding: 12px 13px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .kpi-val { font-size: 20px; font-weight: 900; font-family: Menlo, Consolas, monospace; color: var(--ink); line-height: 1.2; }
+  .kpi-val.is-good { color: var(--emerald); }
+  .kpi-val.is-bad { color: var(--crimson); }
+  .kpi-val.is-blue { color: var(--accent); }
+  .kpi-val.is-amber { color: var(--amber); }
+  .kpi-lbl { font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.2px; color: var(--ink-3); margin-top: 2px; line-height: 1.45; }
+  code { overflow-wrap: anywhere; word-break: break-word; }
+
+  @media print {
+    .trilogy-nav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    .gloss-grid, .prov-grid, .chart-grid-2, .plug-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .chain-flow, .roadmap { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .cmd-blk, .code-blk { white-space: pre-wrap !important; overflow-wrap: anywhere !important; font-size: 10.6px !important; }
+    .topbar, .toc { display: none !important; }
+    .wrap { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+    .ch { break-inside: auto; }
+  }
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand"><span class="brand-dot" style="background:var(--accent)"></span>KV Conductor 三部曲 · Page 1 部署实战</div>
+      <nav class="toc"><a class="toc-a" href="#ch1">01 选型与拓扑</a><a class="toc-a" href="#ch2">02 六大组件与端口</a><a class="toc-a" href="#ch3">03 从零配置与拉起</a><a class="toc-a" href="#ch4">04 五大实机排坑</a><a class="toc-a" href="#ch5">05 验收与ZMQ抓包</a><a class="toc-a" href="#ch6">06 实验设计与清理</a><a class="toc-a" href="#ch7">07 自检清单与衔接</a></nav>
+      <div style="display:flex;align-items:center;gap:12px;flex-shrink:0">
+        <a class="top-link" href="../../">← 返回报告首页</a>
+        <a class="top-link" href="./kv_conductor_k8s_deploy_guide.pdf" target="_blank" style="color:var(--accent)">▸ 下载 A4 矢量 PDF</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="trilogy-nav" aria-label="KV Conductor 三部曲导航"><a class="trilogy-card is-current" href="../kv-conductor-k8s-deploy/"><div class="trilogy-num">★ 当前阅读 · 第 1/3 篇</div><div class="trilogy-title">Page 1 · 部署与实验实战</div><div class="trilogy-sub">K8s 12卡→40卡 30B MoE 从零部署、五大实机排坑与实验设计</div></a><a class="trilogy-card" href="../kv-conductor-architecture-deep-dive/"><div class="trilogy-num">▸ 切换阅读 · 第 2/3 篇</div><div class="trilogy-title">Page 2 · 原理与源码脉络</div><div class="trilogy-sub">ZMQ 双路广播、两阶段撮合、Radix Tree、5 阶段匹配与亲和调度</div></a><a class="trilogy-card" href="../kv-conductor-painpoints-optimizations/"><div class="trilogy-num">▸ 切换阅读 · 第 3/3 篇</div><div class="trilogy-title">Page 3 · 实测、痛点与优化</div><div class="trilogy-sub">12卡 vs 40卡 720 路真机实测、十大线上级 Bug 与 1,435× 优化实证</div></a></nav>
+    
+    <section class="hero">
+      <div class="eyebrow">PAGE 1 / 3 · HANDS-ON K8S + ASCEND 910B LAB MANUAL · ZERO-BUTTON EDITION</div>
+      <h1>K8s 多卡 MoE（12 卡 → 40 卡）<br/>部署、排坑与 KV Conductor 实验实战手册</h1>
+      <p class="hero-sub">
+        面向第一次在 Kubernetes + MindCluster 上拉起多卡大模型与多级 KV 缓存的工程师。本篇不讲空泛概念，直接带你把 <strong>30B 128 专家 MoE 模型（Qwen3-30B-A3B-w8a8）</strong> 以单实例 <code>TP=2</code> 跨双卡并行，从 <strong>12 卡（4P+2D）</strong> 平滑扩到 <strong>40 卡（14P+6D 跨 5 台 8 卡整机）</strong>，打通 vLLM-Ascend、MemCache 共享 DRAM 池、KV Conductor 索引树与 Coordinator 亲和调度，并附上我们今天在真机上亲手踩过、亲手排掉的 <strong>5 个必遇实战坑</strong> 与完整可复现实验脚本。
+      </p>
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <div class="kpi-val is-blue">Qwen3-30B</div>
+          <div class="kpi-lbl">MoE 128 专家 / 48 层</div>
+          <div class="kpi-sub">w8a8 权重 29.1 GiB · TP=2 跨双卡并行</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val is-good">12 → 40 卡</div>
+          <div class="kpi-lbl">双规模真机实测拓扑</div>
+          <div class="kpi-sub">4P+2D (10 Pod) → 14P+6D (24 Pod 跨 5 机)</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val is-amber">5 个真机坑</div>
+          <div class="kpi-lbl">全部附带日志与根因修复</div>
+          <div class="kpi-sub">507018 / hcom_url 127.0.0.1 / 池名脑裂</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val">100% 可复现</div>
+          <div class="kpi-lbl">隔离命名空间 + 10s 热切臂</div>
+          <div class="kpi-sub">独立 NS 零污染 · 删 NS 即刻归还全卡</div>
+        </div>
+      </div>
+    </section>
+    
+    
+    <!-- ================= CHAPTER 1 ================= -->
+    <section class="ch" id="ch1">
+      <div class="ch-head"><span class="ch-num">01</span><h2>实验全局地图：为什么选 30B MoE 多卡并行，以及 12 卡 vs 40 卡双规模矩阵</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 先建立硬件直觉：</strong>做 KV Conductor 实验最容易犯的错，是用 1 张卡跑一个 1B 小模型——单卡根本不需要跨节点路由，小模型也打不满 HBM 淘汰水位，更暴露不出大集群的高并发争抢。本章先讲清模型参数、单卡显存账本，以及我们为何先后搭建 <strong>12 卡</strong> 与 <strong>40 卡</strong> 两套真实 K8s 环境。
+      </div>
+
+      <h3 class="sub-h">1.1 模型与单实例多卡显存账本（Qwen3-30B-A3B-w8a8） <span class="sub-tag is-hw">实机校验</span></h3>
+      <div class="prose">
+        <p>我们从共享 NFS <code>/mnt/weight/home-weights/Qwen3-30B-A3B-w8a8</code> 选用了典型的数十 B 级稀疏混合专家（MoE）模型，它同时满足「参数量足够大、必须跨多张昇腾卡并行、KV Cache 体积可控且易触发多级淘汰」三个实验黄金条件：</p>
+      </div>
+      <div class="gloss-grid">
+        <div class="gloss-card">
+          <div class="gloss-term">模型结构与参数规模 <span class="gloss-en">Qwen3MoeForCausalLM</span></div>
+          <div class="gloss-body">总参数 <strong>30B</strong>（每 token 仅激活 <strong>3B</strong>，共 <strong>128 个专家</strong>、每次 Top-8 路由），<strong>48 层 Transformer</strong>，GQA <strong>4 个 KV Heads</strong>，<code>head_dim=128</code>，<code>w8a8_dynamic</code> 量化权重共 <strong>29.1 GiB（8 个 safetensors 分片）</strong>。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">为什么单实例必须跨多卡（TP=2） <span class="gloss-en">tensor-parallel-size=2</span></div>
+          <div class="gloss-body">单张昇腾 910B 显存 64 GiB。采用 <code>TP=2</code> 后，权重与 4 个 KV Heads 均匀切分到 2 张 NPU：<strong>每卡权重实测仅占 <code>14.64 GiB</code></strong>（48 层 × 2 KV Heads/卡），既实现单模型跨多卡并行计算，又能在 40 卡内拉出 <strong>14 个独立 Prefill 副本</strong>，把 KV 路由决策空间拉大到 14 选 1！</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">单 token KV 体积手算 <span class="gloss-en">96 KiB / token</span></div>
+          <div class="gloss-body"><code>48 层 × 2 (K+V) × 4 KV Heads × 128 dim × 2 Bytes (BF16) = 98,304 Bytes = 96 KiB/token</code>。按 <code>block_size = 128</code> 计算，<strong>1 个 KV Block 恰好占 12 MiB</strong>；一条 12,590-token 长上下文请求（98 块）恰好产生 <strong>1.15 GiB</strong> KV Cache！</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">可控的 L1 HBM 淘汰水位 <span class="gloss-en">gpu-memory-utilization=0.36</span></div>
+          <div class="gloss-body">12 卡实验中将 Prefill <code>gpu-memory-utilization</code> 设为 <code>0.36</code>，实测单卡分得 <code>6.37 GiB</code> KV 显存（TP=2 合计 <code>12.74 GiB</code> = <strong>139,136 tokens = 1,087 块</strong>）。4 个 Prefill 合计 <strong>556,544 tokens</strong>，灌入 906K tokens 即可在几分钟内真实触发 L1 HBM LRU 驱逐并验证 L2 MemCache 回捞！</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">1.2 为什么一定要跑「12 卡中等规模 + 40 卡大规模高并发」双环境？</h3>
+      <div class="diag-box is-blue">
+        <div class="diag-hdr">
+          <span class="diag-title">图 1-1 · 实机 Kubernetes 集群拓扑（控制面 179.214.1.3 · 64×Ascend 910B 总池 · 40 卡压测实拍部署）</span>
+          <span class="diag-sub">Kubernetes v1.28.15 + MindCluster + Volcano · 全部使用裸 IP 标识</span>
+        </div>
+        <svg viewBox="0 0 920 355" width="100%" style="display:block;max-width:920px;margin:0 auto">
+          <defs>
+            <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#1D4ED8"/></marker>
+            <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#047857"/></marker>
+            <marker id="arrV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#6D28D9"/></marker>
+          </defs>
+          <!-- Control Plane & CPU Services -->
+          <rect x="14" y="12" width="892" height="78" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+          <text x="28" y="32" font-size="12" font-weight="800" fill="#1E3A8A">控制面与无卡服务层（Namespace: kv-conductor-lab · 控制面 API: 179.214.1.3）</text>
+          <rect x="28" y="42" width="196" height="38" rx="7" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.2"/>
+          <text x="126" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">Coordinator + Rust Render</text>
+          <text x="126" y="73" text-anchor="middle" font-size="10" fill="#475569">NodePort :32115 · 亲和打分+CAS</text>
+
+          <rect x="242" y="42" width="196" height="38" rx="7" fill="#FFFFFF" stroke="#047857" stroke-width="1.4"/>
+          <text x="340" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">KV Conductor (Rust)</text>
+          <text x="340" y="73" text-anchor="middle" font-size="10" fill="#475569">ClusterIP :13333 · 8核Cgroup限额</text>
+
+          <rect x="456" y="42" width="214" height="38" rx="7" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.4"/>
+          <text x="563" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5B21B6">MemCache MetaService</text>
+          <text x="563" y="73" text-anchor="middle" font-size="10" fill="#475569">:50088 Meta · :50089 CS · ZMQ :5557</text>
+
+          <rect x="688" y="42" width="204" height="38" rx="7" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+          <text x="790" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">Motor Controller</text>
+          <text x="790" y="73" text-anchor="middle" font-size="10" fill="#475569">实例组装 · 健康探针 · 故障拉起</text>
+
+          <!-- Arrows between control services -->
+          <line x1="224" y1="61" x2="240" y2="61" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#arrB)"/>
+          <line x1="456" y1="61" x2="440" y2="61" stroke="#6D28D9" stroke-width="1.6" class="anim-back" marker-end="url(#arrV)"/>
+
+          <!-- 5 Worker Servers holding 40 NPUs -->
+          <rect x="14" y="116" width="892" height="174" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.3"/>
+          <text x="460" y="135" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">40 卡工作节点层：14×Prefill (TP=2, 28卡) + 6×Decode (TP=2, 12卡) · 跨 5 台 8 卡整机，另 24 卡留空</text>
+
+          <!-- Server 1 -->
+          <rect x="28" y="146" width="164" height="132" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.3"/>
+          <text x="110" y="164" text-anchor="middle" font-size="11.2" font-weight="800" fill="#065F46">179.170.2.3 (8 卡)</text>
+          <text x="110" y="179" text-anchor="middle" font-size="10" fill="#047857">4×Prefill (TP=2)</text>
+          <rect x="38" y="188" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#A7F3D0"/><text x="110" y="203" text-anchor="middle" font-size="10" fill="#0F172A">vllm-p0 / vllm-p1</text>
+          <rect x="38" y="215" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#A7F3D0"/><text x="110" y="230" text-anchor="middle" font-size="10" fill="#0F172A">vllm-p2 / vllm-p4</text>
+          <text x="110" y="256" text-anchor="middle" font-size="9.5" fill="#475569">ZMQ :5557 + 32GiB DRAM</text>
+          <text x="110" y="270" text-anchor="middle" font-size="9.5" fill="#047857">host_tcp PodIP:7000</text>
+
+          <!-- Server 2 -->
+          <rect x="203" y="146" width="164" height="132" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.3"/>
+          <text x="285" y="164" text-anchor="middle" font-size="11.2" font-weight="800" fill="#065F46">179.170.2.2 (8 卡)</text>
+          <text x="285" y="179" text-anchor="middle" font-size="10" fill="#047857">4×Prefill (TP=2)</text>
+          <rect x="213" y="188" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#A7F3D0"/><text x="285" y="203" text-anchor="middle" font-size="10" fill="#0F172A">vllm-p3 / vllm-p5</text>
+          <rect x="213" y="215" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#A7F3D0"/><text x="285" y="230" text-anchor="middle" font-size="10" fill="#0F172A">vllm-p6 / vllm-p7</text>
+          <text x="285" y="256" text-anchor="middle" font-size="9.5" fill="#475569">ZMQ :5557 + 32GiB DRAM</text>
+          <text x="285" y="270" text-anchor="middle" font-size="9.5" fill="#047857">host_tcp PodIP:7000</text>
+
+          <!-- Server 3 -->
+          <rect x="378" y="146" width="164" height="132" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.3"/>
+          <text x="460" y="164" text-anchor="middle" font-size="11.2" font-weight="800" fill="#065F46">179.171.2.2 (8 卡)</text>
+          <text x="460" y="179" text-anchor="middle" font-size="10" fill="#047857">4×Prefill (TP=2)</text>
+          <rect x="388" y="188" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#A7F3D0"/><text x="460" y="203" text-anchor="middle" font-size="10" fill="#0F172A">vllm-p8 / vllm-p9</text>
+          <rect x="388" y="215" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#A7F3D0"/><text x="460" y="230" text-anchor="middle" font-size="10" fill="#0F172A">vllm-p10 / vllm-p12</text>
+          <text x="460" y="256" text-anchor="middle" font-size="9.5" fill="#475569">ZMQ :5557 + 32GiB DRAM</text>
+          <text x="460" y="270" text-anchor="middle" font-size="9.5" fill="#047857">host_tcp PodIP:7000</text>
+
+          <!-- Server 4 -->
+          <rect x="553" y="146" width="164" height="132" rx="8" fill="#FEF3C7" stroke="#B45309" stroke-width="1.3"/>
+          <text x="635" y="164" text-anchor="middle" font-size="11.2" font-weight="800" fill="#92400E">179.180.4.4 (8 卡)</text>
+          <text x="635" y="179" text-anchor="middle" font-size="10" fill="#B45309">2×Prefill + 2×Decode</text>
+          <rect x="563" y="188" width="144" height="22" rx="4" fill="#ECFDF5" stroke="#A7F3D0"/><text x="635" y="203" text-anchor="middle" font-size="10" fill="#065F46">vllm-p11 / vllm-p13</text>
+          <rect x="563" y="215" width="144" height="22" rx="4" fill="#EFF6FF" stroke="#BFDBFE"/><text x="635" y="230" text-anchor="middle" font-size="10" fill="#1E3A8A">vllm-d0 / vllm-d2</text>
+          <text x="635" y="256" text-anchor="middle" font-size="9.5" fill="#475569">P→D MooncakeV1 直连</text>
+          <text x="635" y="270" text-anchor="middle" font-size="9.5" fill="#B45309">16GiB DRAM + RoCE</text>
+
+          <!-- Server 5 -->
+          <rect x="728" y="146" width="164" height="132" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
+          <text x="810" y="164" text-anchor="middle" font-size="11.2" font-weight="800" fill="#1E3A8A">179.183.4.2 (8 卡)</text>
+          <text x="810" y="179" text-anchor="middle" font-size="10" fill="#1D4ED8">4×Decode (TP=2)</text>
+          <rect x="738" y="188" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#BFDBFE"/><text x="810" y="203" text-anchor="middle" font-size="10" fill="#0F172A">vllm-d1 / vllm-d3</text>
+          <rect x="738" y="215" width="144" height="22" rx="4" fill="#FFFFFF" stroke="#BFDBFE"/><text x="810" y="230" text-anchor="middle" font-size="10" fill="#0F172A">vllm-d4 / vllm-d5</text>
+          <text x="810" y="256" text-anchor="middle" font-size="9.5" fill="#475569">纯 MooncakeConnectorV1</text>
+          <text x="810" y="270" text-anchor="middle" font-size="9.5" fill="#1D4ED8">不挂 MemCache 防误分配</text>
+
+          <!-- Shared L2 Pool & NFS Footer Bar -->
+          <rect x="14" y="302" width="892" height="40" rx="8" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.3"/>
+          <text x="460" y="320" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5B21B6">共享 L2 MemCache DRAM 池：14P × 2 Workers × 4 GiB = 112 GiB（12卡版为 4P × 2 × 8 GiB = 64 GiB）</text>
+          <text x="460" y="335" text-anchor="middle" font-size="10" fill="#6D28D9">共享权重盘：NFS /mnt/weight/home-weights/Qwen3-30B-A3B-w8a8 · 镜像：mindie-motor-nightly:latest (3955938de68ec)</text>
+
+          <!-- Clean non-overlapping bus from Worker Layer up to KV Conductor -->
+          <path d="M110,116 L110,101 L340,101 L340,83" fill="none" stroke="#047857" stroke-width="1.6" class="anim-slow" marker-end="url(#arrG)"/>
+          <line x1="285" y1="116" x2="285" y2="101" stroke="#047857" stroke-width="1.5"/>
+          <line x1="460" y1="116" x2="460" y2="101" stroke="#047857" stroke-width="1.5"/>
+          <line x1="460" y1="101" x2="340" y2="101" stroke="#047857" stroke-width="1.5"/>
+          <text x="498" y="106" font-size="9.6" font-weight="700" fill="#065F46">14 路 Prefill ZMQ PUB (:5557) 汇聚至 KV Conductor</text>
+        </svg>
+        <div class="diag-note">
+          <strong>为什么要双规模实测？</strong>12 卡（4P+2D，C=6）用于把单点机理测透（L1 亲和 vs L1 淘汰→L2 回捞，零 Cgroup 干扰）；而 40 卡（14P+6D，C=28）把 ZMQ 订阅数推过 8 核 Pod 配额，直接炸出了小集群完全看不见的 <strong>98.28% CFS 限流悬崖（/query P99 暴增 30.2×）</strong>与高并发调度排队！详细对比见 <a href="../kv-conductor-painpoints-optimizations/">Page 3</a>。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CHAPTER 2 ================= -->
+    <section class="ch" id="ch2">
+      <div class="ch-head"><span class="ch-num">02</span><h2>六大组件如何协作？完整服务、端口与协议速查表</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 先认全角色再写配置：</strong>第一次看 MindIE-Motor 的 YAML 往往一头雾水，因为集群里同时跑着 6 种不同角色的容器。下面用一张「谁连谁、走什么端口、发什么协议」的对照表，让你 60 秒彻底认清每个组件的作用。
+      </div>
+
+      <table class="tbl">
+        <thead>
+          <tr><th>组件名称 (Deployment)</th><th>K8s Service / 暴露端口</th><th>协议与角色</th><th>核心职责（一句话白话）</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Motor Controller</strong></td>
+            <td class="mono">mindie-motor-controller-service :1026<br/>NodePort :32127 (obs)</td>
+            <td>HTTP 控制面</td>
+            <td>集群“大管家”：接收 vLLM Pod 上报、下发 <code>/node-manager/start</code> 启动命令、健康探活并将 ACTIVE 实例同步给 Coordinator。</td>
+          </tr>
+          <tr>
+            <td><strong>Motor Coordinator</strong><br/>(含 <code>vllm-render</code> Sidecar)</td>
+            <td class="mono">coordinator-infer NodePort :32115<br/>coordinator-mgmt :1026<br/>vllm-render 127.0.0.1:8100</td>
+            <td>OpenAI HTTP/SSE<br/>MsgPack /query<br/>SHM CAS</td>
+            <td>流量总入口与“调度大脑”：先调本地 Rust Sidecar 分词，再向 KV Conductor 查命中，套用 <code>unified</code> 打分 + 共享内存 CAS 选出最优 Prefill 与 Decode。</td>
+          </tr>
+          <tr>
+            <td><strong>KV Conductor</strong><br/>(Rust 二进制)</td>
+            <td class="mono">kv-conductor :13333</td>
+            <td>ZMQ SUB (入)<br/>HTTP JSON/MsgPack (出)</td>
+            <td>全局“KV 缓存地图”：订阅所有 Prefill 与 MemCache 的 ZMQ 事件，内存维护 L1 Radix Tree + L2 续链图，0.15ms 内答复哪台卡存了多少前缀。</td>
+          </tr>
+          <tr>
+            <td><strong>MemCache MetaService</strong><br/>(<code>mindie-motor-kv-store</code>)</td>
+            <td class="mono">mindie-motor-kvs-master<br/>:50088 Meta / :50089 CS<br/>:50090 HTTP / :5557 ZMQ</td>
+            <td>AccLink TCP<br/>ZMQ PUB</td>
+            <td>L2 共享 DRAM 池的“元数据目录”：给各 Prefill 分配 DRAM 块，并把「哪块 KV 落在了哪台 Pod 的内存」经 ZMQ <code>:5557</code> 广播给 KV Conductor。</td>
+          </tr>
+          <tr>
+            <td><strong>vLLM Prefill × 4 或 14</strong><br/>(<code>vllm-p0..p13</code>)</td>
+            <td class="mono">:1026 NodeManager<br/>:10000 Engine HTTP<br/>:5557 ZMQ PUB / :5558 Replay<br/>:7000 HCOM / :30000 Mooncake</td>
+            <td>MultiConnector:<br/>MooncakeV1 +<br/>AscendStore(MemCache)</td>
+            <td>负责长 Prompt 首字计算：算出 KV 后一方面通过 ZMQ 广播 L1/Offload 事件、把 KV 异步刷入 L2 MemCache，另一方面通过 Mooncake 直传给 Decode。</td>
+          </tr>
+          <tr>
+            <td><strong>vLLM Decode × 2 或 6</strong><br/>(<code>vllm-d0..d5</code>)</td>
+            <td class="mono">:1026 NodeManager<br/>:10000 Engine HTTP<br/>:30100 Mooncake Consumer</td>
+            <td>纯 MooncakeConnectorV1<br/>(<code>kv_consumer</code>)</td>
+            <td>只负责逐 token 高效自回归解码：从 Prefill 接收 KV Cache（实测 61ms）并流式吐字。<strong>注意：不要给 Decode 挂 MemCache</strong>，避免 MetaService 把 L2 块分配到 Decode 内存！</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ================= CHAPTER 3 ================= -->
+    <section class="ch" id="ch3">
+      <div class="ch-head"><span class="ch-num">03</span><h2>从零到一键拉起：完整配置文件逐字段批注与实操命令</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 照着抄就能跑通：</strong>认清组件后，现在进入真正动手环节。在 <code>179.214.1.3</code>（K8s 控制面）上，所有配置都放在隔离目录 <code>/root/kv_conductor_lab/</code> 中，绝不修改原厂模板 <code>/home/examples/deployer</code>，也绝不干扰其他人的命名空间。
+      </div>
+
+      <h3 class="sub-h">步骤 1：创建隔离实验目录与独立 K8s Namespace</h3>
+      <div class="cmd-blk"><span class="ps">root@179.214.1.3:~#</span> mkdir -p /root/kv_conductor_lab/{config,scripts,results}
+<span class="ps">root@179.214.1.3:~#</span> cp -a /home/examples/deployer /root/kv_conductor_lab/deployer
+<span class="ps">root@179.214.1.3:~#</span> kubectl create namespace kv-conductor-lab</div>
+
+      <h3 class="sub-h">步骤 2：在 MemCache MetaService 中开启 ZMQ KV Event 广播</h3>
+      <div class="code-plain">
+        <strong>三行大白话解读：</strong>默认部署脚本里的 MemCache MetaService 没有开 KV Event 广播，KV Conductor 会收不到任何 L2 DRAM 池事件。我们必须在 <code>memcache_meta_service.py</code> 中显式打开 <code>kv_events_enable = True</code>，并指定监听 <code>5557</code> 端口与与引擎一致的模型名 <code>qwen3-30b-moe</code>。
+      </div>
+      <div class="code-blk"><span class="cm"># /root/kv_conductor_lab/deployer/startup/roles/kv_store_backends/memcache/memcache_meta_service.py</span>
+config.kv_events_enable = <span class="good">True</span>
+config.kv_events_endpoint = <span class="good">f"tcp://{_format_address(pod_ip, 5557)}"</span>
+config.kv_events_model_name = <span class="good">"qwen3-30b-moe"</span>     <span class="cm"># 广播 topic 自动变为 kv@qwen3-30b-moe</span>
+config.kv_events_block_size = <span class="good">128</span>                <span class="cm"># 必须与 vLLM --block-size 128 严格一致！</span></div>
+
+      <h3 class="sub-h">步骤 3：配置 MemCache LocalService 传输协议与每 Pod 独立 HCOM 地址</h3>
+      <div class="code-plain">
+        <strong>三行大白话解读：</strong><code>mmc-local-inprocess.conf</code> 决定每个 vLLM Prefill 进程贡献多少宿主 DRAM、走什么网络协议互联。在 K8s Overlay 网络上必须使用 <code>host_tcp</code> 并为每个 Pod 注入自己的 <code>$POD_IP:7000</code>（否则全部默认连 <code>127.0.0.1:7000</code> 跨 Pod 互连必挂，详见第 4 章坑 2！）。
+      </div>
+      <div class="code-blk"><span class="cm"># /root/kv_conductor_lab/deployer/startup/roles/kv_store_backends/memcache/mmc-local-inprocess.conf</span>
+ock.mmc.local_service.protocol = <span class="good">host_tcp</span>        <span class="cm"># 跨 K8s Pod 稳定互通（避开 48 层 device_rdma 507018）</span>
+ock.mmc.local_service.dram.size = <span class="good">8GB</span>            <span class="cm"># 12卡用 8GB (共64GB池)；40卡用 4GB (28×4=112GB池)</span>
+ock.mmc.local_service.backend_id = &lt;POD_IP&gt;     <span class="cm"># 启动时由 common.sh 替换为真实 Pod IP</span>
+
+<span class="cm"># /root/kv_conductor_lab/deployer/startup/common.sh（紧跟第 292 行 backend_id 替换之后追加！）</span>
+if [[ -n "${_backend_id}" ]]; then
+    sed -i "/^ock\.mmc\.local_service\.hcom_url/d" "$_dst"
+    echo <span class="good">"ock.mmc.local_service.hcom_url = tcp://${_backend_id}:7000"</span> &gt;&gt; "$_dst"
+fi</div>
+
+      <h3 class="sub-h">步骤 4：编写核心 <code>user_config.json</code>（12 卡 / 40 卡一键切换）</h3>
+      <div class="code-plain">
+        <strong>三行大白话解读：</strong>这是整个集群唯一的“总开关”。只需改 <code>p_instances_num</code> / <code>d_instances_num</code> 就能在 12 卡（<code>4P+2D</code>）与 40 卡（<code>14P+6D</code>）之间无缝切换；注意必须全局固定 <code>PYTHONHASHSEED=0</code>（保证跨进程 Block Hash 一致）、Prefill 配 <code>MultiConnector</code> 而 Decode 配纯 <code>MooncakeConnectorV1</code>。
+      </div>
+      <div class="code-blk">{
+  <span class="kw">"motor_deploy_config"</span>: {
+    "deploy_mode": "multi_deployment",
+    "namespace": "kv-conductor-lab",
+    "image_name": "mindie-motor-nightly:latest",
+    "p_instances_num": <span class="good">4</span>,       <span class="cm">// 12卡版=4 (8 NPU)  |  40卡大集群版=14 (28 NPU)</span>
+    "d_instances_num": <span class="good">2</span>,       <span class="cm">// 12卡版=2 (4 NPU)  |  40卡大集群版=6  (12 NPU)</span>
+    "coordinator_infer_node_port": <span class="good">32115</span>,
+    "coordinator_obs_node_port": <span class="good">32117</span>,
+    "controller_observability_node_port": <span class="good">32127</span>
+  },
+  <span class="kw">"motor_kv_conductor_config"</span>: {
+    "enable_kv_conductor": <span class="good">true</span>,
+    "store_backend": "Memcache",
+    "pool_endpoint": "tcp://*:5557",
+    "global_hit": <span class="good">true</span>,
+    "query_encoding": "msgpack"
+  },
+  <span class="kw">"motor_coordinator_config"</span>: {
+    "scheduler_config": {
+      "prefill_scheduler_type": <span class="good">"kv_cache_affinity"</span>,  <span class="cm">// Arm A 基线改为 "load_balance"</span>
+      "decode_scheduler_type": "load_balance",
+      "kv_affinity": {
+        "mode": "unified", "load_weight": 1.0,
+        "w_npu": 1.0, "w_cpu": 1.0, "w_disk": 0.0,
+        "w_cpu_remote": 0.5, "w_disk_remote": 0.0, "hit_rate_threshold": 0.0
+      }
+    }
+  },
+  <span class="kw">"motor_engine_prefill_config"</span>: {
+    "engine_config": {
+      "served-model-name": "qwen3-30b-moe",
+      "model": "/mnt/weight/home-weights/Qwen3-30B-A3B-w8a8",
+      "tensor-parallel-size": <span class="good">2</span>,                      <span class="cm">// 单模型跨 2 张昇腾 910B 并行</span>
+      "gpu-memory-utilization": <span class="good">0.36</span>,                 <span class="cm">// 12卡=0.36 (易触发L1淘汰) | 40卡=0.45</span>
+      "block-size": 128, "enable-prefix-caching": true, "quantization": "ascend",
+      "kv-events-config": {
+        "publisher": "zmq", "enable_kv_cache_events": true,
+        "endpoint": "tcp://*:5557", "replay_endpoint": "tcp://*:5558", "topic": "kv-events"
+      },
+      "kv-transfer-config": {
+        "kv_connector": "MultiConnector", "kv_role": "kv_producer",
+        "kv_connector_extra_config": {
+          "connectors": [
+            { "kv_connector": "MooncakeConnectorV1", "kv_role": "kv_producer", "kv_port": "30000", ... },
+            { "kv_connector": "AscendStoreConnector", "kv_role": "kv_producer",
+               "kv_connector_extra_config": { "backend": "memcache" } }
+          ]
+        }
+      }
+    }
+  },
+  <span class="kw">"motor_engine_decode_config"</span>: {
+    "engine_config": {
+      "tensor-parallel-size": 2, "gpu-memory-utilization": 0.85,
+      "kv-transfer-config": {
+        "kv_connector": <span class="good">"MooncakeConnectorV1"</span>, "kv_role": "kv_consumer", "kv_port": "30100"
+      }
+    }
+  }
+}</div>
+
+      <h3 class="sub-h">步骤 5：一键生成 YAML 并下发至 K8s</h3>
+      <div class="cmd-blk"><span class="ps">root@179.214.1.3:~#</span> cd /root/kv_conductor_lab/deployer
+<span class="ps">root@179.214.1.3:~#</span> python3 deploy.py --config_dir /root/kv_conductor_lab/config --nostep --skip-check
+<span class="cm"># 校验 Pod 调度与运行状态（12卡应为 10 Pod，40卡应为 24 Pod）</span>
+<span class="ps">root@179.214.1.3:~#</span> kubectl get pods -n kv-conductor-lab -o wide
+<span class="cm"># 观察加载耗时：12卡 6 个引擎并行读 NFS 约 23s；40卡 20 个引擎并发读 NFS 约 67s，全量 READY 约 3.5–4.5 分钟</span>
+<span class="ps">root@179.214.1.3:~#</span> kubectl logs -n kv-conductor-lab -l app=mindie-motor-coordinator -c mindie-motor-coordinator --tail=30 | grep "Refresh instances done"
+<span class="ok">INFO Refresh instances done: E=0, P=14, D=6, U=0</span></div>
+    </section>
+
+    <!-- ================= CHAPTER 4 ================= -->
+    <section class="ch" id="ch4">
+      <div class="ch-head"><span class="ch-num">04</span><h2>五大实机排坑实录：我们在真实 K8s 集群亲手踩过并现场解决的问题</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 避开 90% 的部署时间黑洞：</strong>文档里的理想命令往往一步到位，但真实 K8s + 昇腾 910B + 30B MoE 现场处处是暗礁。下面 5 个坑全部是我们在今天搭 12 卡与 40 卡集群时<strong>亲眼看到报错日志、亲手定位根因并彻底修复</strong>的一手经验——看懂这 5 条，你部署多卡 MoE 至少少走三天弯路！
+      </div>
+
+      <div class="pitfall-card">
+        <div class="pitfall-hdr"><span class="sub-tag is-bad">实战坑 #1</span> 48 层 MoE 在 K8s Overlay 网络使用 <code>device_rdma</code> 触发 AICPU 报错 <code>507018</code></div>
+        <div class="prose" style="margin:4px 0 6px"><p><strong>现场报错：</strong>首条请求一发，Prefill <code>EngineCore</code> 立即崩溃重启，日志报：<code>HYBM device_rdma_aicpu_transport_manager.cpp:417 aicpu rdma: device doorbell failed ... posted: 128 expected: 193, ret: 507018</code>，紧接着 <code>aclrtSynchronizeEvent</code> 异常退出。</p>
+        <p><strong>根因拆解：</strong>① <code>Qwen3-30B-A3B</code> 有 48 层（单 Block 需散聚 <code>48×2=96</code> 张量，批量写入触发 AICPU doorbell 队列越界）；② K8s Pod 默认在 Calico Overlay 网段且 Decode Pod 也误挂了 MemCache，导致跨子网（<code>179.180.4.3 → 179.170.2.2</code>）发起 RoCE 写入超时。</p>
+        <p><strong>根治解法：</strong>① <code>mmc-local-inprocess.conf</code> 将协议改为 <code>host_tcp</code>；② <strong>Decode Pod 卸载 <code>AscendStoreConnector</code></strong>，仅保留 <code>MooncakeConnectorV1</code> 作为 P→D 消费者。</p></div>
+      </div>
+
+      <div class="pitfall-card">
+        <div class="pitfall-hdr"><span class="sub-tag is-bad">实战坑 #2</span> 切 <code>host_tcp</code> 后隐蔽默认 <code>hcom_url = 127.0.0.1:7000</code> 致跨 Pod 互连全部 <code>Connection refused</code></div>
+        <div class="prose" style="margin:4px 0 6px"><p><strong>现场报错：</strong><code>vllm-p0</code> 独自正常，但 <code>vllm-p1..p3</code> 全部卡死在 <code>HCOM net_oob.cpp:894 Trying to connect to 127.0.0.1:7000 errno:111 Connection refused</code>。</p>
+        <p><strong>根因拆解：</strong><code>mmc_config_const.h:96</code> 将 <code>ock.mmc.local_service.hcom_url</code> 默认写死为 <code>tcp://127.0.0.1:7000</code>。在 K8s 中每个 Pod 有独立网络命名空间，<code>p1</code> 去连 <code>p0</code> 注册的 <code>127.0.0.1:7000</code> 必然失败！<strong>更隐蔽的二次陷阱：</strong>千万不要直接把 <code>tcp://&lt;POD_IP&gt;:7000</code> 写进模板文件——因为 <code>common.sh:280</code> 有一行全局正则 <code>sed "s|tcp://[^ ]+:([0-9]+)|tcp://${_host}:\1|g"</code> 会把它误改成 MetaService 域名！</p>
+        <p><strong>根治解法：</strong>必须在 <code>common.sh:292</code>（替换完 <code>backend_id</code>）<strong>之后</strong>动态追加 <code>echo "ock.mmc.local_service.hcom_url = tcp://${_backend_id}:7000" &gt;&gt; "$_dst"</code>。改完后 14 个 Prefill 跨 4 台物理机零报错建立全连接网格！</p></div>
+      </div>
+
+      <div class="pitfall-card is-amber">
+        <div class="pitfall-hdr"><span class="sub-tag is-sim">实战坑 #3</span> NodePort 冲突（31015/31017）与三元组字段校验</div>
+        <div class="prose" style="margin:4px 0 6px"><p><strong>现场报错：</strong>公共集群其他命名空间（如 <code>pymotor-vllm</code>）常占着默认 NodePort <code>31015/31017</code>；单独改其中一个还会触发 <code>deploy.py</code> 报错：<code>['coordinator_infer_node_port', 'coordinator_obs_node_port', 'controller_observability_node_port'] must all be set together</code>（注意第三个字段全拼是 <code>observability</code> 而非 <code>obs</code>）。</p>
+        <p><strong>根治解法：</strong>在 <code>user_config.json</code> 的 <code>motor_deploy_config</code> 中成套指定空闲端口（如 <code>32115 / 32117 / 32127</code>）。</p></div>
+      </div>
+
+      <div class="pitfall-card is-amber">
+        <div class="pitfall-hdr"><span class="sub-tag is-sim">实战坑 #4</span> Coordinator 启动强校验：<code>global_hit=false</code> 与正值 <code>w_cpu_remote</code> 互斥</div>
+        <div class="prose" style="margin:4px 0 6px"><p><strong>现场报错：</strong>切 Arm A（<code>load_balance</code>）时若只把 <code>global_hit</code> 置为 <code>false</code> 而忘了把 <code>w_cpu_remote</code> 清零，新 Coordinator Pod 直接 <code>CrashLoopBackOff</code>，报 <code>coordinator.py:1978 kv_conductor_config.global_hit=false conflicts with a positive kv_affinity.w_cpu_remote/w_disk_remote</code>。</p>
+        <p><strong>根治解法：</strong>关闭 <code>global_hit</code> 时必须同步把 <code>w_cpu_remote=0.0, w_disk_remote=0.0</code>。</p></div>
+      </div>
+
+      <div class="pitfall-card is-green">
+        <div class="pitfall-hdr"><span class="sub-tag is-hw">实战坑 #5</span> 线上 Bug 临时绕过：<code>memcache-pool</code> <code>model_name</code> 脑裂导致 L2 池静默 0 命中</div>
+        <div class="prose" style="margin:4px 0 6px"><p><strong>现场现象：</strong>查询 <code>curl http://&lt;kvc-ip&gt;:13333/workers</code> 发现竟然建出了<strong>两个隔离的 Indexer 桶</strong>：引擎注册在 <code>qwen3-30b-moe</code>，而 <code>memcache-pool</code> 被 Coordinator（<code>conductor_api_client.py:195</code>）注册到了权重路径 <code>/mnt/weight/home-weights/Qwen3-30B-A3B-w8a8</code>！导致所有 MemCache L2 事件进了空桶！</p>
+        <p><strong>实验期一键绕过（彻底代码修复见 Page 3）：</strong>向 KV Conductor 手动补发一次正确 <code>modelname</code> 的注册，立刻打通全部 4,125+ 块 L2 DRAM 与 <code>cpu_global_hit</code>：</p></div>
+        <div class="cmd-blk"><span class="ps">root@179.214.1.3:~#</span> KVC_IP=$(kubectl get svc -n kv-conductor-lab kv-conductor -o jsonpath='{.spec.clusterIP}')
+<span class="ps">root@179.214.1.3:~#</span> curl -s -X POST http://$KVC_IP:13333/register -H "Content-Type: application/json" \
+  -d '{"instance_id":"memcache-pool","endpoint":"tcp://mindie-motor-kvs-master.kv-conductor-lab.svc.cluster.local:5557","type":"vLLM","store_backend":"Memcache","modelname":"qwen3-30b-moe","block_size":128,"dp_rank":0}'
+<span class="ok">{"status":"ok"}</span></div>
+      </div>
+    </section>
+
+    <!-- ================= CHAPTER 5 ================= -->
+    <section class="ch" id="ch5">
+      <div class="ch-head"><span class="ch-num">05</span><h2>部署验收、双路 ZMQ 实时抓包与可观测性实操</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 眼见为实才算真正跑通：</strong>Pod 变成 <code>Running</code> 只是第一步，必须亲眼验证三件事才算部署成功：① <code>/workers</code> 列出全部 Prefill 与正确同桶的 <code>memcache-pool</code>；② 连续发 2 条相同长 Prompt，第 2 条日志出现 <code>policy=kv_cache_affinity</code> 与 <code>hit_rate &gt; 0.98</code>；③ 亲手抓到 Engine 和 MemCache 的原始 ZMQ 3-part 帧！
+      </div>
+
+      <h3 class="sub-h">5.1 一键健康、索引器与 Prometheus 指标验收命令</h3>
+      <div class="cmd-blk"><span class="cm"># 1. 检查 KV Conductor 存活、已注册 Worker 列表与各 Indexer 桶块数</span>
+<span class="ps">$</span> curl -s http://$KVC_IP:13333/health   <span class="ok"># 期望: OK</span>
+<span class="ps">$</span> curl -s http://$KVC_IP:13333/workers | python3 -m json.tool
+<span class="cm"># 2. 查看 Prometheus 核心事件摄取、层级块数与查询分阶段耗时指标</span>
+<span class="ps">$</span> curl -s http://$KVC_IP:13333/metrics | grep -E "^kv_conductor_(events_total|index_blocks|queries_total|query_stage_duration)"
+<span class="ok">kv_conductor_events_total{source="zmq_engine",status="applied"} 2422
+kv_conductor_events_total{source="zmq_pool",status="applied"} 4724
+kv_conductor_index_blocks{tier="hbm"} 2362
+kv_conductor_index_blocks{tier="cpu"} 4125</span>
+<span class="cm"># 3. 查看 Coordinator 每次调度的真实 /query 返回与决策日志</span>
+<span class="ps">$</span> kubectl logs -n kv-conductor-lab -l app=mindie-motor-coordinator -c mindie-motor-coordinator --tail=100 | grep -E "conductor query response|scheduled role=prefill"</div>
+
+      <h3 class="sub-h">5.2 亲手抓包：20 行 Python 同时监听 vLLM Engine 与 MemCache ZMQ 广播</h3>
+      <div class="code-plain">
+        <strong>三行大白话解读：</strong>把下面脚本拷贝进 Coordinator Pod（容器内自带 <code>pyzmq</code> 和 <code>msgpack</code>），同时 <code>SUB</code> 连上所有 Prefill Pod 的 <code>:5557</code> 和 MetaService 的 <code>:5557</code>，再发一条长 Prompt，你就能亲眼看到原始 <code>[topic][seq_u64_be][msgpack]</code> 三帧结构！（真实抓到的字节级帧解剖见 <a href="../kv-conductor-architecture-deep-dive/#ch2">Page 2 第 2 章</a>。）
+      </div>
+      <div class="code-blk"><span class="kw">import</span> struct, zmq, msgpack
+ctx = zmq.Context()
+sock = ctx.socket(zmq.SUB)
+sock.setsockopt(zmq.SUBSCRIBE, b"")
+<span class="cm"># 同时订阅 vLLM Prefill 引擎与 MemCache MetaService 池广播</span>
+sock.connect(<span class="good">"tcp://192.168.173.242:5557"</span>)            <span class="cm"># vllm-p0 (topic="kv-events", MsgPack 0x93 Array)</span>
+sock.connect(<span class="good">"tcp://10.108.132.134:5557"</span>)             <span class="cm"># kvs-master (topic="kv@qwen3-30b-moe", 0x81 Map)</span>
+<span class="kw">while</span> True:
+    topic, seq_b, raw = sock.recv_multipart()
+    seq = struct.unpack(<span class="good">"&gt;Q"</span>, seq_b)[0]               <span class="cm"># 8 字节大端无符号整数序列号</span>
+    payload = msgpack.unpackb(raw, raw=False, strict_map_key=False)
+    print(f"topic={topic.decode()} seq={seq} byte0=0x{raw[0]:02x} len={len(raw)}B")</div>
+    </section>
+
+    <!-- ================= CHAPTER 6 ================= -->
+    <section class="ch" id="ch6">
+      <div class="ch-head"><span class="ch-num">06</span><h2>如何设计科学的三臂对照实验与一键环境清理</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 让导师无可挑剔的实验方法论：</strong>跑通单条请求不等于做出了有说服力的实验。要向导师证明 KV Conductor 的真实价值、定位高并发痛点，必须做到<strong>变量严格隔离、算子预热干净、切换不重启 NPU、测完立刻还卡</strong>。
+      </div>
+
+      <div class="gloss-grid">
+        <div class="gloss-card">
+          <div class="gloss-term">技巧 ①：独立随机盐（ARM_SALT）零污染 <span class="gloss-en">Zero Cross-Arm Leakage</span></div>
+          <div class="gloss-body">在每篇 10K–12.6K token 测试文档头部注入独立盐值（<code>ARMA2026</code> / <code>ARMB2026</code> / <code>ARMC2026</code>）。这样无需重启 40 张卡清显存，每一臂的 Round 0 都 100% 是冷启动（0% 命中），保证绝对公平！</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">技巧 ②：CANN Eager 算子预热 <span class="gloss-en">Warmup Before Measurement</span></div>
+          <div class="gloss-body">实测显示未预热的昇腾 Pod 首条请求需 ~23–54 秒编译算子，预热后稳态骤降至 ~1.3 秒。正式实验前务必发 <code>2×Pod数</code> 条 8-token 短请求把所有 P/D 算子一次热透！</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">技巧 ③：10 秒热切换 Arm A / B / C <span class="gloss-en">Coordinator-Only Rollout</span></div>
+          <div class="gloss-body">修改 <code>motor-config</code> ConfigMap 中的 <code>user_config.json</code> 后，只需 <code>kubectl rollout restart deploy/mindie-motor-coordinator</code>——<strong>仅重启 1 个 CPU Pod（~12 秒）</strong>，40 张 NPU 保持热态零中断！</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">技巧 ④：精确算准 L1→L2 淘汰阈值 <span class="gloss-en">906K &gt; 556K Tokens</span></div>
+          <div class="gloss-body">12 卡 4 个 Prefill 总 L1 HBM 容量 <code>4 × 139,136 = 556,544 tokens</code>。连续跑完 Arm C/B/A 各 24 篇 12.6K 文档（合计 <code>906K tokens = 1.63× L1</code>），最早的 <code>ARMC2026</code> 文档就会自然从 L1 淘汰而留在 64 GiB L2 MemCache 中！</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">一键归还全部 40 张 NPU（实验完毕务必执行！）</h3>
+      <div class="cmd-blk"><span class="cm"># 删除隔离命名空间，所有 24 个 Pod（含 40 张昇腾 910B）与 Service 在 15 秒内全部回收，配置文件与结果 JSON 保留在 /root/kv_conductor_lab/</span>
+<span class="ps">root@179.214.1.3:~#</span> kubectl delete ns kv-conductor-lab --wait=true
+<span class="ok">namespace "kv-conductor-lab" deleted</span>
+<span class="cm"># 复核全集群 64 张 NPU 占用归零</span>
+<span class="ps">root@179.214.1.3:~#</span> kubectl get pods -A -o custom-columns=NS:.metadata.namespace,POD:.metadata.name,NPU:.spec.containers[0].resources.requests."huawei\.com/Ascend910" | grep -v "&lt;none&gt;"
+<span class="ok">(仅剩表头 — K8S CLEAN CHECK: total_npus=64, active_usage_by_ns={})</span></div>
+    </section>
+
+    <!-- ================= CHAPTER 7 ================= -->
+    <section class="ch" id="ch7">
+      <div class="ch-head"><span class="ch-num">07</span><h2>本篇部署速查清单与下一篇学习衔接</h2></div>
+      <div class="roadmap">
+        <div class="rm-item">
+          <strong>✓ 本篇（Page 1）已掌握</strong>
+          能够在 K8s 独立拉起 12 卡→40 卡 <code>Qwen3-30B-A3B</code> 多卡 MoE + MemCache + KV Conductor，熟练排查 5 类实战故障并抓包验收。
+        </div>
+        <div class="rm-item">
+          <strong>▸ 下一站：Page 2 · 原理与源码脉络</strong>
+          拆解刚抓到的 ZMQ 真帧如何进入 Rust <code>ConcurrentRadixTree</code>、如何两阶段撮合、如何做 5 阶段多级匹配与 Coordinator CAS 调度。<br/>
+          <a href="../kv-conductor-architecture-deep-dive/" style="color:var(--accent);font-weight:800">前往 Page 2 原理全解 →</a>
+        </div>
+        <div class="rm-item">
+          <strong>▸ 终极站：Page 3 · 实测、痛点与优化</strong>
+          查看 12 卡（17.1× TTFT / 49.1× P99）与 40 卡（98.3% CFS 限流致 30.2× P99 爆炸）完整实测数据、10 大痛点与 4 项代码级优化补丁。<br/>
+          <a href="../kv-conductor-painpoints-optimizations/" style="color:var(--accent);font-weight:800">前往 Page 3 痛点优化 →</a>
+        </div>
+      </div>
+    </section>
+    
+    <footer style="margin-top:26px;padding:16px 0 30px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <span>MindIE-Motor KV Conductor 三部曲 · 第 1/3 篇 · 全程零按钮、支持直接打印 A4 矢量 PDF</span>
+      <span>硬件实测集群控制面 179.214.1.3 · 2026-12-14 · 数据 100% 源自实机 JSON 归档</span>
+    </footer>
+  </main>
+
+  <script>
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? '深色' : '浅色';
+}
+
+const tipEl = document.getElementById('tip');
+function showTip(e, html) {
+  tipEl.innerHTML = html;
+  tipEl.style.display = 'block';
+  const x = Math.min(window.innerWidth - 310, e.clientX + 14);
+  const y = Math.min(window.innerHeight - 160, e.clientY + 14);
+  tipEl.style.left = Math.max(8, x) + 'px';
+  tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+function drawLineChart(elId, opts) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const W = opts.w || 920, H = opts.h || 255;
+  const pad = { t: 18, r: opts.y2Max ? 54 : 20, b: 30, l: 48 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(opts.xLabels.length, 2);
+  const xp = i => pad.l + (i / (n - 1)) * iw;
+  const yp = (v, ym, isLog) => {
+    if (v === null || v === undefined) return null;
+    if (isLog) {
+      const lv = Math.log10(Math.max(100, v)), l0 = Math.log10(500), l1 = Math.log10(ym);
+      return pad.t + ih * (1 - Math.min(1, Math.max(0, (lv - l0) / (l1 - l0))));
+    }
+    return pad.t + ih * (1 - Math.min(1, Math.max(0, v / ym)));
+  };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="user-select:none">`;
+  svg += `<rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" rx="5" fill="var(--svg-bg)"/>`;
+  (opts.bands || []).forEach((b, idx) => {
+    const x1 = xp(b.i0), x2 = xp(b.i1);
+    if (idx % 2 === 0) svg += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2-x1).toFixed(1)}" height="${ih}" fill="var(--line)" opacity="0.45"/>`;
+    if (x2 - x1 > 34) svg += `<text x="${((x1+x2)/2).toFixed(1)}" y="${pad.t+12}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink-3)">${b.label}</text>`;
+  });
+  (opts.yTicks || [0,25,50,75,100]).forEach(yv => {
+    const y = yp(yv, opts.yMax, opts.logY);
+    svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    svg += `<text x="${pad.l-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.yFmt(yv)}</text>`;
+  });
+  if (opts.y2Max && opts.y2Ticks) {
+    opts.y2Ticks.forEach(yv => {
+      const y = yp(yv, opts.y2Max, false);
+      svg += `<text x="${W-pad.r+6}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.y2Fmt(yv)}</text>`;
+    });
+  }
+  (opts.vMarkers || []).forEach(vm => {
+    const x = xp(vm.idx);
+    svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t+ih}" stroke="${vm.color}" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+    const anc = vm.align || 'start', dx = anc === 'end' ? -5 : 5;
+    svg += `<text x="${(x+dx).toFixed(1)}" y="${pad.t+(vm.dy||14)}" text-anchor="${anc}" font-size="10.2" font-weight="800" fill="${vm.color}">${vm.label}</text>`;
+  });
+  opts.series.forEach(s => {
+    let d = '', pts = [], started = false;
+    s.data.forEach((v, i) => {
+      const y = yp(v, s.y2 ? opts.y2Max : opts.yMax, s.y2 ? false : opts.logY);
+      if (y === null || isNaN(y)) { started = false; return; }
+      const x = xp(i);
+      d += (started ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : ` M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      pts.push([x, y]);
+      started = true;
+    });
+    if (s.area && pts.length > 1) {
+      const base = pad.t + ih;
+      const ad = `M ${pts[0][0].toFixed(1)} ${base} ` + pts.map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1][0].toFixed(1)} ${base} Z`;
+      svg += `<path d="${ad}" fill="${s.color}" opacity="0.11"/>`;
+    }
+    if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  (opts.callouts || []).forEach(c => {
+    svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="7" fill="var(--paper)" stroke="${c.color}" stroke-width="1.5" opacity="0.96"/>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+15}" text-anchor="middle" font-size="10.2" font-weight="800" fill="${c.color}">${c.l1}</text>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+28}" text-anchor="middle" font-size="9.5" fill="var(--ink-2)">${c.l2}</text>`;
+  });
+  const step = Math.max(1, Math.floor(n / 10));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${xp(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.xLabels[i]}</text>`;
+  }
+  svg += `<line class="ch-line" x1="0" y1="${pad.t}" x2="0" y2="${pad.t+ih}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>`;
+  svg += `<rect class="ch-zone" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+
+  const hz = el.querySelector('.ch-zone'), ch = el.querySelector('.ch-line');
+  hz.addEventListener('mousemove', e => {
+    const r = hz.getBoundingClientRect();
+    const idx = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
+    const x = xp(idx);
+    ch.setAttribute('x1', x); ch.setAttribute('x2', x); ch.setAttribute('opacity', '0.45');
+    let html = `<div style="font-weight:800;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.3);padding-bottom:3px">${opts.tipHdr(idx)}</div>`;
+    opts.series.forEach(s => {
+      const v = s.data[idx];
+      html += `<div style="display:flex;justify-content:space-between;gap:14px"><span><span style="color:${s.color}">●</span> ${s.name}</span><strong>${(v===null||v===undefined)?'—':s.fmt(v)}</strong></div>`;
+    });
+    showTip(e, html);
+  });
+  hz.addEventListener('mouseleave', () => { ch.setAttribute('opacity', '0'); hideTip(); });
+}
+
+function drawBars(elId, groups) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = groups.map(g => {
+    const mx = Math.max(...g.items.map(it => it.v), 1);
+    return `<div class="bg-grp"><div class="bg-ttl">${g.title}</div>` + g.items.map(it => {
+      const pct = Math.max(3, it.v / mx * 100);
+      return `<div class="hbar"><div class="hbar-top"><span>${it.n}</span><strong class="mono" style="color:${it.c}">${it.t}</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${it.c}"></div></div></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+}
+
+// Top nav scroll-spy
+const navAs = [...document.querySelectorAll('.toc-a')];
+const navSecs = navAs.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 110;
+  let cur = navAs[0];
+  for (let i = 0; i < navSecs.length; i++) if (navSecs[i].offsetTop <= y) cur = navAs[i];
+  navAs.forEach(a => a.classList.toggle('active', a === cur));
+}, { passive: true });
+
+
+  </script>
+</body>
+</html>

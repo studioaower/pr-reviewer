@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page 2 · KV Conductor 核心原理与源码脉络全解 · MindIE-Motor</title>
+  <style>
+
+  :root {
+    --desk: #ECEFF4;
+    --paper: #FFFFFF;
+    --paper-soft: #F8FAFC;
+    --paper-tint: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --ink-3: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --crimson: #BE123C;
+    --crimson-soft: #FFF1F2;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-soft: #F5F3FF;
+    --grid: #E2E8F0;
+    --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.94);
+    --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] .toolbar { background: rgba(17,24,39,0.92); }
+  [data-theme="dark"] {
+    --desk: #070B14;
+    --paper: #0F172A;
+    --paper-soft: #162033;
+    --paper-tint: #1E293B;
+    --line: #23304A;
+    --line-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --ink-3: #94A3B8;
+    --accent: #60A5FA;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185;
+    --crimson-soft: rgba(244, 63, 94, 0.14);
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA;
+    --violet-soft: rgba(139, 92, 246, 0.14);
+    --grid: #1E2D47;
+    --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96);
+    --tip-ink: #0F172A;
+    --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--paper-tint);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Minimal Top Utility Bar (PDF Reader Toolbar) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 0 28px; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .doc-id {
+    font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: 0.01em;
+    display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  }
+  .doc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); }
+  .doc-dot.is-amber { background: var(--amber); }
+  .toc-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+  .toc-a {
+    text-decoration: none; color: var(--ink-3); font-size: 12.4px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+  }
+  .toc-a:hover, .toc-a.active { color: var(--ink); background: var(--paper-tint); }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tbtn {
+    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 8px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tbtn-primary:hover { opacity: 0.88; color: var(--paper); }
+  .back-link {
+    text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Centered Publication Paper Sheet */
+  .sheet-wrap { padding: 28px 18px 64px; }
+  .sheet {
+    max-width: 1080px; margin: 0 auto;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--paper-shadow); overflow: hidden;
+  }
+
+  /* Cover Masthead */
+  .cover {
+    padding: 46px 56px 38px;
+    border-bottom: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(29,78,216,0.035) 0%, var(--paper) 100%);
+  }
+  .cover-kicker {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+  .verdict-stamp {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .verdict-stamp.is-green {
+    background: var(--emerald-soft); color: var(--emerald);
+    border: 1px solid rgba(4,120,87,0.35);
+  }
+  .verdict-stamp.is-amber {
+    background: var(--amber-soft); color: var(--amber);
+    border: 1px solid rgba(180,83,9,0.35);
+  }
+  .cover h1 { margin: 0 0 10px; font-size: 29px; font-weight: 850; line-height: 1.28; letter-spacing: -0.025em; }
+  .cover-sub { margin: 0 0 26px; font-size: 15.5px; color: var(--ink-2); max-width: 840px; }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .meta-item { font-size: 12.2px; color: var(--ink-3); }
+  .meta-item strong { display: block; font-size: 14.2px; color: var(--ink); margin-top: 2px; font-weight: 800; }
+
+  /* Body & Chapters */
+  .body { padding: 0 56px 56px; }
+  .chapter { padding: 40px 0 34px; border-bottom: 1px solid var(--line); scroll-margin-top: 66px; }
+  .chapter:last-child { border-bottom: none; padding-bottom: 0; }
+  .ch-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .ch-num {
+    font-size: 13px; font-weight: 900; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 10px; border-radius: 6px; letter-spacing: 0.06em; flex-shrink: 0;
+  }
+  .ch-title { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+  .sub-h { margin: 22px 0 10px; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+
+  /* Executive KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 24px; }
+  .kpi-box {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; border-top: 3px solid var(--accent);
+  }
+  .kpi-box.is-red { border-top-color: var(--crimson); }
+  .kpi-box.is-green { border-top-color: var(--emerald); }
+  .kpi-box.is-amber { border-top-color: var(--amber); }
+  .kpi-box.is-violet { border-top-color: var(--violet); }
+  .kpi-big { font-size: 25px; font-weight: 850; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi-lbl { font-size: 12.8px; font-weight: 700; color: var(--ink-2); margin-top: 5px; }
+  .kpi-sub { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Dual-Layer Explanation Box */
+  .dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dual-col { border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line); min-width: 0; }
+  .dual-plain { background: var(--amber-soft); border-color: rgba(180,83,9,0.24); }
+  .dual-pro { background: var(--accent-soft); border-color: rgba(29,78,216,0.22); }
+  .dual-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.8px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 9px; border-radius: 5px; margin-bottom: 10px;
+  }
+  .dual-plain .dual-tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+  .dual-pro .dual-tag { background: rgba(29,78,216,0.14); color: var(--accent); }
+  .dual-col p { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+  .dual-col p:last-child { margin-bottom: 0; }
+
+  /* Figure Container */
+  .fig {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+    padding: 20px 22px 18px; margin: 20px 0; min-width: 0;
+  }
+  .fig.no-break-wrap { break-inside: auto !important; }
+  .fig-hdr {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .fig-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .fig-hint { font-size: 11.8px; color: var(--ink-3); font-weight: 600; }
+  .fig-cap { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--ink-2); }
+  .fig-cap strong { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* 3-State Cards & Node Cards */
+  .tri-card { border: 1px solid var(--line); border-radius: 10px; padding: 15px 16px; background: var(--paper-soft); }
+  .tri-card.c-amber { border-top: 3px solid var(--amber); }
+  .tri-card.c-green { border-top: 3px solid var(--emerald); background: var(--emerald-soft); }
+  .tri-card.c-red { border-top: 3px solid var(--crimson); background: var(--crimson-soft); }
+  .node-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper-soft); }
+  .node-ip { font-size: 16.5px; font-weight: 850; }
+  .node-bar { height: 7px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+  .node-fill { height: 100%; border-radius: 999px; }
+
+  /* Horizontal Comparison Bars */
+  .bg-grp { margin-bottom: 14px; }
+  .bg-grp:last-child { margin-bottom: 0; }
+  .bg-ttl { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+  .hbar { margin-bottom: 9px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 12.6px; margin-bottom: 4px; color: var(--ink-2); }
+  .hbar-track { height: 11px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 999px; }
+
+  /* Callout Notes */
+  .note {
+    padding: 13px 16px; border-radius: 9px; font-size: 13.3px; color: var(--ink-2); margin-top: 14px;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft);
+  }
+  .note.red { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .note.green { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .note.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+
+  /* Legend & SVG Hover Tooltip */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2.5px; }
+  .leg-dash { width: 14px; height: 0; border-top: 2.5px dashed currentColor; }
+  svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: var(--tip-bg); color: var(--tip-ink);
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28); max-width: 300px;
+  }
+
+  /* Expanded Issue / FAQ / Trace Cards */
+  .iss-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 10px; padding: 15px 18px; margin-bottom: 12px; background: var(--paper);
+    break-inside: avoid;
+  }
+  .iss-card.s-P1 { border-left-color: var(--amber); }
+  .iss-card.s-OK { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .iss-card.s-BLUE { border-left-color: var(--accent); }
+  .iss-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap; }
+  .b-P0 { background: var(--crimson-soft); color: var(--crimson); }
+  .b-P1 { background: var(--amber-soft); color: var(--amber); }
+  .b-OK { background: var(--emerald-soft); color: var(--emerald); }
+  .b-BLUE { background: var(--accent-soft); color: var(--accent); }
+  .b-GRAY { background: var(--paper-tint); color: var(--ink-3); }
+  .iss-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px;
+    font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .iss-grid > div { min-width: 0; overflow-wrap: anywhere; }
+  .iss-grid > div > strong:first-child { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
+
+  /* Expanded Inline OTel Trace Cards */
+  .tr-card {
+    border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px;
+    margin-bottom: 16px; background: var(--paper); break-inside: avoid;
+  }
+  .tr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tr-kicker { font-size: 11.2px; font-weight: 700; color: var(--ink-3); }
+  .tr-head h4 { margin: 3px 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); }
+  .tr-head p { margin: 0; font-size: 12.8px; color: var(--ink-2); }
+  .tr-badge { background: var(--paper-soft); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; text-align: right; flex-shrink: 0; }
+  .tr-strip { background: var(--paper-soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; }
+  .tr-bar-bg { height: 13px; border-radius: 5px; overflow: hidden; display: flex; border: 1px solid var(--line-strong); margin: 5px 0 6px; }
+  .tr-leg { display: flex; flex-wrap: wrap; gap: 11px; font-size: 11.5px; color: var(--ink-2); }
+  .tr-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .tr-row {
+    display: grid; grid-template-columns: 22px minmax(220px, 1.5fr) minmax(140px, 1fr) 72px;
+    gap: 10px; align-items: center; padding: 5px 8px; margin-bottom: 4px;
+    border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line);
+  }
+  .tr-idx { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .tr-gantt { height: 12px; background: var(--paper-tint); border-radius: 4px; position: relative; overflow: hidden; }
+  .tr-gbar { position: absolute; top: 2px; bottom: 2px; border-radius: 2.5px; }
+
+  /* Academic Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    color: var(--ink-3); font-weight: 700; background: var(--paper-soft);
+    border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); white-space: nowrap;
+  }
+  tr:hover td { background: var(--paper-soft); }
+  tr.row-hi td { background: var(--emerald-soft); }
+  tr.row-blue td { background: var(--accent-soft); }
+  .c-bad { color: var(--crimson); font-weight: 800; }
+  .c-good { color: var(--emerald); font-weight: 800; }
+  .c-warn { color: var(--amber); font-weight: 800; }
+  .tbl-ch8 td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; width: 145px; }
+  .tbl-ch8 td:nth-child(2) { width: 42%; color: var(--ink-2); }
+  .tbl-ch8 td:nth-child(3) { color: var(--ink-2); }
+
+  /* Code Remediation Blocks & Resource Download Cards */
+  .fix-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; margin-bottom: 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .fix-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .fix-pre {
+    margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
+    background: #0F172A; color: #E2E8F0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .dl-card {
+    display: block; text-decoration: none; color: var(--ink); min-width: 0;
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
+    transition: border-color 0.15s, transform 0.15s; overflow-wrap: anywhere;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
+  .dl-card span { display: block; font-size: 11.8px; color: var(--ink-3); overflow-wrap: anywhere; }
+
+  .sheet-foot {
+    padding: 20px 56px 28px; background: var(--paper-soft); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  @media screen and (max-width: 900px) {
+    .cover, .body, .sheet-foot { padding-left: 20px; padding-right: 20px; }
+    .meta-grid, .kpi-strip, .dual, .grid-2, .grid-3, .iss-grid, .dl-grid { grid-template-columns: 1fr; }
+    .tr-row { grid-template-columns: 22px 1fr 68px; }
+    .tr-gantt { display: none; }
+  }
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  @media print {
+    .toolbar, .no-print { display: none !important; }
+    body { background: #fff; font-size: 11px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-wrap { padding: 0; }
+    .sheet { border: none; box-shadow: none; max-width: 100%; border-radius: 0; }
+    .cover { padding: 14px 4px 16px; }
+    .cover h1 { font-size: 21px; }
+    .cover-sub { font-size: 12px; margin-bottom: 14px; }
+    .body { padding: 0 4px 10px; }
+    .chapter { padding: 18px 0 14px; }
+    .ch-title { font-size: 16px; }
+    .kpi-strip { gap: 8px; margin: 12px 0 14px; }
+    .kpi-box { padding: 10px 11px; }
+    .kpi-big { font-size: 19px; }
+    .dual { gap: 10px; margin-bottom: 12px; }
+    .dual-col { padding: 11px 13px; }
+    .dual-col p { font-size: 11px; }
+    .fig { padding: 12px 14px 10px; margin: 12px 0; break-inside: avoid; }
+    .dual, .iss-card, .node-card, .kpi-strip, .grid-3, .tri-card, .fix-card, .tr-card { break-inside: avoid; }
+    .ch-head { break-after: avoid; }
+    .fix-pre { font-size: 9.2px; padding: 7px 10px; }
+    .dl-grid { gap: 8px; break-inside: avoid; }
+    .iss-grid { font-size: 10.5px; gap: 8px; }
+    table { font-size: 9.2px; }
+    th, td { padding: 5px 4px; }
+    .sheet-foot { padding: 12px 4px 0; font-size: 10px; }
+  }
+
+
+  body { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", sans-serif !important; }
+  code, .mono, pre { font-family: Menlo, Consolas, monospace !important; }
+  .brand { white-space: nowrap; flex-shrink: 0; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 12.2px; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .toc-a { padding: 4px 6px !important; font-size: 11.5px !important; }
+  .top-link { font-size: 11.8px; font-weight: 700; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+  .top-link:hover { color: var(--accent); text-decoration: underline; }
+
+  /* Gentle Auto-Flowing Zero-Click Animations */
+  @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+  @keyframes flowLeft  { from { stroke-dashoffset: 0; }  to { stroke-dashoffset: 36; } }
+  @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+  @keyframes pulseSoft { 0%,100% { opacity: 1; } 50% { opacity: 0.52; } }
+  .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
+  .anim-slow { stroke-dasharray: 5 7; animation: flowRight 2.1s linear infinite; }
+  .anim-back { stroke-dasharray: 6 6; animation: flowLeft 1.25s linear infinite; }
+  .anim-down { stroke-dasharray: 5 5; animation: flowDown 1.3s linear infinite; }
+  .anim-warn { animation: pulseSoft 1.8s ease-in-out infinite; }
+
+  /* Narrative Bridge Banner ("承上启下") at the start of every chapter */
+  .bridge {
+    margin: 0 0 18px; padding: 11px 15px; border-radius: 9px;
+    background: var(--accent-soft); border-left: 4px solid var(--accent);
+    font-size: 13px; color: var(--ink-2); line-height: 1.72;
+  }
+  .bridge strong { color: var(--ink); }
+
+  /* Rich Long-Form Prose Styling */
+  .prose { font-size: 13.6px; color: var(--ink-2); line-height: 1.82; margin: 10px 0 14px; }
+  .prose strong { color: var(--ink); }
+  .prose p { margin: 0 0 11px; }
+  .sub-h {
+    font-size: 15.6px; font-weight: 800; color: var(--ink);
+    margin: 22px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .sub-tag {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px;
+    background: var(--paper-soft); border: 1px solid var(--line-strong); color: var(--ink-2);
+  }
+  .sub-tag.is-hw { background: var(--emerald-soft); border-color: rgba(4,120,87,0.35); color: var(--emerald); }
+  .sub-tag.is-cpp { background: var(--accent-soft); border-color: rgba(29,78,216,0.32); color: var(--accent); }
+  .sub-tag.is-sim { background: var(--amber-soft); border-color: rgba(180,83,9,0.35); color: var(--amber); }
+  .sub-tag.is-bad { background: var(--crimson-soft); border-color: rgba(190,18,60,0.35); color: var(--crimson); }
+
+  /* Diagram Frames */
+  .diag-box {
+    margin: 14px 0 18px; border: 1.4px solid var(--line-strong); border-radius: 11px;
+    background: var(--paper); padding: 14px 16px 15px; break-inside: avoid;
+  }
+  .diag-box.is-red { border-color: rgba(190,18,60,0.36); background: linear-gradient(180deg, var(--crimson-soft) 0%, var(--paper) 42px); }
+  .diag-box.is-green { border-color: rgba(4,120,87,0.38); background: linear-gradient(180deg, var(--emerald-soft) 0%, var(--paper) 42px); }
+  .diag-box.is-blue { border-color: rgba(29,78,216,0.32); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--paper) 42px); }
+  .diag-hdr {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px dashed var(--line-strong);
+  }
+  .diag-title { font-size: 13.8px; font-weight: 800; color: var(--ink); }
+  .diag-sub { font-size: 11.6px; color: var(--ink-3); font-weight: 600; }
+  .diag-note {
+    margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+    background: var(--paper-soft); border: 1px solid var(--line);
+    font-size: 12.4px; color: var(--ink-2); line-height: 1.65;
+  }
+  .diag-note strong { color: var(--ink); }
+
+  /* Concept Glossary Grid */
+  .gloss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 12px 0 16px; }
+  .gloss-card {
+    border: 1px solid var(--line-strong); border-radius: 9px; padding: 12px 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .gloss-term { font-size: 13.6px; font-weight: 800; color: var(--ink); margin-bottom: 5px; display: flex; justify-content: space-between; gap: 6px; }
+  .gloss-en { font-size: 11px; font-family: Menlo, Consolas, monospace; color: var(--accent); font-weight: 700; }
+  .gloss-body { font-size: 12.5px; color: var(--ink-2); line-height: 1.65; }
+  .gloss-body strong { color: var(--ink); }
+
+  /* Step-by-Step Arithmetic / Formula Box */
+  .math-box {
+    margin: 12px 0 16px; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--paper-soft); padding: 13px 16px; break-inside: avoid;
+  }
+  .math-box.is-red { border-left: 4px solid var(--crimson); }
+  .math-box.is-green { border-left: 4px solid var(--emerald); }
+  .math-box.is-blue { border-left: 4px solid var(--accent); }
+  .math-title { font-size: 13.4px; font-weight: 800; color: var(--ink); margin-bottom: 7px; }
+  .math-steps { margin: 0; padding-left: 20px; font-size: 12.8px; color: var(--ink-2); line-height: 1.78; }
+  .math-steps li { margin-bottom: 4px; }
+  .math-steps strong { color: var(--ink); }
+
+  /* Data Provenance ID Card */
+  .prov-card {
+    margin: 14px 0 18px; border: 1.5px solid var(--line-strong); border-radius: 11px;
+    background: var(--paper); overflow: hidden; break-inside: avoid;
+  }
+  .prov-head {
+    padding: 10px 15px; display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line);
+  }
+  .prov-head.is-hw { background: var(--emerald-soft); }
+  .prov-head.is-cpp { background: var(--accent-soft); }
+  .prov-head.is-sim { background: var(--amber-soft); }
+  .prov-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .prov-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .prov-cell { padding: 11px 14px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); line-height: 1.66; }
+  .prov-cell:nth-child(2n) { border-right: none; }
+  .prov-cell.full { grid-column: 1 / -1; border-right: none; }
+  .prov-cell:last-child { border-bottom: none; }
+  .prov-lbl { display: block; font-size: 11.4px; font-weight: 800; color: var(--ink-3); letter-spacing: 0.2px; margin-bottom: 4px; }
+  .prov-cell strong { color: var(--ink); }
+
+  /* Causal Chain Cards */
+  .chain-card {
+    margin: 14px 0 18px; border: 1px solid var(--line-strong); border-left: 4px solid var(--crimson);
+    border-radius: 10px; background: var(--paper); padding: 14px 16px; break-inside: avoid;
+  }
+  .chain-card.is-amber { border-left-color: var(--amber); }
+  .chain-hdr { font-size: 14.4px; font-weight: 800; color: var(--ink); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .chain-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+  .chain-step { padding: 10px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper-soft); font-size: 12.3px; color: var(--ink-2); line-height: 1.6; }
+  .chain-step.is-fix { background: var(--emerald-soft); border-color: rgba(4,120,87,0.35); }
+  .chain-step-lbl { display: block; font-size: 11.2px; font-weight: 800; margin-bottom: 4px; }
+
+  /* Code Snippet Block */
+  .code-blk {
+    background: #0F172A; color: #E2E8F0; border-radius: 8px; padding: 11px 14px;
+    font-family: Menlo, Consolas, monospace; font-size: 11.4px; line-height: 1.62;
+    overflow-x: auto; margin: 9px 0 12px; white-space: pre;
+  }
+  .code-blk .cm { color: #94A3B8; }
+  .code-blk .bad { color: #FDA4AF; font-weight: 700; }
+  .code-blk .good { color: #6EE7B7; font-weight: 700; }
+  .code-blk .kw { color: #93C5FD; }
+
+  /* 128-Rank Static Heatmap Matrix */
+  .rm-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  .rm-panel { padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+  .rm-title { font-size: 12.6px; font-weight: 800; margin-bottom: 4px; }
+  .rm-stat { font-size: 11.4px; color: var(--ink-2); margin-bottom: 8px; }
+  .sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .sp-box { padding: 7px; border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line); }
+  .sp-box.is-sp0 { border-color: var(--accent); background: var(--accent-soft); }
+  .sp-hdr { font-size: 10.2px; font-weight: 800; color: var(--ink-2); margin-bottom: 4px; }
+  .rm-cells { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2.5px; }
+  .rm-cell { height: 10px; border-radius: 2px; display: block; }
+  .rm-src { background: #1D4ED8; }
+  .rm-hot { background: #047857; }
+  .rm-cross { background: #D97706; }
+  .rm-oom { background: #BE123C; }
+  .rm-idle { background: #CBD5E1; opacity: 0.65; }
+
+  /* Pitch & Plugin Cards */
+  .pitch-box { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-soft); padding: 13px 15px; margin-bottom: 12px; break-inside: avoid; }
+  .pitch-hdr { font-size: 13.6px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+  .pitch-text {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px;
+    font-size: 12.8px; color: var(--ink-2); line-height: 1.72; white-space: pre-wrap;
+  }
+  .plug-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 14px 0; }
+  .plug-item { border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; background: var(--paper); break-inside: avoid; }
+  .plug-item.is-a5 { border: 1.6px solid var(--emerald); background: var(--emerald-soft); }
+  .plug-item h4 { margin: 0 0 6px; font-size: 13.4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .plug-item p { margin: 4px 0; font-size: 12.2px; color: var(--ink-2); line-height: 1.58; }
+
+  .chart-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+  /* Roadmap Box */
+  .roadmap {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px;
+    margin: 14px 0 4px;
+  }
+  .rm-item {
+    padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--paper-soft); font-size: 12px; color: var(--ink-2); line-height: 1.5;
+  }
+  .rm-item strong { display: block; color: var(--ink); font-size: 12.4px; margin-bottom: 2px; }
+
+  /* Plain-Language 3-Line Translation Box paired with every code block */
+  .code-plain {
+    margin: 10px 0 6px; padding: 10px 14px; border-radius: 8px;
+    background: var(--emerald-soft); border-left: 4px solid var(--emerald);
+    font-size: 12.6px; color: var(--ink-2); line-height: 1.68; break-inside: avoid;
+  }
+  .code-plain.is-red { background: var(--crimson-soft); border-left-color: var(--crimson); }
+  .code-plain strong { color: var(--ink); }
+
+  /* Side-by-Side Real JSON Annotated Comparison */
+  .json-cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 16px; break-inside: avoid; }
+  .json-pane { border: 1.4px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--paper); }
+  .json-pane.is-bad { border-color: rgba(190,18,60,0.4); }
+  .json-pane.is-good { border-color: rgba(4,120,87,0.42); }
+  .json-hdr { padding: 8px 12px; font-size: 11.8px; font-weight: 800; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .json-hdr span:last-child { white-space: nowrap; font-size: 10.8px; opacity: 0.85; }
+  .json-pane.is-bad .json-hdr { background: var(--crimson-soft); color: var(--crimson); }
+  .json-pane.is-good .json-hdr { background: var(--emerald-soft); color: var(--emerald); }
+  .json-pre {
+    margin: 0; padding: 11px 13px; background: #0F172A; color: #E2E8F0;
+    font-family: Menlo, Consolas, monospace; font-size: 11px; line-height: 1.68;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .jh-bad { background: rgba(244,63,94,0.28); color: #FECDD3; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-good { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-cm { color: #94A3B8; font-style: normal; }
+
+  /* Executive 1-Page Summary Table on Cover */
+  .exec-wrap {
+    margin: 14px 0 4px; border: 1.4px solid var(--line-strong); border-radius: 10px;
+    background: var(--paper); padding: 12px 14px; break-inside: avoid;
+  }
+  .exec-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .exec-hdr strong { font-size: 13.4px; color: var(--ink); }
+  .exec-hdr span { font-size: 11.4px; color: var(--ink-3); }
+  .exec-wrap table { margin: 0; font-size: 12px; }
+  .exec-wrap th, .exec-wrap td { padding: 6px 8px; }
+
+  @media screen and (max-width: 900px) {
+    .gloss-grid, .prov-grid, .chain-flow, .rm-wrap, .plug-4, .chart-grid-2, .roadmap, .json-cmp { grid-template-columns: 1fr; }
+    .prov-cell { border-right: none; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    .anim-fast, .anim-slow, .anim-back, .anim-down, .anim-warn { animation: none !important; }
+    .diag-box, .prov-card, .chain-card, .math-box, .gloss-card, .plug-item, .pitch-box, .chart-card, .json-cmp, .exec-wrap, .code-plain { break-inside: avoid; }
+    .code-blk, .json-pre { background: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1; font-size: 9.6px; white-space: pre-wrap !important; word-break: break-word !important; }
+    .code-blk .bad, .jh-bad { background: #FFE4E6 !important; color: #BE123C !important; }
+    .code-blk .good, .jh-good { background: #D1FAE5 !important; color: #047857 !important; }
+    .code-blk .kw { color: #1D4ED8 !important; }
+    .code-blk .cm, .jh-cm { color: #475569 !important; }
+  }
+
+
+  /* Trilogy Cross-Page Navigation Strip */
+  .trilogy-nav {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    margin: 0 0 18px; break-inside: avoid;
+  }
+  .trilogy-card {
+    display: block; text-decoration: none; padding: 11px 14px; border-radius: 10px;
+    border: 1.4px solid var(--line-strong); background: var(--paper); color: var(--ink-2);
+    transition: border-color .15s, background .15s;
+  }
+  .trilogy-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .trilogy-card.is-current {
+    border: 2px solid var(--accent); background: var(--accent-soft); color: var(--ink);
+  }
+  .trilogy-num { font-size: 10.8px; font-weight: 800; letter-spacing: .3px; color: var(--accent); text-transform: uppercase; }
+  .trilogy-title { font-size: 13px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+  .trilogy-sub { font-size: 11.4px; color: var(--ink-3); margin-top: 2px; line-height: 1.45; }
+
+  /* Terminal / Shell Command Block */
+  .cmd-blk {
+    background: #0B1120; color: #E2E8F0; border-radius: 8px; padding: 11px 14px;
+    font-family: Menlo, Consolas, monospace; font-size: 11.3px; line-height: 1.6;
+    overflow-x: auto; margin: 8px 0 12px; white-space: pre; border-left: 3.5px solid #38BDF8;
+  }
+  .cmd-blk .ps { color: #38BDF8; font-weight: 700; }
+  .cmd-blk .cm { color: #94A3B8; }
+  .cmd-blk .ok { color: #6EE7B7; font-weight: 700; }
+  .cmd-blk .err { color: #FDA4AF; font-weight: 700; }
+
+  /* Compact 2-Column Pitfall / Tip Grid */
+  .pitfall-card {
+    margin: 12px 0 16px; border: 1.3px solid var(--line-strong); border-left: 4px solid var(--crimson);
+    border-radius: 10px; background: var(--paper); padding: 13px 16px; break-inside: avoid;
+  }
+  .pitfall-card.is-amber { border-left-color: var(--amber); }
+  .pitfall-card.is-green { border-left-color: var(--emerald); }
+  .pitfall-hdr { font-size: 14px; font-weight: 800; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Waterfall Bar Table */
+  .wf-row { display: grid; grid-template-columns: 185px 1fr 125px; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 12.2px; }
+  .wf-row:last-child { border-bottom: none; }
+  .wf-track { background: var(--paper-soft); height: 18px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); position: relative; }
+  .wf-fill { height: 100%; border-radius: 4px; }
+
+  /* 3-Column Metrics Grid */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 18px; }
+  .kpi-box {
+    border: 1.3px solid var(--line-strong); border-radius: 10px; padding: 12px 13px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .kpi-val { font-size: 20px; font-weight: 900; font-family: Menlo, Consolas, monospace; color: var(--ink); line-height: 1.2; }
+  .kpi-val.is-good { color: var(--emerald); }
+  .kpi-val.is-bad { color: var(--crimson); }
+  .kpi-val.is-blue { color: var(--accent); }
+  .kpi-val.is-amber { color: var(--amber); }
+  .kpi-lbl { font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.2px; color: var(--ink-3); margin-top: 2px; line-height: 1.45; }
+  code { overflow-wrap: anywhere; word-break: break-word; }
+
+  @media print {
+    .trilogy-nav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    .gloss-grid, .prov-grid, .chart-grid-2, .plug-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .chain-flow, .roadmap { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .cmd-blk, .code-blk { white-space: pre-wrap !important; overflow-wrap: anywhere !important; font-size: 10.6px !important; }
+    .topbar, .toc { display: none !important; }
+    .wrap { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+    .ch { break-inside: auto; }
+  }
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="brand"><span class="brand-dot" style="background:var(--accent)"></span>KV Conductor 三部曲 · Page 2 原理脉络</div>
+      <nav class="toc"><a class="toc-a" href="#ch1">01 背景与核心定位</a><a class="toc-a" href="#ch2">02 KV Event 广播与真帧</a><a class="toc-a" href="#ch3">03 订阅与两阶段撮合</a><a class="toc-a" href="#ch4">04 Radix Tree 与续链图</a><a class="toc-a" href="#ch5">05 五阶段多级匹配</a><a class="toc-a" href="#ch6">06 亲和调度与 SHM CAS</a><a class="toc-a" href="#ch7">07 知识地图与衔接</a></nav>
+      <div style="display:flex;align-items:center;gap:12px;flex-shrink:0">
+        <a class="top-link" href="../../">← 返回报告首页</a>
+        <a class="top-link" href="./kv_conductor_architecture_deep_dive.pdf" target="_blank" style="color:var(--accent)">▸ 下载 A4 矢量 PDF</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="trilogy-nav" aria-label="KV Conductor 三部曲导航"><a class="trilogy-card" href="../kv-conductor-k8s-deploy/"><div class="trilogy-num">▸ 切换阅读 · 第 1/3 篇</div><div class="trilogy-title">Page 1 · 部署与实验实战</div><div class="trilogy-sub">K8s 12卡→40卡 30B MoE 从零部署、五大实机排坑与实验设计</div></a><a class="trilogy-card is-current" href="../kv-conductor-architecture-deep-dive/"><div class="trilogy-num">★ 当前阅读 · 第 2/3 篇</div><div class="trilogy-title">Page 2 · 原理与源码脉络</div><div class="trilogy-sub">ZMQ 双路广播、两阶段撮合、Radix Tree、5 阶段匹配与亲和调度</div></a><a class="trilogy-card" href="../kv-conductor-painpoints-optimizations/"><div class="trilogy-num">▸ 切换阅读 · 第 3/3 篇</div><div class="trilogy-title">Page 3 · 实测、痛点与优化</div><div class="trilogy-sub">12卡 vs 40卡 720 路真机实测、十大线上级 Bug 与 1,435× 优化实证</div></a></nav>
+    
+    <section class="hero">
+      <div class="eyebrow">PAGE 2 / 3 · COMPLETE ARCHITECTURE & SOURCE CODE WALKTHROUGH · ZERO-BUTTON EDITION</div>
+      <h1>KV Conductor 核心原理与源码脉络全解：<br/>从 ZMQ 广播、Radix Tree 到多级匹配与亲和调度</h1>
+      <p class="hero-sub">
+        按数据真实流动的先后顺序，零跳步打通 MindIE-Motor KV Conductor 的 <strong>5 条核心链路</strong>：<strong>① KV Event 广播</strong>（vLLM HBM + Offload + MemCache DRAM 真机抓包逐字节剖析）→ <strong>② ZMQ 订阅与两阶段 Offload-Pool 撮合</strong> → <strong>③ L1 <code>ConcurrentRadixTree</code> 与 L2/L3 <code>LowerTierIndexer</code> 维护</strong> → <strong>④ 5 阶段多级 KV 匹配与独占分区</strong> → <strong>⑤ Coordinator <code>unified</code> 亲和打分与共享内存 CAS 仲裁</strong>。每段 Rust / Python / C++ 源码前均配「三行大白话翻译」与精确 <code>file:line</code> 坐标。
+      </p>
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <div class="kpi-val is-blue">5 条主链路</div>
+          <div class="kpi-lbl">端到端逻辑全闭环</div>
+          <div class="kpi-sub">广播 → 订阅撮合 → 建树 → 匹配 → 调度</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val is-good">0.143 ms</div>
+          <div class="kpi-lbl">10,933 块在线匹配耗时</div>
+          <div class="kpi-sub">Rust 内存无锁化前缀树 + 续链边图</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val is-amber">2 路真帧</div>
+          <div class="kpi-lbl">同源哈希实机抓包对照</div>
+          <div class="kpi-sub">3852648716391312033 · 0x93 vs 0x81</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-val">3 语言跨栈</div>
+          <div class="kpi-lbl">Rust + Python + C++17</div>
+          <div class="kpi-sub">Conductor / Coordinator / MemCache</div>
+        </div>
+      </div>
+    </section>
+    
+    
+    <!-- ================= CHAPTER 1 ================= -->
+    <section class="ch" id="ch1">
+      <div class="ch-head"><span class="ch-num">01</span><h2>背景启蒙：为什么 PD 分离 + 多级 KV 池必须引入 KV Conductor？</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 先懂“为什么需要它”，再读源码：</strong>在 <a href="../kv-conductor-k8s-deploy/">Page 1</a> 里我们亲手拉起了 14 个 Prefill 实例与 112 GiB MemCache 共享 DRAM 池。如果不装 KV Conductor，会发生什么灾难？本章先建立 4 个最核心的底层直觉。
+      </div>
+
+      <div class="gloss-grid">
+        <div class="gloss-card">
+          <div class="gloss-term">概念 ① · 前缀缓存与 128-Token Block <span class="gloss-en">Prefix Caching</span></div>
+          <div class="gloss-body">Transformer 自回归推理中，相同前缀（系统提示词、RAG 长文档、多轮对话历史）产生的 K/V 矩阵完全相同。vLLM 把 token 序列每 <strong>128 个</strong>切成一个 <strong>Block</strong>（在 Qwen3-30B-A3B 上每块 12 MiB）。只要命中前缀，就能跳过耗时的 Prefill 矩阵计算。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">概念 ② · 为什么盲目 Load Balance 会雪崩？ <span class="gloss-en">1/N Hit Decay</span></div>
+          <div class="gloss-body">当集群只有 1 台 Prefill 时，前缀命中率天然 100%；扩到 4 台时，随机负载均衡撞中缓存节点的概率跌到 <strong>25%（1/4）</strong>；扩到我们实测的 14 台 Prefill（40 卡）时，随机撞中率暴跌到 <strong>7.1%（1/14）</strong>！93% 的请求明明缓存就在隔壁卡上，却被迫白白重算 12 秒！</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">概念 ③ · 两种哈希的本质区别 <span class="gloss-en">LocalHash vs SeqHash</span></div>
+          <div class="gloss-body"><strong><code>LocalBlockHash(u64)</code></strong> 只对当前这 128 个 token 做 <code>XXH3-64(seed=1337)</code>（不依赖上文，KV Conductor 查询时用来走 Radix Tree 树边）；<strong><code>SequenceBlockHash(u64)</code></strong> 是 vLLM 链式哈希 <code>Hash(parent_seq_hash, block_tokens)</code>（唯一标识从头到当前块的整段前缀，用来在引擎、MemCache 和续链图之间精准对齐）。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">概念 ④ · 三级介质（L1 HBM / L2 DRAM / L3 Disk） <span class="gloss-en">Multi-Tier KV</span></div>
+          <div class="gloss-body">单 Prefill 的 <strong>L1 HBM</strong> 容量极小（本实验仅 139K tokens），老前缀很快被 LRU 驱逐；但同时通过 MemCache 刷入的 <strong>L2 DRAM 共享池</strong>（64–112 GiB）和 <strong>L3 SSD</strong> 可以保留几十倍容量。KV Conductor 必须<strong>同时掌握所有节点的 L1 + 本机 L2/L3 + 跨机共享池可达性</strong>！</div>
+        </div>
+      </div>
+
+      <div class="diag-box is-blue">
+        <div class="diag-hdr">
+          <span class="diag-title">图 2-1 · KV Conductor 五大核心链路全景图（写路径事件流 vs 读路径调度流）</span>
+          <span class="diag-sub">两条异步闭环：下方「异步事件写路径」持续更新地图，上方「微秒级同步读路径」指导路由</span>
+        </div>
+        <svg viewBox="0 0 920 265" width="100%" style="display:block;max-width:920px;margin:0 auto">
+          <defs>
+            <marker id="aB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#1D4ED8"/></marker>
+            <marker id="aG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#047857"/></marker>
+            <marker id="aV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#6D28D9"/></marker>
+            <marker id="aO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#B45309"/></marker>
+          </defs>
+          <!-- Read Path Banner -->
+          <rect x="14" y="12" width="892" height="104" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/>
+          <text x="26" y="30" font-size="11.5" font-weight="800" fill="#1E3A8A">读路径（每条推理请求实时执行 · 决定派给哪台 Prefill）</text>
+
+          <rect x="26" y="42" width="142" height="60" rx="7" fill="#FFF" stroke="#1D4ED8"/>
+          <text x="97" y="64" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">⑤ Coordinator</text>
+          <text x="97" y="80" text-anchor="middle" font-size="10" fill="#475569">Rust Render 分词</text>
+          <text x="97" y="94" text-anchor="middle" font-size="9.5" fill="#1D4ED8">POST /query (MsgPack)</text>
+
+          <rect x="206" y="42" width="194" height="60" rx="7" fill="#ECFDF5" stroke="#047857" stroke-width="1.5"/>
+          <text x="303" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">④ 五阶段多级匹配</text>
+          <text x="303" y="78" text-anchor="middle" font-size="10" fill="#047857">HBM → CPU续链 → Disk → Global</text>
+          <text x="303" y="93" text-anchor="middle" font-size="9.5" fill="#475569">独占分区 NPU &gt; CPU &gt; Disk (0.14ms)</text>
+
+          <rect x="438" y="42" width="208" height="60" rx="7" fill="#FFF" stroke="#1D4ED8"/>
+          <text x="542" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">⑤ Unified 打分 + SHM CAS</text>
+          <text x="542" y="78" text-anchor="middle" font-size="10" fill="#475569">score = prefill_cost + w·load</text>
+          <text x="542" y="93" text-anchor="middle" font-size="9.5" fill="#1D4ED8">仅扣减未命中 tokens</text>
+
+          <rect x="684" y="42" width="206" height="60" rx="7" fill="#FEF3C7" stroke="#B45309"/>
+          <text x="787" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400E">最优 Prefill → Decode</text>
+          <text x="787" y="78" text-anchor="middle" font-size="10" fill="#B45309">命中 L1/L2 跳过 99% 重算</text>
+          <text x="787" y="93" text-anchor="middle" font-size="9.5" fill="#475569">MooncakeV1 61ms 传至 D</text>
+
+          <line x1="168" y1="72" x2="203" y2="72" stroke="#1D4ED8" stroke-width="1.8" class="anim-fast" marker-end="url(#aB)"/>
+          <line x1="400" y1="72" x2="435" y2="72" stroke="#047857" stroke-width="1.8" class="anim-fast" marker-end="url(#aG)"/>
+          <line x1="646" y1="72" x2="681" y2="72" stroke="#B45309" stroke-width="1.8" class="anim-fast" marker-end="url(#aO)"/>
+
+          <!-- Write Path Banner -->
+          <rect x="14" y="136" width="892" height="116" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.3"/>
+          <text x="26" y="155" font-size="11.5" font-weight="800" fill="#5B21B6">写路径（后台异步实时驱动 · 让地图与集群显存/内存分秒同步）</text>
+
+          <rect x="26" y="168" width="198" height="72" rx="7" fill="#FFF" stroke="#047857"/>
+          <text x="125" y="186" text-anchor="middle" font-size="11.2" font-weight="800" fill="#065F46">①A vLLM Engine PUB (:5557)</text>
+          <text x="125" y="202" text-anchor="middle" font-size="9.8" fill="#475569">L1 HBM Stored/Removed</text>
+          <text x="125" y="216" text-anchor="middle" font-size="9.8" fill="#047857">+ Offload (token_ids, parent)</text>
+          <text x="125" y="231" text-anchor="middle" font-size="9.3" fill="#64748B">MsgPack 0x93 Array · 带 Replay</text>
+
+          <rect x="242" y="168" width="204" height="72" rx="7" fill="#FFF" stroke="#6D28D9"/>
+          <text x="344" y="186" text-anchor="middle" font-size="11.2" font-weight="800" fill="#5B21B6">①B MemCache Meta PUB (:5557)</text>
+          <text x="344" y="202" text-anchor="middle" font-size="9.8" fill="#475569">topic: kv@qwen3-30b-moe</text>
+          <text x="344" y="216" text-anchor="middle" font-size="9.8" fill="#6D28D9">seq_hashes + backend_id(IP)</text>
+          <text x="344" y="231" text-anchor="middle" font-size="9.3" fill="#64748B">MsgPack 0x81 Map · 无 Replay</text>
+
+          <rect x="478" y="168" width="186" height="72" rx="7" fill="#FFF" stroke="#1D4ED8"/>
+          <text x="571" y="186" text-anchor="middle" font-size="11.2" font-weight="800" fill="#1E3A8A">② ZMQ SUB + 两阶段撮合</text>
+          <text x="571" y="202" text-anchor="middle" font-size="9.8" fill="#475569">OffloadPoolState 双向 Join</text>
+          <text x="571" y="216" text-anchor="middle" font-size="9.8" fill="#1D4ED8">IpOnly → hbm_ip_index 扇出</text>
+          <text x="571" y="231" text-anchor="middle" font-size="9.3" fill="#64748B">offload / content / pending TTL</text>
+
+          <rect x="696" y="168" width="194" height="72" rx="7" fill="#ECFDF5" stroke="#047857" stroke-width="1.5"/>
+          <text x="793" y="186" text-anchor="middle" font-size="11.2" font-weight="800" fill="#065F46">③ 内存双索引数据结构</text>
+          <text x="793" y="202" text-anchor="middle" font-size="9.8" fill="#047857">L1: ConcurrentRadixTree</text>
+          <text x="793" y="216" text-anchor="middle" font-size="9.8" fill="#5B21B6">L2/L3: LowerTierIndexer</text>
+          <text x="793" y="231" text-anchor="middle" font-size="9.3" fill="#64748B">手递手写锁 + CoW Arc 集合</text>
+
+          <line x1="224" y1="204" x2="239" y2="204" stroke="#94A3B8" stroke-dasharray="3 3"/>
+          <line x1="446" y1="204" x2="475" y2="204" stroke="#6D28D9" stroke-width="1.8" class="anim-slow" marker-end="url(#aV)"/>
+          <line x1="664" y1="204" x2="693" y2="204" stroke="#047857" stroke-width="1.8" class="anim-slow" marker-end="url(#aG)"/>
+          <!-- Link index up to query -->
+          <path d="M793,168 L793,124 L303,124 L303,105" fill="none" stroke="#047857" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#aG)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================= CHAPTER 2 ================= -->
+    <section class="ch" id="ch2">
+      <div class="ch-head"><span class="ch-num">02</span><h2>链路一：KV Event 如何广播？（双路实机抓包帧逐字节解剖）</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 一切始于事件源：</strong>KV Conductor 本身不存任何张量，它的全部视野来自两类 ZMQ <code>PUB</code> 广播器——<strong>vLLM 引擎端</strong>与 <strong>MemCache MetaService 池端</strong>。为什么非要两条广播流？看懂下面我们今天在 12 卡真机现场捕获的同一块 KV（哈希 <code>3852648716391312033</code>）的双路真帧，你立刻豁然开朗！
+      </div>
+
+      <h3 class="sub-h">2.1 广播器 A：vLLM 引擎端（HBM 事件 + AscendStoreConnector Offload 事件）</h3>
+      <div class="prose">
+        <p>当 <code>vllm serve</code> 开启 <code>--kv-events-config</code> 后，内部启动 <code>ZmqEventPublisher</code> 绑定 <code>tcp://*:5557</code>（PUB）与 <code>tcp://*:5558</code>（ROUTER 重放口），每个批次发出标准 <strong>3 帧原子 ZMQ 消息</strong>：<code>[topic="kv-events"] [seq: 8B big-endian u64] [MsgPack 3-element array: [ts, events, dp_rank]]</code>。</p>
+        <p>关键细节在于 <code>vllm-ascend/distributed/kv_transfer/ascend_multi_connector.py:265</code>：因为 Prefill 使用了 <code>MultiConnector[MooncakeConnectorV1, AscendStoreConnector(memcache)]</code>，<code>AscendMultiConnector</code> 专门实现了 <code>get_kv_connector_kv_cache_events()</code> 代理转发，把 <code>AscendStoreConnector</code> 刷往 MemCache 时的 CPU Offload 事件也并入同一个 ZMQ PUB 流发出来——<strong>携带了 <code>token_ids</code> 和 <code>parent_block_hash</code>（回答“这块是什么内容、接在谁后面”），但不知道 MemCache MetaService 最终把它分配到了集群哪台机器的 DRAM！</strong></p>
+      </div>
+
+      <h3 class="sub-h">2.2 广播器 B：MemCache MetaService 池端（C++17 <code>KvEventPublisher</code>）</h3>
+      <div class="prose">
+        <p>当 Prefill Worker 把 KV 块写入共享 DRAM 池后，MemCache MetaService（<code>kv_product/memcache/src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp</code>）通过 ZMQ <code>PUB</code>（<code>ZMQ_SNDHWM=10000</code>, <code>ZMQ_DONTWAIT</code>，无 Replay 口）同样发出 3 帧消息：<code>[topic="kv@qwen3-30b-moe"] [seq: 8B BE u64] [MsgPack Map: {"events": [...]}]</code>。MetaService 不存原始 <code>token_ids</code>，但它<strong>精确知道每个 <code>seq_hash</code> 实际落在了哪台 Pod 的物理 DRAM（<code>backend_id = 192.168.149.17</code>，<code>medium = "cpu"</code>）——回答“这块到底存在哪里”！</strong></p>
+      </div>
+
+      <h3 class="sub-h">2.3 真机抓包铁证：同一块 KV（<code>3852648716391312033</code>）的双路原始帧对比 <span class="sub-tag is-hw">09:25:54 UTC 实机抓包</span></h3>
+      <div class="code-plain">
+        <strong>三行大白话解读：</strong>下面不是教材编造的伪代码，而是我们用 <code>capture_all_zmq.py</code> 在 12 卡 <code>Qwen3-30B-A3B</code> 活集群上真实截获的原始字节解码结果。注意看<strong>第一帧首字节 <code>0x93</code>（MsgPack 3 元数组）</strong>与<strong>第二帧首字节 <code>0x81</code>（MsgPack 1 键 Map）</strong>，以及两边完全一致的 64 位整数哈希 <code>3852648716391312033</code>！
+      </div>
+      <div class="code-blk"><span class="cm">// [实机抓包帧 #1] vLLM Engine Offload 帧 (来自 vllm-p3 :5557 · 告知 What/Chain · 14,393 Bytes)</span>
+{
+  "topic": <span class="good">"kv-events"</span>, "seq_u64_be": 1, "msgpack_first_byte": <span class="kw">"0x93"</span>,  <span class="cm">// 0x93 = 3-elem Array</span>
+  "decoded": [1797240354.9214847, [
+    {
+      "type": "BlockStored",
+      "block_hashes": [<span class="good">3852648716391312033</span>],          <span class="cm">// ← 与下方 MemCache 帧完全同源的 seq_hash!</span>
+      "parent_block_hash": null,                       <span class="cm">// ← 根块 (第 0 块)</span>
+      "token_ids": [151644, 8948, 198, 69638, 5371, ...],  <span class="cm">// ← 完整 128 个 token_ids 供算 LocalHash</span>
+      "block_size": 128, "medium": "CPU"
+    }
+  ], 0]
+}
+
+<span class="cm">// [实机抓包帧 #2] MemCache MetaService Pool 帧 (来自 kvs-master :5557 · 告知 Where · 1,259 Bytes)</span>
+{
+  "topic": <span class="good">"kv@qwen3-30b-moe"</span>, "seq_u64_be": 1, "msgpack_first_byte": <span class="kw">"0x81"</span>,  <span class="cm">// 0x81 = 1-key Map</span>
+  "decoded": {
+    "events": [{
+      "event_id": 0, "event_type": "stored", "model_name": "qwen3-30b-moe",
+      "medium": <span class="good">"cpu"</span>,
+      "backend_id": <span class="good">"192.168.149.17"</span>,                <span class="cm">// ← 实际落盘的 Pod IP (vllm-p1 = vllm-prefill-9!)</span>
+      "dp_rank": null,                                 <span class="cm">// ← IpOnly 模式：由 hbm_ip_index 扇出到该 IP 下全部 DP</span>
+      "seq_hashes": [<span class="good">3852648716391312033</span>],            <span class="cm">// ← 精准命中同一个 64 位哈希！</span>
+      "object_keys": ["Qwen3-30B-A3B-w8a8@dcp:0@head_or_tp_rank:0@..."]
+    }]
+  }
+}</div>
+    </section>
+
+    <!-- ================= CHAPTER 3 ================= -->
+    <section class="ch" id="ch3">
+      <div class="ch-head"><span class="ch-num">03</span><h2>链路二：如何订阅、分发格式与「两阶段 Offload-Pool 撮合」？</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 两个异步消息谁先到都不确定，怎么拼起来？</strong>vLLM Engine 发“内容（What）”，MemCache Pool 发“位置（Where）”，走的是两条完全独立的 TCP/ZMQ 链路，网络抖动随时会导致「先收到 Where 再收到 What」或「先收到 What 再收到 Where」。KV Conductor 的 <code>zmq_subscriber.rs</code> 与 <code>OffloadPoolState</code> 用一套精妙的<strong>双向 TTL 撮合状态机</strong>彻底解决了乱序问题。
+      </div>
+
+      <h3 class="sub-h">3.1 订阅与协议自动分发（<code>zmq_subscriber.rs:335-370, 436-613</code>）</h3>
+      <div class="prose">
+        <p>Coordinator 在每个 Prefill 上线时调 <code>POST /register</code> 向 KV Conductor 注册两条订阅：每 DP 一条 <code>EventSource::Engine</code>（连 <code>tcp://&lt;pod_ip&gt;:5557</code>，附带 <code>replay_endpoint: 5558</code>），以及全集群一条 <code>EventSource::Pool</code>（连 <code>tcp://kvs-master:5557</code>）。同时，引擎注册时会把 <code>pod_ip → Vec&lt;(instance_id, dp_rank)&gt;</code> 登记进全局 <strong><code>hbm_ip_index</code></strong>。</p>
+        <p>收到 3 帧消息后，<code>zmq_subscriber.rs</code> 先解析第 2 帧的 8 字节大端 <code>seq</code> 喂给 <code>metrics.observe_sequence()</code> 监控乱序与丢包，再检查第 3 帧首字节：若为 MsgPack Map（<code>0x80..=0x8f | 0xde | 0xdf</code>）即走 MemCache/Pool 协议解析；否则按 vLLM <code>KVEventBatch</code> 3 元数组解码。</p>
+      </div>
+
+      <h3 class="sub-h">3.2 两阶段 Offload-Pool 双向撮合纵向 UML 时序图（<code>indexer/mod.rs:768-860</code>）</h3>
+      <div class="diag-box is-green">
+        <div class="diag-hdr">
+          <span class="diag-title">图 2-2 · OffloadPoolState 双向撮合状态机（兼容 Engine 先到 &amp; Pool 先到两种乱序场景）</span>
+          <span class="diag-sub">三张内存 TTL 表：offload (600s) · content (300s) · pending_pool (60s)</span>
+        </div>
+        <svg viewBox="0 0 920 325" width="100%" style="display:block;max-width:920px;margin:0 auto">
+          <defs>
+            <marker id="uB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#1D4ED8"/></marker>
+            <marker id="uG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#047857"/></marker>
+            <marker id="uV" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#6D28D9"/></marker>
+          </defs>
+          <!-- 4 Lifelines -->
+          <rect x="20" y="10" width="170" height="34" rx="6" fill="#ECFDF5" stroke="#047857" stroke-width="1.3"/>
+          <text x="105" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">vLLM Engine SUB</text>
+          <line x1="105" y1="44" x2="105" y2="312" stroke="#94A3B8" stroke-dasharray="4 4"/>
+
+          <rect x="245" y="10" width="180" height="34" rx="6" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.3"/>
+          <text x="335" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5B21B6">MemCache Pool SUB</text>
+          <line x1="335" y1="44" x2="335" y2="312" stroke="#94A3B8" stroke-dasharray="4 4"/>
+
+          <rect x="480" y="10" width="190" height="34" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+          <text x="575" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1E3A8A">OffloadPoolState (RwLock)</text>
+          <line x1="575" y1="44" x2="575" y2="312" stroke="#94A3B8" stroke-dasharray="4 4"/>
+
+          <rect x="720" y="10" width="180" height="34" rx="6" fill="#FEF3C7" stroke="#B45309" stroke-width="1.3"/>
+          <text x="810" y="31" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400E">LowerTierIndexer (CPU)</text>
+          <line x1="810" y1="44" x2="810" y2="312" stroke="#94A3B8" stroke-dasharray="4 4"/>
+
+          <!-- Case A Banner -->
+          <rect x="24" y="54" width="872" height="114" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-dasharray="4 3"/>
+          <text x="34" y="71" font-size="11" font-weight="800" fill="#065F46">场景 A（常见）：vLLM Offload 先到 → MemCache Pool 后到</text>
+
+          <line x1="105" y1="88" x2="571" y2="88" stroke="#047857" stroke-width="1.6" marker-end="url(#uG)"/>
+          <text x="338" y="83" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065F46">① ingest_offload_blocks(bh, local_hash, parent_hash) → 暂存 offload 表 (TTL 600s)</text>
+
+          <line x1="335" y1="118" x2="571" y2="118" stroke="#6D28D9" stroke-width="1.6" marker-end="url(#uV)"/>
+          <text x="453" y="113" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5B21B6">② ingest_pool_blocks(bh, ip=192.168.149.17)</text>
+
+          <line x1="575" y1="148" x2="806" y2="148" stroke="#1D4ED8" stroke-width="1.8" class="anim-fast" marker-end="url(#uB)"/>
+          <text x="690" y="142" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E3A8A">③ 命中 offload! 迁入 content(300s) + 写入续链边</text>
+
+          <!-- Case B Banner -->
+          <rect x="24" y="182" width="872" height="122" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-dasharray="4 3"/>
+          <text x="34" y="199" font-size="11" font-weight="800" fill="#92400E">场景 B（乱序）：MemCache Pool 先到 → vLLM Offload 后到（照样 0 丢失！）</text>
+
+          <line x1="335" y1="218" x2="571" y2="218" stroke="#6D28D9" stroke-width="1.6" marker-end="url(#uV)"/>
+          <text x="453" y="213" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5B21B6">① Pool 先到查无 content → 挂入 pending_pool (TTL 60s)</text>
+
+          <line x1="105" y1="250" x2="571" y2="250" stroke="#047857" stroke-width="1.6" marker-end="url(#uG)"/>
+          <text x="338" y="245" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065F46">② Engine Offload 到达 → 命中并取出 pending_pool 全部等待 Worker!</text>
+
+          <line x1="575" y1="282" x2="806" y2="282" stroke="#1D4ED8" stroke-width="1.8" class="anim-fast" marker-end="url(#uB)"/>
+          <text x="690" y="276" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E3A8A">③ 补写 (parent_hash, local_hash) → 对应 IP 下全部 DP</text>
+        </svg>
+      </div>
+
+      <div class="code-plain">
+        <strong>三行大白话解读（<code>indexer/mod.rs:768-815</code>）：</strong>当引擎发来 Offload 三元组 <code>(block_hash, tokens_hash, parent_hash)</code> 时，先去 <code>pending_pool</code> 看池子事件是不是早就到了；若早就到了就当场撮合、把内容转入 <code>content</code>（留着给后续其他介质复用）并立刻返回待入库列表；否则先放进 <code>offload</code> 缓存静候池子事件。
+      </div>
+      <div class="code-blk"><span class="cm">// repos/MindIE-Motor/motor/kv_conductor/src/indexer/mod.rs:768-810</span>
+<span class="kw">pub fn</span> ingest_offload_blocks(&amp;self, triples: &amp;[(u64, u64, Option&lt;u64&gt;)])
+    -&gt; HashMap&lt;WorkerKey, Vec&lt;(Option&lt;u64&gt;, KvCacheStoredBlockData)&gt;&gt; {
+    <span class="kw">let mut</span> state = self.offload_pool_state.write();
+    <span class="kw">for</span> &amp;(block_hash, tokens_hash, parent_hash) <span class="kw">in</span> triples {
+        <span class="kw">if let</span> Some(pending) = state.pending_pool.remove(&amp;block_hash) {
+            <span class="good">// 场景 B：Pool 先到了！立刻移入 content 表并批量唤醒所有挂起 Worker</span>
+            state.content.insert(block_hash, ContentEntry { content, inserted_at: Instant::now() });
+            state.offload.remove(&amp;block_hash);
+            <span class="kw">for</span> pending_entry <span class="kw">in</span> pending {
+                matched.entry(pending_entry.worker).or_default().push((parent_hash, ...));
+            }
+        } <span class="kw">else</span> {
+            <span class="cm">// 场景 A：Engine 先到，存入 offload 等候 Pool 告知落盘位置</span>
+            state.content.remove(&amp;block_hash);
+            state.offload.insert(block_hash, OffloadCacheEntry { content, inserted_at: Instant::now() });
+        }
+    }
+}</div>
+    </section>
+
+    <!-- ================= CHAPTER 4 ================= -->
+    <section class="ch" id="ch4">
+      <div class="ch-head"><span class="ch-num">04</span><h2>链路三：如何维护 L1 Radix Tree 与 L2/L3 续链边图？</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 为什么 L1 用树、L2/L3 用图？</strong>事件解析并撮合完成后，就要落入内存索引。KV Conductor 没有一刀切，而是针对 HBM（高并发细粒度前缀匹配）与 CPU/Disk（海量块、只需从 HBM 断点往后续接）分别设计了两种截然不同的 Rust 并发数据结构。
+      </div>
+
+      <h3 class="sub-h">4.1 L1 HBM 索引：<code>ConcurrentRadixTree</code>（<code>concurrent_tree.rs:57-230</code>）</h3>
+      <div class="gloss-grid">
+        <div class="gloss-card">
+          <div class="gloss-term">节点粒度细锁 + CoW 集合 <span class="gloss-en">Arc&lt;RwLock&lt;Block&gt;&gt;</span></div>
+          <div class="gloss-body">每个树节点独立持有 <code>parking_lot::RwLock&lt;Block&gt;</code>，避免整棵树一把全局大锁；<code>workers</code> 存为 <code>Arc&lt;FxHashSet&lt;WorkerKey&gt;&gt;</code>，写时用 <code>Arc::make_mut</code> 写时复制（CoW），读查询无需深拷贝。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">反向查找表 O(1) 定位父节点 <span class="gloss-en">WorkerLookup</span></div>
+          <div class="gloss-body">每个 Worker 维护一张 <code>FxHashMap&lt;SequenceBlockHash, SharedBlock&gt;</code>。收到 <code>BlockStored(parent_hash)</code> 或 <code>BlockRemoved(block_hash)</code> 时，无需从根遍历，<strong>O(1) 一步直达目标节点</strong>！</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">手递手写锁防死锁 <span class="gloss-en">Hand-over-Hand Locking</span></div>
+          <div class="gloss-body">插入子节点时严格遵守「先锁父节点 → 拿子节点写锁 → 释放父节点」的偏序，彻底杜绝并发写入死锁；节点内 <code>workers</code> 清空时同步 <code>children.clear()</code>，再由后台 30s 定时 <code>sweep_stale_nodes()</code> 回收空壳。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">查询早停短路 <span class="gloss-en">Single-Worker Short-Circuit</span></div>
+          <div class="gloss-body">遍历请求块序列时维护当前活跃 <code>active: FxHashSet&lt;WorkerKey&gt;</code>；当只剩最后 1 个 Worker 时进入快速分支，只需判断它是否仍在下一层子节点中，并记录断点的 <code>last_seq_hash</code> 交给 L2 续接！（此处藏着一个 1.35× 热点优化，见 Page 3！）</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h">4.2 L2/L3 CPU &amp; Disk 索引：超轻量续链边图 <code>LowerTierIndexer</code>（<code>lower_tier.rs:208-250</code>）</h3>
+      <div class="code-plain">
+        <strong>三行大白话解读：</strong>L2 DRAM 与 L3 SSD 的块数量通常是 HBM 的 10–50 倍，若再维护两棵指针树内存和锁开销太大。<code>LowerTierIndexer</code> 只用一张扁平哈希表 <code>edges: RwLock&lt;FxHashMap&lt;TransitionKey(parent_seq_hash, local_hash), EdgeOwnersEntry&gt;&gt;</code> 存有向边——从 HBM 停下的 <code>last_seq_hash</code> 一步步哈希跳转续链即可！
+      </div>
+      <div class="code-blk"><span class="cm">// repos/MindIE-Motor/motor/kv_conductor/src/lower_tier.rs:208-235</span>
+<span class="kw">pub struct</span> LowerTierIndexer {
+    <span class="cm">// 核心边表：(父块 SeqHash, 当前块 LocalHash) → Single(child_seq, owners) | Multi(...)</span>
+    edges: RwLock&lt;FxHashMap&lt;TransitionKey, EdgeOwnersEntry&gt;&gt;,
+    <span class="cm">// 每 Worker 反向表：用于收到 BlockRemoved 时 O(1) 精准摘除边属主</span>
+    worker_blocks: RwLock&lt;FxHashMap&lt;WorkerKey, FxHashMap&lt;SequenceBlockHash, TransitionKey&gt;&gt;&gt;,
+}
+<span class="kw">pub(crate) struct</span> GlobalWalker&lt;'a&gt; {
+    indexer: &amp;'a LowerTierIndexer,
+    hashes: &amp;'a [LocalBlockHash],
+    <span class="good">// 记忆化缓存：(start_pos, last_hash) → ContiguousHit，避免多 DP 重复扫描同一段共享池尾巴</span>
+    tails: FxHashMap&lt;(usize, SequenceBlockHash), ContiguousHit&gt;,
+}</div>
+    </section>
+
+    <!-- ================= CHAPTER 5 ================= -->
+    <section class="ch" id="ch5">
+      <div class="ch-head"><span class="ch-num">05</span><h2>链路四：多级 KV Cache 如何 5 阶段精准匹配与独占分区？</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 防止“虚报命中”与“重复计分”的精密算法：</strong>有了 L1 树和 L2/L3 边图后，一条 12,590-token 的查询请求进来，KV Conductor 怎么在 <strong>0.143 ms</strong> 内算出每个 Prefill DP 到底命中了多少 NPU 块、多少本地 CPU 块、多少远端共享池块，且绝不重复计算？答案全在 <code>indexer/mod.rs:310-420</code> 的 5 阶段流水线。
+      </div>
+
+      <div class="diag-box is-blue">
+        <div class="diag-hdr">
+          <span class="diag-title">图 2-3 · POST /query 五阶段多级匹配流水线（实机 12,590-token 耗时 172.6 µs 拆解）</span>
+          <span class="diag-sub">核心原则：同 DP 断点续接（禁止借用他机断点）+ 严格独占分区（NPU &gt; CPU &gt; Disk）</span>
+        </div>
+        <svg viewBox="0 0 920 198" width="100%" style="display:block;max-width:920px;margin:0 auto">
+          <defs><marker id="pB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#1D4ED8"/></marker></defs>
+          <!-- 5 Phase Cards -->
+          <rect x="14" y="16" width="166" height="122" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.4"/>
+          <text x="97" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">Phase 1 · L1 HBM</text>
+          <text x="97" y="54" text-anchor="middle" font-size="10" fill="#047857">hash (15.5 µs) +</text>
+          <text x="97" y="69" text-anchor="middle" font-size="10" fill="#047857">Radix 匹配 (110.2 µs)</text>
+          <text x="97" y="92" text-anchor="middle" font-size="9.6" fill="#334155">记录每 DP 的 npu_end</text>
+          <text x="97" y="108" text-anchor="middle" font-size="9.6" fill="#334155">与断点 last_seq_hash</text>
+          <text x="97" y="128" text-anchor="middle" font-size="9.2" font-weight="700" fill="#065F46">产出 hbm_breaks[]</text>
+
+          <rect x="196" y="16" width="166" height="122" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.4"/>
+          <text x="279" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1E3A8A">Phase 2 · L2 CPU</text>
+          <text x="279" y="54" text-anchor="middle" font-size="10" fill="#1D4ED8">cpu_local (10.7 µs)</text>
+          <text x="279" y="75" text-anchor="middle" font-size="9.6" fill="#334155">① 无条件从根走一遍</text>
+          <text x="279" y="91" text-anchor="middle" font-size="9.6" fill="#334155">② 仅从同 DP 的 HBM</text>
+          <text x="279" y="106" text-anchor="middle" font-size="9.6" fill="#334155">断点向后续链取最长</text>
+          <text x="279" y="128" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1E3A8A">防跨 DP 断点虚增！</text>
+
+          <rect x="378" y="16" width="166" height="122" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.3"/>
+          <text x="461" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#334155">Phase 3 · L3 Disk</text>
+          <text x="461" y="54" text-anchor="middle" font-size="10" fill="#475569">disk_local (0.3 µs)</text>
+          <text x="461" y="78" text-anchor="middle" font-size="9.6" fill="#334155">合并每 DP 的</text>
+          <text x="461" y="94" text-anchor="middle" font-size="9.6" fill="#334155">max(HBM, CPU) 断点</text>
+          <text x="461" y="110" text-anchor="middle" font-size="9.6" fill="#334155">继续匹配 SSD 边图</text>
+          <text x="461" y="128" text-anchor="middle" font-size="9.2" font-weight="700" fill="#475569">与 vLLM 查找序一致</text>
+
+          <rect x="560" y="16" width="166" height="122" rx="8" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.4"/>
+          <text x="643" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5B21B6">Phase 4 · Global Pool</text>
+          <text x="643" y="54" text-anchor="middle" font-size="10" fill="#6D28D9">GlobalWalker (33.1 µs)</text>
+          <text x="643" y="75" text-anchor="middle" font-size="9.6" fill="#334155">include_global=true 时</text>
+          <text x="643" y="91" text-anchor="middle" font-size="9.6" fill="#334155">忽略属主：任意机器持有</text>
+          <text x="643" y="106" text-anchor="middle" font-size="9.6" fill="#334155">即算共享池可达！</text>
+          <text x="643" y="128" text-anchor="middle" font-size="9.2" font-weight="700" fill="#5B21B6">产出 cpu_global_hit</text>
+
+          <rect x="742" y="16" width="164" height="122" rx="8" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4"/>
+          <text x="824" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400E">Phase 5 · 独占分区</text>
+          <text x="824" y="54" text-anchor="middle" font-size="10" fill="#B45309">build (2.8 µs)</text>
+          <text x="824" y="76" text-anchor="middle" font-size="9.6" fill="#334155">npu = npu_end</text>
+          <text x="824" y="92" text-anchor="middle" font-size="9.6" fill="#334155">cpu = max(0, cpu-npu)</text>
+          <text x="824" y="108" text-anchor="middle" font-size="9.6" fill="#334155">disk = disk-max(n,c)</text>
+          <text x="824" y="128" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">绝不重复累加同一块！</text>
+
+          <line x1="180" y1="77" x2="194" y2="77" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#pB)"/>
+          <line x1="362" y1="77" x2="376" y2="77" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#pB)"/>
+          <line x1="544" y1="77" x2="558" y2="77" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#pB)"/>
+          <line x1="726" y1="77" x2="740" y2="77" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#pB)"/>
+
+          <rect x="14" y="152" width="892" height="34" rx="7" fill="#F1F5F9" stroke="#CBD5E1"/>
+          <text x="460" y="173" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">实机 12,590-token 请求（armC.json）总计：15.5 + 110.2 + 10.7 + 0.3 + 33.1 + 2.8 = 172.6 µs (0.173 ms)！</text>
+        </svg>
+      </div>
+
+      <h3 class="sub-h">5.1 逐字段读懂我们真机实录的 <code>/query</code> 返回 JSON <span class="sub-tag is-hw">Coordinator 真实日志</span></h3>
+      <div class="code-plain">
+        <strong>三行大白话解读：</strong>下面这条 JSON 来自 12 卡真机 Probe 2（3,508 tokens = 27 满块）：<code>vllm-prefill-7</code> 刚跑过 Probe 1，所以 L1 命中全部 27 块（<code>npu_blocks=27</code>，由于独占分区优先算 NPU，它的 <code>cpu_global_hit</code> 归零）；而<strong>从未跑过 Probe 1 的 <code>vllm-prefill-9</code></strong> 分到 2 块本机 DRAM（<code>cpu_blocks=2</code>）+ 整池可达 27 块（<code>cpu_global_hit=27</code>）！
+      </div>
+      <div class="code-blk">{
+  "default": {
+    <span class="good">"vllm-prefill-7"</span>: {
+      "longest_matched": 3456, "cpu_global_hit": 27, "disk_global_hit": 0,
+      "DP": {"0": {"matched_tokens": <span class="good">3456</span>, "npu_blocks": <span class="good">27</span>, "cpu_blocks": 0, "npu_end": 27, "cpu_global_hit": 0}}
+    },
+    <span class="kw">"vllm-prefill-9"</span>: {   <span class="cm">// ← 从未运行过该请求，但因 MemCache 条带落盘 + GlobalWalker 而清晰可见！</span>
+      "longest_matched": 256, "cpu_global_hit": 27, "disk_global_hit": 0,
+      "DP": {"0": {"matched_tokens": 256, "npu_blocks": 0, "cpu_blocks": <span class="kw">2</span>, "cpu_end": 2, "cpu_global_hit": <span class="kw">27</span>}}
+    }
+  }
+}</div>
+    </section>
+
+    <!-- ================= CHAPTER 6 ================= -->
+    <section class="ch" id="ch6">
+      <div class="ch-head"><span class="ch-num">06</span><h2>链路五：Coordinator 如何完成 KV 亲和调度与共享内存 CAS 仲裁？</h2></div>
+      <div class="bridge">
+        <strong>承上启下 · 拿到命中地图后，如何平衡“缓存命中”与“防止单点过载”？</strong>如果只无脑选命中最高的节点，热门 Prompt 瞬间打爆同一张卡；如果不看命中只看负载，又退化成 7.1% 命中率的盲目负载均衡。Coordinator 用 <strong>Unified 统一代价公式 + 跨 Worker 共享内存 CAS 仲裁</strong> 完美兼顾两者。
+      </div>
+
+      <h3 class="sub-h">6.1 统一代价打分公式手算演示（<code>kv_cache_affinity.py:841-925</code>）</h3>
+      <div class="math-box is-blue">
+        <div class="math-title">★ 以真机 Probe 2（<code>isl = 3,508 tokens</code>，<code>block_size = 128</code>，<code>w_npu=1.0, w_cpu=1.0, w_cpu_remote=0.5</code>）逐项手算</div>
+        <ol class="math-steps">
+          <li><strong>计算等效加权命中 Token 数：</strong><code>matched_tokens = min(round((npu·w_npu + cpu·w_cpu + disk·w_disk + cpu_remote·w_cpu_remote + disk_remote·w_disk_remote) × block_size), isl)</code></li>
+          <li><strong>代入 <code>vllm-prefill-7</code>（本机 L1 命中 27 块）：</strong><code>matched = 27 × 1.0 × 128 = 3,456 tokens</code>（<code>hit_rate = 3456/3508 = 98.52%</code>）→ 剩余需计算 Prefill 代价 <code>prefill_cost = 3508 - 3456 = <strong>52.0</strong></code>！</li>
+          <li><strong>代入 <code>vllm-prefill-9</code>（本机 CPU 2 块 + 远端共享池 25 块）：</strong><code>matched = (2×1.0 + 25×0.5) × 128 = 1,856 tokens</code> → 剩余 Prefill 代价 <code>prefill_cost = 3508 - 1856 = <strong>1,652.0</strong></code>！</li>
+          <li><strong>合成最终综合得分（越低越好）：</strong><code>score = prefill_load_scale × prefill_cost + load_weight × fresh_workload_score</code>。当两者都空闲（<code>load=0</code>）时，<code>vllm-prefill-7 (52.0) &lt;&lt; vllm-prefill-9 (1,652.0)</code> 胜出；但若 <code>vllm-prefill-7</code> 正在排队 5,000 tokens（<code>load=5000</code>），<code>vllm-prefill-9</code> 综合分 <code>1,652 &lt; 5,052</code> 会自动接管流量并走 MemCache 池拉取，<strong>避免热点雪崩</strong>！</li>
+          <li><strong>关键的共享内存（SHM）增量记账：</strong>选中 <code>vllm-prefill-7</code> 后，Coordinator 的共享内存 CAS 仲裁器（<code>allocate_arbitration.py:283-369</code>）<strong>只给该节点累加 <code>committed = 52.0</code> 个未命中 token 的负载</strong>，而非 3,508 个——这就是我们实机日志里亲眼看到的 <code>matched=3456 committed=52.0 fast_path=True</code>！</li>
+        </ol>
+      </div>
+
+      <h3 class="sub-h">6.2 单条推理请求端到端完整纵向 UML 时序图（含 PD 分离全链路）</h3>
+      <div class="diag-box is-green">
+        <div class="diag-hdr">
+          <span class="diag-title">图 2-4 · 从客户端请求到首字返回（TTFT）全链路 8 跳时序图（标注 12 卡真机耗时）</span>
+          <span class="diag-sub">Client → Coordinator (Render + Affinity + SHM CAS) → KV Conductor → Prefill → Decode</span>
+        </div>
+        <svg viewBox="0 0 920 350" width="100%" style="display:block;max-width:920px;margin:0 auto">
+          <defs>
+            <marker id="sB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#1D4ED8"/></marker>
+            <marker id="sG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#047857"/></marker>
+            <marker id="sO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#B45309"/></marker>
+          </defs>
+          <!-- 5 Lifelines -->
+          <rect x="14" y="10" width="120" height="32" rx="6" fill="#F1F5F9" stroke="#64748B"/><text x="74" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#0F172A">Client</text><line x1="74" y1="42" x2="74" y2="338" stroke="#CBD5E1" stroke-dasharray="4 4"/>
+          <rect x="176" y="10" width="166" height="32" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.3"/><text x="259" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#1E3A8A">Coordinator + Render</text><line x1="259" y1="42" x2="259" y2="338" stroke="#CBD5E1" stroke-dasharray="4 4"/>
+          <rect x="384" y="10" width="150" height="32" rx="6" fill="#ECFDF5" stroke="#047857" stroke-width="1.3"/><text x="459" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#065F46">KV Conductor</text><line x1="459" y1="42" x2="459" y2="338" stroke="#CBD5E1" stroke-dasharray="4 4"/>
+          <rect x="576" y="10" width="146" height="32" rx="6" fill="#FEF3C7" stroke="#B45309" stroke-width="1.3"/><text x="649" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">Prefill (TP=2)</text><line x1="649" y1="42" x2="649" y2="338" stroke="#CBD5E1" stroke-dasharray="4 4"/>
+          <rect x="760" y="10" width="146" height="32" rx="6" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.3"/><text x="833" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#5B21B6">Decode (TP=2)</text><line x1="833" y1="42" x2="833" y2="338" stroke="#CBD5E1" stroke-dasharray="4 4"/>
+
+          <!-- Steps 1..8 -->
+          <line x1="74" y1="68" x2="255" y2="68" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#sB)"/>
+          <text x="165" y="63" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1E3A8A">① POST /v1/chat/completions</text>
+
+          <rect x="200" y="79" width="118" height="22" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+          <text x="259" y="94" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1E3A8A">② 分词 (10.35 ms)</text>
+
+          <line x1="259" y1="120" x2="455" y2="120" stroke="#047857" stroke-width="1.6" class="anim-fast" marker-end="url(#sG)"/>
+          <text x="357" y="114" text-anchor="middle" font-size="10.2" font-weight="700" fill="#065F46">③ POST /query (MsgPack, 3s超时)</text>
+
+          <line x1="459" y1="148" x2="263" y2="148" stroke="#047857" stroke-width="1.6" marker-end="url(#sG)"/>
+          <text x="361" y="143" text-anchor="middle" font-size="10.2" font-weight="700" fill="#065F46">④ 返回多级命中 (Rust仅 0.17ms!)</text>
+
+          <rect x="184" y="160" width="150" height="22" rx="4" fill="#EFF6FF" stroke="#93C5FD"/>
+          <text x="259" y="175" text-anchor="middle" font-size="9.8" font-weight="700" fill="#1E3A8A">⑤ Unified打分 + SHM CAS 扣52tok</text>
+
+          <line x1="259" y1="202" x2="645" y2="202" stroke="#B45309" stroke-width="1.7" marker-end="url(#sO)"/>
+          <text x="452" y="196" text-anchor="middle" font-size="10.2" font-weight="700" fill="#92400E">⑥ 下发 token-only prefill (命中99.3%跳过重算, ~980 ms)</text>
+
+          <line x1="649" y1="234" x2="463" y2="234" stroke="#047857" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#sG)"/>
+          <text x="556" y="229" text-anchor="middle" font-size="9.6" fill="#047857">异步 ZMQ PUB 新块事件</text>
+
+          <line x1="259" y1="262" x2="829" y2="262" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#sB)"/>
+          <text x="544" y="257" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1E3A8A">⑦ late_select_d (0.79 ms) + 释放 P 负载 (0.04 ms) → 派发 Decode</text>
+
+          <line x1="649" y1="292" x2="829" y2="292" stroke="#B45309" stroke-width="1.8" class="anim-fast" marker-end="url(#sO)"/>
+          <text x="739" y="286" text-anchor="middle" font-size="10.2" font-weight="700" fill="#92400E">⑧ MooncakeV1 P→D KV (61.07 ms)</text>
+
+          <line x1="833" y1="322" x2="78" y2="322" stroke="#047857" stroke-width="1.8" marker-end="url(#sG)"/>
+          <text x="455" y="317" text-anchor="middle" font-size="10.4" font-weight="800" fill="#065F46">SSE 首字返回（Warm TTFT = 1,071.6 ms vs 无亲和 17,849.5 ms = 16.7× 提速！）</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================= CHAPTER 7 ================= -->
+    <section class="ch" id="ch7">
+      <div class="ch-head"><span class="ch-num">07</span><h2>全模块源码坐标速查与向 Page 3 实测/痛点的过渡</h2></div>
+      <table class="tbl">
+        <thead><tr><th>知识模块</th><th>核心文件与精确行号</th><th>你最容易被导师问到的关键点</th></tr></thead>
+        <tbody>
+          <tr><td><strong>ZMQ 广播（引擎）</strong></td><td class="mono">ascend_multi_connector.py:265<br/>vllm ZmqEventPublisher</td><td>3 帧 <code>[topic][seq_u64_be][0x93 array]</code>；<code>MultiConnector</code> 代理转发 CPU Offload 事件。</td></tr>
+          <tr><td><strong>ZMQ 广播（MemCache）</strong></td><td class="mono">mmc_kv_event_publisher.cpp:226-260</td><td>3 帧 <code>[kv@model][seq_u64_be][0x81 map]</code>；无 Replay 口；第 238 行漏 <code>continue</code> 是 P2 Bug。</td></tr>
+          <tr><td><strong>订阅与两阶段撮合</strong></td><td class="mono">zmq_subscriber.rs:204-370<br/>indexer/mod.rs:768-860</td><td>首字节分发；<code>OffloadPoolState</code> 三张 TTL 表双向 Join；第 339 行 <code>DONTWAIT</code> 是 P0 致命 Bug！</td></tr>
+          <tr><td><strong>L1 树 &amp; L2 续链图</strong></td><td class="mono">concurrent_tree.rs:57-230<br/>lower_tier.rs:208-250</td><td>L1 用细锁 <code>Arc&lt;RwLock&lt;Block&gt;&gt;</code> + CoW；L2/L3 用轻量 <code>TransitionKey</code> 有向边图。</td></tr>
+          <tr><td><strong>5 阶段多级匹配</strong></td><td class="mono">indexer/mod.rs:310-420</td><td>同 DP 断点续接防跨 DP 虚增 + <code>GlobalWalker</code> 无属主全池扫描 + <code>NPU &gt; CPU &gt; Disk</code> 独占分区。</td></tr>
+          <tr><td><strong>亲和调度与 CAS</strong></td><td class="mono">kv_cache_affinity.py:841-925<br/>allocate_arbitration.py:283-369</td><td><code>score = prefill_cost + load_weight·load</code>；SHM 仅扣未命中 tokens；3 错/30s 熔断降级。</td></tr>
+        </tbody>
+      </table>
+      <div class="bridge" style="margin-top:16px">
+        <strong>下一篇直通车（Page 3）：</strong>看懂了全部原理与源码，现在进入最硬核的 <a href="../kv-conductor-painpoints-optimizations/" style="color:var(--accent);font-weight:800">Page 3 · 12 卡 vs 40 卡 720 路真机实测、十大线上级痛点与代码级优化全景 →</a>！看我们如何把 14P 下的 98.28% CFS 限流（30.2× P99 爆炸）、3.13× Keep-Alive 提速与 1,435× 空载 CPU 消除全部用实机铁证打穿！
+      </div>
+    </section>
+    
+    <footer style="margin-top:26px;padding:16px 0 30px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <span>MindIE-Motor KV Conductor 三部曲 · 第 2/3 篇 · 全程零按钮、支持直接打印 A4 矢量 PDF</span>
+      <span>硬件实测集群控制面 179.214.1.3 · 2026-12-14 · 数据 100% 源自实机 JSON 归档</span>
+    </footer>
+  </main>
+
+  <script>
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? '深色' : '浅色';
+}
+
+const tipEl = document.getElementById('tip');
+function showTip(e, html) {
+  tipEl.innerHTML = html;
+  tipEl.style.display = 'block';
+  const x = Math.min(window.innerWidth - 310, e.clientX + 14);
+  const y = Math.min(window.innerHeight - 160, e.clientY + 14);
+  tipEl.style.left = Math.max(8, x) + 'px';
+  tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+function drawLineChart(elId, opts) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const W = opts.w || 920, H = opts.h || 255;
+  const pad = { t: 18, r: opts.y2Max ? 54 : 20, b: 30, l: 48 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(opts.xLabels.length, 2);
+  const xp = i => pad.l + (i / (n - 1)) * iw;
+  const yp = (v, ym, isLog) => {
+    if (v === null || v === undefined) return null;
+    if (isLog) {
+      const lv = Math.log10(Math.max(100, v)), l0 = Math.log10(500), l1 = Math.log10(ym);
+      return pad.t + ih * (1 - Math.min(1, Math.max(0, (lv - l0) / (l1 - l0))));
+    }
+    return pad.t + ih * (1 - Math.min(1, Math.max(0, v / ym)));
+  };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="user-select:none">`;
+  svg += `<rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" rx="5" fill="var(--svg-bg)"/>`;
+  (opts.bands || []).forEach((b, idx) => {
+    const x1 = xp(b.i0), x2 = xp(b.i1);
+    if (idx % 2 === 0) svg += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2-x1).toFixed(1)}" height="${ih}" fill="var(--line)" opacity="0.45"/>`;
+    if (x2 - x1 > 34) svg += `<text x="${((x1+x2)/2).toFixed(1)}" y="${pad.t+12}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink-3)">${b.label}</text>`;
+  });
+  (opts.yTicks || [0,25,50,75,100]).forEach(yv => {
+    const y = yp(yv, opts.yMax, opts.logY);
+    svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    svg += `<text x="${pad.l-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.yFmt(yv)}</text>`;
+  });
+  if (opts.y2Max && opts.y2Ticks) {
+    opts.y2Ticks.forEach(yv => {
+      const y = yp(yv, opts.y2Max, false);
+      svg += `<text x="${W-pad.r+6}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.y2Fmt(yv)}</text>`;
+    });
+  }
+  (opts.vMarkers || []).forEach(vm => {
+    const x = xp(vm.idx);
+    svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t+ih}" stroke="${vm.color}" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+    const anc = vm.align || 'start', dx = anc === 'end' ? -5 : 5;
+    svg += `<text x="${(x+dx).toFixed(1)}" y="${pad.t+(vm.dy||14)}" text-anchor="${anc}" font-size="10.2" font-weight="800" fill="${vm.color}">${vm.label}</text>`;
+  });
+  opts.series.forEach(s => {
+    let d = '', pts = [], started = false;
+    s.data.forEach((v, i) => {
+      const y = yp(v, s.y2 ? opts.y2Max : opts.yMax, s.y2 ? false : opts.logY);
+      if (y === null || isNaN(y)) { started = false; return; }
+      const x = xp(i);
+      d += (started ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : ` M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      pts.push([x, y]);
+      started = true;
+    });
+    if (s.area && pts.length > 1) {
+      const base = pad.t + ih;
+      const ad = `M ${pts[0][0].toFixed(1)} ${base} ` + pts.map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1][0].toFixed(1)} ${base} Z`;
+      svg += `<path d="${ad}" fill="${s.color}" opacity="0.11"/>`;
+    }
+    if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  (opts.callouts || []).forEach(c => {
+    svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="7" fill="var(--paper)" stroke="${c.color}" stroke-width="1.5" opacity="0.96"/>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+15}" text-anchor="middle" font-size="10.2" font-weight="800" fill="${c.color}">${c.l1}</text>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+28}" text-anchor="middle" font-size="9.5" fill="var(--ink-2)">${c.l2}</text>`;
+  });
+  const step = Math.max(1, Math.floor(n / 10));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${xp(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.xLabels[i]}</text>`;
+  }
+  svg += `<line class="ch-line" x1="0" y1="${pad.t}" x2="0" y2="${pad.t+ih}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>`;
+  svg += `<rect class="ch-zone" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+
+  const hz = el.querySelector('.ch-zone'), ch = el.querySelector('.ch-line');
+  hz.addEventListener('mousemove', e => {
+    const r = hz.getBoundingClientRect();
+    const idx = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
+    const x = xp(idx);
+    ch.setAttribute('x1', x); ch.setAttribute('x2', x); ch.setAttribute('opacity', '0.45');
+    let html = `<div style="font-weight:800;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.3);padding-bottom:3px">${opts.tipHdr(idx)}</div>`;
+    opts.series.forEach(s => {
+      const v = s.data[idx];
+      html += `<div style="display:flex;justify-content:space-between;gap:14px"><span><span style="color:${s.color}">●</span> ${s.name}</span><strong>${(v===null||v===undefined)?'—':s.fmt(v)}</strong></div>`;
+    });
+    showTip(e, html);
+  });
+  hz.addEventListener('mouseleave', () => { ch.setAttribute('opacity', '0'); hideTip(); });
+}
+
+function drawBars(elId, groups) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = groups.map(g => {
+    const mx = Math.max(...g.items.map(it => it.v), 1);
+    return `<div class="bg-grp"><div class="bg-ttl">${g.title}</div>` + g.items.map(it => {
+      const pct = Math.max(3, it.v / mx * 100);
+      return `<div class="hbar"><div class="hbar-top"><span>${it.n}</span><strong class="mono" style="color:${it.c}">${it.t}</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${it.c}"></div></div></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+}
+
+// Top nav scroll-spy
+const navAs = [...document.querySelectorAll('.toc-a')];
+const navSecs = navAs.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 110;
+  let cur = navAs[0];
+  for (let i = 0; i < navSecs.length; i++) if (navSecs[i].offsetTop <= y) cur = navAs[i];
+  navAs.forEach(a => a.classList.toggle('active', a === cur));
+}, { passive: true });
+
+
+  </script>
+</body>
+</html>
