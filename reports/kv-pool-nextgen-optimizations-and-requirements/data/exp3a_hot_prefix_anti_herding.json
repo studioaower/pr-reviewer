@@ -1,0 +1,96 @@
+{
+  "scenario": "8 Prefill nodes, 100 concurrent requests (32,768 cached + 128 new tokens), P0 hot",
+  "theoretical_pileup_threshold_baseline": 256.0,
+  "local_dram_baseline": {
+    "mode": "baseline",
+    "tier": "local_dram",
+    "burst_reqs": 100,
+    "per_node_counts": [
+      100,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "p0_share_pct": 100.0,
+    "active_nodes": 1,
+    "idle_nodes": 7,
+    "ttft_mean_ms": 24280.0,
+    "ttft_p50_ms": 24520.0,
+    "ttft_p95_ms": 46120.0,
+    "ttft_p99_ms": 48040.0,
+    "ttft_max_ms": 48040.0
+  },
+  "local_dram_n06": {
+    "mode": "n06",
+    "tier": "local_dram",
+    "burst_reqs": 100,
+    "per_node_counts": [
+      16,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    "p0_share_pct": 16.0,
+    "active_nodes": 8,
+    "idle_nodes": 0,
+    "ttft_mean_ms": 7505.2,
+    "ttft_p50_ms": 7700.0,
+    "ttft_p95_ms": 13100.0,
+    "ttft_p99_ms": 13100.0,
+    "ttft_max_ms": 13100.0
+  },
+  "hbm_baseline": {
+    "mode": "baseline",
+    "tier": "hbm",
+    "burst_reqs": 100,
+    "per_node_counts": [
+      100,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "p0_share_pct": 100.0,
+    "active_nodes": 1,
+    "idle_nodes": 7,
+    "ttft_mean_ms": 3302.5,
+    "ttft_p50_ms": 3335.0,
+    "ttft_p95_ms": 6260.0,
+    "ttft_p99_ms": 6520.0,
+    "ttft_max_ms": 6520.0
+  },
+  "hbm_n06": {
+    "mode": "n06",
+    "tier": "hbm",
+    "burst_reqs": 100,
+    "per_node_counts": [
+      24,
+      11,
+      11,
+      11,
+      11,
+      11,
+      11,
+      10
+    ],
+    "p0_share_pct": 24.0,
+    "active_nodes": 8,
+    "idle_nodes": 0,
+    "ttft_mean_ms": 6006.8,
+    "ttft_p50_ms": 5900.0,
+    "ttft_p95_ms": 12200.0,
+    "ttft_p99_ms": 12200.0,
+    "ttft_max_ms": 12200.0
+  }
+}

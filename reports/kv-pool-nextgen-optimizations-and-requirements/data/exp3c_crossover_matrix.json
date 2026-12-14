@@ -1,0 +1,194 @@
+{
+  "transports": [
+    {
+      "id": "host_tcp_bulk",
+      "name": "host_tcp 非层间 (实测有效 0.28 GB/s/卡)",
+      "eff_gbps_per_rank": 0.28,
+      "rpc_ms": 35.0,
+      "overlap": 0.0
+    },
+    {
+      "id": "host_tcp_lw",
+      "name": "host_tcp + layerwise+N04 (有效 0.90 GB/s/卡)",
+      "eff_gbps_per_rank": 0.9,
+      "rpc_ms": 18.0,
+      "overlap": 0.65
+    },
+    {
+      "id": "device_rdma_roce",
+      "name": "device_rdma RoCE 200G (有效 12 GB/s/卡)",
+      "eff_gbps_per_rank": 12.0,
+      "rpc_ms": 8.0,
+      "overlap": 0.0
+    },
+    {
+      "id": "a5_ub_superpod",
+      "name": "A5 UB 超节点直通 (有效 120 GB/s/卡)",
+      "eff_gbps_per_rank": 120.0,
+      "rpc_ms": 3.0,
+      "overlap": 0.0
+    }
+  ],
+  "matrix": [
+    {
+      "model": "deepseek-v2-lite",
+      "name": "DeepSeek-V2-Lite (27L MLA)",
+      "active_b": 2.4,
+      "kv_kib_tok": 30.4,
+      "tp": 1,
+      "kv_8k_per_rank_gib": 0.237,
+      "recompute_8k_ms": 2085.0,
+      "bw_crit_gbps_per_rank": 0.114,
+      "transports": {
+        "host_tcp_bulk": {
+          "t_fetch_ms": 883.2,
+          "eta": 0.576,
+          "decision": "HIT (auto w_cpu=0.58)"
+        },
+        "host_tcp_lw": {
+          "t_fetch_ms": 181.1,
+          "eta": 0.913,
+          "decision": "HIT (auto w_cpu=0.91)"
+        },
+        "device_rdma_roce": {
+          "t_fetch_ms": 27.8,
+          "eta": 0.987,
+          "decision": "HIT (auto w_cpu=0.99)"
+        },
+        "a5_ub_superpod": {
+          "t_fetch_ms": 5.0,
+          "eta": 0.99,
+          "decision": "HIT (auto w_cpu=0.99)"
+        }
+      }
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "name": "Qwen3-30B-A3B-w8a8 (48L MoE)",
+      "active_b": 3.0,
+      "kv_kib_tok": 96.0,
+      "tp": 2,
+      "kv_8k_per_rank_gib": 0.375,
+      "recompute_8k_ms": 838.0,
+      "bw_crit_gbps_per_rank": 0.447,
+      "transports": {
+        "host_tcp_bulk": {
+          "t_fetch_ms": 1374.3,
+          "eta": -0.64,
+          "decision": "BYPASS_L2 (recompute faster!)"
+        },
+        "host_tcp_lw": {
+          "t_fetch_ms": 279.3,
+          "eta": 0.667,
+          "decision": "HIT (auto w_cpu=0.67)"
+        },
+        "device_rdma_roce": {
+          "t_fetch_ms": 39.2,
+          "eta": 0.953,
+          "decision": "HIT (auto w_cpu=0.95)"
+        },
+        "a5_ub_superpod": {
+          "t_fetch_ms": 6.1,
+          "eta": 0.99,
+          "decision": "HIT (auto w_cpu=0.99)"
+        }
+      }
+    },
+    {
+      "model": "qwen3-8b",
+      "name": "Qwen3-8B BF16 (36L Dense)",
+      "active_b": 8.0,
+      "kv_kib_tok": 144.0,
+      "tp": 1,
+      "kv_8k_per_rank_gib": 1.125,
+      "recompute_8k_ms": 1450.0,
+      "bw_crit_gbps_per_rank": 0.776,
+      "transports": {
+        "host_tcp_bulk": {
+          "t_fetch_ms": 4052.9,
+          "eta": -1.795,
+          "decision": "BYPASS_L2 (recompute faster!)"
+        },
+        "host_tcp_lw": {
+          "t_fetch_ms": 814.7,
+          "eta": 0.438,
+          "decision": "HIT (auto w_cpu=0.44)"
+        },
+        "device_rdma_roce": {
+          "t_fetch_ms": 101.8,
+          "eta": 0.93,
+          "decision": "HIT (auto w_cpu=0.93)"
+        },
+        "a5_ub_superpod": {
+          "t_fetch_ms": 12.4,
+          "eta": 0.99,
+          "decision": "HIT (auto w_cpu=0.99)"
+        }
+      }
+    },
+    {
+      "model": "qwen3-32b",
+      "name": "Qwen3-32B BF16 (64L Dense)",
+      "active_b": 32.0,
+      "kv_kib_tok": 256.0,
+      "tp": 2,
+      "kv_8k_per_rank_gib": 1.0,
+      "recompute_8k_ms": 2000.0,
+      "bw_crit_gbps_per_rank": 0.5,
+      "transports": {
+        "host_tcp_bulk": {
+          "t_fetch_ms": 3606.4,
+          "eta": -0.803,
+          "decision": "BYPASS_L2 (recompute faster!)"
+        },
+        "host_tcp_lw": {
+          "t_fetch_ms": 725.5,
+          "eta": 0.637,
+          "decision": "HIT (auto w_cpu=0.64)"
+        },
+        "device_rdma_roce": {
+          "t_fetch_ms": 91.3,
+          "eta": 0.954,
+          "decision": "HIT (auto w_cpu=0.95)"
+        },
+        "a5_ub_superpod": {
+          "t_fetch_ms": 11.3,
+          "eta": 0.99,
+          "decision": "HIT (auto w_cpu=0.99)"
+        }
+      }
+    },
+    {
+      "model": "qwen25-72b",
+      "name": "Qwen2.5-72B BF16 (80L Dense)",
+      "active_b": 72.0,
+      "kv_kib_tok": 320.0,
+      "tp": 4,
+      "kv_8k_per_rank_gib": 0.625,
+      "recompute_8k_ms": 2950.0,
+      "bw_crit_gbps_per_rank": 0.212,
+      "transports": {
+        "host_tcp_bulk": {
+          "t_fetch_ms": 2267.1,
+          "eta": 0.231,
+          "decision": "HIT (auto w_cpu=0.23)"
+        },
+        "host_tcp_lw": {
+          "t_fetch_ms": 457.7,
+          "eta": 0.845,
+          "decision": "HIT (auto w_cpu=0.84)"
+        },
+        "device_rdma_roce": {
+          "t_fetch_ms": 60.1,
+          "eta": 0.98,
+          "decision": "HIT (auto w_cpu=0.98)"
+        },
+        "a5_ub_superpod": {
+          "t_fetch_ms": 8.2,
+          "eta": 0.99,
+          "decision": "HIT (auto w_cpu=0.99)"
+        }
+      }
+    }
+  ]
+}

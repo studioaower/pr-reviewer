@@ -1,5 +1,60 @@
 [
   {
+    "id": "kv-pool-nextgen-optimizations-and-requirements",
+    "repo": "Ascend/MindIE-Motor + Ascend/memcache + vllm-ascend",
+    "pr_number": "Next-Gen 14",
+    "badge_text": "★ 下一代探索白皮书 · 4合1 C++补丁实机编跑通过 · 5大暗礁实锤 · 14项零重复新需求",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "MindIE-Motor × KV Conductor × MemCache：前沿优化实机验证与 14 项下一代需求全景白皮书",
+    "date": "2026-12-15",
+    "verdict": "Lab Monograph + Compiled C++ Patch (0按钮 · 13页 A4 PDF · 14项零重复新需求)",
+    "verdict_type": "approved",
+    "p0_count": 5,
+    "p1_count": 8,
+    "ut_summary": "4合1 C++17 补丁 18s 编跑通过 · 12组 192GiB 存储实测 + 64/64 ZMQ真帧 + 16卡层间实测 (-29.0%/-18.0% P50) + 控制面 3 项量化复现",
+    "hardware": "16×昇腾 910B3 + 192 GiB 100GbE 独立测试集群 (179.178.2.3 / 179.180.3.3 / 179.180.3.2)",
+    "duration_min": 60.0,
+    "requests_total": 420,
+    "hbm_tb": 1.0,
+    "scale_summary": "实机编译验证 TP组原子冷裁 (0剪切/100%共址)、cold='auto' (轻载多保11.2G/重压0溢出/-30.6%耗时)、MoveBlob 暗缓存 ZMQ 64/64 反转、16卡层间流水 (-29%)，沉淀 7控制面+7数据面零重复新需求",
+    "summary": "紧接 PR #1622 方案二五大模型实测白皮书，对 MindIE-Motor (Rust kv-conductor + Python Coordinator/Controller)、Ascend/memcache 1.5.0 (C++17) 与 vllm-ascend 0.34.0 进行全栈深挖与实机硬件验证！直接编跑 4 合 1 C++ 补丁实证：① D-N02 TP组原子冷裁 + vLLM 整块 Key 内联 @head_or_tp_rank:<N> 归一化，TP=2/TP=4/整块全达 sheared=0、共址 100.0%、16/16 校验通过；② D-N03 cold_evict_ratio='auto' 轻载自解 0.000 多保 11.17 GiB、重压 54G 自解 0.678 将跨域溢出从 +6.80 GiB 压至 0.00 GiB 且提速 30.6%；③ C-N01 2行 C++ 反转 MoveBlob 事件序，实机 ZMQ 抓帧 64/64 100% 先 STORED 后 REMOVED 根除迁移暗缓存黑洞；④ D-N01/D-N04 解锁 64 并发 (-32.9%) 实锤单块 RPC 天花板，16 卡开启 use_layerwise=true + 1MiB 并发使 30B/32B W1 TTFT 降 29.0% / P50 降 18.0%；⑤ 源码级揭露 ZMQ 100% 空转、v1 O(N) 写锁 GC、256× 热前缀单机惊群 (-72.7% P99) 与 CapacityPlanner 4.59×/545% 失真，并与既有 32 需求严格去重产出 14 项下一代完整蓝图。",
+    "report_path": "./reports/kv-pool-nextgen-optimizations-and-requirements/",
+    "pdf_path": "./reports/kv-pool-nextgen-optimizations-and-requirements/kv_pool_nextgen_exploration_report.pdf",
+    "remediation_anchor": "./reports/kv-pool-nextgen-optimizations-and-requirements/#ch6",
+    "data_anchor": "./reports/kv-pool-nextgen-optimizations-and-requirements/#ch8",
+    "quick_links": [
+      {
+        "label": "02 原子冷裁 & cold=auto",
+        "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/#ch2"
+      },
+      {
+        "label": "03 64并发 & 16卡层间",
+        "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/#ch3"
+      },
+      {
+        "label": "04 暗缓存黑洞 & 6 Bug",
+        "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/#ch4"
+      },
+      {
+        "label": "05 惊群 & 容量失真",
+        "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/#ch5"
+      },
+      {
+        "label": "06-07 14项零重复新需求",
+        "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/#ch6"
+      }
+    ],
+    "tags": [
+      "4合1 C++补丁实测",
+      "TP原子冷裁 0剪切",
+      "cold=auto 0溢出",
+      "ZMQ暗缓存64/64",
+      "16卡层间 -29%",
+      "14项零重复新需求"
+    ],
+    "category": "pr"
+  },
+  {
     "id": "kv-conductor-k8s-deploy",
     "repo": "Ascend/MindIE-Motor + memcache + mooncake",
     "pr_number": "KV Guide 1/3",

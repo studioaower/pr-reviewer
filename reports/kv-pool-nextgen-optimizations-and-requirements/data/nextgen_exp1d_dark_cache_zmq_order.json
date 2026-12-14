@@ -1,0 +1,61 @@
+{
+  "tag": "exp1d_dark_cache_zmq_order",
+  "test_keys": 64,
+  "drain_wall_sec": 0.215,
+  "successful_keys": 64,
+  "captured_drain_batches": 64,
+  "captured_drain_events": 128,
+  "keys_with_both_events": 64,
+  "stored_before_removed_count": 64,
+  "removed_before_stored_count": 0,
+  "sample_events": [
+    {
+      "seq": 1,
+      "event_type": "stored",
+      "backend_id": "sp0-node0",
+      "key": "darkcache@0@04638028660488a546828d62d01bcc..."
+    },
+    {
+      "seq": 2,
+      "event_type": "removed",
+      "backend_id": "sp0-node1",
+      "key": "darkcache@0@04638028660488a546828d62d01bcc..."
+    },
+    {
+      "seq": 3,
+      "event_type": "stored",
+      "backend_id": "sp0-node0",
+      "key": "darkcache@0@1421a76f3a5590aed4799cfcbe823d..."
+    },
+    {
+      "seq": 4,
+      "event_type": "removed",
+      "backend_id": "sp0-node1",
+      "key": "darkcache@0@1421a76f3a5590aed4799cfcbe823d..."
+    },
+    {
+      "seq": 5,
+      "event_type": "stored",
+      "backend_id": "sp0-node0",
+      "key": "darkcache@0@14affc5a56b87322acbfa235b549e6..."
+    },
+    {
+      "seq": 6,
+      "event_type": "removed",
+      "backend_id": "sp0-node1",
+      "key": "darkcache@0@14affc5a56b87322acbfa235b549e6..."
+    },
+    {
+      "seq": 7,
+      "event_type": "stored",
+      "backend_id": "sp0-node0",
+      "key": "darkcache@0@15bdb1ecbb59e31234e71f20116c0f..."
+    },
+    {
+      "seq": 8,
+      "event_type": "removed",
+      "backend_id": "sp0-node1",
+      "key": "darkcache@0@15bdb1ecbb59e31234e71f20116c0f..."
+    }
+  ]
+}

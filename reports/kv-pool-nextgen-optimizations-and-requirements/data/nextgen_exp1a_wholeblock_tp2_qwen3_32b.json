@@ -1,0 +1,53 @@
+{
+  "tag": "exp1a_wholeblock_tp2_qwen3_32b",
+  "model": "Qwen3-32B",
+  "key_format": "whole_block",
+  "tp": 2,
+  "shard_mib": 16.0,
+  "concurrency": 8,
+  "cold_ratio_req": "0.40",
+  "cold_evict_mode": "fixed",
+  "resolved_cold_evict_ratio": 0.4,
+  "preload_r0_gib": 44.0,
+  "src_r1_gib": 28.0,
+  "total_keys": 1792,
+  "n_groups": 896,
+  "drain_wall_sec": 25.848,
+  "moved_gib": 16.812,
+  "effective_gbps": 0.65,
+  "cold_dropped_keys": 716,
+  "successful_keys": 1076,
+  "oom_keys": 0,
+  "delta_gib": {
+    "same_superpod_r0": 16.812,
+    "src_r1": -28.0,
+    "cross_superpod_r2": 0.0
+  },
+  "tp_audit": {
+    "total_groups": 896,
+    "fully_alive_groups": 538,
+    "fully_dropped_groups": 358,
+    "sheared_tp_groups": 0,
+    "tp_colocation_pct": 100.0
+  },
+  "bit_exact_verify": "16/16",
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 716,
+    "cold_evict_mode": "fixed",
+    "cold_evict_ratio": 0.4,
+    "drain_id": "ffe2eb3c-a0a2-8884-9f55-ca71d1458cbb",
+    "failed_keys": 0,
+    "moved_blobs": 1076,
+    "moved_bytes": 18052284416,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": true,
+    "resolved_cold_evict_ratio": 0.4,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 1076,
+    "total_blobs": 1076,
+    "total_keys": 1076
+  }
+}

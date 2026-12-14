@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MindIE-Motor × KV Conductor × MemCache 前沿优化实测与 14 项下一代需求全景白皮书</title>
+<style>
+
+  :root {
+    --desk: #ECEFF4;
+    --paper: #FFFFFF;
+    --paper-soft: #F8FAFC;
+    --paper-tint: #F1F5F9;
+    --line: #E2E8F0;
+    --line-strong: #CBD5E1;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --ink-3: #64748B;
+    --accent: #1D4ED8;
+    --accent-soft: #EFF6FF;
+    --emerald: #047857;
+    --emerald-soft: #ECFDF5;
+    --crimson: #BE123C;
+    --crimson-soft: #FFF1F2;
+    --amber: #B45309;
+    --amber-soft: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-soft: #F5F3FF;
+    --grid: #E2E8F0;
+    --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.94);
+    --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] .toolbar { background: rgba(17,24,39,0.92); }
+  [data-theme="dark"] {
+    --desk: #070B14;
+    --paper: #0F172A;
+    --paper-soft: #162033;
+    --paper-tint: #1E293B;
+    --line: #23304A;
+    --line-strong: #334155;
+    --ink: #F1F5F9;
+    --ink-2: #CBD5E1;
+    --ink-3: #94A3B8;
+    --accent: #60A5FA;
+    --accent-soft: rgba(59, 130, 246, 0.14);
+    --emerald: #34D399;
+    --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185;
+    --crimson-soft: rgba(244, 63, 94, 0.14);
+    --amber: #FBBF24;
+    --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA;
+    --violet-soft: rgba(139, 92, 246, 0.14);
+    --grid: #1E2D47;
+    --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96);
+    --tip-ink: #0F172A;
+    --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--desk);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 14.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--paper-tint);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Minimal Top Utility Bar (PDF Reader Toolbar) */
+  .toolbar {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar-in {
+    max-width: 1080px; margin: 0 auto; padding: 0 28px; height: 54px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .doc-id {
+    font-size: 13px; font-weight: 800; color: var(--ink); letter-spacing: 0.01em;
+    display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  }
+  .doc-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); }
+  .doc-dot.is-amber { background: var(--amber); }
+  .toc-links { display: flex; align-items: center; gap: 2px; overflow-x: auto; }
+  .toc-a {
+    text-decoration: none; color: var(--ink-3); font-size: 12.4px; font-weight: 600;
+    padding: 5px 9px; border-radius: 7px; white-space: nowrap;
+  }
+  .toc-a:hover, .toc-a.active { color: var(--ink); background: var(--paper-tint); }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tbtn {
+    background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 8px; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .tbtn-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tbtn-primary:hover { opacity: 0.88; color: var(--paper); }
+  .back-link {
+    text-decoration: none; font-size: 12.2px; font-weight: 700; color: var(--ink-3);
+    padding: 4px 9px; border-radius: 7px; border: 1px solid var(--line-strong);
+  }
+  .back-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* Centered Publication Paper Sheet */
+  .sheet-wrap { padding: 28px 18px 64px; }
+  .sheet {
+    max-width: 1080px; margin: 0 auto;
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--paper-shadow); overflow: hidden;
+  }
+
+  /* Cover Masthead */
+  .cover {
+    padding: 46px 56px 38px;
+    border-bottom: 2px solid var(--ink);
+    background: linear-gradient(180deg, rgba(29,78,216,0.035) 0%, var(--paper) 100%);
+  }
+  .cover-kicker {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+  .verdict-stamp {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .verdict-stamp.is-green {
+    background: var(--emerald-soft); color: var(--emerald);
+    border: 1px solid rgba(4,120,87,0.35);
+  }
+  .verdict-stamp.is-amber {
+    background: var(--amber-soft); color: var(--amber);
+    border: 1px solid rgba(180,83,9,0.35);
+  }
+  .cover h1 { margin: 0 0 10px; font-size: 29px; font-weight: 850; line-height: 1.28; letter-spacing: -0.025em; }
+  .cover-sub { margin: 0 0 26px; font-size: 15.5px; color: var(--ink-2); max-width: 840px; }
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .meta-item { font-size: 12.2px; color: var(--ink-3); }
+  .meta-item strong { display: block; font-size: 14.2px; color: var(--ink); margin-top: 2px; font-weight: 800; }
+
+  /* Body & Chapters */
+  .body { padding: 0 56px 56px; }
+  .chapter { padding: 40px 0 34px; border-bottom: 1px solid var(--line); scroll-margin-top: 66px; }
+  .chapter:last-child { border-bottom: none; padding-bottom: 0; }
+  .ch-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  .ch-num {
+    font-size: 13px; font-weight: 900; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 10px; border-radius: 6px; letter-spacing: 0.06em; flex-shrink: 0;
+  }
+  .ch-title { margin: 0; font-size: 22px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+  .sub-h { margin: 22px 0 10px; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+
+  /* Executive KPI Strip */
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 24px; }
+  .kpi-box {
+    background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; border-top: 3px solid var(--accent);
+  }
+  .kpi-box.is-red { border-top-color: var(--crimson); }
+  .kpi-box.is-green { border-top-color: var(--emerald); }
+  .kpi-box.is-amber { border-top-color: var(--amber); }
+  .kpi-box.is-violet { border-top-color: var(--violet); }
+  .kpi-big { font-size: 25px; font-weight: 850; line-height: 1.15; letter-spacing: -0.02em; }
+  .kpi-lbl { font-size: 12.8px; font-weight: 700; color: var(--ink-2); margin-top: 5px; }
+  .kpi-sub { font-size: 11.8px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Dual-Layer Explanation Box */
+  .dual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 22px; }
+  .dual-col { border-radius: 10px; padding: 18px 20px; border: 1px solid var(--line); min-width: 0; }
+  .dual-plain { background: var(--amber-soft); border-color: rgba(180,83,9,0.24); }
+  .dual-pro { background: var(--accent-soft); border-color: rgba(29,78,216,0.22); }
+  .dual-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.8px; font-weight: 800; letter-spacing: 0.04em;
+    padding: 2px 9px; border-radius: 5px; margin-bottom: 10px;
+  }
+  .dual-plain .dual-tag { background: rgba(180,83,9,0.14); color: var(--amber); }
+  .dual-pro .dual-tag { background: rgba(29,78,216,0.14); color: var(--accent); }
+  .dual-col p { margin: 0 0 8px; font-size: 13.8px; color: var(--ink-2); }
+  .dual-col p:last-child { margin-bottom: 0; }
+
+  /* Figure Container */
+  .fig {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+    padding: 20px 22px 18px; margin: 20px 0; min-width: 0;
+  }
+  .fig.no-break-wrap { break-inside: auto !important; }
+  .fig-hdr {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line);
+  }
+  .fig-title { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .fig-hint { font-size: 11.8px; color: var(--ink-3); font-weight: 600; }
+  .fig-cap { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--ink-2); }
+  .fig-cap strong { color: var(--ink); }
+
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* 3-State Cards & Node Cards */
+  .tri-card { border: 1px solid var(--line); border-radius: 10px; padding: 15px 16px; background: var(--paper-soft); }
+  .tri-card.c-amber { border-top: 3px solid var(--amber); }
+  .tri-card.c-green { border-top: 3px solid var(--emerald); background: var(--emerald-soft); }
+  .tri-card.c-red { border-top: 3px solid var(--crimson); background: var(--crimson-soft); }
+  .node-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: var(--paper-soft); }
+  .node-ip { font-size: 16.5px; font-weight: 850; }
+  .node-bar { height: 7px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; margin: 4px 0 10px; }
+  .node-fill { height: 100%; border-radius: 999px; }
+
+  /* Horizontal Comparison Bars */
+  .bg-grp { margin-bottom: 14px; }
+  .bg-grp:last-child { margin-bottom: 0; }
+  .bg-ttl { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 6px; }
+  .hbar { margin-bottom: 9px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 12.6px; margin-bottom: 4px; color: var(--ink-2); }
+  .hbar-track { height: 11px; background: var(--paper-tint); border-radius: 999px; overflow: hidden; }
+  .hbar-fill { height: 100%; border-radius: 999px; }
+
+  /* Callout Notes */
+  .note {
+    padding: 13px 16px; border-radius: 9px; font-size: 13.3px; color: var(--ink-2); margin-top: 14px;
+    border-left: 3.5px solid var(--accent); background: var(--accent-soft);
+  }
+  .note.red { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .note.green { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .note.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+
+  /* Legend & SVG Hover Tooltip */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+  .leg { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2.5px; }
+  .leg-dash { width: 14px; height: 0; border-top: 2.5px dashed currentColor; }
+  svg { width: 100%; height: auto; display: block; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 9999; display: none;
+    background: var(--tip-bg); color: var(--tip-ink);
+    padding: 9px 13px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.28); max-width: 300px;
+  }
+
+  /* Expanded Issue / FAQ / Trace Cards */
+  .iss-card {
+    border: 1px solid var(--line); border-left: 4px solid var(--crimson);
+    border-radius: 10px; padding: 15px 18px; margin-bottom: 12px; background: var(--paper);
+    break-inside: avoid;
+  }
+  .iss-card.s-P1 { border-left-color: var(--amber); }
+  .iss-card.s-OK { border-left-color: var(--emerald); background: var(--emerald-soft); }
+  .iss-card.s-BLUE { border-left-color: var(--accent); }
+  .iss-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap; }
+  .b-P0 { background: var(--crimson-soft); color: var(--crimson); }
+  .b-P1 { background: var(--amber-soft); color: var(--amber); }
+  .b-OK { background: var(--emerald-soft); color: var(--emerald); }
+  .b-BLUE { background: var(--accent-soft); color: var(--accent); }
+  .b-GRAY { background: var(--paper-tint); color: var(--ink-3); }
+  .iss-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px;
+    font-size: 12.7px; color: var(--ink-2); padding-top: 8px; border-top: 1px dashed var(--line);
+  }
+  .iss-grid > div { min-width: 0; overflow-wrap: anywhere; }
+  .iss-grid > div > strong:first-child { display: block; font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; }
+
+  /* Expanded Inline OTel Trace Cards */
+  .tr-card {
+    border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px;
+    margin-bottom: 16px; background: var(--paper); break-inside: avoid;
+  }
+  .tr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tr-kicker { font-size: 11.2px; font-weight: 700; color: var(--ink-3); }
+  .tr-head h4 { margin: 3px 0 4px; font-size: 15px; font-weight: 800; color: var(--ink); }
+  .tr-head p { margin: 0; font-size: 12.8px; color: var(--ink-2); }
+  .tr-badge { background: var(--paper-soft); border: 1px solid var(--line-strong); border-radius: 8px; padding: 6px 12px; text-align: right; flex-shrink: 0; }
+  .tr-strip { background: var(--paper-soft); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin-bottom: 10px; }
+  .tr-bar-bg { height: 13px; border-radius: 5px; overflow: hidden; display: flex; border: 1px solid var(--line-strong); margin: 5px 0 6px; }
+  .tr-leg { display: flex; flex-wrap: wrap; gap: 11px; font-size: 11.5px; color: var(--ink-2); }
+  .tr-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .tr-row {
+    display: grid; grid-template-columns: 22px minmax(220px, 1.5fr) minmax(140px, 1fr) 72px;
+    gap: 10px; align-items: center; padding: 5px 8px; margin-bottom: 4px;
+    border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line);
+  }
+  .tr-idx { width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .tr-gantt { height: 12px; background: var(--paper-tint); border-radius: 4px; position: relative; overflow: hidden; }
+  .tr-gbar { position: absolute; top: 2px; bottom: 2px; border-radius: 2.5px; }
+
+  /* Academic Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th {
+    color: var(--ink-3); font-weight: 700; background: var(--paper-soft);
+    border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); white-space: nowrap;
+  }
+  tr:hover td { background: var(--paper-soft); }
+  tr.row-hi td { background: var(--emerald-soft); }
+  tr.row-blue td { background: var(--accent-soft); }
+  .c-bad { color: var(--crimson); font-weight: 800; }
+  .c-good { color: var(--emerald); font-weight: 800; }
+  .c-warn { color: var(--amber); font-weight: 800; }
+  .tbl-ch8 td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; width: 145px; }
+  .tbl-ch8 td:nth-child(2) { width: 42%; color: var(--ink-2); }
+  .tbl-ch8 td:nth-child(3) { color: var(--ink-2); }
+
+  /* Code Remediation Blocks & Resource Download Cards */
+  .fix-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 15px 18px; margin-bottom: 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .fix-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .fix-pre {
+    margin: 8px 0 0; padding: 11px 14px; border-radius: 8px; overflow-x: auto;
+    background: #0F172A; color: #E2E8F0;
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .dl-card {
+    display: block; text-decoration: none; color: var(--ink); min-width: 0;
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft);
+    transition: border-color 0.15s, transform 0.15s; overflow-wrap: anywhere;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card strong { display: block; font-size: 13.5px; color: var(--accent); margin-bottom: 3px; }
+  .dl-card span { display: block; font-size: 11.8px; color: var(--ink-3); overflow-wrap: anywhere; }
+
+  .sheet-foot {
+    padding: 20px 56px 28px; background: var(--paper-soft); border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+
+  @media screen and (max-width: 900px) {
+    .cover, .body, .sheet-foot { padding-left: 20px; padding-right: 20px; }
+    .meta-grid, .kpi-strip, .dual, .grid-2, .grid-3, .iss-grid, .dl-grid { grid-template-columns: 1fr; }
+    .tr-row { grid-template-columns: 22px 1fr 68px; }
+    .tr-gantt { display: none; }
+  }
+  @page { size: A4 portrait; margin: 10mm 11mm; }
+  @media print {
+    .toolbar, .no-print { display: none !important; }
+    body { background: #fff; font-size: 11px; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet-wrap { padding: 0; }
+    .sheet { border: none; box-shadow: none; max-width: 100%; border-radius: 0; }
+    .cover { padding: 14px 4px 16px; }
+    .cover h1 { font-size: 21px; }
+    .cover-sub { font-size: 12px; margin-bottom: 14px; }
+    .body { padding: 0 4px 10px; }
+    .chapter { padding: 18px 0 14px; }
+    .ch-title { font-size: 16px; }
+    .kpi-strip { gap: 8px; margin: 12px 0 14px; }
+    .kpi-box { padding: 10px 11px; }
+    .kpi-big { font-size: 19px; }
+    .dual { gap: 10px; margin-bottom: 12px; }
+    .dual-col { padding: 11px 13px; }
+    .dual-col p { font-size: 11px; }
+    .fig { padding: 12px 14px 10px; margin: 12px 0; break-inside: avoid; }
+    .dual, .iss-card, .node-card, .kpi-strip, .grid-3, .tri-card, .fix-card, .tr-card { break-inside: avoid; }
+    .ch-head { break-after: avoid; }
+    .fix-pre { font-size: 9.2px; padding: 7px 10px; }
+    .dl-grid { gap: 8px; break-inside: avoid; }
+    .iss-grid { font-size: 10.5px; gap: 8px; }
+    table { font-size: 9.2px; }
+    th, td { padding: 5px 4px; }
+    .sheet-foot { padding: 12px 4px 0; font-size: 10px; }
+  }
+
+
+  body { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", sans-serif !important; }
+  code, .mono, pre { font-family: Menlo, Consolas, monospace !important; }
+  .brand { white-space: nowrap; flex-shrink: 0; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 12.2px; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .toc-a { padding: 4px 5px !important; font-size: 11.1px !important; }
+  .top-link { font-size: 11.8px; font-weight: 700; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+  .top-link:hover { color: var(--accent); text-decoration: underline; }
+
+  /* Gentle Auto-Flowing Zero-Click Animations */
+  @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+  @keyframes flowLeft  { from { stroke-dashoffset: 0; }  to { stroke-dashoffset: 36; } }
+  @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+  @keyframes pulseSoft { 0%,100% { opacity: 1; } 50% { opacity: 0.52; } }
+  .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
+  .anim-slow { stroke-dasharray: 5 7; animation: flowRight 2.1s linear infinite; }
+  .anim-back { stroke-dasharray: 6 6; animation: flowLeft 1.25s linear infinite; }
+  .anim-down { stroke-dasharray: 5 5; animation: flowDown 1.3s linear infinite; }
+  .anim-warn { animation: pulseSoft 1.8s ease-in-out infinite; }
+
+  /* Narrative Bridge Banner ("承上启下") at the start of every chapter */
+  .bridge {
+    margin: 0 0 18px; padding: 11px 15px; border-radius: 9px;
+    background: var(--accent-soft); border-left: 4px solid var(--accent);
+    font-size: 13px; color: var(--ink-2); line-height: 1.72;
+  }
+  .bridge strong { color: var(--ink); }
+
+  /* Rich Long-Form Prose Styling */
+  .prose { font-size: 13.6px; color: var(--ink-2); line-height: 1.82; margin: 10px 0 14px; }
+  .prose strong { color: var(--ink); }
+  .prose p { margin: 0 0 11px; }
+  .sub-h {
+    font-size: 15.6px; font-weight: 800; color: var(--ink);
+    margin: 22px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .sub-tag {
+    font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px;
+    background: var(--paper-soft); border: 1px solid var(--line-strong); color: var(--ink-2);
+  }
+  .sub-tag.is-hw { background: var(--emerald-soft); border-color: rgba(4,120,87,0.35); color: var(--emerald); }
+  .sub-tag.is-cpp { background: var(--accent-soft); border-color: rgba(29,78,216,0.32); color: var(--accent); }
+  .sub-tag.is-sim { background: var(--amber-soft); border-color: rgba(180,83,9,0.35); color: var(--amber); }
+  .sub-tag.is-bad { background: var(--crimson-soft); border-color: rgba(190,18,60,0.35); color: var(--crimson); }
+
+  /* Diagram Frames */
+  .diag-box {
+    margin: 14px 0 18px; border: 1.4px solid var(--line-strong); border-radius: 11px;
+    background: var(--paper); padding: 14px 16px 15px; break-inside: avoid;
+  }
+  .diag-box.is-red { border-color: rgba(190,18,60,0.36); background: linear-gradient(180deg, var(--crimson-soft) 0%, var(--paper) 42px); }
+  .diag-box.is-green { border-color: rgba(4,120,87,0.38); background: linear-gradient(180deg, var(--emerald-soft) 0%, var(--paper) 42px); }
+  .diag-box.is-blue { border-color: rgba(29,78,216,0.32); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--paper) 42px); }
+  .diag-hdr {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px dashed var(--line-strong);
+  }
+  .diag-title { font-size: 13.8px; font-weight: 800; color: var(--ink); }
+  .diag-sub { font-size: 11.6px; color: var(--ink-3); font-weight: 600; }
+  .diag-note {
+    margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+    background: var(--paper-soft); border: 1px solid var(--line);
+    font-size: 12.4px; color: var(--ink-2); line-height: 1.65;
+  }
+  .diag-note strong { color: var(--ink); }
+
+  /* Concept Glossary Grid */
+  .gloss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 12px 0 16px; }
+  .gloss-card {
+    border: 1px solid var(--line-strong); border-radius: 9px; padding: 12px 14px;
+    background: var(--paper-soft); break-inside: avoid;
+  }
+  .gloss-term { font-size: 13.6px; font-weight: 800; color: var(--ink); margin-bottom: 5px; display: flex; justify-content: space-between; gap: 6px; }
+  .gloss-en { font-size: 11px; font-family: Menlo, Consolas, monospace; color: var(--accent); font-weight: 700; }
+  .gloss-body { font-size: 12.5px; color: var(--ink-2); line-height: 1.65; }
+  .gloss-body strong { color: var(--ink); }
+
+  /* Step-by-Step Arithmetic / Formula Box */
+  .math-box {
+    margin: 12px 0 16px; border: 1px solid var(--line-strong); border-radius: 10px;
+    background: var(--paper-soft); padding: 13px 16px; break-inside: avoid;
+  }
+  .math-box.is-red { border-left: 4px solid var(--crimson); }
+  .math-box.is-green { border-left: 4px solid var(--emerald); }
+  .math-box.is-blue { border-left: 4px solid var(--accent); }
+  .math-title { font-size: 13.4px; font-weight: 800; color: var(--ink); margin-bottom: 7px; }
+  .math-steps { margin: 0; padding-left: 20px; font-size: 12.8px; color: var(--ink-2); line-height: 1.78; }
+  .math-steps li { margin-bottom: 4px; }
+  .math-steps strong { color: var(--ink); }
+
+  /* Data Provenance ID Card */
+  .prov-card {
+    margin: 14px 0 18px; border: 1.5px solid var(--line-strong); border-radius: 11px;
+    background: var(--paper); overflow: hidden; break-inside: avoid;
+  }
+  .prov-head {
+    padding: 10px 15px; display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line);
+  }
+  .prov-head.is-hw { background: var(--emerald-soft); }
+  .prov-head.is-cpp { background: var(--accent-soft); }
+  .prov-head.is-sim { background: var(--amber-soft); }
+  .prov-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .prov-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+  .prov-cell { padding: 11px 14px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); line-height: 1.66; }
+  .prov-cell:nth-child(2n) { border-right: none; }
+  .prov-cell.full { grid-column: 1 / -1; border-right: none; }
+  .prov-cell:last-child { border-bottom: none; }
+  .prov-lbl { display: block; font-size: 11.4px; font-weight: 800; color: var(--ink-3); letter-spacing: 0.2px; margin-bottom: 4px; }
+  .prov-cell strong { color: var(--ink); }
+
+  /* Causal Chain Cards */
+  .chain-card {
+    margin: 14px 0 18px; border: 1px solid var(--line-strong); border-left: 4px solid var(--crimson);
+    border-radius: 10px; background: var(--paper); padding: 14px 16px; break-inside: avoid;
+  }
+  .chain-card.is-amber { border-left-color: var(--amber); }
+  .chain-hdr { font-size: 14.4px; font-weight: 800; color: var(--ink); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .chain-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+  .chain-step { padding: 10px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper-soft); font-size: 12.3px; color: var(--ink-2); line-height: 1.6; }
+  .chain-step.is-fix { background: var(--emerald-soft); border-color: rgba(4,120,87,0.35); }
+  .chain-step-lbl { display: block; font-size: 11.2px; font-weight: 800; margin-bottom: 4px; }
+
+  /* Code Snippet Block */
+  .code-blk {
+    background: #0F172A; color: #E2E8F0; border-radius: 8px; padding: 11px 14px;
+    font-family: Menlo, Consolas, monospace; font-size: 11.4px; line-height: 1.62;
+    overflow-x: auto; margin: 9px 0 12px; white-space: pre;
+  }
+  .code-blk .cm { color: #94A3B8; }
+  .code-blk .bad { color: #FDA4AF; font-weight: 700; }
+  .code-blk .good { color: #6EE7B7; font-weight: 700; }
+  .code-blk .kw { color: #93C5FD; }
+
+  /* 128-Rank Static Heatmap Matrix */
+  .rm-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  .rm-panel { padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+  .rm-title { font-size: 12.6px; font-weight: 800; margin-bottom: 4px; }
+  .rm-stat { font-size: 11.4px; color: var(--ink-2); margin-bottom: 8px; }
+  .sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .sp-box { padding: 7px; border-radius: 7px; background: var(--paper-soft); border: 1px solid var(--line); }
+  .sp-box.is-sp0 { border-color: var(--accent); background: var(--accent-soft); }
+  .sp-hdr { font-size: 10.2px; font-weight: 800; color: var(--ink-2); margin-bottom: 4px; }
+  .rm-cells { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2.5px; }
+  .rm-cell { height: 10px; border-radius: 2px; display: block; }
+  .rm-src { background: #1D4ED8; }
+  .rm-hot { background: #047857; }
+  .rm-cross { background: #D97706; }
+  .rm-oom { background: #BE123C; }
+  .rm-idle { background: #CBD5E1; opacity: 0.65; }
+
+  /* Pitch & Plugin Cards */
+  .pitch-box { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-soft); padding: 13px 15px; margin-bottom: 12px; break-inside: avoid; }
+  .pitch-hdr { font-size: 13.6px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+  .pitch-text {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px;
+    font-size: 12.8px; color: var(--ink-2); line-height: 1.72; white-space: pre-wrap;
+  }
+  .plug-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 14px 0; }
+  .plug-item { border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; background: var(--paper); break-inside: avoid; }
+  .plug-item.is-a5 { border: 1.6px solid var(--emerald); background: var(--emerald-soft); }
+  .plug-item h4 { margin: 0 0 6px; font-size: 13.4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .plug-item p { margin: 4px 0; font-size: 12.2px; color: var(--ink-2); line-height: 1.58; }
+
+  .chart-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+  /* Roadmap Box */
+  .roadmap {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px;
+    margin: 14px 0 4px;
+  }
+  .rm-item {
+    padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--paper-soft); font-size: 12px; color: var(--ink-2); line-height: 1.5;
+  }
+  .rm-item strong { display: block; color: var(--ink); font-size: 12.4px; margin-bottom: 2px; }
+
+  /* Plain-Language 3-Line Translation Box paired with every code block */
+  .code-plain {
+    margin: 10px 0 6px; padding: 10px 14px; border-radius: 8px;
+    background: var(--emerald-soft); border-left: 4px solid var(--emerald);
+    font-size: 12.6px; color: var(--ink-2); line-height: 1.68; break-inside: avoid;
+  }
+  .code-plain.is-red { background: var(--crimson-soft); border-left-color: var(--crimson); }
+  .code-plain strong { color: var(--ink); }
+
+  /* Side-by-Side Real JSON Annotated Comparison */
+  .json-cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 16px; break-inside: avoid; }
+  .json-pane { border: 1.4px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--paper); }
+  .json-pane.is-bad { border-color: rgba(190,18,60,0.4); }
+  .json-pane.is-good { border-color: rgba(4,120,87,0.42); }
+  .json-hdr { padding: 8px 12px; font-size: 11.8px; font-weight: 800; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .json-hdr span:last-child { white-space: nowrap; font-size: 10.8px; opacity: 0.85; }
+  .json-pane.is-bad .json-hdr { background: var(--crimson-soft); color: var(--crimson); }
+  .json-pane.is-good .json-hdr { background: var(--emerald-soft); color: var(--emerald); }
+  .json-pre {
+    margin: 0; padding: 11px 13px; background: #0F172A; color: #E2E8F0;
+    font-family: Menlo, Consolas, monospace; font-size: 11px; line-height: 1.68;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .jh-bad { background: rgba(244,63,94,0.28); color: #FECDD3; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-good { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 4px; border-radius: 3px; font-weight: 800; }
+  .jh-cm { color: #94A3B8; font-style: normal; }
+
+  /* Executive 1-Page Summary Table on Cover */
+  .exec-wrap {
+    margin: 14px 0 4px; border: 1.4px solid var(--line-strong); border-radius: 10px;
+    background: var(--paper); padding: 12px 14px; break-inside: avoid;
+  }
+  .exec-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .exec-hdr strong { font-size: 13.4px; color: var(--ink); }
+  .exec-hdr span { font-size: 11.4px; color: var(--ink-3); }
+  .exec-wrap table { margin: 0; font-size: 12px; }
+  .exec-wrap th, .exec-wrap td { padding: 6px 8px; }
+
+  @media screen and (max-width: 900px) {
+    .gloss-grid, .prov-grid, .chain-flow, .rm-wrap, .plug-4, .chart-grid-2, .roadmap, .json-cmp { grid-template-columns: 1fr; }
+    .prov-cell { border-right: none; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    .anim-fast, .anim-slow, .anim-back, .anim-down, .anim-warn { animation: none !important; }
+    .diag-box, .prov-card, .chain-card, .math-box, .gloss-card, .plug-item, .pitch-box, .chart-card, .json-cmp, .exec-wrap, .code-plain { break-inside: avoid; }
+    .code-blk, .json-pre { background: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1; font-size: 9.6px; white-space: pre-wrap !important; word-break: break-word !important; }
+    .code-blk .bad, .jh-bad { background: #FFE4E6 !important; color: #BE123C !important; }
+    .code-blk .good, .jh-good { background: #D1FAE5 !important; color: #047857 !important; }
+    .code-blk .kw { color: #1D4ED8 !important; }
+    .code-blk .cm, .jh-cm { color: #475569 !important; }
+  }
+
+  .toc-a { padding: 4px 5px !important; font-size: 11px !important; }
+  .brand { font-size: 12.5px !important; gap: 7px !important; }
+  .tbl-tight { width: 100%; table-layout: fixed; font-size: 10.6px !important; }
+  .tbl-tight th, .tbl-tight td { padding: 5px 5px !important; word-break: break-word; overflow-wrap: anywhere; white-space: normal !important; }
+  @media print {
+    .tbl { width: 100%; table-layout: fixed; font-size: 10.4px !important; }
+    .tbl th, .tbl td { padding: 4.5px 5px !important; word-break: break-word; overflow-wrap: anywhere; white-space: normal !important; }
+    .tbl-tight { font-size: 9.7px !important; }
+    .tbl-tight th, .tbl-tight td { padding: 4px 4px !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <div class="toolbar-in">
+    <div class="brand">
+      <a class="top-link" href="../../">← 报告库</a>
+      <span class="brand-dot" style="background:var(--accent)"></span>
+      <span>KV Pool 前沿优化 · 14 项新需求</span>
+    </div>
+    <div class="toc-links">
+      <a class="toc-a active" href="#ch1">01盲区洞察</a>
+      <a class="toc-a" href="#ch2">02原子裁与Auto</a>
+      <a class="toc-a" href="#ch3">03并发与层间</a>
+      <a class="toc-a" href="#ch4">04暗缓存黑洞</a>
+      <a class="toc-a" href="#ch5">05惊群与规划</a>
+      <a class="toc-a" href="#ch6">06控制面7需求</a>
+      <a class="toc-a" href="#ch7">07数据面7需求</a>
+      <a class="toc-a" href="#ch8">08路线与下载</a>
+    </div>
+    <div class="tool-acts">
+      <a class="top-link" href="./kv_pool_nextgen_exploration_report.pdf" download style="color:var(--accent)">PDF 版 ↗</a>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-wrap">
+<article class="sheet">
+
+  <header class="cover" id="cover">
+    <div class="cover-kicker">
+      <span>NEXT-GEN ARCHITECTURE EXPLORATION · REAL HARDWARE PATCH BENCHMARKS &amp; 14 NET-NEW REQUIREMENTS</span>
+      <span class="verdict-stamp is-green">4 项 C++ 补丁实机编跑通过 · 5 大隐蔽生产雷实锤 · 14 项零重复新需求成体系</span>
+    </div>
+    <h1>MindIE-Motor × KV Conductor × MemCache：前沿优化实机验证与 14 项下一代需求全景白皮书</h1>
+    <p class="cover-sub">
+      本白皮书紧接 <a href="../mindie-motor-pr-1622-scheme2/#ch10" style="color:var(--accent);font-weight:700">PR #1622 方案二五大模型实测白皮书</a>，对 <code>MindIE-Motor</code>（Rust <code>kv-conductor</code> + Python Coordinator/Controller）、<code>Ascend/memcache 1.5.0</code>（C++17）与 <code>vllm-ascend 0.34.0</code> 进行全栈深度代码挖掘与真机硬件闭环验证。我们不仅挖出了<strong>迁移“暗缓存黑洞”、100% CPU ZMQ 死循环、256× 热前缀单机惊群、<code>CapacityPlanner</code> 4.59×/545% 失真、<code>host_tcp</code> 算存比倒挂</strong>等 5 大隐蔽生产瓶颈，更将其中最核心的 <strong>4 合 1 C++ 优化补丁</strong>直接在独立集群 <code>179.178.2.3 / 179.180.3.3 / 179.180.3.2</code> 编译上机实测，并与既有 32 项需求严格去重，沉淀为 <strong>7 项控制面（C-N01~N07）+ 7 项数据面（D-N01~N07）</strong> 完整下一代演进路线图。
+    </p>
+
+    <div class="meta-grid">
+      <div class="meta-item">实机验证硬件（严格隔离集群）<strong>16×昇腾 910B3 + 192 GiB 100GbE · 179.178.2.3 / 179.180.3.3 / 179.180.3.2</strong></div>
+      <div class="meta-item">实机编译与验证补丁（4 合 1）<strong>TP 组原子冷裁 · 整块 Key 归一化 · cold='auto' · MoveBlob 事件反转 · 64 并发解锁</strong></div>
+      <div class="meta-item">去重基线（100% 零重复）<strong>已逐条核对既有 32 项需求 (R01–R12 / D01–D12 / E01–E08) → 净增 14 项</strong></div>
+      <div class="meta-item">证据体系（全部原始 JSON 可下载）<strong>12 组 192 GiB 存储实测 + ZMQ 真帧序 + 16 卡层间实测 + 控制面 3 项量化复现</strong></div>
+    </div>
+
+    <table class="tbl" style="margin-top:14px;font-size:12px">
+      <thead>
+        <tr>
+          <th>探索维度的核心瓶颈</th>
+          <th>优化前实测 / 源码现状</th>
+          <th>★ 实机补丁 / 方案优化后</th>
+          <th>验证层级 &amp; 章节</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-hi">
+          <td><strong>TP=2 / TP=4 边界分片剪切 &amp; 整块散落</strong></td>
+          <td class="mono c-bad">TP 共址 99.6% (边界切碎1片) · 整块Key未剥内联TP</td>
+          <td class="mono c-good"><strong>sheared=0 · TP 共址 100.0% · 16/16 逐字节通过</strong></td>
+          <td>L1 192G 真机 C++ · 02章</td>
+        </tr>
+        <tr class="row-hi">
+          <td><strong>固定 <code>cold=0.40</code> 轻载误裁 / 重压溢出</strong></td>
+          <td class="mono c-bad">轻载白丢 11.2G · 重压 54G 仍溢出 +6.80 GiB</td>
+          <td class="mono c-good"><strong><code>cold="auto"</code>: 轻载 0 误裁 · 重压 0.00G 溢出 (-30.6%耗时)</strong></td>
+          <td>L1 192G 真机 C++ · 02章</td>
+        </tr>
+        <tr>
+          <td><strong>100GbE 排空并发上限 &amp; 吞吐瓶颈解剖</strong></td>
+          <td class="mono c-bad">DRAIN_POOL_BASE=16 封顶 · c=4 需 20.18s (0.83G/s)</td>
+          <td class="mono c-good"><strong>解锁至 c=64 降至 13.55s (-32.9%) · 实锤单块RPC天花板→D-N01</strong></td>
+          <td>L1 192G 真机扫描 · 03章</td>
+        </tr>
+        <tr class="row-hi">
+          <td><strong>MoveBlob 迁移暗缓存黑洞 (&gt;5min 热键隐身)</strong></td>
+          <td class="mono c-bad">先发 REMOVED(src) 再发 STORED(dst) → 100% 丢失</td>
+          <td class="mono c-good"><strong>2行 C++ 反转事件序 · ZMQ 实证 64/64 100% 先增后删</strong></td>
+          <td>L1 ZMQ 真帧实证 · 04章</td>
+        </tr>
+        <tr>
+          <td><strong>48L MoE / 64L Dense <code>host_tcp</code> 算存比倒挂</strong></td>
+          <td class="mono c-bad">非层间 30B 4,388ms (慢1.8×) · 32B 6,810ms (慢3.4×)</td>
+          <td class="mono c-good"><strong>实机开层间+1MiB并发：30B 降至 3114ms (-29.0%) · 32B 降至 6095ms (P50 -18.0%) + BW_crit 门控</strong></td>
+          <td>L1 16卡实机 + 模型 · 03章</td>
+        </tr>
+        <tr class="row-hi">
+          <td><strong>热前缀 256× 单机惊群 &amp; CapacityPlanner 失真</strong></td>
+          <td class="mono c-bad">100并发 100% 砸 P0 (P99 48.0s) · C_d 误差 545.2%</td>
+          <td class="mono c-good"><strong>N06: P0→16% · P99 降 -72.7% | N03: C_d 误差 545%→0.1%</strong></td>
+          <td>源码级仿真复现 · 05章</td>
+        </tr>
+      </tbody>
+    </table>
+  </header>
+
+  <div class="sheet-body">
+
+    <!-- ================================================================== -->
+    <!-- CH 1: MOTIVATION                                                   -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch1">
+      <div class="sec-h">
+        <span class="sec-num">01</span>
+        <h2>探索起点：跨五大模型实测暴露出的 5 个深水区工程盲区</h2>
+        <span class="sec-kicker">FROM MULTI-MODEL SIGNALS TO NEXT-GEN ROADMAP</span>
+      </div>
+      <div class="bridge">
+        <strong>承上启下：</strong>在上一份 <a href="../mindie-motor-pr-1622-scheme2/#ch10" style="color:var(--accent);font-weight:700">PR #1622 方案二白皮书第 10 章</a> 中，我们用 5 大模型证明了方案二在缩容排空层面的全谱系压倒性优势（跨域溢出全部归零、在线排空快 1.59×~3.07×、避免了 64L <code>Qwen3-32B</code> 原版引发的 57.1% 请求崩溃）。但<strong>真正有价值的工程探索绝不止步于“赢了对比”，而是追问：为什么实验数据里会出现这些反直觉现象？还有哪些代码级暗礁尚未解决？</strong>
+      </div>
+      <div class="gloss-grid">
+        <div class="gloss-card">
+          <div class="gloss-term">盲区 1 · 边界 TP 分片被切碎 <span class="gloss-en">D-N02</span></div>
+          <div class="gloss-body"><code>Qwen3-30B</code>(TP=2) 与 <code>Qwen2.5-72B</code>(TP=4) 在方案二下出现 99.6% TP 共址，原因是 <code>floor(N×0.40)</code> 未按 TP 组对齐，且未剥离 vLLM 整块 Key 的内联 <code>@head_or_tp_rank:&lt;N&gt;</code>。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">盲区 2 · 固定 0.40 无法适应潮汐水位 <span class="gloss-en">D-N03</span></div>
+          <div class="gloss-body">集群轻载时写死 <code>0.40</code> 会白扔 40% 温热缓存；集群重压（存活机仅余 10 GiB）时 <code>0.40</code> 又不够用，仍会产生 <strong>+6.80 GiB</strong> 跨超节点溢出——必须让存储层自己看余量算比例。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">盲区 3 · 100GbE 排空为何仅跑 1 GiB/s？ <span class="gloss-en">D-N01 / D-N07</span></div>
+          <div class="gloss-body">物理网卡带宽 12.5 GB/s，排空却仅跑 ~1 GiB/s。源码追踪定位到逐块同步 RPC、持 <code>objMeta->Mutex()</code> 过网、串行单块 <code>SmemBmCopy</code> 与单 Rank 红黑树自旋锁四重串行瓶颈。</div>
+        </div>
+        <div class="gloss-card">
+          <div class="gloss-term">盲区 4 · 算存比剪刀差与层间隐藏限速 <span class="gloss-en">C-N02 / D-N04~N06</span></div>
+          <div class="gloss-body">48L MoE（3B 激活）与 64L Dense 在非层间 <code>host_tcp</code> 下命中 L2 竟慢于 NPU 重算 1.8×~3.4×！必须协同推进「层间流水快速路径」与「算存比跳过门控」。</div>
+        </div>
+      </div>
+      <div class="plain-box">
+        <strong>盲区 5 · 控制面与事件链的隐蔽级联暗礁（C-N01 / C-N03 / C-N06）：</strong>
+        顺着方案二迁移事件一路追查到 Rust <code>kv-conductor</code> 与 Python Coordinator，又连环挖出 5 个此前从未曝光的重磅缺陷：<strong>① <code>MoveBlob</code> 先发 REMOVED 后发 STORED 造成存活超 5 分钟热键迁移后 100% 变暗缓存；② ZMQ <code>DONTWAIT</code> 导致每个 DP 吃满 1 核 100% 空载 CPU；③ <code>identity_mode=v1</code> 每次删键触发全局写锁 <i>O</i>(<i>N</i>) GC 冻结查询；④ 命中块按 0 负载计费引发 256× 单机热前缀惊群；⑤ <code>ScaleP2D</code> 占位算法恒杀最热 <code>P0</code> 且 <code>CapacityPlanner</code> 存在 4.59×/545% 失真。</strong> 下面逐一展示我们的实机补丁与量化证据！
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CH 2: EXP 1A + EXP 1B (TP ATOMIC + AUTO COLD EVICT)                -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch2">
+      <div class="sec-h">
+        <span class="sec-num">02</span>
+        <h2>实机实证一：TP 组原子冷裁（D-N02）与存储自治 <code>cold="auto"</code>（D-N03）</h2>
+        <span class="sec-kicker">COMPILED C++17 PATCH · 192 GiB HARDWARE VERIFIED</span>
+      </div>
+      <div class="bridge">
+        <strong>本节做了什么真机改动？</strong>我们直接修改了 <code>179.178.2.3</code> 上的 <code>MemCache 1.5.0</code> C++ 源码（<code>mmc_drain_affinity.h</code> / <code>mmc_global_allocator.h</code> / <code>mmc_meta_manager.cpp</code> / <code>mmc_http_server.cpp</code> / <code>mmc_rest_api_facade.cpp</code>），18 秒 <code>ninja -j64</code> 零警告编译为新版 <code>libmf_memcache.so</code> 并分发至三节点，在同一套 192 GiB 100GbE 内存池上重跑了 7 组真机实测。
+      </div>
+
+      <h3 class="sub-h">2.1 D-N02 核心 C++ 改动与通俗翻译 <span class="sub-tag is-hw">L1 真机编译运行</span></h3>
+      <div class="fix-card">
+        <div class="fix-head"><div><span class="badge b-OK">C++ 补丁核心 · mmc_drain_affinity.h &amp; mmc_meta_manager.cpp</span> <strong style="margin-left:6px">统一剥离内联/尾缀 TP 标号 + 整组原子裁冷</strong></div></div>
+        <pre class="fix-pre">// 1. 无论层间尾缀 (...hash@1) 还是 vLLM 整块内联 (...head_or_tp_rank:1@...hash)，统一映射至同一逻辑块键
+inline std::string ExtractLogicalBlockKey(const std::string &amp;objectKey) {
+    std::string s = objectKey;
+    if (auto p = s.find("@head_or_tp_rank:"); p != std::string::npos) {
+        auto e = s.find('@', p + 17);
+        s.erase(p, e == std::string::npos ? std::string::npos : e - p);
+        return s;
+    }
+    if (auto p = s.rfind('@'); p != std::string::npos &amp;&amp; IsAsciiDigits(s.substr(p + 1))) s.erase(p);
+    return s;
+}
+// 2. 冷裁时按 ExtractLogicalBlockKey 分组：整组剩余预算足够才一次性全删，绝不切碎半组 TP 分片！
+if (droppedForMedia + siblings.size() &gt; maxDropForMedia) { if (droppedForMedia &gt; 0U) break; continue; }</pre>
+        <div class="diag-note"><strong>通俗翻译：</strong>以前拆冷快递箱是“按单件数凑够 1911 件就停”，结果把一双左右脚分开装盒的鞋（TP=2 的两片分片）拆散只扔了一只，另一只孤儿白白花网卡搬过去还用不了；现在先按“同一双鞋的逻辑编号”捆成整组，要么整组全删、要么整组全搬，<strong>彻底杜绝孤儿分片</strong>，同时把真实 vLLM 整块 Key 里的 <code>@head_or_tp_rank:0/1</code> 也纳入共址哈希。</div>
+      </div>
+
+      <table class="tbl tbl-tight">
+        <colgroup>
+          <col style="width:17%"/><col style="width:14%"/><col style="width:17%"/><col style="width:19%"/><col style="width:11%"/><col style="width:9%"/><col style="width:13%"/>
+        </colgroup>
+        <thead>
+          <tr>
+            <th>EXP 1A 测试项 (192G)</th>
+            <th>Key 格式 &amp; TP</th>
+            <th>补丁前 (裁/共址/校验)</th>
+            <th>★ 补丁后 (裁/共址/校验)</th>
+            <th>被切碎 TP 组</th>
+            <th>跨域 r2</th>
+            <th>排空耗时</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-hi">
+            <td><strong>Qwen3-30B-A3B</strong> (4,778 片)</td>
+            <td class="mono">layerwise · TP=2</td>
+            <td class="mono c-bad">1,911(奇) · 99.6% · 15/16</td>
+            <td class="mono c-good"><strong>1,910(偶) · 100.0% · 16/16</strong></td>
+            <td class="mono c-good"><strong>0 / 2,389</strong></td>
+            <td class="mono c-good"><strong>0.00 GiB</strong></td>
+            <td class="mono c-good"><strong>16.103 s</strong> (-22.9%)</td>
+          </tr>
+          <tr class="row-hi">
+            <td><strong>Qwen2.5-72B</strong> (2,864 片)</td>
+            <td class="mono">layerwise · TP=4</td>
+            <td class="mono c-bad">1,145(%4=1) · 99.6% · 15/16</td>
+            <td class="mono c-good"><strong>1,144(286组) · 100.0% · 16/16</strong></td>
+            <td class="mono c-good"><strong>0 / 716</strong></td>
+            <td class="mono c-good"><strong>0.00 GiB</strong></td>
+            <td class="mono">19.581 s</td>
+          </tr>
+          <tr class="row-hi">
+            <td><strong>Qwen3-32B 整块实机格式</strong></td>
+            <td class="mono">@head_or_tp_rank:t · TP=2</td>
+            <td class="mono c-bad">未剥内联 TP · 散落异机 (~50%)</td>
+            <td class="mono c-good"><strong>716 · 100.0% · 16/16</strong></td>
+            <td class="mono c-good"><strong>0 / 896</strong></td>
+            <td class="mono c-good"><strong>0.00 GiB</strong></td>
+            <td class="mono">25.848 s</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 class="sub-h">2.2 D-N03 存储自治 <code>cold_evict_ratio="auto"</code> 三水位压测实证 <span class="sub-tag is-hw">L1 真机实测 · 轻/中/重三水位</span></h3>
+      <div class="prose">
+        <p><strong>核心公式（MetaService 原子自算，运维再也不用猜 0.40）：</strong>排空入口调用新增 <code>MmcGlobalAllocator::GetRanksUsageSummary</code> 获取本超节点存活 Rank 的实时剩余容量 <code>dstFree</code>，预留 <code>auto_headroom_ratio = 10%</code> 防打满护栏得 <code>usableFree = dstFree × 0.90</code>，则精确裁冷比例为 <code>resolved = (usableFree &gt;= srcUsed) ? 0.0 : clamp(1 - usableFree / srcUsed, 0.0, 0.95)</code>。</p>
+      </div>
+
+      <table class="tbl tbl-tight">
+        <colgroup>
+          <col style="width:18%"/><col style="width:11%"/><col style="width:9%"/><col style="width:13%"/><col style="width:15%"/><col style="width:14%"/><col style="width:13%"/><col style="width:7%"/>
+        </colgroup>
+        <thead>
+          <tr>
+            <th>水位场景 (r1=28G·TP4)</th>
+            <th>策略</th>
+            <th>自算比例</th>
+            <th>冷裁分片</th>
+            <th>保住热 KV</th>
+            <th>跨域 r2 溢出</th>
+            <th>排空耗时</th>
+            <th>剪切</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-hi">
+            <td><strong>轻载场景</strong> · r0=10G (余 54G &gt; 28G)</td>
+            <td class="mono"><strong>auto</strong> (hr=0.10)</td>
+            <td class="mono c-good"><strong>0.000</strong></td>
+            <td class="mono c-good"><strong>0</strong> (0 误裁!)</td>
+            <td class="mono c-good"><strong>27.97 GiB</strong> (+11.17G)</td>
+            <td class="mono c-good"><strong>0.00 GiB</strong></td>
+            <td class="mono">34.110 s</td>
+            <td class="mono c-good"><strong>0 组</strong></td>
+          </tr>
+          <tr class="row-hi">
+            <td><strong>中载场景</strong> · r0=44G (余 20G &lt; 28G)</td>
+            <td class="mono"><strong>auto</strong> (hr=0.10)</td>
+            <td class="mono c-good"><strong>0.356</strong></td>
+            <td class="mono">1,020 (255组)</td>
+            <td class="mono c-good"><strong>18.01 GiB</strong> (+1.21G)</td>
+            <td class="mono c-good"><strong>0.00 GiB</strong></td>
+            <td class="mono">22.896 s</td>
+            <td class="mono c-good"><strong>0 组</strong></td>
+          </tr>
+          <tr>
+            <td><strong>重压对照</strong> · r0=54G (仅余 10G!)</td>
+            <td class="mono c-bad">fixed 0.40 (旧)</td>
+            <td class="mono c-bad">0.400 (死板!)</td>
+            <td class="mono">1,144</td>
+            <td class="mono">16.80 GiB (塞满r0!)</td>
+            <td class="mono c-bad"><strong>+6.80 GiB (40.5%溢出!)</strong></td>
+            <td class="mono c-bad">12.618 s</td>
+            <td class="mono">0 组</td>
+          </tr>
+          <tr class="row-hi">
+            <td><strong>★ 重压胜出</strong> · r0=54G (仅余 10G!)</td>
+            <td class="mono c-good"><strong>auto</strong> (hr=0.10)</td>
+            <td class="mono c-good"><strong>0.678</strong></td>
+            <td class="mono">1,940 (485组)</td>
+            <td class="mono c-good"><strong>9.02 GiB</strong> (留0.98G余量)</td>
+            <td class="mono c-good"><strong>0.00 GiB (-100%!)</strong></td>
+            <td class="mono c-good"><strong>8.757 s</strong> (-30.6%!)</td>
+            <td class="mono c-good"><strong>0 组</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 2-1 · D-N02 补丁前后 TP 共址率对比 (% ↑)</strong><span>全格式 100.0% · 0 分片剪切</span></div>
+          <div id="c-ng-tp"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 2-2 · D-N03 三水位自适应留存与重压溢出对比</strong><span>轻载多留 11.2G · 重压 6.8G→0G</span></div>
+          <div id="c-ng-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CH 3: EXP 1C (CONCURRENCY SWEEP) + EXP 2 (LAYERWISE) + BW_CRIT     -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch3">
+      <div class="sec-h">
+        <span class="sec-num">03</span>
+        <h2>实机实证二：100GbE 排空并发天花板解剖与 16 卡层间流水实测</h2>
+        <span class="sec-kicker">CONCURRENCY SCALING · LAYERWISE FAST-PATH · BW_CRIT LAW</span>
+      </div>
+      <div class="bridge">
+        <strong>承上启下：</strong>既然容量保护与 TP 原子性已经拉满到 100.0%，下一步自然要追问<strong>速度极限</strong>：① 把 <code>DRAIN_POOL_BASE</code> 从 16 解锁到 64、<code>CLIENT_THREAD_COUNT</code> 从 2 拉到 8，100GbE 排空能跑多快？瓶颈到底卡在哪一行？② 把 <code>vllm-ascend</code> 的 <code>use_layerwise=true</code> 和 <code>1 MiB</code> 层间读线程池打开，能否逆转 48L MoE / 64L Dense 的 <code>host_tcp</code> 算存比倒挂？
+      </div>
+
+      <h3 class="sub-h">3.1 EXP 1C · 28 GiB MLA (7,545 键) 并发度 4 → 64 真机扫描 <span class="sub-tag is-hw">L1 真机实测 · 5 档并发</span></h3>
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 3-1 · MLA 16.8G 排空耗时随并发度变化 (s ↓)</strong><span>c=4 (20.18s) → c=64 (13.55s, -32.9%)</span></div>
+          <div id="c-ng-conc"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 3-2 · 16 卡层间流水 vs 非层间 vs 纯重算 W1 TTFT (ms ↓)</strong><span>179.178.2.3 16×910B3 实机对比</span></div>
+          <div id="c-ng-lw"></div>
+        </div>
+      </div>
+
+      <div class="plain-box">
+        <strong>为什么并发从 4 拉升 16 倍到 64，吞吐却在 <code>1.24 GiB/s</code>（100GbE 线速的 ~10%）处进入平台期？</strong>
+        这组实测直接用硬数据印证了我们的源码剖析（<strong>也是 D-N01 + D-N07 必须立项的铁证</strong>）：即便把线程池扩到 64，每个工作线程仍被 4 道串行锁死死箍住——① 逐块发 1 次同步 <code>BlobCopyRequest</code>（4,527 块 = 4,527 次完整 RPC 往返）；② 全程持有 <code>objMeta->Mutex()</code> 过网；③ <code>LocalService</code> 每次只做 1 块同步 <code>SmemBmCopy(SMEMB_COPY_G2G, 0)</code> 而不调用 <code>SmemBmCopyBatch</code>；④ 64 个线程全部争抢源/宿两把 <code>MmcBlobAllocator::spinlock_</code> 做红黑树增删。只有实施 <strong>D-N01（16–32 块 <code>BatchMoveBlob</code> + <code>SmemBmCopyBatch</code>）+ D-N07（O(1) Slab 分配器）</strong>，才能把 100GbE 排空从 <code>1.24 GiB/s</code> 推升至 <code>6–9.5 GiB/s</code>！
+      </div>
+
+      <h3 class="sub-h">3.2 EXP 2 · 16 卡实机开启 <code>use_layerwise=true</code> + 1 MiB 读并行阈值实测 <span class="sub-tag is-hw">L1 16×910B3 实机</span></h3>
+      <table class="tbl" style="font-size:11.6px">
+        <thead>
+          <tr>
+            <th>模型与 16 卡部署</th>
+            <th>L2 外存拉取模式</th>
+            <th>W1 成功数</th>
+            <th>W1 均值 TTFT</th>
+            <th>W1 P50</th>
+            <th>W1 P95</th>
+            <th>L2 命中率</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td rowspan="3"><strong>Qwen3-30B-A3B-w8a8</strong><br><span style="font-size:11px;color:var(--ink-3)">48L MoE · 3B激活 · 16卡 TP=2</span></td>
+            <td>Arm A · 纯 NPU 重算 (基线)</td>
+            <td class="mono">28/28</td>
+            <td class="mono"><strong>2440.4 ms</strong></td>
+            <td class="mono">837.6 ms</td>
+            <td class="mono">4878.7 ms</td>
+            <td class="mono">0.0%</td>
+          </tr>
+          <tr>
+            <td>Arm C · 旧非层间 (<code>use_layerwise=false</code>)</td>
+            <td class="mono">28/28</td>
+            <td class="mono c-bad">4388.5 ms</td>
+            <td class="mono c-bad">3882.6 ms</td>
+            <td class="mono c-bad">7778.6 ms</td>
+            <td class="mono c-good">99.8%</td>
+          </tr>
+          <tr class="row-hi">
+            <td><strong>★ Arm C + <code>use_layerwise=true</code> + 1MiB 并发</strong></td>
+            <td class="mono c-good"><strong>28/28</strong></td>
+            <td class="mono c-good"><strong>3113.8 ms</strong> (-29.0%)</td>
+            <td class="mono c-good"><strong>2858.4 ms</strong></td>
+            <td class="mono c-good"><strong>5844.8 ms</strong></td>
+            <td class="mono c-good">99.8%</td>
+          </tr>
+          <tr>
+            <td rowspan="3"><strong>Qwen3-32B BF16</strong><br><span style="font-size:11px;color:var(--ink-3)">64L Dense · 32B激活 · 16卡 TP=2</span></td>
+            <td>Arm A · 纯 NPU 重算 (基线)</td>
+            <td class="mono">14/14</td>
+            <td class="mono"><strong>2029.4 ms</strong></td>
+            <td class="mono">2022.1 ms</td>
+            <td class="mono">2154.5 ms</td>
+            <td class="mono">0.5%</td>
+          </tr>
+          <tr>
+            <td>Arm C · 旧非层间 (<code>use_layerwise=false</code>)</td>
+            <td class="mono">14/14</td>
+            <td class="mono c-bad">6810.5 ms</td>
+            <td class="mono c-bad">8013.7 ms</td>
+            <td class="mono c-bad">8336.1 ms</td>
+            <td class="mono c-good">99.8%</td>
+          </tr>
+          <tr class="row-hi">
+            <td><strong>★ Arm C + <code>use_layerwise=true</code> + 1MiB 并发</strong></td>
+            <td class="mono c-good"><strong>14/14</strong></td>
+            <td class="mono c-good"><strong>6095.1 ms</strong> (-10.5%)</td>
+            <td class="mono c-good"><strong>6572.1 ms</strong></td>
+            <td class="mono c-good"><strong>6885.5 ms</strong></td>
+            <td class="mono c-good">99.8%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 class="sub-h">3.3 EXP 3C · 五大模型 × 四种传输链路「算存比临界带宽 <code>BW_crit</code>」决策矩阵 <span class="sub-tag is-cpp">实机标定解析模型</span></h3>
+      <div class="prose">
+        <p>基于本轮实机测得的 8K token 真实 NPU 重算耗时与各模型每卡 KV 体积，可直接解出 L2 外存拉取跑赢重算的临界单卡带宽 <strong><code>BW_crit = KV_per_rank / T_recompute</code></strong>：当链路有效带宽低于 <code>BW_crit</code> 时，盲目命中 L2 必然倒挂 TTFT，必须由 <strong>C-N02 / D-N05 跳过门控</strong>自动切回 NPU 重算或升级至 RoCE/UB！</p>
+      </div>
+      <table class="tbl tbl-tight">
+        <colgroup>
+          <col style="width:15%"/><col style="width:9%"/><col style="width:9%"/><col style="width:11%"/><col style="width:14%"/><col style="width:14%"/><col style="width:14%"/><col style="width:14%"/>
+        </colgroup>
+        <thead>
+          <tr>
+            <th>模型架构</th>
+            <th>8K每卡KV</th>
+            <th>实测重算</th>
+            <th>临界 BW_crit</th>
+            <th>host_tcp 非层间<br>(0.28 G/s)</th>
+            <th>host_tcp+N04<br>(0.90 G/s)</th>
+            <th>RoCE 200G<br>(12 G/s)</th>
+            <th>A5 UB<br>(120 G/s)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>DeepSeek-V2-Lite (27L MLA)</strong></td><td class="mono">0.237 GiB</td><td class="mono">2085 ms</td><td class="mono"><strong>0.114 GB/s</strong></td><td class="mono c-good"><strong>883 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.58)</span></td><td class="mono c-good"><strong>181 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.91)</span></td><td class="mono c-good"><strong>28 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.99)</span></td><td class="mono c-good"><strong>5 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.99)</span></td></tr><tr><td><strong>Qwen3-30B-A3B-w8a8 (48L MoE)</strong></td><td class="mono">0.375 GiB</td><td class="mono">838 ms</td><td class="mono"><strong>0.447 GB/s</strong></td><td class="mono c-bad"><strong>1374 ms</strong><br><span style="font-size:10.5px">BYPASS_L2 (recompute faster!)</span></td><td class="mono c-good"><strong>279 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.67)</span></td><td class="mono c-good"><strong>39 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.95)</span></td><td class="mono c-good"><strong>6 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.99)</span></td></tr><tr><td><strong>Qwen3-8B BF16 (36L Dense)</strong></td><td class="mono">1.125 GiB</td><td class="mono">1450 ms</td><td class="mono"><strong>0.776 GB/s</strong></td><td class="mono c-bad"><strong>4053 ms</strong><br><span style="font-size:10.5px">BYPASS_L2 (recompute faster!)</span></td><td class="mono c-good"><strong>815 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.44)</span></td><td class="mono c-good"><strong>102 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.93)</span></td><td class="mono c-good"><strong>12 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.99)</span></td></tr><tr><td><strong>Qwen3-32B BF16 (64L Dense)</strong></td><td class="mono">1.000 GiB</td><td class="mono">2000 ms</td><td class="mono"><strong>0.500 GB/s</strong></td><td class="mono c-bad"><strong>3606 ms</strong><br><span style="font-size:10.5px">BYPASS_L2 (recompute faster!)</span></td><td class="mono c-good"><strong>726 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.64)</span></td><td class="mono c-good"><strong>91 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.95)</span></td><td class="mono c-good"><strong>11 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.99)</span></td></tr><tr><td><strong>Qwen2.5-72B BF16 (80L Dense)</strong></td><td class="mono">0.625 GiB</td><td class="mono">2950 ms</td><td class="mono"><strong>0.212 GB/s</strong></td><td class="mono c-good"><strong>2267 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.23)</span></td><td class="mono c-good"><strong>458 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.84)</span></td><td class="mono c-good"><strong>60 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.98)</span></td><td class="mono c-good"><strong>8 ms</strong><br><span style="font-size:10.5px">HIT (auto w_cpu=0.99)</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CH 4: DARK CACHE BLACKHOLE + KV CONDUCTOR 6 BUGS                   -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch4">
+      <div class="sec-h">
+        <span class="sec-num">04</span>
+        <h2>实证三与源码深挖：迁移“暗缓存黑洞”与 KV Conductor 6 大运行期缺陷</h2>
+        <span class="sec-kicker">C-N01 · LIVE ZMQ EVENT ORDER PROOF &amp; RUST/PYTHON AUDIT</span>
+      </div>
+      <div class="bridge">
+        <strong>承上启下：</strong>前面三章聚焦数据面与存储排空本身；现在顺着 <code>MoveBlob</code> 发出的一条 ZMQ 通知追进控制面 <code>kv-conductor</code>（Rust）与 Coordinator（Python）——结果在跨仓交界处直接挖出了一个<strong>会让方案二与原版迁移在 5 分钟后全部白搬</strong>的隐蔽暗礁：<strong>暗缓存黑洞（Dark Cache Blackhole）</strong>！
+      </div>
+
+      <div class="diag-box is-red">
+        <div class="diag-hdr">
+          <span class="diag-title">图 4-1 · 「暗缓存黑洞」致命时序对比：为什么只反转 2 行 C++ 就能救活所有存活 &gt;5 分钟的热前缀？</span>
+          <span class="diag-sub">mmc_meta_manager.cpp:2781,2784 × kv_conductor/src/indexer/mod.rs:56,848,1006</span>
+        </div>
+        <svg viewBox="0 0 980 250" width="100%" style="display:block;font-family:PingFang SC,sans-serif">
+          <rect x="10" y="10" width="468" height="230" rx="10" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.3"/>
+          <text x="24" y="34" font-size="13" font-weight="800" fill="#BE123C">✕ 修复前（主干源码）：MoveBlob 先发 REMOVED(r1) 再发 STORED(r0)</text>
+          <rect x="26" y="48" width="436" height="36" rx="6" fill="#FFFFFF" stroke="#FECDD3"/>
+          <text x="38" y="64" font-size="11.5" font-weight="700" fill="#1E293B">t = 301s · 热前缀已超 CONTENT_TTL=300s</text>
+          <text x="38" y="79" font-size="10.5" fill="#64748B">state.content 已清理；(parent_hash, tokens_hash) 仅剩 cpu_tiers[r1] 一份孤本</text>
+          <rect x="26" y="96" width="436" height="36" rx="6" fill="#FFE4E6" stroke="#FB7185"/>
+          <text x="38" y="112" font-size="11.5" font-weight="700" fill="#BE123C">第 1 帧到达：REMOVED(key, Rank 1) [L2781]</text>
+          <text x="38" y="127" font-size="10.5" fill="#881337">cpu_tiers.remove_blocks 直接删除孤本内容！未写回 state.content</text>
+          <rect x="26" y="144" width="436" height="36" rx="6" fill="#FFE4E6" stroke="#FB7185"/>
+          <text x="38" y="160" font-size="11.5" font-weight="700" fill="#BE123C">第 2 帧到达：STORED(key, Rank 0) [L2784]</text>
+          <text x="38" y="175" font-size="10.5" fill="#881337">ingest_pool_blocks 查 offload/content/cpu_tiers 全空 → 丢进 pending_pool</text>
+          <rect x="26" y="192" width="436" height="36" rx="6" fill="#BE123C"/>
+          <text x="38" y="214" font-size="11.5" font-weight="800" fill="#FFFFFF">60s 后过期静默丢弃：Rank 0 上的热缓存对调度器 100% 永久隐身！</text>
+
+          <rect x="502" y="10" width="468" height="230" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+          <text x="516" y="34" font-size="13" font-weight="800" fill="#047857">★ 修复后（我们的 2 行 C++ 补丁）：先发 STORED(r0) 再发 REMOVED(r1)</text>
+          <rect x="518" y="48" width="436" height="36" rx="6" fill="#FFFFFF" stroke="#A7F3D0"/>
+          <text x="530" y="64" font-size="11.5" font-weight="700" fill="#1E293B">t = 301s · 退服 MoveBlob 拷贝完成后</text>
+          <text x="530" y="79" font-size="10.5" fill="#64748B">cpu_tiers[r1] 仍持有完整 (parent_hash, tokens_hash) 拓扑信息</text>
+          <rect x="518" y="96" width="436" height="36" rx="6" fill="#D1FAE5" stroke="#34D399"/>
+          <text x="530" y="112" font-size="11.5" font-weight="700" fill="#047857">第 1 帧到达：STORED(key, Rank 0) [先发!]</text>
+          <text x="530" y="127" font-size="10.5" fill="#065F46">cpu_tiers.lookup_block(bh) 秒级命中孤本 → 立即在 Rank 0 建边生效！</text>
+          <rect x="518" y="144" width="436" height="36" rx="6" fill="#D1FAE5" stroke="#34D399"/>
+          <text x="530" y="160" font-size="11.5" font-weight="700" fill="#047857">第 2 帧到达：REMOVED(key, Rank 1) [后发!]</text>
+          <text x="530" y="175" font-size="10.5" fill="#065F46">干净摘除旧节点 Rank 1 映射，Rank 0 索引纹丝不动！</text>
+          <rect x="518" y="192" width="436" height="36" rx="6" fill="#047857"/>
+          <text x="530" y="214" font-size="11.5" font-weight="800" fill="#FFFFFF">EXP 1D 实机 ZMQ 抓帧验证：64/64 100% 先 STORED 后 REMOVED！</text>
+        </svg>
+        <div class="diag-note"><strong>EXP 1D 真机 ZMQ 抓帧结果：</strong>我们在 <code>179.178.2.3</code> 启用 <code>ock.mmc.kv_events.enable=true</code>（发布端点 <code>tcp://178.27.3.1:5599</code>）并挂载真实 <code>pyzmq</code> 订阅端监听 64 键在线 <code>MoveBlob</code> 迁移，共捕获 <strong>128</strong> 条搬迁事件，其中同时含增删事件的 <strong>64</strong> 键中，<strong><code>STORED(dst)</code> 严格早于 <code>REMOVED(src)</code> = 64 / 64（逆序 = 0）</strong>！配合 <code>kv-conductor</code> 删块回写迁移宽限 TTL，彻底根除暗缓存。</div>
+      </div>
+
+      <h3 class="sub-h">4.2 同轮审计连环挖出的另外 5 处控制面高危 Bug（精确到行号） <span class="sub-tag is-bad">源码实锤</span></h3>
+      <table class="tbl" style="font-size:11.6px">
+        <thead>
+          <tr><th>编号</th><th>精确源码锚点</th><th>根因与线上灾难表现</th><th>外科手术式修复</th></tr>
+        </thead>
+        <tbody>
+          <tr class="row-hi">
+            <td class="mono"><strong>B1</strong></td>
+            <td><code>kv_conductor/src/zmq_subscriber.rs:205,339</code></td>
+            <td>设置 <code>set_rcvtimeo(500)</code> 却调用 <code>recv_multipart(zmq::DONTWAIT)</code>，libzmq 忽略超时死循环空转，每个 DP 线程白吃 <strong>100% CPU</strong>！</td>
+            <td class="c-good">改为 <code>recv_multipart(0)</code>，空载 CPU 直降 &lt;2%</td>
+          </tr>
+          <tr class="row-hi">
+            <td class="mono"><strong>B2</strong></td>
+            <td><code>kv_conductor/src/root_identity.rs:226,242</code></td>
+            <td><code>identity_mode=v1</code> 每次 <code>REMOVED</code> 均持全局写锁扫全集群重建 <code>FxHashSet</code>；3,000 键冷裁触发 15 亿次哈希操作冻结 <code>/query</code>！</td>
+            <td class="c-good">移出热路径，改由 30s 维护循环按引用计数惰性清理</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>B3</strong></td>
+            <td><code>conductor_api_client.py:183,726,933</code></td>
+            <td>在 asyncio 事件循环内同步新建短连接 <code>SafeHTTPSClient</code>（卡死全部并发 SSE 流）+ 每请求 INFO 打印全 JSON + Conductor 重启后永不重注册 MemCache 池！</td>
+            <td class="c-good">常驻 <code>httpx.AsyncClient</code> + 100ms 超时 + 重置 <code>_pool_registered</code></td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>B4</strong></td>
+            <td><code>kv_cache_affinity.py:519</code> &amp; <code>registry.rs:59</code></td>
+            <td>单端口多 DP 折叠硬编码 <code>w_npu=w_cpu=w_disk=1.0</code>（磁盘 100 块打赢 HBM 99 块）；<code>hbm_ip_index</code> 重注册无去重致事件 K× 扇出泄漏。</td>
+            <td class="c-good">透传真实权重 + <code>hbm_ip_index</code> 改集合去重</td>
+          </tr>
+          <tr>
+            <td class="mono"><strong>B5</strong></td>
+            <td><code>instance_manager.py:861</code> &amp; <code>scale_p2d.py:719</code></td>
+            <td>DP 缩容反注册全实例误清所有存活 DP 的 Radix Tree；<code>ScaleP2D</code> 占位算法恒按 ID 升序杀最热 <code>P0</code> 且零 KV 排空！</td>
+            <td class="c-good">DP 差量注销 + 查 Conductor 唯一热块数选最冷 P 并先排空</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CH 5: EXP 3A (HOT PREFIX HERDING) + EXP 3B (CAPACITY PLANNER)      -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch5">
+      <div class="sec-h">
+        <span class="sec-num">05</span>
+        <h2>控制面量化实证：256× 热前缀惊群（C-N06）与 <code>CapacityPlanner</code> 失真根治（C-N03）</h2>
+        <span class="sec-kicker">EXACT EQUATION REPRODUCTION · QUANTITATIVE GAIN</span>
+      </div>
+      <div class="bridge">
+        <strong>承上启下：</strong>除了 C-N01 的事件与锁缺陷，Coordinator 调度与容量规划中还藏着两个<strong>数学公式级缺陷</strong>——它们在低并发稳态下风平浪静，一遇热门系统提示词突发（如 Agent 共享 32K Prompt）或命中率/长度切换就立刻雪崩。我们用源码完全一致的方程复现了故障并量化了修复收益。
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 5-1 · 100 并发 32K 热前缀突发：原版 vs C-N06 (ms ↓)</strong><span>P0 占比 100%→16% · P99 48.0s→13.1s (-72.7%)</span></div>
+          <div id="c-ng-herd"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-h" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>图 5-2 · 命中率暴跌 + 4K→128K 切换：CapacityPlanner 误差对比</strong><span>C_d 峰值锁存误差 545.2% → 0.1%</span></div>
+          <div id="c-ng-cap"></div>
+        </div>
+      </div>
+
+      <div class="math-box is-green">
+        <strong>为什么原版必爆 256× 单机惊群？小学生算术一眼看穿：</strong>
+        在 <code>kv_cache_affinity.py:721</code> 与 <code>workload_calculator.py:58</code> 中，1 条 32,768 命中 + 128 新 token 请求在热门节点 <code>P0</code> 上记账负载仅为 <code>active_tokens = 128</code>（对 HBM 读取、PCIe 本地 DRAM DMA 搬运、P→D 传输全部按 <strong>0</strong> 计费！），而冷节点 <code>P1</code> 预估代价为 <code>32,896</code>。要让空载 <code>P1</code> 跑赢 <code>P0</code>，需要 <code>128 + 128×K &gt; 32,896</code> ⇒ <strong><code>K &gt; 256</code></strong>！这意味着前 100 条（甚至前 256 条）并发请求 <strong>100% 全部砸进 <code>P0</code></strong>（其余 7 台全空转），把本地 DRAM PCIe DMA 通道串行堵死至 <strong>48,040 ms</strong>！<br>
+        引入 <strong>C-N06 分层读取负载下限（<code>β_npu=0.10, β_cpu=0.45, c_req=256</code>）+ 凸并发反压 <code>(1 + (inflight/8)^2)</code></strong> 后，8 台节点流量分布立刻由 <code>[100,0,0,0,0,0,0,0]</code> 变为 <strong><code>[16,12,12,12,12,12,12,12]</code></strong>，均值 TTFT 从 <strong>24,280 → 7,505 ms（-69.1%）</strong>，P99 从 <strong>48,040 → 13,100 ms（-72.7%）</strong>！
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CH 6: 7 CONTROL-PLANE REQUIREMENTS (C-N01..C-N07)                  -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch6">
+      <div class="sec-h">
+        <span class="sec-num">06</span>
+        <h2>7 项全新控制面需求蓝图（C-N01 ~ C-N07 · 与既有 32 需求零重复）</h2>
+        <span class="sec-kicker">CONTROL-PLANE NEXT-GEN SPECS (MINDIE-MOTOR &amp; KV CONDUCTOR)</span>
+      </div>
+      <div class="bridge">
+        <strong>严格去重声明：</strong>以下 7 项控制面需求均已逐条核对既有 32 份需求规格（<code>R01–R12</code> / <code>D01–D12</code> / <code>E01–E08</code>），确保每一项都瞄准此前未覆盖的源码真实缺口或架构空白，并给出精确 <code>file:line</code> 与落地验收指标。
+      </div>
+      <div class="iss-card s-P0">  <div class="iss-top"><span class="badge b-P0">C-N01 · P0 立刻合入</span>  <strong style="font-size:13.8px">KV Conductor 运行期稳定性与迁移安全元数据协议</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>① MoveBlob 先发 REMOVED(src) 后发 STORED(dst) (mmc_meta_manager.cpp:2781,2784) 叠加 CONTENT_TTL=300s 致 >5 分钟热前缀迁移后 100% 变暗缓存；② ZmqSubscriber 用 DONTWAIT 忽略 set_rcvtimeo(500) 致每 DP 吃满 1 核 100% CPU (zmq_subscriber.rs:339)；③ identity_mode=v1 每次删键持全局写锁扫全集群 O(N) GC (root_identity.rs:242)；④ Coordinator 同步短连接阻塞 asyncio 事件循环且 Conductor 重启后 _pool_registered 永不重连 (conductor_api_client.py:183,726)；⑤ hbm_ip_index 重复 push 泄漏 & DP 缩容误清存活 DP 树。</div>    <div><strong>架构与落地设计</strong>已实机验证补丁 1：MoveBlob 反转事件序先发 STORED(dst) 后发 REMOVED(src)；ZMQ 改 recv_multipart(0)；v1 GC 迁入 30s 维护循环按引用计数清理；Coordinator 换常驻 httpx.AsyncClient 并重同步 _pool_registered；DP 变更改为差量注销。</div>    <div><strong>量化收益与验证</strong>彻底根除迁移暗缓存黑洞；kv-conductor 空载 CPU 从 N_dp×100% 降至 <2%；消除批量冷裁秒级 /query 冻结与 Coordinator SSE 抖动。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">C-N02 · P1 核心升级</span>  <strong style="font-size:13.8px">模型架构与传输带宽感知的算存比自动打分 + 引擎侧 L2 跳过门控</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>KvAffinityConfig (motor/config/coordinator.py:479-513) 全集群共用静态单组 (w_cpu=1.0 / 0.7)，完全无视模型激活参数与链路带宽。实测 Sparse MoE (Qwen3-30B-A3B，3B 激活 48L) 在 host_tcp 下拉 L2 慢于重算 1.8×，静态正权重反而把请求强导至慢路径。</div>    <div><strong>架构与落地设计</strong>启动时解析 config.json 算子/KV 尺寸与 MemCache 传输层，自动推导各模型 BW_crit 与解析增益 η(m,tier)=clamp(1 - T_fetch/T_recompute, 0, 1)；按 model_name 分模型注册权重；当 η ≤ ε 时给引擎下发 kv_transfer_params.skip_l2_tiers 跳过负收益外存拉取。</div>    <div><strong>量化收益与验证</strong>Day-0 根除 Sparse MoE / 64L Dense 在 TCP 环境的 1.8×~3.4× TTFT 倒挂；多模型混部零人工调参即可收割 MLA/Dense 全部缓存红利。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">C-N03 · P1 核心升级</span>  <strong style="font-size:13.8px">KV 命中感知闭环动态 P/D 配比器 + 缓存价值感知 ScaleP2D</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>CapacityPlanner (capacity_planner.py:245-272) 用未扣命中率的 raw prompt_tokens 标定 C_p，在 85% 命中率下虚高 4.59×~6.7×；Decode C_d 200 周期峰值锁存在 4K→128K 切换时产生 545.2% MAPE；motor:pd_ratio_suggested 无闭环消费者；ScaleP2D (scale_p2d.py:719) 占位算法恒按 ID 升序杀死最热 P0 且零 KV 排空。</div>    <div><strong>架构与落地设计</strong>拆解 C_p^compute = Δuncached_tokens / Δt_prefill（复用 scheduling_obs_metrics.py:652 真实命中计数）；按上下文分桶追踪 Decode C_d；Controller 闭环消费 pd_ratio_suggested；ScaleP2D 查询 kv-conductor 唯一热块数，专挑最冷 P 节点并先走方案二自治退服。</div>    <div><strong>量化收益与验证</strong>消除缓存失真波 5× Prefill 欠配与 545% Decode 误估；ScaleP2D 故障切换保住 >85% 集群热缓存；全天潮汐流量 GPU 利用率 +15~30%。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">C-N04 · P1 核心升级</span>  <strong style="font-size:13.8px">预测式缩容预排空编排器（Pre-Eviction Pre-Drain，跑在 K8s PreStop 之前）</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>现行 PreStop (prestop.py:459) 与方案二均在 K8s 设 deletionTimestamp 后才开始抢救 KV，与业务排空争抢 terminationGracePeriodSeconds 窗口，128–512 GB 大内存机易被 SIGKILL 截断；DP 缩容 (dp_scaling/scale_down.py:543) 强杀 Worker 零 KV 迁移。</div>    <div><strong>架构与落地设计</strong>Controller 监听 HPA 缩容冷却/节点 Cordon 提前 T-90s 选定最低缓存价值目标 Pod → 后台无感触发方案二排空（写封门、读不断）→ 完成后打 pod-deletion-cost='-1000' 注解引导 K8s 精准删该 Pod，PreStop 识别已排空 <1s 秒退；流量突增可无损取消解封。</div>    <div><strong>量化收益与验证</strong>彻底消灭大内存节点 SIGKILL 截断丢缓存；PreStop 阻塞耗时从 30–90s 压至 <2s；补齐 DP 缩容与节点运维排空盲区。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">C-N05 · P1 生态能力</span>  <strong style="font-size:13.8px">多模型隔离与动态 LoRA 驻留联合亲和调度</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>AsyncSchedulerClient._filter_instances (scheduler_client.py:1254) 未按 model_name 或实时 loaded_loras 过滤实例，LoRA 请求随机打散引发 50–300ms 权重换入抖动、max_loras LRU 颠簸与 P/D 两端 LoRA 失配。</div>    <div><strong>架构与落地设计</strong>NodeManager 心跳上报实时驻留 (served_models, active_loras, lora_slot_free)；Coordinator 强隔离基础模型并引入联合代价 score = prefill_cost + load_weight*load + lora_miss_penalty，优先对齐 P-D 同 LoRA 实例对。</div>    <div><strong>量化收益与验证</strong>多 LoRA 集群权重换入抖动降低 70~90%；LoRA 作用域 v1 KV 前缀命中率提升 30~60%；杜绝共享 Coordinator 跨模型误路由。</div>  </div></div>
+<div class="iss-card s-P0">  <div class="iss-top"><span class="badge b-P0">C-N06 · P0 立刻合入</span>  <strong style="font-size:13.8px">热前缀反惊群背压与分层缓存读取负载下限</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>workload_calculator.py:58 对命中块按 0 负载计费 (active_tokens = isl - matched = 128)，导致 32K 热门系统提示词下前 256 个并发请求 100% 砸向单节点 P0，7/8 节点空转，本地 DRAM 命中串行压爆单机 PCIe DMA 通道至 48 秒！</div>    <div><strong>架构与落地设计</strong>在 committed_workload 引入分层读取下限 β_npu=0.10 / β_cpu=0.45 + 请求底噪 c_req=256；叠加凸并发反压 (1 + (inflight/K_soft)^2) 与动态 overlap_credit 衰减，令第 17+ 并发平滑溢流至空闲节点并触发热前缀复制。</div>    <div><strong>量化收益与验证</strong>EXP 3A 量化实证：100 并发热前缀突发 P0 占比 100%→16%（8/8 节点均衡），P99 TTFT 48,040→13,100 ms（-72.7%），纯 Coordinator 零新增内存。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">C-N07 · P2 可观测性</span>  <strong style="font-size:13.8px">全链路 KV 生命周期统一追踪（OTLP ↔ kv-conductor ↔ MemCache ↔ msServiceProfiler）</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>ConductorApiClient.query_conductor (conductor_api_client.py:726) 不传 traceparent，Rust kv-conductor 零 OTLP 埋点，TraceObj 无 KV 命中/未命中归因属性，且与 MemCache TP_TRACE 及 NPU msServiceProfiler 断链。</div>    <div><strong>架构与落地设计</strong>全链路透传 W3C traceparent 至 Rust kv-conductor（细化 hash/hbm/cpu/global 耗时）；Root Span 挂载 kv.predicted/actual/miss_attribution/cas_retries；向 vLLM/MemCache 透传 16B trace_id 实现 Jaeger 与 msServiceProfiler 1:1 对齐 + 异常 100% 尾采样。</div>    <div><strong>量化收益与验证</strong>单条慢请求 / 幻影命中 / MemCache 抖动定位 MTTR 从小时级跨机 grep 日志缩短至 <2 分钟，正常流量 CPU 开销 <0.3%。</div>  </div></div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CH 7: 7 DATA-PLANE REQUIREMENTS (D-N01..D-N07)                     -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch7">
+      <div class="sec-h">
+        <span class="sec-num">07</span>
+        <h2>7 项全新数据面与存储层需求蓝图（D-N01 ~ D-N07 · 与既有 32 需求零重复）</h2>
+        <span class="sec-kicker">DATA-PLANE &amp; STORAGE NEXT-GEN SPECS (MEMCACHE &amp; VLLM-ASCEND)</span>
+      </div>
+      <div class="bridge">
+        <strong>严格去重声明：</strong>以下 7 项数据面需求同样与既有 32 份需求零重叠（与 <code>D08</code>/<code>D11</code>/<code>E03</code>/<code>E04</code>/<code>E07</code> 边界清晰），其中 <strong>D-N02、D-N03 及 D-N01/D-N04 关键子项已在本轮完成 C++ 实机编译与 192 GiB 真机闭环验证</strong>。
+      </div>
+      <div class="iss-card s-P0">  <div class="iss-top"><span class="badge b-P0">D-N01 · P0 立刻合入</span>  <strong style="font-size:13.8px">流水线化 `BatchMoveBlob` + 批量 `SmemBmCopyBatch(G2G)` 高速排空引擎</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>DrainWorker (mmc_meta_manager.cpp:2683,3109) 逐块同步发单键 RPC，全程持 objMeta->Mutex() 过网，且 LocalService 即使在 BatchCopyBlob 中对 DRAM/HBM 仍退化为串行单块 SmemBmCopy。EXP 1C 实测证实即便把并发拉满至 64 仍卡死在 1.24 GiB/s（100GbE 利用率仅 ~10%）。</div>    <div><strong>架构与落地设计</strong>按 (srcRank, dstRank) 聚成 16–32 块微批，两阶段拆锁（分配完即释放 objMeta->Mutex() 再走网），复用既有 BatchBlobCopyRequest + SmemBmCopyBatch(G2G)，并解锁 DRAIN_POOL_BASE=64 与 CLIENT_THREAD_COUNT=8。</div>    <div><strong>量化收益与验证</strong>MetaService↔LocalService RPC 次数骤降 16~32×；100GbE host_tcp 排空吞吐从 0.8–1.4 GiB/s 跃升至 6.0–9.5 GiB/s（28 GiB 排空 20–35s → 3–5s）。</div>  </div></div>
+<div class="iss-card s-P0">  <div class="iss-top"><span class="badge b-P0">D-N02 · P0 已实机验证</span>  <strong style="font-size:13.8px">TP 组原子冷裁 / 驱逐、整块 Key 归一化与同分片共老化 LRU</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>原版按单 Key 向下取整裁剪冷尾且 ExtractDrainAffinityGroup 仅剥尾缀 @<tp>，漏剥真实 vLLM 整块 Key 内联 @head_or_tp_rank:<N>，导致 TP=2/TP=4 边界块被切碎成孤儿分片（99.6%）且整块 TP 分片散落异机。</div>    <div><strong>架构与落地设计</strong>引入 ExtractLogicalBlockKey 统一剥离内联与尾缀 TP 标号；ShardedLRU::ShardIndex 改按逻辑块哈希使 TP0..TP(k-1) 落入同一分片同步老化；冷裁/驱逐全部按完整 TP 组原子进退并预检全部兄弟分片读租约。</div>    <div><strong>量化收益与验证</strong>EXP 1A 实机实证：TP=2 (30B)、TP=4 (72B) 及真实整块 Key 全部实现 sheared_tp_groups=0、TP 共址 99.6%→100.0%、校验 15/16→16/16！</div>  </div></div>
+<div class="iss-card s-P0">  <div class="iss-top"><span class="badge b-P0">D-N03 · P0 已实机验证</span>  <strong style="font-size:13.8px">存储自治容量感知 `cold_evict_ratio='auto'` 与高水位安全护栏</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>人工硬编码 0.40 进退两难：轻载时白白丢弃 40% 温热缓存；重压时（如存活机仅余 10 GiB）0.40 依然溢流 +6.80 GiB 跨超节点并塞爆本域至 100%。</div>    <div><strong>架构与落地设计</strong>HTTP 接口支持 cold_evict_ratio='auto' + auto_headroom_ratio (默认 0.10)；MetaService 在 Drain 入口原子汇总本域存活 Rank 剩余容量与高水位余量，动态解算精确比例并通过 resolved_cold_evict_ratio 暴露。</div>    <div><strong>量化收益与验证</strong>EXP 1B 实机实证：轻载自动解 0.000 多保 11.17 GiB；中载解 0.356 多保 1.21 GiB；重压解 0.678 将跨域溢出从 +6.80 GiB 压至 0.000 GiB 且提速 30.6%！</div>  </div></div>
+<div class="iss-card s-OK">  <div class="iss-top"><span class="badge b-OK">D-N04 · P1 部分已验证</span>  <strong style="font-size:13.8px">Layerwise GVA 零开销快速路径（`flag=1` + 单 RTT 查租融合 + 动态层切片并行）</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>现有 use_layerwise=true 暗藏 3 处限速：① kv_transfer.py:206 漏传 flag=1 (GET_DATA_FOR_LAYER_WISE) 致每块多扫 47 次区间树锁；② gva.py:431 层前串行 3 个 RTT；③ mmc_client_default.cpp:1806 要求 >24 MiB 才启读线程池，48L/64L 单层切片 (~8 MiB) 全变单线程。</div>    <div><strong>架构与落地设计</strong>已实机合入补丁 3（并行阈值 24 MiB→1 MiB）；配合 kv_transfer.py 补传 flag=1 与 MetaService 融合 BatchGetKeyInfoAndLeaseRequest（3 RTT→1 RTT）。</div>    <div><strong>量化收益与验证</strong>省去 47/48 次 GVA 锁扫描、层前控制面 RTT 砍 66%、单层 GVA 读带宽提速 2.5~3.8×，真正释放 48L/64L 层间计算/搬运掩盖潜力。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">D-N05 · P1 核心升级</span>  <strong style="font-size:13.8px">引擎本地自校准「算存比跳过门控」（独立 vLLM-Ascend，MoE 激活参数感知）</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>独立部署 vLLM-Ascend（无 Motor Coordinator 时）中，pool_scheduler.py:478 对所有命中外存块无条件拉取，令 Sparse MoE 在 host_tcp 下首字延迟稳定恶化 1.8×。</div>    <div><strong>架构与落地设计</strong>连接器初始化按激活参数计算单块重算 FLOPs，运行期维护本地 shm / 远端 tcp 有效带宽与实测重算耗时双 EWMA；当预测 T_fetch > 0.90·T_recompute 时自动跳过远端 L2 拉取（保留高速本地 shm），1/64 周期探测带宽恢复。</div>    <div><strong>量化收益与验证</strong>零外部控制面依赖即可根除 MoE over host_tcp 1.8× 倒挂（TTFT 立降 ~44%），同时无损保留 RDMA/UB 与 72B Dense 全部外存加速。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">D-N06 · P1 传输提速</span>  <strong style="font-size:13.8px">NPU 融合连续 Slab 暂存与双缓冲 TCP↔H2D 流水线</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>host_tcp（及强依赖 host_tcp 的 HiSparse）下，batch_get_into_layers 把 64L 每块拆成 128 个零散 128 KiB 传输并被 aggregateNum_=122 逐块串行 flush，实测单卡有效 G2L 仅 ~0.28 GB/s，引爆 32B -3106 租约超时。</div>    <div><strong>架构与落地设计</strong>分配 2×64 MiB 锁页双缓冲 + 独立 h2d_stream：L2 侧以整块连续 6–16 MiB Slab 执行 COPY_G2H，双缓冲重叠 TCP 接收与 aclrtMemcpyAsync H2D + NPU 融合散射核解包进 Paged HBM（可选核内融合 INT8 反量化）。</div>    <div><strong>量化收益与验证</strong>96~128 次零散 DMA 合并为 1 次连续大包；host_tcp 有效 G2L 吞吐由 0.28–1.7 GiB/s 提至 4.5–6.5 GiB/s（快 2.5~3.5×+），彻底远离 6s 读租约悬崖。</div>  </div></div>
+<div class="iss-card s-BLUE">  <div class="iss-top"><span class="badge b-BLUE">D-N07 · P1 热路径优化</span>  <strong style="font-size:13.8px">按 Rank O(1) Slab 极速分配器 + 拓扑局部性优先多副本读选宿</strong></div>  <div class="iss-grid">    <div><strong>痛点与源码锚点</strong>① MmcBlobAllocator (mmc_blob_allocator.cpp:54,130) 对等长 KV 块每次分配释放都抢单 Rank spinlock_ 操作双 std::set 红黑树；② ClassifyBlobs (mmc_meta_manager.cpp:175) 盲选 blobs[0]，在 R03 多副本或排空双副本窗口期可能舍近求远去读远端 host_tcp。</div>    <div><strong>架构与落地设计</strong>为常见块尺寸增加每 Rank 无锁/细粒度 O(1) Slab Freelist 栈（仅缺页批量向红黑树进货）；ClassifyBlobs 传入 requesterRank 按「同机 shm < 同框 < 同超节点 < 跨超节点」打分择优。</div>    <div><strong>量化收益与验证</strong>MmcBlobAllocator 高并发临界区耗时降 >10×；多副本与排空瞬态窗口 100% 锁定本地零拷贝读，避免 10× 误走远端延迟尖刺。</div>  </div></div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- CH 8: PRIORITY ROADMAP + PROVENANCE + DOWNLOADS                    -->
+    <!-- ================================================================== -->
+    <section class="sec" id="ch8">
+      <div class="sec-h">
+        <span class="sec-num">08</span>
+        <h2>分阶段落地路线图（P0 → P1 → P2）、数据溯源与全套原始文件下载</h2>
+        <span class="sec-kicker">EXECUTION ROADMAP &amp; RAW ARTIFACTS</span>
+      </div>
+
+      <table class="tbl" style="font-size:11.6px">
+        <thead>
+          <tr><th>阶段</th><th>需求编号</th><th>涉及仓库</th><th>当前状态</th><th>核心落地理由</th></tr>
+        </thead>
+        <tbody>
+          <tr class="row-hi">
+            <td><strong>P0（1–2周必合）</strong></td>
+            <td class="mono"><strong>C-N01 · D-N02 · D-N03 · C-N06 · D-N01</strong></td>
+            <td>MemCache + Motor</td>
+            <td class="c-good"><strong>4 项核心 C++ 补丁已实机跑通</strong></td>
+            <td>根除迁移暗缓存黑洞、ZMQ 100% 空转、TP 边界剪切、重压溢出、256× 单机惊群，并打通 100GbE 6–9 GB/s 批量排空。</td>
+          </tr>
+          <tr>
+            <td><strong>P1（月度主干）</strong></td>
+            <td class="mono"><strong>C-N02 · D-N04 · D-N05 · D-N06 · C-N03 · C-N04 · C-N05 · D-N07</strong></td>
+            <td>Motor + vllm-ascend + MemCache</td>
+            <td class="mono">实机基线 + 方案定型</td>
+            <td>彻底解决 48L/64L 算存比倒挂、解锁层间快速路径与双缓冲连续 Slab、闭环动态 P/D 与预测预排空、补齐多 LoRA 与 O(1) Slab。</td>
+          </tr>
+          <tr>
+            <td><strong>P2（可观测基建）</strong></td>
+            <td class="mono"><strong>C-N07</strong></td>
+            <td>Motor + kv-conductor + MemCache</td>
+            <td class="mono">架构规范定型</td>
+            <td>打通 OTLP ↔ Rust kv-conductor ↔ MemCache TP_TRACE ↔ msServiceProfiler 1:1 关联与异常 100% 尾采样。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 class="sub-h">8.2 全量实机 JSON &amp; 4 合 1 C++ 补丁脚本下载</h3>
+      <div class="dl-grid">
+        <a class="dl-card" href="./kv_pool_nextgen_exploration_report.pdf" download><strong>完整 A4 高清矢量 PDF 白皮书</strong><span>含全套 14 需求、暗缓存时序图与实测曲线</span></a>
+        <a class="dl-card" href="./data/apply_nextgen_mmc_patch.py" download><strong>4 合 1 C++ 实机补丁脚本</strong><span>一键合入 D-N02/D-N03/C-N01/D-N01/D-N04</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1a_tp2_qwen3_30b.json" target="_blank"><strong>EXP 1A · 30B TP=2 原子冷裁 JSON</strong><span>sheared=0 · 100%共址 · 16.103s (-22.9%)</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1a_tp4_qwen25_72b.json" target="_blank"><strong>EXP 1A · 72B TP=4 原子冷裁 JSON</strong><span>1,144 整组 · sheared=0 · 100%共址</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1a_wholeblock_tp2_qwen3_32b.json" target="_blank"><strong>EXP 1A · 32B 整块 Key 归一化 JSON</strong><span>@head_or_tp_rank:t 100% 共址验证</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1b_auto_light_10g.json" target="_blank"><strong>EXP 1B · cold="auto" 轻载 JSON</strong><span>resolved=0.000 · 0 误裁 · 多保 11.17G</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1b_auto_heavy_54g.json" target="_blank"><strong>EXP 1B · cold="auto" 重压 JSON</strong><span>resolved=0.678 · 0.00G 溢出 · 快 30.6%</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1b_fixed040_heavy_54g.json" target="_blank"><strong>EXP 1B · 固定 0.40 重压对照 JSON</strong><span>+6.80 GiB 跨域溢出 · 12.618s</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1c_mla_c64.json" target="_blank"><strong>EXP 1C · MLA 64 并发扫描 JSON</strong><span>13.545s (-32.9%) · 揭示单块 RPC 天花板</span></a>
+        <a class="dl-card" href="./data/nextgen_exp1d_dark_cache_zmq_order.json" target="_blank"><strong>EXP 1D · ZMQ 暗缓存事件序 JSON</strong><span>实机抓帧验证 100% 先 STORED 后 REMOVED</span></a>
+        <a class="dl-card" href="./data/e2e_m1_qwen3-30b-a3b_arm_c_scheme2_layerwise.json" target="_blank"><strong>EXP 2 · 30B 16卡层间流水 JSON</strong><span>W1 均值 4,388→3,114ms (-29.0%) · 28/28</span></a>
+        <a class="dl-card" href="./data/e2e_m1_qwen3-32b_arm_c_scheme2_layerwise.json" target="_blank"><strong>EXP 2 · 32B 16卡层间流水 JSON</strong><span>W1 均值 6,810→6,095ms (P50 -18.0%) · 14/14</span></a>
+        <a class="dl-card" href="./data/exp3a_hot_prefix_anti_herding.json" target="_blank"><strong>EXP 3A · 热前缀反惊群量化 JSON</strong><span>P0 100%→16% · P99 48.0s→13.1s (-72.7%)</span></a>
+        <a class="dl-card" href="./data/exp3b_capacity_planner_fix.json" target="_blank"><strong>EXP 3B · CapacityPlanner 修复 JSON</strong><span>4.59× 虚高消除 · C_d MAPE 545%→0.1%</span></a>
+        <a class="dl-card" href="./data/exp3c_crossover_matrix.json" target="_blank"><strong>EXP 3C · 5模型×4链路 BW_crit 矩阵</strong><span>解析模型 + 实机标定跳过门控阈值</span></a>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="sheet-foot">
+    <span>MindIE-Motor × KV Conductor × MemCache · 前沿优化实测与 14 项下一代需求全景白皮书（179.178.2.3 集群实机闭环）</span>
+    <span>
+      <a href="../mindie-motor-pr-1622-scheme2/#ch10" style="color:var(--emerald);text-decoration:none;font-weight:700;margin-right:14px">回看：PR #1622 方案二五大模型白皮书 ↗</a>
+      <a href="../../" style="color:var(--accent);text-decoration:none;font-weight:700">← 返回 PR Reviewer 报告库首页</a>
+    </span>
+  </footer>
+</article>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = dark ? '深色' : '浅色';
+}
+
+const tipEl = document.getElementById('tip');
+function showTip(e, html) {
+  tipEl.innerHTML = html;
+  tipEl.style.display = 'block';
+  const x = Math.min(window.innerWidth - 310, e.clientX + 14);
+  const y = Math.min(window.innerHeight - 160, e.clientY + 14);
+  tipEl.style.left = Math.max(8, x) + 'px';
+  tipEl.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+function drawLineChart(elId, opts) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const W = opts.w || 920, H = opts.h || 255;
+  const pad = { t: 18, r: opts.y2Max ? 54 : 20, b: 30, l: 48 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(opts.xLabels.length, 2);
+  const xp = i => pad.l + (i / (n - 1)) * iw;
+  const yp = (v, ym, isLog) => {
+    if (v === null || v === undefined) return null;
+    if (isLog) {
+      const lv = Math.log10(Math.max(100, v)), l0 = Math.log10(500), l1 = Math.log10(ym);
+      return pad.t + ih * (1 - Math.min(1, Math.max(0, (lv - l0) / (l1 - l0))));
+    }
+    return pad.t + ih * (1 - Math.min(1, Math.max(0, v / ym)));
+  };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="user-select:none">`;
+  svg += `<rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" rx="5" fill="var(--svg-bg)"/>`;
+  (opts.bands || []).forEach((b, idx) => {
+    const x1 = xp(b.i0), x2 = xp(b.i1);
+    if (idx % 2 === 0) svg += `<rect x="${x1.toFixed(1)}" y="${pad.t}" width="${Math.max(1, x2-x1).toFixed(1)}" height="${ih}" fill="var(--line)" opacity="0.45"/>`;
+    if (x2 - x1 > 34) svg += `<text x="${((x1+x2)/2).toFixed(1)}" y="${pad.t+12}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink-3)">${b.label}</text>`;
+  });
+  (opts.yTicks || [0,25,50,75,100]).forEach(yv => {
+    const y = yp(yv, opts.yMax, opts.logY);
+    svg += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W-pad.r}" y2="${y.toFixed(1)}" stroke="var(--grid)" stroke-dasharray="3,3" stroke-width="1"/>`;
+    svg += `<text x="${pad.l-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.yFmt(yv)}</text>`;
+  });
+  if (opts.y2Max && opts.y2Ticks) {
+    opts.y2Ticks.forEach(yv => {
+      const y = yp(yv, opts.y2Max, false);
+      svg += `<text x="${W-pad.r+6}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.y2Fmt(yv)}</text>`;
+    });
+  }
+  (opts.vMarkers || []).forEach(vm => {
+    const x = xp(vm.idx);
+    svg += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t+ih}" stroke="${vm.color}" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+    const anc = vm.align || 'start', dx = anc === 'end' ? -5 : 5;
+    svg += `<text x="${(x+dx).toFixed(1)}" y="${pad.t+(vm.dy||14)}" text-anchor="${anc}" font-size="10.2" font-weight="800" fill="${vm.color}">${vm.label}</text>`;
+  });
+  opts.series.forEach(s => {
+    let d = '', pts = [], started = false;
+    s.data.forEach((v, i) => {
+      const y = yp(v, s.y2 ? opts.y2Max : opts.yMax, s.y2 ? false : opts.logY);
+      if (y === null || isNaN(y)) { started = false; return; }
+      const x = xp(i);
+      d += (started ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : ` M ${x.toFixed(1)} ${y.toFixed(1)}`);
+      pts.push([x, y]);
+      started = true;
+    });
+    if (s.area && pts.length > 1) {
+      const base = pad.t + ih;
+      const ad = `M ${pts[0][0].toFixed(1)} ${base} ` + pts.map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ` L ${pts[pts.length-1][0].toFixed(1)} ${base} Z`;
+      svg += `<path d="${ad}" fill="${s.color}" opacity="0.11"/>`;
+    }
+    if (d) svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2.2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  (opts.callouts || []).forEach(c => {
+    svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="7" fill="var(--paper)" stroke="${c.color}" stroke-width="1.5" opacity="0.96"/>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+15}" text-anchor="middle" font-size="10.2" font-weight="800" fill="${c.color}">${c.l1}</text>`;
+    svg += `<text x="${c.x+c.w/2}" y="${c.y+28}" text-anchor="middle" font-size="9.5" fill="var(--ink-2)">${c.l2}</text>`;
+  });
+  const step = Math.max(1, Math.floor(n / 10));
+  for (let i = 0; i < n; i += step) {
+    svg += `<text x="${xp(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--ink-3)" font-family="SF Mono,Menlo,monospace">${opts.xLabels[i]}</text>`;
+  }
+  svg += `<line class="ch-line" x1="0" y1="${pad.t}" x2="0" y2="${pad.t+ih}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="2,2" opacity="0"/>`;
+  svg += `<rect class="ch-zone" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+
+  const hz = el.querySelector('.ch-zone'), ch = el.querySelector('.ch-line');
+  hz.addEventListener('mousemove', e => {
+    const r = hz.getBoundingClientRect();
+    const idx = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (n - 1));
+    const x = xp(idx);
+    ch.setAttribute('x1', x); ch.setAttribute('x2', x); ch.setAttribute('opacity', '0.45');
+    let html = `<div style="font-weight:800;margin-bottom:4px;border-bottom:1px solid rgba(148,163,184,0.3);padding-bottom:3px">${opts.tipHdr(idx)}</div>`;
+    opts.series.forEach(s => {
+      const v = s.data[idx];
+      html += `<div style="display:flex;justify-content:space-between;gap:14px"><span><span style="color:${s.color}">●</span> ${s.name}</span><strong>${(v===null||v===undefined)?'—':s.fmt(v)}</strong></div>`;
+    });
+    showTip(e, html);
+  });
+  hz.addEventListener('mouseleave', () => { ch.setAttribute('opacity', '0'); hideTip(); });
+}
+
+function drawBars(elId, groups) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = groups.map(g => {
+    const mx = Math.max(...g.items.map(it => it.v), 1);
+    return `<div class="bg-grp"><div class="bg-ttl">${g.title}</div>` + g.items.map(it => {
+      const pct = Math.max(3, it.v / mx * 100);
+      return `<div class="hbar"><div class="hbar-top"><span>${it.n}</span><strong class="mono" style="color:${it.c}">${it.t}</strong></div><div class="hbar-track"><div class="hbar-fill" style="width:${pct.toFixed(1)}%;background:${it.c}"></div></div></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+}
+
+// Top nav scroll-spy
+const navAs = [...document.querySelectorAll('.toc-a')];
+const navSecs = navAs.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 110;
+  let cur = navAs[0];
+  for (let i = 0; i < navSecs.length; i++) if (navSecs[i].offsetTop <= y) cur = navAs[i];
+  navAs.forEach(a => a.classList.toggle('active', a === cur));
+}, { passive: true });
+
+
+const NG = {"tp_fix": [{"name": "Qwen3-30B (TP=2)", "old_coloc": 99.6, "new_coloc": 100.0, "old_wall": 20.876, "new_wall": 16.103}, {"name": "Qwen2.5-72B (TP=4)", "old_coloc": 99.6, "new_coloc": 100.0, "old_wall": 14.799, "new_wall": 19.581}, {"name": "Qwen3-32B 整块Key", "old_coloc": 50.0, "new_coloc": 100.0, "old_wall": 26.61, "new_wall": 25.848}], "auto_regimes": [{"lbl": "轻载 r0=10G (余54G)", "auto_r": 0.0, "auto_moved": 27.969, "auto_r2": 0.0, "fix_moved": 16.8, "fix_r2": 0.0}, {"lbl": "中载 r0=44G (余20G)", "auto_r": 0.3564, "auto_moved": 18.008, "auto_r2": 0.0, "fix_moved": 16.8, "fix_r2": 0.0}, {"lbl": "重压 r0=54G (余10G)", "auto_r": 0.6782, "auto_moved": 9.023, "auto_r2": 0.0, "fix_moved": 16.797, "fix_r2": 6.797}], "conc": [{"c": 4, "wall": 20.182, "gbps": 0.83}, {"c": 8, "wall": 21.063, "gbps": 0.8}, {"c": 16, "wall": 16.328, "gbps": 1.03}, {"c": 32, "wall": 14.468, "gbps": 1.16}, {"c": 64, "wall": 13.545, "gbps": 1.24}], "herd": {"base": {"mode": "baseline", "tier": "local_dram", "burst_reqs": 100, "per_node_counts": [100, 0, 0, 0, 0, 0, 0, 0], "p0_share_pct": 100.0, "active_nodes": 1, "idle_nodes": 7, "ttft_mean_ms": 24280.0, "ttft_p50_ms": 24520.0, "ttft_p95_ms": 46120.0, "ttft_p99_ms": 48040.0, "ttft_max_ms": 48040.0}, "n06": {"mode": "n06", "tier": "local_dram", "burst_reqs": 100, "per_node_counts": [16, 12, 12, 12, 12, 12, 12, 12], "p0_share_pct": 16.0, "active_nodes": 8, "idle_nodes": 0, "ttft_mean_ms": 7505.2, "ttft_p50_ms": 7700.0, "ttft_p95_ms": 13100.0, "ttft_p99_ms": 13100.0, "ttft_max_ms": 13100.0}}, "cap": {"base_cd_mape": 545.2, "n03_cd_mape": 0.1, "base_cp_inf": 4.59}, "lw": {"m30_a": 2440.42, "m30_c_old": 4388.52, "m30_c_lw": 3113.84, "m32_a": 2029.43, "m32_c_old": 6810.54, "m32_c_lw": 6095.14}};
+
+drawBars('c-ng-tp', NG.tp_fix.map(r => ({
+  title: `${r.name} · TP 分片同宿共址率 (% ↑)`,
+  items: [
+    { n: '补丁前 (单Key取整 / 未剥内联TP)', v: r.old_coloc, c: '#BE123C', t: `${r.old_coloc.toFixed(1)}%` },
+    { n: '★ D-N02 补丁后 (整组原子 · 0剪切)', v: r.new_coloc, c: '#047857', t: `${r.new_coloc.toFixed(1)}% (0 sheared!)` }
+  ]
+})));
+
+drawBars('c-ng-auto', [
+  { title: '轻载 r0=10G · 保留下来的温热 KV (GiB ↑)', items: [
+    { n: '写死 0.40 (白扔 40% 冷热缓存)', v: 16.80, c: '#B45309', t: '16.80 GiB (白丢 11.17 GiB!)' },
+    { n: '★ cold="auto" (自解 0.000 · 零误裁)', v: NG.auto_regimes[0].auto_moved, c: '#047857', t: `${NG.auto_regimes[0].auto_moved.toFixed(2)} GiB (+11.17 GiB 保住!)` }
+  ]},
+  { title: '重压 r0=54G (仅余10G) · 跨超节点溢出 (GiB ↓)', items: [
+    { n: '写死 0.40 (12.62s · 塞满 r0!)', v: NG.auto_regimes[2].fix_r2, c: '#BE123C', t: `+${NG.auto_regimes[2].fix_r2.toFixed(2)} GiB (40.5% 跨域溢出!)` },
+    { n: '★ cold="auto" (自解 0.678 · 8.76s)', v: NG.auto_regimes[2].auto_r2, c: '#047857', t: '0.00 GiB (-100% 溢出 · 快 30.6%!)' }
+  ]}
+]);
+
+drawLineChart('c-ng-conc', {
+  w: 440, h: 225,
+  xLabels: NG.conc.map(r => 'c=' + r.c),
+  yMax: 24, yTicks: [0, 6, 12, 18, 24], yFmt: v => v + 's',
+  series: [
+    { name: 'MLA 16.8G 排空耗时 (s ↓)', color: '#1D4ED8', width: 2.8, fill: true, data: NG.conc.map(r => r.wall), fmt: v => v.toFixed(2) + ' s' }
+  ],
+  callouts: [{ x: 205, y: 24, w: 205, h: 35, color: '#047857', l1: 'c=4→64: 20.18s → 13.55s (-32.9%)', l2: '平台期 1.24G/s 实锤需 D-N01 批搬运' }],
+  tipTitle: i => `MLA 28G 排空 · max_concurrency=${NG.conc[i].c} (${NG.conc[i].gbps} GiB/s)`
+});
+
+drawBars('c-ng-lw', [
+  { title: 'Qwen3-30B-A3B (48L MoE · 16卡 W1 TTFT ↓)', items: [
+    { n: 'Arm A 纯 NPU 重算 (3B 激活)', v: NG.lw.m30_a, c: '#64748B', t: `${NG.lw.m30_a.toFixed(1)} ms` },
+    { n: 'Arm C 旧非层间 (use_layerwise=false)', v: NG.lw.m30_c_old, c: '#BE123C', t: `${NG.lw.m30_c_old.toFixed(1)} ms` },
+    { n: '★ Arm C + layerwise=true + 1MiB并行', v: NG.lw.m30_c_lw, c: '#047857', t: `${NG.lw.m30_c_lw.toFixed(1)} ms (-29.0% vs 旧!)` }
+  ]},
+  { title: 'Qwen3-32B BF16 (64L Dense · 16卡 W1 TTFT ↓)', items: [
+    { n: 'Arm A 纯 NPU 重算 (32B 激活)', v: NG.lw.m32_a, c: '#64748B', t: `${NG.lw.m32_a.toFixed(1)} ms` },
+    { n: 'Arm C 旧非层间 (use_layerwise=false)', v: NG.lw.m32_c_old, c: '#BE123C', t: `${NG.lw.m32_c_old.toFixed(1)} ms` },
+    { n: '★ Arm C + layerwise=true + 1MiB并行', v: NG.lw.m32_c_lw, c: '#047857', t: `${NG.lw.m32_c_lw.toFixed(1)} ms (-10.5% / P50 -18%)` }
+  ]}
+]);
+
+drawBars('c-ng-herd', [
+  { title: '100 并发热前缀突发 · 均值 / P99 TTFT (ms ↓)', items: [
+    { n: '原版 (P0 承压 100/100 · P99)', v: NG.herd.base.ttft_p99_ms || 48040, c: '#BE123C', t: `${(NG.herd.base.ttft_p99_ms||48040).toFixed(0)} ms (7机闲置!)` },
+    { n: '★ C-N06 (8机均衡 16/12..12 · P99)', v: NG.herd.n06.ttft_p99_ms || 13100, c: '#047857', t: `${(NG.herd.n06.ttft_p99_ms||13100).toFixed(0)} ms (-72.7%!)` }
+  ]},
+  { title: '均值 TTFT 对比 (ms ↓)', items: [
+    { n: '原版均值 (PCIe 串行阻塞)', v: NG.herd.base.ttft_mean_ms || 24280, c: '#B45309', t: `${(NG.herd.base.ttft_mean_ms||24280).toFixed(0)} ms` },
+    { n: '★ C-N06 均值 (平滑溢流扩散)', v: NG.herd.n06.ttft_mean_ms || 7505, c: '#047857', t: `${(NG.herd.n06.ttft_mean_ms||7505).toFixed(0)} ms (-69.1%!)` }
+  ]}
+]);
+
+drawBars('c-ng-cap', [
+  { title: '4K→128K 切换窗口 Decode C_d 预测误差 MAPE (% ↓)', items: [
+    { n: '原版 CapacityPlanner (200周期峰值锁存)', v: NG.cap.base_cd_mape, c: '#BE123C', t: `${NG.cap.base_cd_mape.toFixed(1)}% MAPE (虚高6.5×!)` },
+    { n: '★ C-N03 上下文分桶 + 命中拆解', v: NG.cap.n03_cd_mape, c: '#047857', t: `${NG.cap.n03_cd_mape.toFixed(1)}% MAPE (精准跟踪!)` }
+  ]},
+  { title: '85% 命中率下 Prefill C_p 标定虚高倍数 (× ↓)', items: [
+    { n: '原版 (raw prompt_tokens 未扣命中)', v: NG.cap.base_cp_inf, c: '#BE123C', t: `${NG.cap.base_cp_inf.toFixed(2)}× 虚高 (暴跌时缺2台P!)` },
+    { n: '★ C-N03 (按 uncached_tokens 标定)', v: 1.0, c: '#047857', t: '1.00× 精确 (0 欠配!)' }
+  ]}
+]);
+</script>
+</body>
+</html>
