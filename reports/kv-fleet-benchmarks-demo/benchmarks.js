@@ -312,6 +312,138 @@ function renderBenchProdFull() {
     </div>`;
   }
   drawBenchProd3Model();
+  renderBenchConfigs();
+}
+
+function renderBenchConfigs() {
+  const c1 = document.getElementById('b-sec1-config');
+  if (c1) {
+    c1.innerHTML = `<div class="cfg-stack">` +
+      renderUserConfigBlock({
+        id: 'bench-72b-40npu',
+        title: '展开查看 40 卡 Qwen2.5-72B BF16 (26.3× 提速) 大集群完整 user_config.json (MemCache)',
+        filename: 'user_config_qwen25-72b_40npu_memcache.json',
+        format: 'json',
+        tone: 'good',
+        badge: '40×910B3 · 26.3× 提速',
+        badgeCls: 'em',
+        lines: [
+          { code: '{' },
+          { code: '  "version": "v2.0",' },
+          { code: '  "motor_coordinator_config": {' },
+          { code: '    "api_config": { "coordinator_api_host": "0.0.0.0", "coordinator_api_infer_port": 1025, "coordinator_api_mgmt_port": 1026, "coordinator_obs_port": 1027 },' },
+          { code: '    "inference_workers_config": { "num_workers": 8, "worker_metaserver_base_port": 12000 },', comment: '40 卡大集群 10 组 TP=4 实例，开 8 个 Coordinator Worker 支撑高 QPS' },
+          { code: '    "scheduler_config": {' },
+          { code: '      "scheduler_type": "kv_cache_affinity",', hl: 'good', comment: '★ 40 卡 Qwen2.5-72B Warm TTFT 从 55.8s 压至 2.12s (26.3× 提速) 的核心开关' },
+          { code: '      "prefill_scheduler_type": "kv_cache_affinity",' },
+          { code: '      "decode_scheduler_type": "load_balance",' },
+          { code: '      "kv_conductor_config": {' },
+          { code: '        "conductor_service": "127.0.0.1",' },
+          { code: '        "http_server_port": 13333,' },
+          { code: '        "store_backend": "Memcache",', hl: 'good', comment: '对接 5 节点 320 GiB MemCache 共享池' },
+          { code: '        "block_size": 128,' },
+          { code: '        "engine_type": "vLLM",' },
+          { code: '        "model_path": "/mnt/weight/Qwen2.5-72B-Instruct",', hl: 'warn', comment: '80L Dense · TP=4 · 每卡单块 10.0 MiB' },
+          { code: '        "pool_endpoint": "tcp://178.27.3.1:5599",' },
+          { code: '        "global_hit": true', hl: 'good', comment: '跨 5 机全局共享池命中' },
+          { code: '      },' },
+          { code: '      "kv_affinity": {' },
+          { code: '        "mode": "ttft_clock",', hl: 'good', comment: '★ 推荐生产完全体 D11 v2 双时钟路由' },
+          { code: '        "transfer_mode": "layerwise",', hl: 'good', comment: '80 层大稠密开启逐层异步拉取' },
+          { code: '        "block_bytes_mb": 10.0,', hl: 'warn', comment: 'TP=4 每卡单块 10.0 MiB' },
+          { code: '        "enable_online_rls": true,' },
+          { code: '        "enable_partial_cache_bypass": true,', hl: 'good', comment: '★ D-N05 带宽倒挂门控' },
+          { code: '        "rls_min_samples": 4,' },
+          { code: '        "rls_forgetting_factor": 0.92,' },
+          { code: '        "rls_profile_path": "/d11/conf/rls_profile_qwen25-72b.json",' },
+          { code: '        "max_node_inflight_soft_cap": 10' },
+          { code: '      }' },
+          { code: '    },' },
+          { code: '    "render_config": { "enable": false }' },
+          { code: '  }' },
+          { code: '}' },
+        ],
+      }) +
+      renderUserConfigBlock({
+        id: 'bench-dsv41-32npu',
+        title: '展开查看 32 卡 DeepSeek-V4.1 (Mooncake 后端 · 突发 -52.3%) 完整 user_config.json',
+        filename: 'user_config_deepseek-v41_32npu_mooncake.json',
+        format: 'json',
+        tone: 'good',
+        badge: '32×910B3 · Mooncake',
+        badgeCls: 'vi',
+        lines: [
+          { code: '{' },
+          { code: '  "version": "v2.0",' },
+          { code: '  "motor_coordinator_config": {' },
+          { code: '    "api_config": { "coordinator_api_host": "0.0.0.0", "coordinator_api_infer_port": 1025, "coordinator_api_mgmt_port": 1026, "coordinator_obs_port": 1027 },' },
+          { code: '    "inference_workers_config": { "num_workers": 8, "worker_metaserver_base_port": 12000 },' },
+          { code: '    "scheduler_config": {' },
+          { code: '      "scheduler_type": "kv_cache_affinity",' },
+          { code: '      "prefill_scheduler_type": "kv_cache_affinity",' },
+          { code: '      "decode_scheduler_type": "load_balance",' },
+          { code: '      "kv_conductor_config": {' },
+          { code: '        "conductor_service": "127.0.0.1",' },
+          { code: '        "http_server_port": 13333,' },
+          { code: '        "store_backend": "Mooncake",', hl: 'good', comment: '★ 切换为 Mooncake Transfer Engine 共享池后端（32 卡突发压降 -52.3%）' },
+          { code: '        "block_size": 128,' },
+          { code: '        "engine_type": "vLLM",' },
+          { code: '        "model_path": "/mnt/weight/DeepSeek-V4.1-Flash-w8a8",', hl: 'warn', comment: 'MLA 极致压缩架构，Mooncake L2 传输极划算' },
+          { code: '        "global_hit": true', hl: 'good' },
+          { code: '      },' },
+          { code: '      "kv_affinity": {' },
+          { code: '        "mode": "ttft_clock",', hl: 'good', comment: '★ 生产完全体 D11 v2 双虚拟时钟' },
+          { code: '        "transfer_mode": "layerwise",', hl: 'good', comment: '★ 实测 unified + layerwise=1 把突发 Warm 从 11.8s 压至 5.64s (-52.3%)' },
+          { code: '        "block_bytes_mb": 8.58,', hl: 'warn', comment: 'DeepSeek MLA 标准 128-tok 块体积 (~8.58 MiB)' },
+          { code: '        "enable_online_rls": true,' },
+          { code: '        "enable_partial_cache_bypass": true,' },
+          { code: '        "rls_min_samples": 4,' },
+          { code: '        "rls_forgetting_factor": 0.92,' },
+          { code: '        "rls_profile_path": "/d11/conf/rls_profile_dsv41_mooncake.json",' },
+          { code: '        "max_node_inflight_soft_cap": 10' },
+          { code: '      }' },
+          { code: '    },' },
+          { code: '    "render_config": { "enable": false }' },
+          { code: '  }' },
+          { code: '}' },
+        ],
+      }) + `</div>`;
+  }
+
+  const c4 = document.getElementById('b-sec4-config');
+  if (c4) {
+    c4.innerHTML = `<div class="cfg-stack">` +
+      renderUserConfigBlock({
+        id: 'bench-prod-ds',
+        title: '展开查看 ★ 生产级完全体标准模板 ①：DeepSeek-V2-Lite (MLA · 8–36卡) user_config.json',
+        filename: 'user_config_deepseek-v2-lite_prod.json',
+        format: 'json',
+        tone: 'good',
+        badge: 'MLA · MAE 48.6ms',
+        badgeCls: 'em',
+        lines: buildMotorUserConfigLines('deepseek-v2-lite', 'c'),
+      }) +
+      renderUserConfigBlock({
+        id: 'bench-prod-30b',
+        title: '展开查看 ★ 生产级完全体标准模板 ②：Qwen3-30B-A3B (稀疏 MoE · 16–34卡) user_config.json',
+        filename: 'user_config_qwen3-30b-a3b_prod.json',
+        format: 'json',
+        tone: 'good',
+        badge: 'MoE · 突发 -66.4%',
+        badgeCls: 'em',
+        lines: buildMotorUserConfigLines('qwen3-30b-a3b', 'c'),
+      }) +
+      renderUserConfigBlock({
+        id: 'bench-prod-32b',
+        title: '展开查看 ★ 生产级完全体标准模板 ③：Qwen3-32B BF16 (64L 大稠密 · 16–34卡) user_config.json',
+        filename: 'user_config_qwen3-32b_prod.json',
+        format: 'json',
+        tone: 'good',
+        badge: 'Dense · 突发 -40.8%',
+        badgeCls: 'em',
+        lines: buildMotorUserConfigLines('qwen3-32b', 'c'),
+      }) + `</div>`;
+  }
 }
 
 function drawBenchProd3Model() {

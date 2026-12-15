@@ -264,6 +264,7 @@ function renderAllSections() {
   renderSec4Anomalies();
   renderSec5Summary();
   renderSec6ProductionFull();
+  renderDualClockConfigs();
 }
 
 function redrawPlaybackViews() {
@@ -1318,6 +1319,100 @@ function drawSec6RlsCompare() {
   drawHalf(0, w / 2 - 6, `左 · 裸版原型 Arm B (${DC.modelKey} · sample_count=${lB.sample_count || 0})`, sB, '#f43f5e', '#38bdf8', '蓝线贴死 30ms 盲飞');
   ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.beginPath(); ctx.moveTo(w / 2, 12); ctx.lineTo(w / 2, h - 12); ctx.stroke();
   drawHalf(w / 2 + 6, w / 2 - 6, `右 · ★ 生产级完全体 Arm C (${DC.modelKey} · sample_count=${lC.sample_count || sC.length})`, sC, '#10b981', '#38bdf8', `MAE=${lC.window_mae_ms != null ? lC.window_mae_ms + 'ms' : '收敛'} · 紧贴实测`);
+}
+
+function renderDualClockConfigs() {
+  const mk = DC.modelKey;
+  const e1 = document.getElementById('sec1-config');
+  if (e1) {
+    e1.innerHTML = renderUserConfigBlock({
+      id: `d11-arm-a-${mk}`,
+      title: `展开查看 §1 老算法 (Arm A · unified) 完整实测配置 (${mk})`,
+      filename: `user_config_${mk}_arm_a_unified.json`,
+      format: 'json',
+      tone: 'bad',
+      badge: '🔴 老算法对照组',
+      badgeCls: 'cr',
+      note: '<b>关键看红框：</b><code>mode="unified"</code> 仅用无量纲经验权重 <code>load_weight / w_cpu / w_cpu_remote</code> 拼分，算不清热卡排队与拉 L2 的真实毫秒差。',
+      lines: buildMotorUserConfigLines(mk, 'a'),
+    });
+  }
+  const e2 = document.getElementById('sec2-config');
+  if (e2) {
+    e2.innerHTML = renderUserConfigBlock({
+      id: `d11-arm-b-${mk}`,
+      title: `展开查看 §2 裸版原型 D11 (Arm B · 固定先验) 完整实测配置 (${mk})`,
+      filename: `user_config_${mk}_arm_b_ttft_clock.json`,
+      format: 'json',
+      tone: 'warn',
+      badge: '🟡 裸版原型 · 含冷启动先验坑',
+      badgeCls: 'am',
+      note: '<b>关键看红/黄框：</b>虽然切到 <code>mode="ttft_clock"</code>，但未配置 <code>rls_min_samples / rls_profile_path</code> 且关闭了 <code>enable_partial_cache_bypass</code>，导致 60 秒内持续用 A3/950 先验 (24GB/s) 盲飞。',
+      lines: buildMotorUserConfigLines(mk, 'b'),
+    });
+  }
+  const e6 = document.getElementById('sec6-config');
+  if (e6) {
+    const useLw = mk !== 'deepseek-v2-lite';
+    const metaLines = [
+      { code: 'ock.mmc.meta_service_url = tcp://178.27.3.1:50088', comment: '100GbE 数据面 MetaService 元数据中心地址' },
+      { code: 'ock.mmc.meta_service.config_store_url = tcp://178.27.3.1:50089' },
+      { code: 'ock.mmc.meta_service.metrics_url = http://179.178.2.3:50090', comment: '容量查询 & 自治排空 HTTP API 入口' },
+      { code: 'ock.mmc.meta_service.lru_shard_count = 16', comment: '16 分片 LRU 锁降低高并发元数据竞争' },
+      { code: 'ock.mmc.meta_service.net_pool_base = 32' },
+      { code: 'ock.mmc.alloc_strategy = local_first', hl: 'good', comment: '★ 优先写本节点 DRAM 池，最大限度减少跨机 host_tcp 流量' },
+      { code: 'ock.mmc.kv_events.enable = true', hl: 'good', comment: '★ 开启 MemCache 池级 ZMQ KV 广播（同步给 kv-conductor）' },
+      { code: 'ock.mmc.kv_events.endpoint = tcp://178.27.3.1:5599', hl: 'good', comment: '必须与 user_config.json 的 pool_endpoint 严格一致' },
+      { code: `ock.mmc.kv_events.model_name = ${mk}`, hl: 'warn', comment: '必须与 vLLM --served-model-name 完全一致，否则 ZMQ topic 不匹配！' },
+      { code: 'ock.mmc.kv_events.block_size = 128', comment: '与 vLLM --block-size 128 和 kv-conductor 一致' },
+      { code: 'ock.mmc.log_level = info' },
+      { code: 'ock.mmc.log_output_target = screen' },
+    ];
+    const kvTransferLines = [
+      { code: '{' },
+      { code: '  "kv_connector": "AscendStoreConnector",', hl: 'good', comment: '昇腾 vLLM-Ascend 原生 L2 共享池连接器' },
+      { code: '  "kv_role": "kv_both",', comment: 'PD 混部/Union 既写池也读池' },
+      { code: '  "kv_connector_extra_config": {' },
+      { code: '    "backend": "memcache",', hl: 'good', comment: '对接宿主机 DaemonSet 64GiB/节点 MemCache DRAM 池' },
+      { code: '    "lookup_rpc_port": "0",' },
+      { code: `    "use_layerwise": ${useLw}`, hl: useLw ? 'good' : 'warn', comment: useLw ? '★ 稀疏 MoE / 大稠密必开 true：逐层异步拉取与计算重叠，降低恢复首字 -29.0%' : 'MLA 单块仅 3.8 MiB，bulk/layerwise 均表现优异' },
+      { code: '  }' },
+      { code: '}' },
+    ];
+    e6.innerHTML = `<div class="cfg-stack">` +
+      renderUserConfigBlock({
+        id: `d11-arm-c-${mk}`,
+        title: `展开查看 ★ §6 生产级完全体 (Arm C) 完整 user_config.json (${mk}) — 可直接复制上线`,
+        filename: `user_config_${mk}_production_full.json`,
+        format: 'json',
+        tone: 'good',
+        badge: '★ 生产推荐 · 完整可上线配置',
+        badgeCls: 'em',
+        note: '<b>直接用于生产上线：</b>绿色高亮行是补齐 <b>D11 v2 连续批处理时钟 + C-N02 跨进程快收敛共享 RLS + D-N05 BW_crit 门控 + N06 软上限</b> 的全部关键参数；点击右上角「📋 复制纯配置（无注释）」即可得到标准纯 JSON！',
+        lines: buildMotorUserConfigLines(mk, 'c'),
+      }) +
+      renderUserConfigBlock({
+        id: `d11-meta-${mk}`,
+        title: `展开查看配套存储层配置：MemCache meta.conf (${mk})`,
+        filename: `meta_${mk}.conf`,
+        format: 'ini',
+        tone: '',
+        badge: 'MemCache MetaService',
+        badgeCls: 'cy',
+        lines: metaLines,
+      }) +
+      renderUserConfigBlock({
+        id: `d11-vllm-kvc-${mk}`,
+        title: `展开查看配套引擎参数：vLLM --kv-transfer-config (${mk})`,
+        filename: `vllm_kv_transfer_${mk}.json`,
+        format: 'json',
+        tone: '',
+        badge: useLw ? 'Layerwise ON' : 'MLA Bulk',
+        badgeCls: 'vi',
+        lines: kvTransferLines,
+      }) +
+    `</div>`;
+  }
 }
 
 window.addEventListener('DOMContentLoaded', initDualClock);

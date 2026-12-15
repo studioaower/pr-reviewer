@@ -59,6 +59,7 @@ function renderAllFiveIncidents() {
           <div class="verdict-box"><h4>② 代码级根因</h4><p>原版将 MemCache 存储与推理 Pod 生命周期强绑定，缩容触发 6 跳搬运 + 冷热全搬，导致 40 MiB 大块在途读引用失效。</p></div>
           <div class="verdict-box"><h4>③ 方案二实测验证</h4><p>DaemonSet 宿主机独立池 + MetaService 自治排空，计算 Pod 退服不销毁内存池，14/14 请求 <b>100% 零报错</b>。</p></div>
         </div>
+        <div id="inc-cfg-1"></div>
       </div>
     </article>
 
@@ -84,6 +85,7 @@ function renderAllFiveIncidents() {
           <div class="verdict-box"><h4>② 128 帧真机抓包证据</h4><p>在 <code>${z.drain_wall_sec}s</code> 内捕获 <b>${z.captured_drain_events} 帧</b>事件：修复后 <b>${z.stored_before_removed_count}/${z.keys_with_both_events} (100%)</b> 严格满足 <code>STORED → REMOVED</code>，乱序计数 <b>${z.removed_before_stored_count}</b>。</p></div>
           <div class="verdict-box"><h4>③ 代码级修复</h4><p>Make-Before-Break 两阶段广播：目标节点数据落盘并广播 <code>STORED</code> 后，源节点才释放旧槽位并广播 <code>REMOVED</code>，零空窗。</p></div>
         </div>
+        <div id="inc-cfg-2"></div>
       </div>
     </article>
 
@@ -106,6 +108,7 @@ function renderAllFiveIncidents() {
           <div class="verdict-box"><h4>② 真机 Qwen3-30B 同样复现</h4><p>真实 16 卡实测中，老算法把 <b>14/32 (43.8%)</b> 砸在 <code>u5</code>，<code>u0/u1/u4/u7</code> 四台实例（8张卡）直接归零；D11 立即唤醒 8/8 全实例。</p></div>
           <div class="verdict-box"><h4>③ 修复收益</h4><p>启用队列时间感知 + N06 抗羊群软上限后，100 并发热卡占比从 100% 降至 <b>16%</b>，P95 从 46.1s 暴降 <b>-71.6% → 13.1s</b>。</p></div>
         </div>
+        <div id="inc-cfg-3"></div>
       </div>
     </article>
 
@@ -140,6 +143,7 @@ function renderAllFiveIncidents() {
           <div class="verdict-box"><h4>② 真机 D11 实验亲眼撞上</h4><p>在 D11 演示页的 Qwen3-30B 真机实验里，默认把带宽写死为 24 GB/s，误导路由甩单，完美印证该临界带宽公式。</p></div>
           <div class="verdict-box"><h4>③ 两种根治手段</h4><p>① 开启 <b>Layerwise 逐层流水</b>（Qwen3-30B 拉取压缩到 279ms，η 翻正至 +0.67）；② 上 <b>D-N05 传输带宽门控</b>，低于 <code>BW_crit</code> 自动旁路 L2。</p></div>
         </div>
+        <div id="inc-cfg-4"></div>
       </div>
     </article>
 
@@ -159,6 +163,7 @@ function renderAllFiveIncidents() {
           <div class="verdict-box"><h4>② 根因定位</h4><p>把受前缀命中率剧烈波动影响的“表观吞吐”和“真实算力容量”混在同一个单桶 EMA 里，导致反馈失真。</p></div>
           <div class="verdict-box"><h4>③ N03 分桶修复验证</h4><p>剥离命中率因子 + 上下文分桶后，突变期缺口 <b>${cp.n03_p_shortfall_at_shock_t120}</b>，<code>Cd</code> 误差从 545.2% 暴降至 <b>${(cp.shock_cd_mape_pct||{}).n03}%</b>！</p></div>
         </div>
+        <div id="inc-cfg-5"></div>
       </div>
     </article>
 
@@ -192,12 +197,14 @@ function renderAllFiveIncidents() {
             <div style="min-width:0;"><canvas id="inc-prod-pdu-hit" height="230" style="width:100%;display:block;border-radius:8px;background:#060910;border:1px solid var(--border-subtle);"></canvas></div>
           </div>
           <div id="inc-prod-pdu-table" style="overflow-x:auto;"></div>
+          <div id="inc-cfg-closure"></div>
         </div>
       </div>
     </section>
   `;
 
   renderProdClosureTables();
+  renderIncidentConfigs();
   drawAllIncidentCanvases();
 }
 
@@ -441,6 +448,152 @@ function drawCase5() {
   ctx.fillStyle = '#10b981'; ctx.fillText('─── N03 分桶解耦 (稳锁真实算力 12,000 · 0.1% MAPE)', pad.l + 320, 18);
   ctx.fillStyle = '#64748b'; ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center';
   for (let c = 0; c <= 290; c += 50) ctx.fillText('cycle ' + c, xOf(c), h - 8);
+}
+
+function renderIncidentConfigs() {
+  const c1 = document.getElementById('inc-cfg-1');
+  if (c1) {
+    c1.innerHTML = `<div class="cfg-stack">
+      ${renderUserConfigBlock({
+        id: 'inc-case01-motor',
+        title: 'CASE-01 根治配置：Qwen3-32B BF16 方案二 DaemonSet + 逐层流水 user_config.json',
+        filename: 'user_config_case01_qwen32b_scheme2.json',
+        format: 'json',
+        tone: 'good',
+        badge: '14/14 零 -3106 断流',
+        badgeCls: 'em',
+        note: '配合宿主机独立 DaemonSet MemCache 池与 <code>layerwise</code> 逐层拉取，计算 Pod 在线缩容时彻底消除 40 MiB 大块读引用失效。',
+        lines: buildMotorUserConfigLines('qwen3-32b', 'c'),
+      })}
+      ${renderUserConfigBlock({
+        id: 'inc-case01-drain',
+        title: 'CASE-01 配套：MetaService 自治缩容排空请求体（D-N03 cold="auto" 保热弃冷）',
+        filename: 'drain_request_case01.json',
+        format: 'json',
+        tone: 'good',
+        badge: '0.00 GiB 溢出 · 提速 2×',
+        badgeCls: 'em',
+        lines: [
+          { code: '{' },
+          { code: '  "source_node": "179.178.2.3",', hl: 'warn', comment: '计划缩容退服的计算/缓存源节点 IP' },
+          { code: '  "target_pool": "sp0-node0",', comment: '同超节点健康接收池（DaemonSet 独立生命周期）' },
+          { code: '  "cold_policy": "auto",', hl: 'good', comment: '★ D-N03 保热弃冷：仅搬高复访热块，原地淘汰一次性冷块，零溢出' },
+          { code: '  "make_before_break": true,', hl: 'good', comment: '★ 目标池落盘并 ACK 后再摘除源池引用，在途读请求 100% 零 -3106' },
+          { code: '  "drain_timeout_sec": 30' },
+          { code: '}' },
+        ],
+      })}
+    </div>`;
+  }
+
+  const c2 = document.getElementById('inc-cfg-2');
+  if (c2) {
+    c2.innerHTML = `<div class="cfg-stack">
+      ${renderUserConfigBlock({
+        id: 'inc-case02-meta',
+        title: 'CASE-02 根治配置：MetaService ZMQ Make-Before-Break 有序广播 meta.conf',
+        filename: 'meta_case02_zmq_ordered.conf',
+        format: 'ini',
+        tone: 'good',
+        badge: '64/64 有序 · 0 幽灵缓存',
+        badgeCls: 'em',
+        note: '强制目标池先广播 <code>STORED</code> 并落盘确认后，源池才发送 <code>REMOVED</code>，消除 Dark Cache 空窗。',
+        lines: [
+          { code: 'meta.service.host=178.27.3.1', comment: 'MetaService 主控监听地址（宿主机真实 IP）' },
+          { code: 'meta.service.port=5000' },
+          { code: 'meta.event.zmq_pub_endpoint=tcp://0.0.0.0:5599', hl: 'good', comment: '★ 池级 KV 变更事件发布端口（与 user_config.json pool_endpoint 严格对应）' },
+          { code: 'meta.event.publish_order=make_before_break', hl: 'good', comment: '★ 严格两阶段序：先目标 STORED 后源端 REMOVED（实测 64/64 = 100% 零乱序）' },
+          { code: 'meta.event.seq_monotonic=true', hl: 'good', comment: '★ 全局单调递增事件序号，kv-conductor 侧可检测并丢弃过期旧帧' },
+          { code: 'meta.drain.evict_only_after_ack=true', hl: 'warn', comment: '目标节点写盘校验成功前禁止释放源槽位，防止并发读击穿' },
+          { code: 'meta.block.size_tokens=128', comment: '与 vLLM / kv-conductor 保持 128-token 块对齐' },
+        ],
+      })}
+    </div>`;
+  }
+
+  const c3 = document.getElementById('inc-cfg-3');
+  if (c3) {
+    c3.innerHTML = `<div class="cfg-stack">
+      ${renderUserConfigBlock({
+        id: 'inc-case03-herding',
+        title: 'CASE-03 根治配置：抗 256× 羊群效应 + D11 v2 连续批处理时钟 user_config.json（Qwen3-30B-A3B）',
+        filename: 'user_config_case03_anti_herding_30b.json',
+        format: 'json',
+        tone: 'good',
+        badge: '100并发 P95 -71.6% · 8/8全唤醒',
+        badgeCls: 'em',
+        note: '重点关注 <code>mode: "ttft_clock"</code>、<code>max_node_inflight_soft_cap: 10</code>、<code>max_node_soft_cap_penalty_ms: 220.0</code> 与 <code>tie_epsilon_ms: 12.0</code>。',
+        lines: buildMotorUserConfigLines('qwen3-30b-a3b', 'c'),
+      })}
+    </div>`;
+  }
+
+  const c4 = document.getElementById('inc-cfg-4');
+  if (c4) {
+    c4.innerHTML = `<div class="cfg-stack">
+      ${renderUserConfigBlock({
+        id: 'inc-case04-bwcrit',
+        title: 'CASE-04 根治配置：D-N05 BW_crit 传输带宽门控 + Layerwise 逐层流水 user_config.json',
+        filename: 'user_config_case04_dn05_bw_crit.json',
+        format: 'json',
+        tone: 'good',
+        badge: 'η: -0.64 → +0.67 · 自动 BYPASS_L2',
+        badgeCls: 'em',
+        note: '重点关注 <code>transfer_mode: "layerwise"</code>、<code>block_bytes_mb: 6.0</code> 与 <code>enable_partial_cache_bypass: true</code>：当检测到拉 L2 耗时大于原地增量重算时自动旁路外存。',
+        lines: buildMotorUserConfigLines('qwen3-30b-a3b', 'c'),
+      })}
+    </div>`;
+  }
+
+  const c5 = document.getElementById('inc-cfg-5');
+  if (c5) {
+    c5.innerHTML = `<div class="cfg-stack">
+      ${renderUserConfigBlock({
+        id: 'inc-case05-cap',
+        title: 'CASE-05 根治配置：CapacityPlanner N03 命中率剥离 + 上下文分桶解耦配置',
+        filename: 'capacity_planner_n03_config.json',
+        format: 'json',
+        tone: 'good',
+        badge: '误差 545.2% → 0.1% MAPE',
+        badgeCls: 'em',
+        note: '将前缀缓存命中率因子与真实算力容量解耦，并按上下文长度独立维护分桶 EMA，避免流量突变窗口内 4.59× 误膨胀。',
+        lines: [
+          { code: '{' },
+          { code: '  "version": "v2.0",' },
+          { code: '  "motor_controller_config": {' },
+          { code: '    "capacity_planner": {' },
+          { code: '      "enable": true,' },
+          { code: '      "mode": "bucketed_hit_decoupled",', hl: 'good', comment: '★ N03 核心：剥离命中率干扰，只按真实未命中计算量估算算力容量 Cp/Cd' },
+          { code: '      "enable_hit_rate_decoupling": true,', hl: 'good', comment: '★ 杜绝“高命中率假高吞吐”在命中骤降 85%→15% 时反手错算 4.59×' },
+          { code: '      "context_length_buckets_tokens": [4096, 16384, 65536, 131072],', hl: 'warn', comment: '按上下文长度分桶独立追踪斜率（4K 短请求不再污染 128K 长文容量评估）' },
+          { code: '      "ema_alpha": 0.18,', comment: '分桶平滑因子，兼顾稳态抗抖与突变响应速度' },
+          { code: '      "shock_guard_max_inflation_ratio": 1.25,', hl: 'good', comment: '★ 单周期容量估计涨幅硬护栏，彻底封杀 545.2% 锯齿震荡' },
+          { code: '      "min_prefill_reserve_instances": 1,', comment: '突发窗口 Prefill 最小热备余量，确保缺口 = 0 台' },
+          { code: '      "eval_interval_sec": 5' },
+          { code: '    }' },
+          { code: '  }' },
+          { code: '}' },
+        ],
+      })}
+    </div>`;
+  }
+
+  const cCl = document.getElementById('inc-cfg-closure');
+  if (cCl) {
+    cCl.innerHTML = `<div class="cfg-stack">
+      ${renderUserConfigBlock({
+        id: 'inc-closure-pdu-36npu',
+        title: '★ 34–36 卡 L2 DRAM P/D/U 10-Bug 全栈闭环生产级 user_config.json（完整可直接上线）',
+        filename: 'user_config_l2_pdu_36npu_prod.json',
+        format: 'json',
+        tone: 'good',
+        badge: 'CPU 1699%→0.7% · L2 100%',
+        badgeCls: 'em',
+        note: '配合 Rust <code>kv-conductor</code> ZMQ 事件驱动阻塞轮询修复与跨机 <code>global_hit: true</code>，实测 4 大模型 34–36 卡空载 CPU 暴降 -99.96%、纯 L2 命中率跃升至 100%。',
+        lines: buildMotorUserConfigLines('deepseek-v2-lite', 'c'),
+      })}
+    </div>`;
+  }
 }
 
 window.addEventListener('DOMContentLoaded', initIncidents);

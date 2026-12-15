@@ -324,7 +324,86 @@ function renderMigProdFull() {
     buildRow('★ Qwen3-30B-A3B (16×910B3 · 方案二 + Layerwise 28/28 零中断)', e30) +
     buildRow('★ Qwen3-32B BF16 (16×910B3 · 方案二 + Layerwise 14/14 零中断)', e32);
 
+  renderMigConfigs();
   drawMigProdBar();
+}
+
+function renderMigConfigs() {
+  const c1 = document.getElementById('m-sec1-config');
+  if (c1) {
+    c1.innerHTML = `<div class="cfg-stack">` +
+      renderUserConfigBlock({
+        id: 'mig-daemon-conf',
+        title: '展开查看方案二核心：宿主机 DaemonSet 独立池配置 (local_daemon.conf) + 推理侧零内存客户端 (local_client.conf)',
+        filename: 'local_daemon_scheme2.conf',
+        format: 'ini',
+        tone: 'good',
+        badge: '★ 根治 -3106 断流核心',
+        badgeCls: 'em',
+        note: '<b>为什么原版缩容会引发 8/14 `-3106` 断流？</b>因为原版把 64GB 内存池嵌在推理 Pod 里（Pod 一退服，内存池立即销毁）；方案二改为宿主机常驻 DaemonSet 持有 64GB，推理 Pod 仅以 <code>dram.size = 0</code> 接入！',
+        lines: [
+          { code: 'ock.mmc.meta_service_url = tcp://178.27.3.1:50088', comment: 'MetaService 自治协调地址 (100GbE data0.173)' },
+          { code: 'ock.mmc.meta_service.config_store_url = tcp://178.27.3.1:50089' },
+          { code: 'ock.mmc.local_service.protocol = host_tcp', hl: 'warn', comment: '100GbE 走 host_tcp；若机房支持 RoCE/A5 UB 可改为 rdma/ub' },
+          { code: 'ock.mmc.local_service.deployment_mode = in_process' },
+          { code: 'ock.mmc.local_service.dram.size = 64GB', hl: 'good', comment: '★ 宿主机 DaemonSet 独立持有 64 GiB 缓存池（推理 Pod 侧配 dram.size = 0，缩容杀 Pod 不毁池！）' },
+          { code: 'ock.mmc.local_service.max.dram.size = 512GB' },
+          { code: 'ock.mmc.local_service.world_size = 64' },
+          { code: 'ock.mmc.local_service.hcom_url = tcp://178.27.3.1:7000', comment: '本机 HCOM 数据传输地址（node1 为 178.27.3.28:7000）' },
+          { code: 'ock.mmc.local_service.node_label = sp0-node0', hl: 'good', comment: '★ 超节点拓扑标签：供 MetaService 优先在同超节点 sp0 内保热迁移' },
+          { code: 'ock.mmc.local_service.backend_id = 179.178.2.3', hl: 'good', comment: '★ 宿主机真实 IP：用于 kv-conductor HBM-IP 自动挂载同机池命中' },
+          { code: 'ock.mmc.log_level = info' },
+        ],
+      }) +
+      renderUserConfigBlock({
+        id: 'mig-drain-api',
+        title: '展开查看 D-N03 自适应保热弃冷排空请求配置 (MetaService Decommission / Drain JSON)',
+        filename: 'drain_request_dn03_auto.json',
+        format: 'json',
+        tone: 'good',
+        badge: 'D-N03 cold="auto" · 0 溢出',
+        badgeCls: 'cy',
+        note: '<b>核心机制：</b>重压水位 (r0=54G 仅余 10G) 下，固定 <code>cold_evict_ratio=0.40</code> 会溢流 +6.80 GiB；改为 <code>cold_evict_mode="auto"</code> 自动反解出 <code>0.678</code>，实现 0.00 GiB 溢出并提速 -30.6%！',
+        lines: [
+          { code: '{' },
+          { code: '  "src_rank": 1,', comment: '待下线缩容的源存储节点 rank（sp0-node1 · 179.180.3.3）' },
+          { code: '  "node_label": "sp0-node1",' },
+          { code: '  "cold_evict_mode": "auto",', hl: 'good', comment: '★ D-N03 核心：按同超节点剩余空闲容量动态求解冷块淘汰比例（r0=54G 时自动解算 0.678）' },
+          { code: '  "reserve_headroom_gib": 1.0,', hl: 'good', comment: '★ 在同超节点接收池保留 1 GiB 安全护栏，严防撑爆 64 GiB 水位线' },
+          { code: '  "preserve_prefix_affinity": true,', hl: 'good', comment: '★ 同一前缀组 & TP 分片原子共置，杜绝 TP=2/TP=4 半块剪切' },
+          { code: '  "make_before_break_zmq": true,', hl: 'good', comment: '★ 先写目标池并广播 STORED，再释放源池广播 REMOVED（64/64 零幽灵缓存）' },
+          { code: '  "migration_concurrency": 16,', hl: 'warn', comment: '最佳并发度窗口 c=16~32（100GbE 有效吞吐 1.03~1.24 GB/s）' },
+          { code: '  "cordon_before_drain": true', comment: '排空前先摘除新写流量，保证在途读 100% 不中断' },
+          { code: '}' },
+        ],
+      }) + `</div>`;
+  }
+
+  const c4 = document.getElementById('m-sec4-config');
+  if (c4) {
+    c4.innerHTML = `<div class="cfg-stack">` +
+      renderUserConfigBlock({
+        id: 'mig-prod-motor-32b',
+        title: '展开查看 ★ §4 生产级完全体在线缩容完整 user_config.json（Qwen3-32B BF16 · 16卡 · Layerwise + D11 Arm C）',
+        filename: 'user_config_qwen3-32b_scalein_prod.json',
+        format: 'json',
+        tone: 'good',
+        badge: '★ 16卡缩容完全体 · 可直接复制',
+        badgeCls: 'em',
+        note: '将 <b>PR #1622 方案二 DaemonSet + D-N03 auto + Layerwise + D11 v2 完全体路由</b> 统一整合后的完整 MindIE-Motor Coordinator <code>user_config.json</code>。',
+        lines: buildMotorUserConfigLines('qwen3-32b', 'c'),
+      }) +
+      renderUserConfigBlock({
+        id: 'mig-prod-motor-30b',
+        title: '展开查看 ★ §4 生产级完全体在线缩容完整 user_config.json（Qwen3-30B-A3B · 16卡 · 恢复提速 -29.0%）',
+        filename: 'user_config_qwen3-30b-a3b_scalein_prod.json',
+        format: 'json',
+        tone: 'good',
+        badge: '★ 稀疏 MoE 完全体 · 可直接复制',
+        badgeCls: 'em',
+        lines: buildMotorUserConfigLines('qwen3-30b-a3b', 'c'),
+      }) + `</div>`;
+  }
 }
 
 function drawMigProdBar() {
