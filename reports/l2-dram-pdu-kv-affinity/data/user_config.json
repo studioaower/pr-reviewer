@@ -1,0 +1,150 @@
+{
+  "version": "v2.0",
+  "motor_deploy_config": {
+    "p_instances_num": 1,
+    "d_instances_num": 2,
+    "single_p_instance_pod_num": 2,
+    "single_d_instance_pod_num": 2,
+    "p_pod_npu_num": 8,
+    "d_pod_npu_num": 7,
+    "image_name": "<请按实际情况填写 MindIE-Motor 镜像名称>",
+    "job_id": "l2-pdu-lab",
+    "hardware_type": "800I_A2",
+    "weight_mount_path": "/mnt/weight/home-weights/Qwen3-32B"
+  },
+  "kv_conductor_config": {
+    "conductor_service": "kv-conductor",
+    "http_server_port": 13333,
+    "identity_mode": "legacy"
+  },
+  "kv_cache_store_config": {
+    "backend": "memcache",
+    "port": 50088,
+    "global_segment_size": "64GB",
+    "alloc_strategy": "random",
+    "eviction_high_watermark_ratio": 0.9,
+    "eviction_ratio": 0.1
+  },
+  "motor_controller_config": {},
+  "motor_coordinator_config": {
+    "api_config": {
+      "coordinator_api_host": "0.0.0.0",
+      "coordinator_api_infer_port": 1025,
+      "coordinator_api_mgmt_port": 1026,
+      "coordinator_obs_port": 1027
+    },
+    "inference_workers_config": {
+      "num_workers": 2,
+      "worker_metaserver_base_port": 12000
+    },
+    "scheduler_config": {
+      "scheduler_type": "kv_cache_affinity",
+      "prefill_scheduler_type": "kv_cache_affinity",
+      "decode_scheduler_type": "load_balance",
+      "kv_conductor_config": {
+        "conductor_service": "kv-conductor",
+        "http_server_port": 13333,
+        "query_encoding": "msgpack",
+        "identity_mode": "legacy",
+        "store_backend": "Memcache",
+        "block_size": 128,
+        "engine_type": "vLLM",
+        "model_path": "qwen3-32b",
+        "pool_endpoint": "tcp://178.27.3.1:5599",
+        "npu_endpoint": "tcp://*:5600",
+        "replay_endpoint": "tcp://*:6700",
+        "re_register_interval_sec": 10,
+        "global_hit": true
+      },
+      "kv_affinity": {
+        "mode": "unified",
+        "load_weight": 1.0,
+        "overlap_credit": 1.0,
+        "prefill_load_scale": 1.0,
+        "w_npu": 1.0,
+        "w_cpu": 0.7,
+        "w_disk": 0.0,
+        "w_cpu_remote": 0.5,
+        "w_disk_remote": 0.0,
+        "hit_rate_threshold": 0.0
+      }
+    },
+    "render_config": {
+      "enable": false
+    }
+  },
+  "motor_engine_prefill_config": {
+    "engine_type": "vllm",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "VLLM_USE_V1": "1",
+      "MMC_LOCAL_CONFIG_PATH": "/tmp/l2_mmc_conf/local_client.conf"
+    },
+    "engine_config": {
+      "model": "/mnt/weight/home-weights/Qwen3-32B",
+      "served-model-name": "qwen3-32b",
+      "tensor-parallel-size": 2,
+      "block-size": 128,
+      "max-model-len": 16384,
+      "max-num-batched-tokens": 16384,
+      "gpu-memory-utilization": 0.85,
+      "enable-prefix-caching": true,
+      "enforce-eager": true,
+      "trust-remote-code": true,
+      "seed": 1024,
+      "kv-events-config": {
+        "enable_kv_cache_events": true,
+        "publisher": "zmq",
+        "endpoint": "tcp://*:5600",
+        "replay_endpoint": "tcp://*:6700",
+        "topic": "kv-events"
+      },
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "memcache",
+          "lookup_rpc_port": "0",
+          "use_layerwise": false
+        }
+      }
+    }
+  },
+  "motor_engine_decode_config": {
+    "engine_type": "vllm",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "VLLM_USE_V1": "1",
+      "MMC_LOCAL_CONFIG_PATH": "/tmp/l2_mmc_conf/local_client.conf"
+    },
+    "engine_config": {
+      "model": "/mnt/weight/home-weights/Qwen3-32B",
+      "served-model-name": "qwen3-32b",
+      "tensor-parallel-size": 2,
+      "block-size": 128,
+      "max-model-len": 16384,
+      "max-num-batched-tokens": 16384,
+      "gpu-memory-utilization": 0.85,
+      "enable-prefix-caching": true,
+      "enforce-eager": true,
+      "trust-remote-code": true,
+      "seed": 1024,
+      "kv-events-config": {
+        "enable_kv_cache_events": true,
+        "publisher": "zmq",
+        "endpoint": "tcp://*:5600",
+        "replay_endpoint": "tcp://*:6700",
+        "topic": "kv-events"
+      },
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "memcache",
+          "lookup_rpc_port": "0",
+          "use_layerwise": false
+        }
+      }
+    }
+  }
+}

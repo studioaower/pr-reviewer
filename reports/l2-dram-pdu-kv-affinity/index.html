@@ -635,10 +635,11 @@
     <nav class="toc-nav">
       <a href="#ch1">【分 1】01 52/36 卡真机复现</a>
       <a href="#ch2">【分 2】02 主修复 (vs 原 PR #1796)</a>
+      <a href="#ch2-config">02.3 完整服务配置 user_config.json</a>
       <a href="#ch3">【分 3】03 深层 Bug · Rust/ZMQ/三表拆解</a>
       <a href="#ch4">【分 4】04 四大模型与 512-DP 全量实测</a>
       <a href="#ch5">【总】05 14 维终极总结与源码/数据清单</a>
-      <a href="#ch5-prov">05.3 17 份原始 JSON 溯源</a>
+      <a href="#ch5-prov">05.3 原始配置与 JSON 溯源</a>
     </nav>
   </section>
 
@@ -846,6 +847,237 @@ HBM 命中 = 62.6 / 62.6 (<span class="good">100.0%</span>)
 <span class="good">+ if !entries.contains(&amp;target) {</span>
 <span class="good">+     entries.push(target);</span>
 <span class="good">+ }</span></div>
+
+  <div class="sub-h" id="ch2-config">2.3 服务完整配置文件：<code>user_config.json</code> 与 MemCache 池化配置（可直接抄用） <span class="sub-tag is-hw">附下载：user_config.json</span></div>
+  <div class="prose">
+    <strong>为什么必须单独给出一份完整 <code>user_config.json</code>？</strong>除了第 2.2 节的代码修复外，PD 共享 L2 DRAM 亲和性还受 <strong>6 项配置开关</strong>共同约束（例如 <code>motor/config/coordinator.py:1738</code> 强校验 <code>global_hit=true</code> 与 <code>w_cpu_remote &gt; 0</code> 必须成对开启，<code>vllm-ascend 0.34.0</code> 下 <code>use_layerwise</code> 必须为 <code>false</code>）。下面给出本次 5 节点 34~36 卡真机实测与 MindIE-Motor Deployer v2.0 架构严格对齐的完整 <code>user_config.json</code>（<a href="data/user_config.json" target="_blank" style="color:var(--accent);font-weight:800;">⬇️ 点击下载纯 JSON 原始文件 data/user_config.json</a>）以及配套 MemCache 池化配置。
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="data-tbl">
+      <thead>
+        <tr>
+          <th style="width:24%">必检配置项</th>
+          <th style="width:24%">配置字段路径</th>
+          <th style="width:22%">旧基线 / 复现断链值</th>
+          <th style="width:30%">PR #9 生产推荐值与校验说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>① 跨机全局走查开关</strong><br>（Bug #2）</td>
+          <td><code>motor_coordinator_config.scheduler_config.kv_conductor_config.global_hit</code></td>
+          <td class="c-bad"><code>false</code>（默认仅查本机，5 节点仅 20% 可见）</td>
+          <td class="c-good"><strong><code>true</code></strong>（开启 <code>cpu_global_hit</code> 跨机连续前缀走查）</td>
+        </tr>
+        <tr>
+          <td><strong>② 远端共享池调度权重</strong><br>（与 ① 强校验配对）</td>
+          <td><code>motor_coordinator_config.scheduler_config.kv_affinity.w_cpu_remote</code></td>
+          <td class="c-bad"><code>0.0</code>（<code>coordinator.py:1738</code> 禁止 <code>global_hit=false</code> 时配正值）</td>
+          <td class="c-good"><strong><code>0.5</code></strong>（推荐 <code>0.5~0.7</code>，低于本机 <code>w_cpu=0.7</code>、<code>w_npu=1.0</code>）</td>
+        </tr>
+        <tr>
+          <td><strong>③ 周期补注册自愈</strong><br>（Bug #6）</td>
+          <td><code>...kv_conductor_config.re_register_interval_sec</code></td>
+          <td class="c-bad"><code>0</code>（关闭；且旧版开启后中心池仍不补注）</td>
+          <td class="c-good"><strong><code>10</code></strong>（配合 PR #9，Conductor 重启 5~10s 自动恢复 <code>memcache-pool</code>+P+D）</td>
+        </tr>
+        <tr>
+          <td><strong>④ Decode ZMQ 事件广播</strong><br>（Bug #1B 多轮对话）</td>
+          <td><code>motor_engine_decode_config.engine_config.kv-events-config</code></td>
+          <td class="c-bad">缺失或未配（原 PR #1796 <code>index_only</code> 也不订阅）</td>
+          <td class="c-good"><strong>与 Prefill 完全一致开启</strong>（<code>endpoint/replay_endpoint</code> 对齐 <code>npu_endpoint/replay_endpoint</code>）</td>
+        </tr>
+        <tr>
+          <td><strong>⑤ 禁用 <code>use_layerwise</code></strong><br>（跨栈 Bonus Bug #11）</td>
+          <td><code>kv-transfer-config...use_layerwise</code></td>
+          <td class="c-warn"><code>true</code>（<code>vllm-ascend 0.34.0</code> 漏发 CPU offload 事件导致 L2=0%）</td>
+          <td class="c-good"><strong><code>false</code></strong>（确认发送完整 HBM + CPU <code>BlockStored</code> 事件，立即恢复 100%）</td>
+        </tr>
+        <tr>
+          <td><strong>⑥ 哈希种子 &amp; 块大小对齐</strong></td>
+          <td><code>env.PYTHONHASHSEED</code> &amp; <code>block_size</code></td>
+          <td class="c-warn">未固定随机种子或与池 <code>block_size</code> 不一致</td>
+          <td class="c-good">全集群统一 <strong><code>PYTHONHASHSEED="0"</code></strong> 与 <strong><code>block_size=128</code></strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="code-loc">
+    <span>📄 完整服务总控配置文件：<a href="data/user_config.json" target="_blank"><code>user_config.json</code></a>（MindIE-Motor v2.0 · <code>examples/deployer/coordinator-only.json.template</code> &amp; <code>motor/config/coordinator.py</code> Schema 实机验证）</span>
+    <span class="code-loc-branch">点击左侧文件名直接下载纯 JSON</span>
+  </div>
+  <div class="code-blk">{
+  "version": "v2.0",
+  "motor_deploy_config": {
+    "p_instances_num": 1,                       <span class="cm">// 5节点34~36卡实测：1个跨2机Prefill实例 (16卡) + 2个跨3机Decode实例 (18~20卡)</span>
+    "d_instances_num": 2,
+    "single_p_instance_pod_num": 2,
+    "single_d_instance_pod_num": 2,
+    "p_pod_npu_num": 8,
+    "d_pod_npu_num": 7,
+    "image_name": "&lt;请按实际情况填写 MindIE-Motor 镜像名称&gt;",
+    "job_id": "l2-pdu-lab",
+    "hardware_type": "800I_A2",
+    "weight_mount_path": "/mnt/weight/home-weights/Qwen3-32B"
+  },
+  <span class="good">"kv_conductor_config": {</span>                      <span class="cm">// [顶层] 供 Deployer 生成 kv-conductor Deployment &amp; Service (examples/deployer/lib/generator/kv_conductor.py)</span>
+    "conductor_service": "kv-conductor",
+    "http_server_port": 13333,
+    "identity_mode": "legacy"
+  },
+  <span class="good">"kv_cache_store_config": {</span>                    <span class="cm">// 共享 L2 DRAM 池配置（每节点贡献 64 GiB，5 节点共 320 GiB，默认 random 均匀打散）</span>
+    "backend": "memcache",
+    "port": 50088,
+    "global_segment_size": "64GB",
+    "alloc_strategy": "random",
+    "eviction_high_watermark_ratio": 0.9,
+    "eviction_ratio": 0.1
+  },
+  "motor_controller_config": {},
+  "motor_coordinator_config": {
+    "api_config": {
+      "coordinator_api_host": "0.0.0.0",
+      "coordinator_api_infer_port": 1025,
+      "coordinator_api_mgmt_port": 1026,
+      "coordinator_obs_port": 1027
+    },
+    "inference_workers_config": {
+      "num_workers": 2,
+      "worker_metaserver_base_port": 12000
+    },
+    "scheduler_config": {
+      "scheduler_type": "kv_cache_affinity",
+      "prefill_scheduler_type": "kv_cache_affinity",
+      "decode_scheduler_type": "load_balance",
+      "kv_conductor_config": {
+        "conductor_service": "kv-conductor",    <span class="cm">// 本机实测填 "127.0.0.1"，K8s 集群填 Service 名 "kv-conductor"</span>
+        "http_server_port": 13333,
+        "query_encoding": "msgpack",
+        "identity_mode": "legacy",
+        "store_backend": "Memcache",            <span class="cm">// 支持 "Memcache" / "Mooncake" / "YuanRong"</span>
+        "block_size": 128,                      <span class="cm">// 必须与 vLLM --block-size 和 MemCache MetaService 严格一致</span>
+        "engine_type": "vLLM",
+        "model_path": "qwen3-32b",              <span class="cm">// 若留空 ""，PR #9 (Bug #7) 会自动回落到实例 model_name 防双树分裂</span>
+        "pool_endpoint": "tcp://178.27.3.1:5599", <span class="cm">// MemCache MetaService ZMQ KV Event 广播地址</span>
+        "npu_endpoint": "tcp://*:5600",         <span class="cm">// 各 DP 引擎事件端口模板（自动按 dp_rank 递增：5600 + dp_rank）</span>
+        "replay_endpoint": "tcp://*:6700",      <span class="cm">// 各 DP 历史回放端口模板（6700 + dp_rank）</span>
+        <span class="good">"re_register_interval_sec": 10,</span>         <span class="cm">// ★ 必配(Bug #6)：开启 10s 周期核对，kv-conductor 重启后自动补注 memcache-pool+P+D</span>
+        <span class="good">"global_hit": true</span>                      <span class="cm">// ★ 必配(Bug #2)：开启共享池全局前缀走查（复现基线时设为 false）</span>
+      },
+      "kv_affinity": {
+        "mode": "unified",
+        "load_weight": 1.0,
+        "overlap_credit": 1.0,
+        "prefill_load_scale": 1.0,
+        "w_npu": 1.0,
+        "w_cpu": 0.7,
+        "w_disk": 0.0,
+        <span class="good">"w_cpu_remote": 0.5,</span>                    <span class="cm">// ★ 必配：与 global_hit=true 成对开启（旧默认 0.0 忽略跨机共享池命中）</span>
+        "w_disk_remote": 0.0,
+        "hit_rate_threshold": 0.0
+      }
+    },
+    "render_config": { "enable": false }
+  },
+  "motor_engine_prefill_config": {
+    "engine_type": "vllm",
+    "env": {
+      <span class="good">"PYTHONHASHSEED": "0",</span>                    <span class="cm">// ★ 必配：全集群所有 P/D 进程对同一 Prompt 算出一致的链式 block_hash</span>
+      "VLLM_USE_V1": "1",
+      "MMC_LOCAL_CONFIG_PATH": "/tmp/l2_mmc_conf/local_client.conf"
+    },
+    "engine_config": {
+      "model": "/mnt/weight/home-weights/Qwen3-32B",
+      "served-model-name": "qwen3-32b",
+      "tensor-parallel-size": 2,                <span class="cm">// DeepSeek-V2-Lite / Qwen3-8B 为 1；Qwen3-30B-A3B / 32B 为 2</span>
+      "block-size": 128,
+      "max-model-len": 16384,
+      "max-num-batched-tokens": 16384,
+      "gpu-memory-utilization": 0.85,
+      "enable-prefix-caching": true,
+      "enforce-eager": true,
+      "trust-remote-code": true,
+      "seed": 1024,
+      <span class="good">"kv-events-config": {</span>
+        "enable_kv_cache_events": true,
+        "publisher": "zmq",
+        "endpoint": "tcp://*:5600",
+        "replay_endpoint": "tcp://*:6700",
+        "topic": "kv-events"
+      },
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "memcache",
+          "lookup_rpc_port": "0",
+          <span class="good">"use_layerwise": false</span>                <span class="cm">// ★ 必配(Bonus Bug #11)：vllm-ascend 0.34.0 设为 true 会漏发 CPU offload 事件!</span>
+        }
+      }
+    }
+  },
+  "motor_engine_decode_config": {               <span class="cm">// ★ PR #9 关键点：Decode 与 Prefill 统一开启 kv-events-config，打通多轮 offload 与未来 Decode HBM 亲和</span>
+    "engine_type": "vllm",
+    "env": {
+      <span class="good">"PYTHONHASHSEED": "0",</span>
+      "VLLM_USE_V1": "1",
+      "MMC_LOCAL_CONFIG_PATH": "/tmp/l2_mmc_conf/local_client.conf"
+    },
+    "engine_config": {
+      "model": "/mnt/weight/home-weights/Qwen3-32B",
+      "served-model-name": "qwen3-32b",
+      "tensor-parallel-size": 2,
+      "block-size": 128,
+      "max-model-len": 16384,
+      "max-num-batched-tokens": 16384,
+      "gpu-memory-utilization": 0.85,
+      "enable-prefix-caching": true,
+      "enforce-eager": true,
+      "trust-remote-code": true,
+      "seed": 1024,
+      <span class="good">"kv-events-config": {</span>                    <span class="cm">// ★ Decode 必须开启 ZMQ 事件与回放，供 PR #9 统一 P/D/U 订阅</span>
+        "enable_kv_cache_events": true,
+        "publisher": "zmq",
+        "endpoint": "tcp://*:5600",
+        "replay_endpoint": "tcp://*:6700",
+        "topic": "kv-events"
+      },
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "memcache",
+          "lookup_rpc_port": "0",
+          <span class="good">"use_layerwise": false</span>
+        }
+      }
+    }
+  }
+}</div>
+
+  <div class="code-loc">
+    <span>🧩 配套共享池配置：MemCache <code>meta.conf</code>（MetaService 中心节点）+ <code>local_daemon.conf</code>（5 节点 2P+3D 全挂载）</span>
+    <span class="code-loc-branch">36 卡真机实测原样配置</span>
+  </div>
+  <div class="code-blk"><span class="cm"># 1) MetaService (meta.conf · 运行于主节点 179.178.2.3 / 数据面 IP 178.27.3.1)</span>
+ock.mmc.meta_service_url = tcp://178.27.3.1:50088
+ock.mmc.meta_service.config_store_url = tcp://178.27.3.1:50089
+ock.mmc.meta_service.metrics_url = http://179.178.2.3:50090
+ock.mmc.alloc_strategy = <span class="good">random</span>                  <span class="cm"># 全池 5 节点均匀随机分配（3 台 Decode 节点占 60% 块）</span>
+ock.mmc.kv_events.enable = <span class="good">true</span>                  <span class="cm"># 开启共享池中心 ZMQ 事件广播</span>
+ock.mmc.kv_events.endpoint = <span class="good">tcp://178.27.3.1:5599</span>  <span class="cm"># 必须与 user_config.json 中的 pool_endpoint 一致</span>
+ock.mmc.kv_events.model_name = <span class="good">qwen3-32b</span>         <span class="cm"># 自动拼接 topic = kv@qwen3-32b</span>
+ock.mmc.kv_events.block_size = <span class="good">128</span>
+
+<span class="cm"># 2) LocalService Daemon (local_daemon.conf · 5 台节点 178.27.3.1 / 3.28 / 3.2 / 3.27 / 3.4 均运行)</span>
+ock.mmc.meta_service_url = tcp://178.27.3.1:50088
+ock.mmc.meta_service.config_store_url = tcp://178.27.3.1:50089
+ock.mmc.local_service.protocol = host_tcp
+ock.mmc.local_service.dram.size = <span class="good">64GB</span>           <span class="cm"># 5 节点 × 64 GiB = 320 GiB 共享 DRAM 池（client 侧设为 0）</span>
+ock.mmc.local_service.hcom_url = tcp://&lt;NODE_DATA_IP&gt;:7000
+ock.mmc.local_service.backend_id = <span class="good">&lt;NODE_DATA_IP&gt;</span>  <span class="cm"># ★ 关键：MetaService 广播的 backend_id 即此处节点 IP，需与 hbm_ip_index 匹配!</span></div>
 </section>
 
   
@@ -1604,7 +1836,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
   <div class="tbl-wrap">
     <table class="data-tbl">
       <thead><tr><th>数据集名称</th><th>测试层级</th><th>规模 / 模型</th><th>物理节点 IP</th><th>原始 JSON 文件</th></tr></thead>
-      <tbody><tr><td><strong>6 项额外 Bug 真二进制抓包实证</strong></td><td><span class='sub-tag is-cpp'>真二进制抓包</span></td><td class='mono'>Bug #1C/#3/#5/#7/#8B/#8C</td><td>179.178.2.3 (Baseline vs Fixed)</td><td><a href='./data/extra_bugs_wire_proof.json' target='_blank' class='mono'>extra_bugs_wire_proof.json</a></td></tr><tr><td><strong>64 节点 / 512-DP 大集群扩展压测</strong></td><td><span class='sub-tag is-cpp'>真二进制 ZMQ 压测</span></td><td class='mono'>64节点 · 512 DP + 200 并发</td><td>179.178.2.3 (kv-conductor Release)</td><td><a href='./data/scale_512dp_audit.json' target='_blank' class='mono'>scale_512dp_audit.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_baseline_global.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_baseline_global.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡 Baseline Local</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_baseline_local.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_baseline_local.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡重启 (Bug #6)</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_baseline_restart.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_baseline_restart.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_fixed_pdu.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_fixed_pdu.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 52卡基线 (Global)</strong></td><td><span class='sub-tag is-amber'>52卡真机</span></td><td class='mono'>7节点 · 52×910B3 (32P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3, 179.180.4.2/4</td><td><a href='./data/stage23_deepseek-v2-lite_baseline_global.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_baseline_global.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 52卡基线 (Local)</strong></td><td><span class='sub-tag is-amber'>52卡真机</span></td><td class='mono'>7节点 · 52×910B3 (32P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3, 179.180.4.2/4</td><td><a href='./data/stage23_deepseek-v2-lite_baseline_local.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_baseline_local.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 52卡重启复现</strong></td><td><span class='sub-tag is-amber'>52卡真机</span></td><td class='mono'>7节点 · 52×910B3</td><td>179.178.2.3/4/6, 179.180.3.2/3, 179.180.4.2/4</td><td><a href='./data/stage23_deepseek-v2-lite_baseline_restart.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_baseline_restart.json</a></td></tr><tr><td><strong>Qwen3-30B-A3B-w8a8 34卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_baseline_global.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_baseline_global.json</a></td></tr><tr><td><strong>Bonus Bug #11: Qwen3-30B-A3B use_layerwise=true Baseline</strong></td><td><span class='sub-tag is-amber'>跨栈 Bug #11 实证</span></td><td class='mono'>34×910B3 · layerwise=true</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_baseline_global_layerwise_bug11.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_baseline_global_layerwise_bug11.json</a></td></tr><tr><td><strong>Qwen3-30B-A3B-w8a8 34卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_fixed_pdu.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_fixed_pdu.json</a></td></tr><tr><td><strong>Bonus Bug #11: Qwen3-30B-A3B use_layerwise=true Fixed (0%)</strong></td><td><span class='sub-tag is-amber'>跨栈 Bug #11 实证</span></td><td class='mono'>34×910B3 · layerwise=true</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_fixed_pdu_layerwise_bug11.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_fixed_pdu_layerwise_bug11.json</a></td></tr><tr><td><strong>Qwen3-32B 34卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-32b_34npu_baseline_global.json' target='_blank' class='mono'>stage23_qwen3-32b_34npu_baseline_global.json</a></td></tr><tr><td><strong>Qwen3-32B 34卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-32b_34npu_fixed_pdu.json' target='_blank' class='mono'>stage23_qwen3-32b_34npu_fixed_pdu.json</a></td></tr><tr><td><strong>Qwen3-8B 36卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-8b_36npu_baseline_global.json' target='_blank' class='mono'>stage23_qwen3-8b_36npu_baseline_global.json</a></td></tr><tr><td><strong>Qwen3-8B 36卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-8b_36npu_fixed_pdu.json' target='_blank' class='mono'>stage23_qwen3-8b_36npu_fixed_pdu.json</a></td></tr></tbody>
+      <tbody><tr><td><strong>MindIE-Motor v2.0 完整服务总控配置 (user_config.json)</strong></td><td><span class='sub-tag is-cpp'>服务配置模板</span></td><td class='mono'>P/D/U 统一 + MemCache 共享池</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/user_config.json' target='_blank' class='mono'>user_config.json</a></td></tr><tr><td><strong>6 项额外 Bug 真二进制抓包实证</strong></td><td><span class='sub-tag is-cpp'>真二进制抓包</span></td><td class='mono'>Bug #1C/#3/#5/#7/#8B/#8C</td><td>179.178.2.3 (Baseline vs Fixed)</td><td><a href='./data/extra_bugs_wire_proof.json' target='_blank' class='mono'>extra_bugs_wire_proof.json</a></td></tr><tr><td><strong>64 节点 / 512-DP 大集群扩展压测</strong></td><td><span class='sub-tag is-cpp'>真二进制 ZMQ 压测</span></td><td class='mono'>64节点 · 512 DP + 200 并发</td><td>179.178.2.3 (kv-conductor Release)</td><td><a href='./data/scale_512dp_audit.json' target='_blank' class='mono'>scale_512dp_audit.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_baseline_global.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_baseline_global.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡 Baseline Local</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_baseline_local.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_baseline_local.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡重启 (Bug #6)</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_baseline_restart.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_baseline_restart.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 36卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_deepseek-v2-lite_36npu_fixed_pdu.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_36npu_fixed_pdu.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 52卡基线 (Global)</strong></td><td><span class='sub-tag is-amber'>52卡真机</span></td><td class='mono'>7节点 · 52×910B3 (32P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3, 179.180.4.2/4</td><td><a href='./data/stage23_deepseek-v2-lite_baseline_global.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_baseline_global.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 52卡基线 (Local)</strong></td><td><span class='sub-tag is-amber'>52卡真机</span></td><td class='mono'>7节点 · 52×910B3 (32P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3, 179.180.4.2/4</td><td><a href='./data/stage23_deepseek-v2-lite_baseline_local.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_baseline_local.json</a></td></tr><tr><td><strong>DeepSeek-V2-Lite 52卡重启复现</strong></td><td><span class='sub-tag is-amber'>52卡真机</span></td><td class='mono'>7节点 · 52×910B3</td><td>179.178.2.3/4/6, 179.180.3.2/3, 179.180.4.2/4</td><td><a href='./data/stage23_deepseek-v2-lite_baseline_restart.json' target='_blank' class='mono'>stage23_deepseek-v2-lite_baseline_restart.json</a></td></tr><tr><td><strong>Qwen3-30B-A3B-w8a8 34卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_baseline_global.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_baseline_global.json</a></td></tr><tr><td><strong>Bonus Bug #11: Qwen3-30B-A3B use_layerwise=true Baseline</strong></td><td><span class='sub-tag is-amber'>跨栈 Bug #11 实证</span></td><td class='mono'>34×910B3 · layerwise=true</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_baseline_global_layerwise_bug11.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_baseline_global_layerwise_bug11.json</a></td></tr><tr><td><strong>Qwen3-30B-A3B-w8a8 34卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_fixed_pdu.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_fixed_pdu.json</a></td></tr><tr><td><strong>Bonus Bug #11: Qwen3-30B-A3B use_layerwise=true Fixed (0%)</strong></td><td><span class='sub-tag is-amber'>跨栈 Bug #11 实证</span></td><td class='mono'>34×910B3 · layerwise=true</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-30b-a3b_34npu_fixed_pdu_layerwise_bug11.json' target='_blank' class='mono'>stage23_qwen3-30b-a3b_34npu_fixed_pdu_layerwise_bug11.json</a></td></tr><tr><td><strong>Qwen3-32B 34卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-32b_34npu_baseline_global.json' target='_blank' class='mono'>stage23_qwen3-32b_34npu_baseline_global.json</a></td></tr><tr><td><strong>Qwen3-32B 34卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>34卡 TP=2 真机</span></td><td class='mono'>5节点 · 34×910B3 (17×TP2)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-32b_34npu_fixed_pdu.json' target='_blank' class='mono'>stage23_qwen3-32b_34npu_fixed_pdu.json</a></td></tr><tr><td><strong>Qwen3-8B 36卡 Baseline Global</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-8b_36npu_baseline_global.json' target='_blank' class='mono'>stage23_qwen3-8b_36npu_baseline_global.json</a></td></tr><tr><td><strong>Qwen3-8B 36卡 Fixed P/D/U</strong></td><td><span class='sub-tag is-hw'>36卡 K8s 真机</span></td><td class='mono'>5节点 · 36×910B3 (16P+20D)</td><td>179.178.2.3/4/6, 179.180.3.2/3</td><td><a href='./data/stage23_qwen3-8b_36npu_fixed_pdu.json' target='_blank' class='mono'>stage23_qwen3-8b_36npu_fixed_pdu.json</a></td></tr></tbody>
     </table>
   </div>
 </section>
