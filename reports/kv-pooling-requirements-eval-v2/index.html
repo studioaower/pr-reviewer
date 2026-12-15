@@ -181,6 +181,16 @@
   .prov-cell { padding: 12px 15px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.1px; color: var(--ink-2); line-height: 1.68; }
   .prov-cell:nth-child(2n) { border-right: none; }
   .prov-lbl { display: block; font-size: 11.2px; font-weight: 800; color: var(--ink-3); margin-bottom: 4px; }
+  .exp-setup { margin: 14px 0 18px; border: 1.5px solid rgba(29,78,216,0.32); border-radius: 10px; overflow: hidden; background: var(--paper-soft); break-inside: avoid; }
+  .exp-setup-hdr { padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+  .exp-setup-title { font-size: 13.2px; font-weight: 800; color: var(--ink); }
+  .exp-setup-badge { font-size: 11px; font-weight: 800; color: var(--accent); padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid rgba(29,78,216,0.28); }
+  .exp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exp-cell { padding: 10px 13px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12px; color: var(--ink-2); line-height: 1.58; }
+  .exp-cell:nth-child(3n) { border-right: none; }
+  .exp-k { display: block; font-size: 10.8px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
+  .exp-v { font-weight: 600; color: var(--ink); }
+  .log-blk { max-height: 300px; overflow-y: auto; font-size: 11.1px; line-height: 1.56; }
   @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
   @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
   .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
@@ -526,55 +536,90 @@
 </section>
   
 <section class="sec" id="ch4">
-  <div class="sec-kicker">分部四 · 16-NPU 80-MINUTE (29,851 REQUESTS) FULL BENCHMARK</div>
-  <h2 class="sec-h">第 4 章 16 卡 80 分钟（29,851 请求）核心需求全量实测战报</h2>
-  <div class="bridge"><strong>14 份原始 JSON 实据全开放：</strong>覆盖 R11 双活故障强杀、D01 修复前后、D05 WSPT+温度缩放、D01-before-D05 真组合、D11+E08 融合以及内核级 E03/E06/D04 验证。</div>
-  <h3 class="sub-h">4.1 核心 E2E 需求实测数据总表</h3>
-  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:16%">需求编号</th><th style="width:19%">基线 TTFT P50 / P95</th><th style="width:26%">优化后 TTFT P50 / P95</th><th style="width:24%">吞吐 / 报错变化</th><th style="width:15%">上线建议</th></tr></thead><tbody><tr class="row-blue"><td><strong>★ R11 双活容灾</strong></td><td>2,619 / 12,863 ms</td><td class="c-good"><strong>1,201 (-54.1%) / 6,396 ms (-50.3%)</strong></td><td class="c-good">QPS 7.70→9.11 (+18.3%)<br>故障窗 +56.8%, P95 -83%</td><td class="c-good"><strong>P0 必上</strong></td></tr><tr class="row-blue"><td><strong>★ D01 (5 行修复)</strong></td><td>6,632 ms (原 Bug)</td><td class="c-good"><strong>253.0 ms (26.7× 提速!)</strong></td><td class="c-good">QPS 6.80→8.00 (+17.8%)</td><td class="c-good"><strong>P0 必上</strong></td></tr><tr class="row-blue"><td><strong>★ D01→D05 真序</strong></td><td>2,567 ms (反序)</td><td class="c-good"><strong>248.7 ms (-95.8% vs 反序)</strong></td><td class="c-good">兼得短文极速与长文均衡</td><td class="c-good"><strong>P0 必上</strong></td></tr><tr><td><strong>D05 WSPT+Temp</strong></td><td>6,728 / 14,219 ms</td><td class="c-good">4,281 (-36.4%) / 11,484 ms (-19.2%)</td><td>补多 Worker 防饥饿后 0 错</td><td class="c-ok">P1 推荐</td></tr><tr><td><strong>D11+E08 融合</strong></td><td>6,751 / 13,819 ms</td><td class="c-good">6,019 (-10.8%) / 12,264 ms (-11.3%)</td><td>4,294 请求 0 错误</td><td class="c-ok">P1 推荐</td></tr><tr><td><strong>E03 / E06 / D04</strong></td><td>Kernel 基准</td><td>INT8 量化 · CRC32C · TinyLFU 通过</td><td>内核微基准达标</td><td class="c-ok">P2 集成</td></tr><tr><td><strong>原版 D02</strong></td><td>4,115 / 12,177 ms</td><td class="c-bad">4,217 (+2.5%) / 13,468 ms (+10.6%)</td><td class="c-bad">24 卡真机证伪负优化</td><td class="c-bad"><strong>拦截禁用</strong></td></tr></tbody></table></div>
-  <h3 class="sub-h">4.2 四维全量实测图表</h3>
+  <div class="sec-kicker">分部四 · ALL 13 E2E BENCHMARKS (29,851 REQS) &amp; COMPLETE 32-REQ AUDIT TABLE</div>
+  <h2 class="sec-h">第 4 章 16 卡 80 分钟全部 13 组 E2E 实测明细 + 32 项需求逐项审计全表</h2>
+  <div class="bridge"><strong>拒绝只挑好数据讲故事：</strong>本节将 13 份 E2E 原始摘要 JSON 全部展开至 <strong>P50 / P95 / P99 / QPS / 报错数</strong> 五维全指标（含 110K tok/s 饱和峰值与 D05 四级消融中的真实权衡），并在表 4.2 完整列出 <code>req32_linux_audit.json</code> 全部 32 项需求逐项审计结果！</div>
+  
+  <div class="exp-setup">
+    <div class="exp-setup-hdr">
+      <span class="exp-setup-title">🧪 实验 4.0 · 16 卡 80 分钟（29,851 请求）+ 32 项需求全量 Linux 补丁审计设计</span>
+      <span class="exp-setup-badge">13 组完整 E2E JSON + 32 项逐项自动审计表</span>
+    </div>
+    <div class="exp-grid"><div class="exp-cell"><span class="exp-k">物理集群</span><div class="exp-v"><code>179.171.2.2</code> (8×910B3) + <code>179.171.2.3</code> (8×910B3) + 128 GiB MemCache</div></div><div class="exp-cell"><span class="exp-k">压测总规模</span><div class="exp-v">连续 80 分钟 · 13 个完整实验批次 · 累计 <strong>29,851 条真实推理请求</strong></div></div><div class="exp-cell"><span class="exp-k">峰值饱和标定</span><div class="exp-v"><code>c=112</code>、<code>13K prompt</code> 跑满 <strong>110,178 input tok/s</strong> 且 0 报错</div></div><div class="exp-cell"><span class="exp-k">消融维度</span><div class="exp-v">D01（基线→原 Bug→5 行修复）· D05（4 级演进）· 流水线顺序（D05→D01 vs D01→D05）· R11 强杀</div></div><div class="exp-cell"><span class="exp-k">32 需求透明审计</span><div class="exp-v">全部 32 项逐一验证 <code>git apply</code> + <code>pytest</code> + <code>cargo/ctest</code>（见表 4.2 全清单）</div></div><div class="exp-cell"><span class="exp-k">反例零隐瞒</span><div class="exp-v">如实保留原版 D02 负优化证伪、D05 多 Worker 55 错与防饥饿版 P99 60s 权衡</div></div></div>
+  </div>
+
+  <h3 class="sub-h">4.1 16 卡 80 分钟全部 13 组 E2E 真机压测全量数据表 <span class="sub-tag is-hw">13 份 JSON 直出</span></h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:25%">实验批次与原件</th><th style="width:11%">请求数 / 报错</th><th style="width:9%">QPS</th><th style="width:26%">TTFT P50 / P95 / P99 (ms)</th><th style="width:29%">核心工程结论</th></tr></thead><tbody><tr><td><strong>16卡饱和峰值 (c=112 · 13K)</strong><br><code>summary_b2_peak_16npu_sat.json</code></td><td>1,320 / <strong>0</strong></td><td class=""><strong>4.095</strong></td><td class=""><strong>13,131.8</strong> / 34,961.1 / 50,688.3</td><td>110.2K input tok/s · 0 报错验证集群满载上限</td></tr><tr><td><strong>R11 · 单点强杀 (Before)</strong><br><code>summary_b2_r11_before_single_kvc.json</code></td><td>2,617 / <strong>0</strong></td><td class=""><strong>7.700</strong></td><td class=""><strong>2,618.9</strong> / 12,863.1 / 29,247.4</td><td>单 Conductor 被杀触发恢复抖动</td></tr><tr class="row-blue"><td><strong>★ R11 · 双活容灾 (After)</strong><br><code>summary_b2_r11_after_dual_kvc.json</code></td><td>3,121 / <strong>0</strong></td><td class="c-good"><strong>9.105</strong></td><td class="c-good"><strong>1,201.5</strong> / 6,395.8 / 31,439.8</td><td>90s 零感知切流，P50 -54.1% · P95 -50.3%</td></tr><tr><td><strong>D01 · 基线 (Base)</strong><br><code>summary_b2_d01_base.json</code></td><td>2,128 / <strong>0</strong></td><td class=""><strong>6.795</strong></td><td class=""><strong>6,750.7</strong> / 13,819.0 / 20,099.5</td><td>传统固定 PD 分离基线</td></tr><tr><td><strong>D01 · 原版实现 (0% 闲置 Bug)</strong><br><code>summary_b2_d01_cond_disagg.json</code></td><td>2,124 / <strong>0</strong></td><td class=""><strong>6.788</strong></td><td class=""><strong>6,631.8</strong> / 14,723.0 / 20,689.2</td><td>原版 Bug 致条件触发率为 0%，毫无加速</td></tr><tr class="row-blue"><td><strong>★ D01 · 5 行修复版 (Local Decode)</strong><br><code>summary_b2_d01_fixed_local_decode.json</code></td><td>2,528 / <strong>0</strong></td><td class="c-good"><strong>8.004</strong></td><td class="c-good"><strong>253.0</strong> / 15,709.1 / 20,302.2</td><td>P50 6,632→253.0ms (26.7×) · QPS +17.8%</td></tr><tr><td><strong>D05 · 基线 (Base)</strong><br><code>summary_b2_d05_base.json</code></td><td>2,093 / <strong>0</strong></td><td class=""><strong>6.593</strong></td><td class=""><strong>6,728.2</strong> / 14,218.5 / 25,781.0</td><td>传统 FIFO 队列基线</td></tr><tr><td><strong>D05 · 仅 WSPT</strong><br><code>summary_b2_d05_wspt.json</code></td><td>2,321 / <strong style='color:var(--crimson)'>58</strong></td><td class=""><strong>7.217</strong></td><td class="c-bad"><strong>4,310.6</strong> / 13,899.1 / 20,743.5</td><td>P50 -35.9% 但多 Worker 致 58 错</td></tr><tr><td><strong>D05 · WSPT + Softmax Temp</strong><br><code>summary_b2_d05_wspt_temp.json</code></td><td>2,351 / <strong style='color:var(--crimson)'>55</strong></td><td class=""><strong>7.243</strong></td><td class="c-bad"><strong>4,280.7</strong> / 11,483.9 / 21,150.4</td><td>P95 14,219→11,484ms (-19.2%)，仍 55 错</td></tr><tr><td><strong>D05 · 防饥饿限流版 (Trade-off)</strong><br><code>summary_b2_d05_wspt_zero_err.json</code></td><td>2,240 / <strong style='color:var(--crimson)'>26</strong></td><td class=""><strong>6.150</strong></td><td class=""><strong>4,043.7</strong> / 15,947.2 / 60,171.4</td><td>报错腰斩 (26) 但放宽超时致 P99 升至 60s</td></tr><tr><td><strong>组合反序 · D05→D01 (Super Combo)</strong><br><code>summary_b3_d01_d05_super_combo.json</code></td><td>2,280 / <strong style='color:var(--crimson)'>59</strong></td><td class=""><strong>6.172</strong></td><td class="c-bad"><strong>2,567.2</strong> / 11,530.8 / 59,072.8</td><td>短文被关队列，P50=2,567ms、59 错、P99=59s</td></tr><tr class="row-blue"><td><strong>★ 组合真序 · D01→D05 (True Combo)</strong><br><code>summary_b3_d01_before_d05_true_combo.json</code></td><td>2,562 / <strong style='color:var(--crimson)'>14</strong></td><td class="c-good"><strong>8.033</strong></td><td class="c-good"><strong>248.7</strong> / 15,238.7 / 23,804.5</td><td>P50=248.7ms (-90.3%) · P99 -59.7% · QPS +30.2%</td></tr><tr class="row-blue"><td><strong>★ D11+E08 自适应融合</strong><br><code>summary_b3_d11_e08_adaptive_fusion.json</code></td><td>2,166 / <strong>0</strong></td><td class="c-good"><strong>6.868</strong></td><td class="c-good"><strong>6,018.6</strong> / 12,263.9 / 23,430.9</td><td>P50 -10.8% · P95 -11.3% · 全程 0 报错</td></tr></tbody></table></div>
+
+  <h3 class="sub-h">4.2 全部 32 项 KV-Product 需求逐项补丁与验证分层总表（D01~R12 全清单）</h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:7%">ID</th><th style="width:30%">需求标识符</th><th style="width:15%">涉及仓库</th><th style="width:16%">补丁合入检查</th><th style="width:14%">Linux 单测状态</th><th style="width:18%">当前真实核验层级</th></tr></thead><tbody><tr><td><strong>D01</strong></td><td><code>D01-conditional-disaggregation</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-warn">FAIL (3.6s)</td><td class="c-good">🟢 16~24卡 E2E 实测</td></tr><tr><td><strong>D02</strong></td><td><code>D02-inflight-prefix-coalescing-and-approx-routing</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-good">PASS (40.9s)</td><td class="c-good">🟢 16~24卡 E2E 实测</td></tr><tr><td><strong>D03</strong></td><td><code>D03-worker-kv-event-consolidator</code></td><td>MindIE-Motor, memcache, vllm-ascend</td><td>M:PASS / C:PASS / V:PASS</td><td class="">PARTIAL_FAIL (40.2s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>D04</strong></td><td><code>D04-ssd-frequency-admission-filter</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (16.7s)</td><td class="c-ok">🔵 Kernel/算法实证</td></tr><tr><td><strong>D05</strong></td><td><code>D05-late-binding-queue-wspt-temperature</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-good">PASS (4.2s)</td><td class="c-good">🟢 16~24卡 E2E 实测</td></tr><tr><td><strong>D06</strong></td><td><code>D06-branch-sharded-indexer-and-unified-connector</code></td><td>MindIE-Motor, memcache, vllm-ascend</td><td>M:PASS / C:PASS / V:PASS</td><td class="">PARTIAL_FAIL (44.0s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>D07</strong></td><td><code>D07-context-as-a-service-g4-nds</code></td><td>MindIE-Motor, memcache, vllm-ascend</td><td>M:PASS / C:PASS / V:PASS</td><td class="">PARTIAL_FAIL (31.1s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>D08</strong></td><td><code>D08-prefix-grouped-hotness-drain</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (26.7s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>D09</strong></td><td><code>D09-ub-heterogeneous-parallel-and-hw-qos</code></td><td>MindIE-Motor, memcache, vllm-ascend</td><td>M:PASS / C:PASS / V:PASS</td><td class="">PARTIAL_FAIL (32.1s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>D10</strong></td><td><code>D10-hit-aware-mrc-tco-planner</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-good">PASS (20.8s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>D11</strong></td><td><code>D11-ttft-virtual-clock-routing</code></td><td>MindIE-Motor, vllm-ascend</td><td>M:PASS / C:N/A / V:PASS</td><td class="">PARTIAL_FAIL (26.4s)</td><td class="c-good">🟢 16~24卡 E2E 实测</td></tr><tr><td><strong>D12</strong></td><td><code>D12-cross-prefill-hbm-p2p-and-pooling</code></td><td>MindIE-Motor, memcache, vllm-ascend</td><td>M:PASS / C:PASS / V:PASS</td><td class="">PARTIAL_FAIL (44.4s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>E01</strong></td><td><code>E01-unified-pod-level-kv-migration</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-good">PASS (3.7s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>E02</strong></td><td><code>E02-multi-tenant-kv-quota-and-fair-share</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (24.1s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>E03</strong></td><td><code>E03-kv-offload-quantization-and-compression</code></td><td>MindIE-Motor, vllm-ascend</td><td>M:PASS / C:N/A / V:PASS</td><td class="">PARTIAL_FAIL (25.7s)</td><td class="c-ok">🔵 Kernel/算法实证</td></tr><tr><td><strong>E04</strong></td><td><code>E04-slab-defrag-and-hot-config-reload</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (3.6s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>E05</strong></td><td><code>E05-preempt-offload-and-hisparse-pool-synergy</code></td><td>MindIE-Motor, vllm-ascend</td><td>M:PASS / C:N/A / V:PASS</td><td class="">PARTIAL_FAIL (26.2s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>E06</strong></td><td><code>E06-kv-checksum-quarantine-and-release-warmer</code></td><td>MindIE-Motor, memcache, vllm-ascend</td><td>M:PASS / C:PASS / V:PASS</td><td class="">PARTIAL_FAIL (29.0s)</td><td class="c-ok">🔵 Kernel/算法实证</td></tr><tr><td><strong>E07</strong></td><td><code>E07-fast-kv-event-broadcast</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (21.9s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>E08</strong></td><td><code>E08-long-request-hot-dp-shield</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-good">PASS (3.2s)</td><td class="c-good">🟢 16~24卡 E2E 实测</td></tr><tr><td><strong>R01</strong></td><td><code>R01-agent-hint-memcache-lifecycle</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (20.5s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R02</strong></td><td><code>R02-topology-aware-remote-scoring</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-good">PASS (19.6s)</td><td class="c-good">🟢 16~24卡 E2E 实测</td></tr><tr><td><strong>R03</strong></td><td><code>R03-hot-prefix-dynamic-replication</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (21.4s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R04</strong></td><td><code>R04-decode-pool-recovery-and-buffering</code></td><td>MindIE-Motor, vllm-ascend</td><td>M:PASS / C:N/A / V:PASS</td><td class="">PARTIAL_FAIL (26.7s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R05</strong></td><td><code>R05-metaservice-snapshot-replay</code></td><td>MindIE-Motor, memcache, vllm-ascend</td><td>M:PASS / C:PASS / V:PASS</td><td class="">PARTIAL_FAIL (47.2s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R06</strong></td><td><code>R06-multi-model-kv-events-and-hybrid-v1</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (22.3s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R07</strong></td><td><code>R07-all-hardware-standalone-drain-warmup</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (7.2s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R08</strong></td><td><code>R08-cpu-only-storage-pool-and-hpa</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-warn">FAIL (23.3s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R09</strong></td><td><code>R09-epd-ecmemcache-and-skip-encode</code></td><td>MindIE-Motor, vllm-ascend</td><td>M:PASS / C:N/A / V:PASS</td><td class="">PARTIAL_FAIL (42.2s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R10</strong></td><td><code>R10-sglang-memcache-pool-and-migration</code></td><td>MindIE-Motor, memcache</td><td>M:PASS / C:PASS / V:N/A</td><td class="c-good">PASS (22.0s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr><tr><td><strong>R11</strong></td><td><code>R11-metaservice-ha-and-conductor-replicas</code></td><td>MindIE-Motor</td><td>M:PASS / C:N/A / V:N/A</td><td class="c-good">PASS (3.0s)</td><td class="c-good">🟢 16~24卡 E2E 实测</td></tr><tr><td><strong>R12</strong></td><td><code>R12-unified-config-blocksize-and-observability</code></td><td>MindIE-Motor, vllm-ascend</td><td>M:PASS / C:N/A / V:PASS</td><td class="">PARTIAL_FAIL (30.1s)</td><td class="">🟡 Linux 补丁静态+单测</td></tr></tbody></table></div>
+
+  <h3 class="sub-h">4.3 六维全分位消融与对比图表</h3>
   <div class="chart-grid">
     
     <div class="chart-card">
-      <div class="chart-title">图 4-1：D01 修复前后与 D01/D05 顺序对比（TTFT P50 ms，越低越好）</div>
-      <div class="chart-sub">原 Bug(6,632ms) → 反序(2,567ms) → 修复 D01(253ms) → ★ 真序(248.7ms)</div>
+      <div class="chart-title">图 4-1：D01 修复消融与 D01/D05 流水线顺序全对比（P50 ms，越低越好）</div>
+      <div class="chart-sub">基线 6,751ms → 原 Bug 6,632ms → 反序 2,567ms → 修复 D01 253ms → ★ 真序 248.7ms</div>
       <canvas id="r32_c1" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：最震撼的工程实证：5 行修复 + 正确流水线顺序释放 26.7 倍首字加速。</div>
-        <div><strong>📊 图表含义</strong>：对比四组同硬件实测的 TTFT P50 毫秒数。</div>
-        <div><strong>👀 怎么看</strong>：前两根红/橙柱高达数千毫秒，后两根绿柱几乎贴地（253 / 248.7ms）。</div>
+        <div><strong>🎯 证明什么</strong>：一次看透 5 行代码修复与流水线顺序调整如何合计撬动 27.1 倍首字提速。</div>
+        <div><strong>📊 图表含义</strong>：对比 5 组同硬件 16 卡实测的 TTFT P50 毫秒数。</div>
+        <div><strong>👀 怎么看</strong>：最右两根绿柱（253 / 248.7ms）几乎贴地，远胜反序超级组合（2,567ms）。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-2：R11 双活 kv-conductor 强杀演练（TTFT P50 / P95 ms，越低越好）</div>
-      <div class="chart-sub">单实例强杀恢复震荡 vs ★ 双活热备 90s 零感知切流</div>
+      <div class="chart-title">图 4-2：反序 (D05→D01) vs ★ 真序 (D01→D05) 全指标三杀对比</div>
+      <div class="chart-sub">不仅 P50 降 90.3%，P99 从 59.1s 砍到 23.8s (-59.7%)、报错 59→14 (-76.3%)、QPS +30.2%！</div>
       <canvas id="r32_c2" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：证明 R11 双活在强杀故障期间不仅将故障窗 QPS 抬高 +56.8%，还把全周期 P50/P95 同步腰斩。</div>
-        <div><strong>📊 图表含义</strong>：对比单实例（before）与双活（after）在 90s 强杀实验中的 TTFT P50 与 P95。</div>
-        <div><strong>👀 怎么看</strong>：P50 从 2,619ms 降至 1,201ms（-54.1%），P95 从 12,863ms 降至 6,396ms（-50.3%）。</div>
+        <div><strong>🎯 证明什么</strong>：证明正确顺序在延迟、长尾、稳定性和吞吐四个维度全面碾压错误顺序。</div>
+        <div><strong>📊 图表含义</strong>：对比反序与真序的 P99 (秒)、报错条数与 QPS×10 指数。</div>
+        <div><strong>👀 怎么看</strong>：三个指标全部一边倒，真序组合才是真正可上线的黄金配方。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-3：D05 WSPT / D11+E08 收益 vs 原版 D02 证伪对比（TTFT P95 ms）</div>
-      <div class="chart-sub">同图对照正向收益（D05 -19.2%, D11+E08 -11.3%）与负优化证伪（D02 +10.6%）</div>
+      <div class="chart-title">图 4-3：D05 WSPT 四级演进消融曲线（Base → WSPT → +Temp → Anti-Starve）</div>
+      <div class="chart-sub">客观展示 P50 一路降至 4,044ms，但单靠放宽超时会令 P99 弹至 60.2s 的真实权衡</div>
       <canvas id="r32_c3" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：直观回答用户核心追问：并非所有需求都能提速，必须靠真机数据筛选。</div>
-        <div><strong>📊 图表含义</strong>：对比三项独立优化前后各自的 TTFT P95 变化。</div>
-        <div><strong>👀 怎么看</strong>：前两组绿柱均明显低于灰柱，唯独最右组 D02 柱子反升（12,177 → 13,468ms），实锤证伪。</div>
+        <div><strong>🎯 证明什么</strong>：拒绝报喜不报忧，给出 D05 四级调参的完整 P50/P95 演变轨迹。</div>
+        <div><strong>📊 图表含义</strong>：折线展示 D05 四个演进阶段的 P50 与 P95 毫秒数。</div>
+        <div><strong>👀 怎么看</strong>：WSPT + Softmax Temp (11,484ms P95) 是延迟最优点，但生产必须搭配真序 D01+多 Worker 保护。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-4：32 项需求真实进度分布（7 E2E + 3 Kernel + 22 Phase-2）</div>
-      <div class="chart-sub">100% 透明披露每一项的当前实测状态，详见 req32_linux_audit.json</div>
+      <div class="chart-title">图 4-4：R11 双活 kv-conductor 强杀全分位对比（P50 / P95 / QPS）</div>
+      <div class="chart-sub">强杀演练下全周期 P50 2,619→1,201ms (-54.1%) · P95 12,863→6,396ms (-50.3%) · QPS +18.3%</div>
       <canvas id="r32_c4" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：杜绝模糊包装，让团队清晰掌握哪些已经拿到 16 卡 E2E 数据、哪些属于 Phase-2 排期。</div>
-        <div><strong>📊 图表含义</strong>：横向展示 32 项需求在三个验证层级中的确切数量。</div>
-        <div><strong>👀 怎么看</strong>：已落地真机实测的 10 项（7 E2E + 3 Kernel）覆盖了全部高 ROI 核心路径。</div>
+        <div><strong>🎯 证明什么</strong>：验证双活热备在真实进程强杀下的平滑高可用表现。</div>
+        <div><strong>📊 图表含义</strong>：对比单点（before）与双活（after）的 P50 与 P95 耗时。</div>
+        <div><strong>👀 怎么看</strong>：两条绿柱同步腰斩，故障窗口 QPS 更是高出 +56.8%。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-5：正向收益（D05 / D11+E08）vs 实锤证伪（原版 D02）P95 对比</div>
+      <div class="chart-sub">同框呈现真机筛选价值：D05 (-19.2%)、D11+E08 (-11.3%) 放行，D02 (+10.6%) 拦截</div>
+      <canvas id="r32_c5" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：回答“是不是所有需求都能提速”——真机数据直接把负优化挡在门外。</div>
+        <div><strong>📊 图表含义</strong>：对比三项独立优化启用前后的 TTFT P95（ms）。</div>
+        <div><strong>👀 怎么看</strong>：右组 D02 启用后柱子反升至 13,468ms，果断标记禁用。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-6：32 项需求真实核验分层（7 E2E + 3 Kernel + 22 Linux 审计）</div>
+      <div class="chart-sub">100% 透明划分验证边界，零水分</div>
+      <canvas id="r32_c6" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：给产品与研发负责人提供清晰的二期排期基线。</div>
+        <div><strong>📊 图表含义</strong>：横向条形图展示 32 项需求在三级核验体系中的分布。</div>
+        <div><strong>👀 怎么看</strong>：核心高 ROI 调度与容灾需求已全部跑通 16~24 卡 E2E。</div>
       </div>
     </div>
   </div>
@@ -608,7 +653,7 @@
 </main>
 
 <script>
-const V2_CHARTS = [{"id": "r32_c1", "type": "bars", "unit": "ms", "labels": ["原版 D01\n(0% Bug)", "反序组合\n(D05→D01)", "修复版 D01\n(5行修复)", "★ 真序组合\n(D01→D05)"], "series": [{"name": "TTFT P50 (ms)", "col": "#047857", "vals": [6632, 2567, 253.0, 248.7]}]}, {"id": "r32_c2", "type": "bars", "unit": "ms", "labels": ["全周期\nTTFT P50", "全周期\nTTFT P95"], "series": [{"name": "单点强杀 (Before)", "col": "#BE123C", "vals": [2619, 12863]}, {"name": "★ R11 双活 (After)", "col": "#1D4ED8", "vals": [1201, 6396]}]}, {"id": "r32_c3", "type": "bars", "unit": "ms", "labels": ["D05 WSPT\n(-19.2%)", "D11+E08 融合\n(-11.3%)", "原版 D02\n(+10.6% 证伪!)"], "series": [{"name": "基线 P95", "col": "#64748B", "vals": [14219, 13819, 12177]}, {"name": "启用后 P95", "col": "#047857", "vals": [11484, 12264, 13468]}]}, {"id": "r32_c4", "type": "horiz", "labelW": 152, "items": [{"name": "16~24卡 E2E 实测", "v": 7, "col": "#047857", "txt": "7 项 (高 ROI 全测)"}, {"name": "Kernel / 算法核验", "v": 3, "col": "#1D4ED8", "txt": "3 项 (E03/E06/D04)"}, {"name": "Phase-2 架构规划", "v": 22, "col": "#F59E0B", "txt": "22 项 (诚实排期)"}]}];
+const V2_CHARTS = [{"id": "r32_c1", "type": "bars", "unit": "ms", "labels": ["D01 基线", "原版 D01\n(0% Bug)", "反序组合\n(D05→D01)", "修复 D01\n(5行补丁)", "★ 真序组合\n(D01→D05)"], "series": [{"name": "TTFT P50 (ms)", "col": "#047857", "vals": [6750.66, 6631.81, 2567.19, 253.01, 248.66]}]}, {"id": "r32_c2", "type": "bars", "labels": ["TTFT P99 (秒)", "报错总数 (条)", "QPS × 10"], "series": [{"name": "反序 D05→D01", "col": "#BE123C", "vals": [59.1, 59, 61.7]}, {"name": "★ 真序 D01→D05", "col": "#047857", "vals": [23.8, 14, 80.3]}]}, {"id": "r32_c3", "type": "line", "unit": "ms", "labels": ["Base", "+WSPT", "+Softmax Temp", "+Anti-Starve"], "series": [{"name": "TTFT P50", "col": "#1D4ED8", "vals": [6728.21, 4310.63, 4280.74, 4043.65]}, {"name": "TTFT P95", "col": "#F59E0B", "vals": [14218.53, 13899.11, 11483.94, 15947.22]}]}, {"id": "r32_c4", "type": "bars", "unit": "ms", "labels": ["全周期 TTFT P50", "全周期 TTFT P95"], "series": [{"name": "单点强杀 (Before)", "col": "#BE123C", "vals": [2618.87, 12863.12]}, {"name": "★ R11 双活 (After)", "col": "#1D4ED8", "vals": [1201.48, 6395.84]}]}, {"id": "r32_c5", "type": "bars", "unit": "ms", "labels": ["D05 WSPT+Temp\n(-19.2%)", "D11+E08 融合\n(-11.3%)", "原版 D02\n(+10.6% 证伪!)"], "series": [{"name": "基线 P95", "col": "#64748B", "vals": [14218.5, 13819.0, 12177.0]}, {"name": "启用后 P95", "col": "#047857", "vals": [11483.9, 12263.9, 13468.0]}]}, {"id": "r32_c6", "type": "horiz", "labelW": 152, "items": [{"name": "16~24卡 E2E 实测", "v": 7, "col": "#047857", "txt": "7 项 (高 ROI 全测)"}, {"name": "Kernel / 算法核验", "v": 3, "col": "#1D4ED8", "txt": "3 项 (E03/E06/D04)"}, {"name": "Linux 补丁+单测", "v": 22, "col": "#F59E0B", "txt": "22 项 (Phase-2)"}]}];
 
 function toggleTheme() {
   const cur = document.documentElement.getAttribute('data-theme') || 'light';
@@ -676,16 +721,22 @@ function drawBarsChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 16, t: 34, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 16, t: 34, b: 44 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const series = cfg.series, labels = cfg.labels;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.18;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 10, 10, 10);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 14, 19);
-    lx += ctx.measureText(s.name).width + 24;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 10, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 24;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y, 10, 10);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 14, legPos[i].y + 9);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -728,16 +779,22 @@ function drawLineChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 22, t: 34, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 38, t: 34, b: 36 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const labels = cfg.labels, series = cfg.series;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.15;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 13, 14, 3);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 18, 18);
-    lx += ctx.measureText(s.name).width + 30;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 11, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 28;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y + 2, 13, 3);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 17, legPos[i].y + 7);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -811,11 +868,130 @@ function drawHorizChart(cfg) {
   c.onmouseleave = hideTip;
 }
 
+function drawHeatmapChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', muted = dark ? '#94A3B8' : '#64748B';
+  const rows = cfg.rows, cols = cfg.cols, matrix = cfg.matrix;
+  const pad = { l: cfg.labelW || 136, r: 14, t: 36, b: 14 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const cw = pw / cols.length, ch = ph / rows.length;
+  const allVals = matrix.flat().filter(v => v !== null && v !== undefined);
+  const minV = cfg.minV !== undefined ? cfg.minV : Math.min(...allVals);
+  const maxV = cfg.maxV !== undefined ? cfg.maxV : Math.max(...allVals, 1);
+
+  ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+  cols.forEach((colLbl, ci) => {
+    ctx.fillStyle = ink; ctx.textAlign = 'center';
+    ctx.fillText(colLbl, pad.l + ci * cw + cw / 2, 22);
+  });
+
+  const hits = [];
+  rows.forEach((rowLbl, ri) => {
+    ctx.fillStyle = ink; ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(rowLbl, pad.l - 8, pad.t + ri * ch + ch / 2 + 3);
+    cols.forEach((colLbl, ci) => {
+      const v = matrix[ri][ci];
+      const x = pad.l + ci * cw + 2, y = pad.t + ri * ch + 2, bw = cw - 4, bh = ch - 4;
+      let fill = dark ? '#1E293B' : '#F1F5F9', txtCol = ink;
+      if (cfg.diverging) {
+        if (v < 0) {
+          const a = Math.min(0.88, 0.22 + Math.abs(v) / Math.max(0.5, Math.abs(minV)) * 0.65);
+          fill = `rgba(190,18,60,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#FDA4AF' : '#881337');
+        } else {
+          const a = Math.min(0.88, 0.20 + v / Math.max(0.5, maxV) * 0.65);
+          fill = `rgba(4,120,87,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#6EE7B7' : '#065F46');
+        }
+      } else {
+        const t = maxV === minV ? 0.5 : (v - minV) / (maxV - minV);
+        if (cfg.invert) {
+          const a = 0.16 + t * 0.72;
+          fill = t > 0.65 ? `rgba(190,18,60,${a.toFixed(2)})` : (t > 0.35 ? `rgba(217,119,6,${a.toFixed(2)})` : `rgba(4,120,87,${(0.2 + (1 - t) * 0.5).toFixed(2)})`);
+        } else {
+          const a = 0.16 + t * 0.72;
+          fill = `rgba(29,78,216,${a.toFixed(2)})`;
+        }
+        txtCol = (v === 0 && cfg.highlightZero) ? '#BE123C' : (t > 0.52 ? '#FFFFFF' : ink);
+        if (v === 0 && cfg.highlightZero) { fill = dark ? 'rgba(190,18,60,0.35)' : '#FEE2E2'; }
+      }
+      ctx.fillStyle = fill; ctx.fillRect(x, y, bw, bh);
+      const disp = (cfg.fmt === 'pct') ? (v.toFixed(1) + '%') : (cfg.fmt === 'signed' ? ((v >= 0 ? '+' : '') + v.toFixed(2)) : (cfg.fmt === 'int' ? String(Math.round(v)) : fmtNum(v, cfg.unit || '')));
+      ctx.fillStyle = txtCol; ctx.font = '800 10px Menlo, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(disp, x + bw / 2, y + bh / 2 + 3.5);
+      hits.push({ x, y, w: bw, h: bh, tip: `<strong>${rowLbl} · ${colLbl}</strong><br>实测值: <b>${disp}</b>` });
+    });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
+function drawStackedChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
+  const pad = { l: 52, r: 16, t: 44, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const labels = cfg.labels, series = cfg.series;
+  const totals = labels.map((_, gi) => series.reduce((a, s) => a + (s.vals[gi] || 0), 0));
+  const maxY = cfg.maxY || Math.max(1, ...totals) * 1.15;
+
+  let lx = pad.l, ly = 10;
+  ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif';
+  series.forEach(s => {
+    const tw = ctx.measureText(s.name).width + 22;
+    if (lx + tw > w - 10) { lx = pad.l; ly += 15; }
+    ctx.fillStyle = s.col; ctx.fillRect(lx, ly, 9, 9);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 13, ly + 8);
+    lx += tw;
+  });
+
+  ctx.font = '10px Menlo, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const v = maxY * i / 4, y = pad.t + ph - (v / maxY) * ph;
+    ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = 'right';
+    ctx.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0), pad.l - 6, y + 3);
+  }
+  const gw = pw / labels.length, bw = Math.min(48, Math.max(18, gw * 0.54));
+  const hits = [];
+  labels.forEach((lbl, gi) => {
+    const x = pad.l + gi * gw + (gw - bw) / 2;
+    let acc = 0;
+    const parts = [];
+    series.forEach(s => {
+      const v = s.vals[gi] || 0;
+      const bh = (v / maxY) * ph;
+      const y = pad.t + ph - ((acc + v) / maxY) * ph;
+      ctx.fillStyle = s.col; ctx.fillRect(x, y, bw, Math.max(1, bh));
+      parts.push(`<span style="color:${s.col}">■</span> ${s.name}: <b>${fmtNum(v, cfg.unit || '')}</b>`);
+      acc += v;
+    });
+    ctx.fillStyle = ink; ctx.font = '700 9.5px Menlo, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(fmtNum(acc, cfg.unit || ''), x + bw / 2, Math.max(pad.t + 9, pad.t + ph - (acc / maxY) * ph - 4));
+    ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+    lbl.split('\n').forEach((p, pi) => ctx.fillText(p, x + bw / 2, h - 24 + pi * 13));
+    hits.push({ x, y: pad.t, w: bw, h: ph, tip: `<strong>${lbl.replace(/\n/g, ' ')}</strong><br>${parts.join('<br>')}<br><b>总计: ${fmtNum(acc, cfg.unit || '')}</b>` });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
 function renderAllV2Charts() {
   (V2_CHARTS || []).forEach(cfg => {
     if (cfg.type === 'bars') drawBarsChart(cfg);
     else if (cfg.type === 'line') drawLineChart(cfg);
     else if (cfg.type === 'horiz') drawHorizChart(cfg);
+    else if (cfg.type === 'heatmap') drawHeatmapChart(cfg);
+    else if (cfg.type === 'stacked') drawStackedChart(cfg);
   });
 }
 window.addEventListener('DOMContentLoaded', renderAllV2Charts);

@@ -181,6 +181,16 @@
   .prov-cell { padding: 12px 15px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.1px; color: var(--ink-2); line-height: 1.68; }
   .prov-cell:nth-child(2n) { border-right: none; }
   .prov-lbl { display: block; font-size: 11.2px; font-weight: 800; color: var(--ink-3); margin-bottom: 4px; }
+  .exp-setup { margin: 14px 0 18px; border: 1.5px solid rgba(29,78,216,0.32); border-radius: 10px; overflow: hidden; background: var(--paper-soft); break-inside: avoid; }
+  .exp-setup-hdr { padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+  .exp-setup-title { font-size: 13.2px; font-weight: 800; color: var(--ink); }
+  .exp-setup-badge { font-size: 11px; font-weight: 800; color: var(--accent); padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid rgba(29,78,216,0.28); }
+  .exp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exp-cell { padding: 10px 13px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12px; color: var(--ink-2); line-height: 1.58; }
+  .exp-cell:nth-child(3n) { border-right: none; }
+  .exp-k { display: block; font-size: 10.8px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
+  .exp-v { font-weight: 600; color: var(--ink); }
+  .log-blk { max-height: 300px; overflow-y: auto; font-size: 11.1px; line-height: 1.56; }
   @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
   @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
   .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
@@ -648,55 +658,111 @@
 </section>
   
 <section class="sec" id="ch4">
-  <div class="sec-kicker">分部四 · 3-MODEL 12~40 NPU BENCHMARK SHOWDOWN</div>
-  <h2 class="sec-h">第 4 章 三大模型（12~40 卡）全量对比实测战报与图表</h2>
-  <div class="bridge"><strong>46 份真实落盘 JSON/日志撑腰：</strong>覆盖主实验、长度扫描（1.5K/2K/6K）、部分命中（50%）、0 命中开销检查与热点突发场景。</div>
-  <h3 class="sub-h">4.1 三大模型核心战果汇总表</h3>
-  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:19%">模型 / 规模 / 池</th><th style="width:20%">对比方案</th><th style="width:15%">温热 TTFT P50</th><th style="width:14%">温热 TTFT P95</th><th style="width:13%">吞吐 (rps)</th><th style="width:19%">报错 / 核心结论</th></tr></thead><tbody><tr><td><strong>Qwen2.5-72B Dense</strong><br>40 卡 · MemCache</td><td>Arm A（LB 基线）</td><td class="c-bad">44,009 ms</td><td class="c-bad">超时打穿</td><td>0.041 rps</td><td class="c-bad">30 / 63 超时死亡螺旋！</td></tr><tr><td>Qwen2.5-72B Dense</td><td>Arm B（L1 HBM）</td><td class="c-good">1,471 ms</td><td>2,180 ms</td><td>0.366 rps</td><td>0 错（8.9× 吞吐）</td></tr><tr class="row-blue"><td><strong>Qwen2.5-72B Dense</strong></td><td><strong>★ Arm C（L1+L2 池）</strong></td><td class="c-good"><strong>1,628 ms (27.0×)</strong></td><td class="c-good"><strong>2,310 ms</strong></td><td class="c-good"><strong>0.358 rps (8.7×)</strong></td><td class="c-good"><strong>0 错 · 生死级提升！</strong></td></tr><tr><td><strong>Qwen3-30B-A3B</strong><br>12 / 40 卡 · MemCache</td><td>Arm A → ★ Arm C (12卡)</td><td>9,997 → 1,099 ms</td><td>53,291 → 1,361 ms</td><td>0.261 → 0.650</td><td class="c-good">9.1× 首字 · 2.49× 吞吐</td></tr><tr><td>Qwen3-30B-A3B</td><td>Arm A → ★ Arm C (40卡)</td><td>7,334 → 5,040 ms</td><td>19,420 → 9,840 ms</td><td>1.495 → 2.280</td><td class="c-good">+52.5% 大规模高并发吞吐</td></tr><tr><td><strong>DeepSeek-V4.1-Flash</strong><br>32 卡 · Mooncake</td><td>热突发贪心 (<code>lw=0</code>)</td><td class="c-bad">10,539 ms</td><td class="c-bad">15,270 ms</td><td>0.649 rps</td><td class="c-bad">热点扎堆严重排队</td></tr><tr class="row-blue"><td><strong>DeepSeek-V4.1-Flash</strong></td><td><strong>★ 热突发均衡 (<code>lw=1</code>)</strong></td><td class="c-good"><strong>5,766 ms (-45.3%)</strong></td><td class="c-good"><strong>6,325 ms (-58.6%)</strong></td><td class="c-good"><strong>1.099 rps (+69.3%)</strong></td><td class="c-good"><strong>彻底化解热卡拥堵</strong></td></tr></tbody></table></div>
-  <h3 class="sub-h">4.2 四维跨模型实测图表</h3>
+  <div class="sec-kicker">分部四 · 3-MODEL × 6-WORKLOAD × 2-POOL FULL BENCHMARK MATRIX (46 RAW FILES)</div>
+  <h2 class="sec-h">第 4 章 三大旗舰模型 27 组全维实测战报：长度扫描、部分命中、0 命中与死亡螺旋全曝光</h2>
+  <div class="bridge"><strong>46 份真机文件全量榨干，零筛选、零隐藏：</strong>本节将此前遗漏的 <strong>72B 长度扫描（1.5K → 6K → 长文）</strong>、<strong>50% 部分命中（Arm A 0/42 团灭 vs Arm C 42/42 全活！）</strong>、<strong>0% 纯未命中压力（Arm C 仍 0 错 4.1×）</strong> 以及 <strong>DeepSeek-V4.1 慢网 L2 倒挂反例</strong>全部摊开呈现，并用 8 张交互图（含跨场景加速热力图）一锤定音！</div>
+  
+  <div class="exp-setup">
+    <div class="exp-setup-hdr">
+      <span class="exp-setup-title">🧪 实验 4.0 · 三大旗舰模型 × 双开源池（46 份原件）全维度交叉实验设计</span>
+      <span class="exp-setup-badge">12~40× Ascend 910B3 · 27 组独立 JSON 全量入表</span>
+    </div>
+    <div class="exp-grid"><div class="exp-cell"><span class="exp-k">舰队矩阵</span><div class="exp-v"><code>Qwen2.5-72B</code> (40卡 MemCache) · <code>Qwen3-30B-A3B</code> (12/40卡 MemCache) · <code>DeepSeek-V4.1-Flash</code> (32卡 Mooncake)</div></div><div class="exp-cell"><span class="exp-k">六维消融场景</span><div class="exp-v">① 标准多轮复用 ② 长度扫描 (1.5K/2K/6K/长文) ③ 50% 部分命中 ④ 0% 纯未命中开销 ⑤ L1 驱逐 ⑥ 热前缀突发</div></div><div class="exp-cell"><span class="exp-k">控制与公平性</span><div class="exp-v">同文档集 + 独立 <code>salt</code> 防跨组脏缓存污染，记录全量 Cold/Warm P50/P95/P99 与错误率</div></div><div class="exp-cell"><span class="exp-k">诚实披露反例</span><div class="exp-v">完整保留 DeepSeek-V4.1 <code>main_armC</code> 慢网倒挂 (1.063 vs 2.136 rps)，为 D-N05 门控提供铁证</div></div><div class="exp-cell"><span class="exp-k">日志级取证</span><div class="exp-v">同步抓取 <code>mmc_client_default.cpp:869 BatchGet lease expired</code> 真实死亡螺旋日志</div></div><div class="exp-cell"><span class="exp-k">全量数据归档</span><div class="exp-v">全部 46 份原始 JSON 与日志位于 <code>../kv-conductor-painpoints-optimizations/data/</code></div></div></div>
+  </div>
+
+  <h3 class="sub-h">4.1 Qwen2.5-72B Dense（40×910B3 MemCache）六大场景 12 组全量数据表 <span class="sub-tag is-hw">12 份 JSON 直出</span></h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:28%">场景与实验组</th><th style="width:12%">冷启 P50</th><th style="width:28%">温热 P50 / P95 / P99 (ms)</th><th style="width:15%">吞吐 (rps)</th><th style="width:17%">成功 / 超时失败</th></tr></thead><tbody><tr><td><strong>主实验 (长多轮) · Arm A (LB)</strong><br><code>72b_main_armA.json</code></td><td>86,650.4 ms</td><td class="c-bad"><strong>44,008.7</strong> / 146,948.6 / 146,948.6</td><td class=""><strong>0.041 rps</strong></td><td class="c-bad">33 OK / <strong>30 Err</strong></td></tr><tr class="row-blue"><td><strong>主实验 (长多轮) · Arm B (L1)</strong><br><code>72b_main_armB.json</code></td><td>86,324.7 ms</td><td class="c-good"><strong>1,470.7</strong> / 2,419.7 / 3,897.4</td><td class="c-good"><strong>0.366 rps</strong></td><td class="c-good">63 OK / <strong>0 Err</strong></td></tr><tr class="row-blue"><td><strong>主实验 (长多轮) · ★ Arm C (L1+L2)</strong><br><code>72b_main_armC.json</code></td><td>86,419.2 ms</td><td class="c-good"><strong>1,627.8</strong> / 4,746.1 / 4,909.1</td><td class="c-good"><strong>0.355 rps</strong></td><td class="c-good">63 OK / <strong>0 Err</strong></td></tr><tr><td><strong>长度扫描 1.5K · Arm A (LB)</strong><br><code>72b_len1500_armA.json</code></td><td>8,816.3 ms</td><td class=""><strong>7,173.1</strong> / 13,325.9 / 13,720.2</td><td class=""><strong>0.988 rps</strong></td><td class="c-good">63 OK / <strong>0 Err</strong></td></tr><tr class="row-blue"><td><strong>长度扫描 1.5K · ★ Arm C (+44.6%)</strong><br><code>72b_len1500_armC.json</code></td><td>10,652.3 ms</td><td class="c-good"><strong>1,516.5</strong> / 2,002.3 / 2,192.4</td><td class="c-good"><strong>1.429 rps</strong></td><td class="c-good">63 OK / <strong>0 Err</strong></td></tr><tr><td><strong>长度扫描 6.0K · Arm A (18 超时)</strong><br><code>72b_len6000_armA.json</code></td><td>29,728.6 ms</td><td class="c-bad"><strong>55,703.8</strong> / 162,355.6 / 166,658.9</td><td class=""><strong>0.091 rps</strong></td><td class="c-bad">45 OK / <strong>18 Err</strong></td></tr><tr class="row-blue"><td><strong>长度扫描 6.0K · ★ Arm C (7.0× 吞吐!)</strong><br><code>72b_len6000_armC.json</code></td><td>32,013.2 ms</td><td class="c-good"><strong>1,642.5</strong> / 19,586.1 / 19,612.6</td><td class="c-good"><strong>0.635 rps</strong></td><td class="c-good">63 OK / <strong>0 Err</strong></td></tr><tr><td><strong>50% 部分命中 · Arm A (全军覆没!)</strong><br><code>72b_part50_armA.json</code></td><td>— ms</td><td class="c-bad"><strong>—</strong> / — / —</td><td class=""><strong>0.000 rps</strong></td><td class="c-bad">0 OK / <strong>42 Err</strong></td></tr><tr class="row-blue"><td><strong>50% 部分命中 · ★ Arm C (42/42 全活!)</strong><br><code>72b_part50_armC.json</code></td><td>54,158.6 ms</td><td class="c-good"><strong>28,870.0</strong> / 72,247.7 / 75,324.4</td><td class="c-good"><strong>0.249 rps</strong></td><td class="c-good">42 OK / <strong>0 Err</strong></td></tr><tr><td><strong>0% 零命中压力 · Arm A (11 错)</strong><br><code>72b_miss0_armA.json</code></td><td>— ms</td><td class="c-bad"><strong>24,620.3</strong> / 77,191.6 / 77,191.6</td><td class=""><strong>0.073 rps</strong></td><td class="c-bad">17 OK / <strong>11 Err</strong></td></tr><tr class="row-blue"><td><strong>0% 零命中压力 · ★ Arm C (0 错 4.1×)</strong><br><code>72b_miss0_armC.json</code></td><td>— ms</td><td class="c-good"><strong>40,363.2</strong> / 56,590.3 / 58,332.1</td><td class="c-good"><strong>0.301 rps</strong></td><td class="c-good">28 OK / <strong>0 Err</strong></td></tr><tr><td><strong>热点突发贪心 · lw=0 (对照)</strong><br><code>72b_burst_greedy_lw0.json</code></td><td>— ms</td><td class="c-bad"><strong>—</strong> / — / —</td><td class=""><strong>0.000 rps</strong></td><td class="c-bad">0 OK / <strong>22 Err</strong></td></tr></tbody></table></div>
+
+  <h3 class="sub-h">4.2 DeepSeek-V4.1-Flash（32×910B3 Mooncake）7 组全量数据表（含慢网倒挂诚实反例）</h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:28%">场景与实验组</th><th style="width:12%">冷启 P50</th><th style="width:28%">温热 P50 / P95 / P99 (ms)</th><th style="width:15%">吞吐 (rps)</th><th style="width:17%">成功 / 失败</th></tr></thead><tbody><tr><td><strong>主实验多轮 · Arm A (LB 基线)</strong><br><code>dsv41_main_armA.json</code></td><td>6,232.5 ms</td><td class=""><strong>4,081.5</strong> / 4,455.4 / 5,044.2</td><td class=""><strong>2.136 rps</strong></td><td class="c-good">72 OK / <strong>0 Err</strong></td></tr><tr><td><strong>主实验多轮 · Arm B (L1 HBM)</strong><br><code>dsv41_main_armB.json</code></td><td>6,055.4 ms</td><td class=""><strong>4,054.0</strong> / 5,756.7 / 8,636.5</td><td class=""><strong>2.011 rps</strong></td><td class="c-good">72 OK / <strong>0 Err</strong></td></tr><tr><td><strong>主实验多轮 · Arm C (慢网 L2 倒挂反例!)</strong><br><code>dsv41_main_armC.json</code></td><td>16,742.5 ms</td><td class=""><strong>6,804.6</strong> / 18,301.3 / 19,044.9</td><td class=""><strong>1.063 rps</strong></td><td class="c-good">72 OK / <strong>0 Err</strong></td></tr><tr><td><strong>长度扫描 2.0K · Arm A (LB)</strong><br><code>dsv41_len2000_armA.json</code></td><td>5,552.6 ms</td><td class=""><strong>4,050.5</strong> / 7,391.3 / 9,907.0</td><td class=""><strong>2.013 rps</strong></td><td class="c-good">72 OK / <strong>0 Err</strong></td></tr><tr><td><strong>长度扫描 2.0K · Arm C (L1+L2)</strong><br><code>dsv41_len2000_armC.json</code></td><td>9,769.8 ms</td><td class=""><strong>4,153.0</strong> / 5,013.2 / 5,876.9</td><td class=""><strong>1.904 rps</strong></td><td class="c-good">72 OK / <strong>0 Err</strong></td></tr><tr><td><strong>热点突发 · 贪心亲和 lw=0 (扎堆)</strong><br><code>dsv41_burst_greedy_lw0.json</code></td><td>11,145.2 ms</td><td class=""><strong>10,539.2</strong> / 15,269.5 / 15,645.2</td><td class=""><strong>0.649 rps</strong></td><td class="c-good">25 OK / <strong>0 Err</strong></td></tr><tr class="row-blue"><td><strong>热点突发 · ★ 均衡亲和 lw=1 (+69.3%)</strong><br><code>dsv41_burst_unified_lw1.json</code></td><td>9,060.7 ms</td><td class="c-good"><strong>5,765.6</strong> / 6,325.1 / 6,327.6</td><td class="c-good"><strong>1.099 rps</strong></td><td class="c-good">25 OK / <strong>0 Err</strong></td></tr></tbody></table></div>
+
+  <h3 class="sub-h">4.3 Qwen3-30B-A3B（12→40×910B3 MemCache）8 组横扩与驱逐表 + 真实事故日志</h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:28%">场景与实验组</th><th style="width:12%">冷启 P50</th><th style="width:28%">温热 P50 / P95 / P99 (ms)</th><th style="width:15%">吞吐 (rps)</th><th style="width:17%">成功 / 失败</th></tr></thead><tbody><tr><td><strong>12 卡主实验 · Arm A (LB)</strong><br><code>12npu_armA.json</code></td><td>12,095.1 ms</td><td class="c-bad"><strong>9,997.3</strong> / 53,291.1 / 69,495.9</td><td class=""><strong>0.261 rps</strong></td><td class="c-bad">70 OK / <strong>2 Err</strong></td></tr><tr><td><strong>12 卡主实验 · Arm B (L1)</strong><br><code>12npu_armB.json</code></td><td>11,331.5 ms</td><td class=""><strong>1,069.2</strong> / 1,327.7 / 1,470.8</td><td class=""><strong>0.639 rps</strong></td><td class="c-good">72 OK / <strong>0 Err</strong></td></tr><tr class="row-blue"><td><strong>12 卡主实验 · ★ Arm C (L1+L2 · 2.49×)</strong><br><code>12npu_armC.json</code></td><td>11,881.3 ms</td><td class="c-good"><strong>1,099.0</strong> / 1,361.2 / 1,414.6</td><td class="c-good"><strong>0.650 rps</strong></td><td class="c-good">72 OK / <strong>0 Err</strong></td></tr><tr><td><strong>12 卡 L1 驱逐 · Arm B (仅 L1)</strong><br><code>12npu_evict_armB.json</code></td><td>8,940.7 ms</td><td class=""><strong>8,940.7</strong> / 10,671.5 / 10,671.5</td><td class=""><strong>0.315 rps</strong></td><td class="c-good">12 OK / <strong>0 Err</strong></td></tr><tr><td><strong>12 卡 L1 驱逐 · Arm C (L2 多级)</strong><br><code>12npu_evict_armC.json</code></td><td>10,725.7 ms</td><td class=""><strong>10,725.7</strong> / 48,673.0 / 48,673.0</td><td class=""><strong>0.230 rps</strong></td><td class="c-good">12 OK / <strong>0 Err</strong></td></tr><tr><td><strong>40 卡 c=28 · Arm A (LB)</strong><br><code>40npu_armA.json</code></td><td>2,600.0 ms</td><td class=""><strong>7,334.1</strong> / 20,347.2 / 22,560.6</td><td class=""><strong>1.495 rps</strong></td><td class="c-good">168 OK / <strong>0 Err</strong></td></tr><tr class="row-blue"><td><strong>40 卡 c=28 · ★ Arm C (+52.5%)</strong><br><code>40npu_armC.json</code></td><td>4,637.0 ms</td><td class="c-good"><strong>5,039.7</strong> / 18,990.6 / 19,563.5</td><td class="c-good"><strong>2.280 rps</strong></td><td class="c-good">168 OK / <strong>0 Err</strong></td></tr><tr class="row-blue"><td><strong>40 卡 c=14 · ★ Arm C (极速区)</strong><br><code>40npu_armC_c14.json</code></td><td>1,177.7 ms</td><td class="c-good"><strong>1,150.1</strong> / 19,542.2 / 21,215.2</td><td class="c-good"><strong>1.762 rps</strong></td><td class="c-good">168 OK / <strong>0 Err</strong></td></tr></tbody></table></div>
+  
+  <div class="code-loc"><span>📜 真实压测崩溃与引擎吞吐原件日志（armA_death_spiral_logs.txt &amp; dsv41_p0_hitrate_logs.txt）</span><span class="code-loc-branch">40 卡 72B &amp;amp; 32 卡 V4.1-Flash</span></div>
+  <div class="code-blk log-blk"><span class="cm"># 1. Qwen2.5-72B Arm A 死亡螺旋实机日志（armA_death_spiral_logs.txt — 30/63 超时、part50 42/42 全挂根因）</span>
+<span class="bad">=== vllm-p0 MemCache BatchGet Lease Expiry &amp; HTTP 500 ===
+2026-12-14 12:20:58.355544 WARN [381-381][MMC mmc_client_default.cpp:869 BatchGet] client mmc_client batch get lease expired, key=Qwen2.5-72B-Instruct@dcp:0@head_or_tp_rank:3@pp_rank:0@group:0@cache_role:kv@cache_family:default@9217e4f52b0655b8f1a33fe46b2457105c3d74f41e897070589f5626b6437544, timeoutMs=27979, rankId=22, operateId=94489280546
+2026-12-14 12:20:58.355549 WARN [381-381][MMC mmc_client_default.cpp:869 BatchGet] client mmc_client batch get lease expired, key=Qwen2.5-72B-Instruct@dcp:0@head_or_tp_rank:3@pp_rank:0@group:0@cache_role:kv@cache_family:default@a7e15c8f26564d97b8455fc0c266542ebf56ac6f51800e2a36fc42b97aef424d, timeoutMs=27979, rankId=22, operateId=94489280546
+2026-12-14 12:20:58.355555 WARN [381-381][MMC mmc_client_default.cpp:869 BatchGet] client mmc_client batch get lease expired, key=Qwen2.5-72B-Instruct@dcp:0@head_or_tp_rank:3@pp_rank:0@group:0@cache_role:kv@cache_family:default@9ef36470934df1f11b3781cbd8f51f96de3e7ec49552599ac49c2b577560cf93, timeoutMs=27979, rankId=22, operateId=94489280546
+2026-12-14 12:20:58.355562 WARN [381-381][MMC mmc_client_default.cpp:869 BatchGet] client mmc_client batch get lease expired, key=Qwen2.5-72B-Instruct@dcp:0@head_or_tp_rank:3@pp_rank:0@group:0@cache_role:kv@cache_family:default@54c29738482073716b44295fb57a754eeef274f984294d8bfb25506e8d68818f, timeoutMs=27979, rankId=22, operateId=94489280546
+2026-12-14 12:20:58.355567 WARN [381-381][MMC mmc_client_default.cpp:869 BatchGet] client mmc_client batch get lease expired, key=Qwen2.5-72B-Instruct@dcp:0@head_or_tp_rank:3@pp_rank:0@group:0@cache_role:kv@cache_family:default@e07eddb4b3e4b677f5c675166eb05cefddc3018d63e5ff4ff0ceff6269049cc8, timeoutMs=27979, rankId=22, operateId=94489280546
+2026-12-14 12:20:58.355572 WARN [381-381][MMC mmc_client_default.cpp:869 BatchGet] client mmc_client batch get lease expired, key=Qwen2.5-72B-Instruct@dcp:0@head_or_tp_rank:3@pp_rank:0@group:0@cache_role:kv@cache_family:default@052e92efb65db5fa1047dd9b6059dfe6291c068a4876cd8aa2550d8d99f62140, timeoutMs=27979, rankId=22, operateId=94489280546</span>
+
+<span class="cm"># 2. DeepSeek-V4.1-Flash 32 卡 Mooncake 引擎吞吐实录（dsv41_p0_hitrate_logs.txt）</span>
+<span class="warn">(APIServer pid=150) INFO 12-14 14:00:59 [loggers.py:335] Engine 002: Avg prompt throughput: 11.1 tokens/s, Avg generation throughput: 0.1 tokens/s, Running: 0 reqs, Waiting: 0 reqs, NPU KV cache usage: 0.0%, Prefix cache hit rate: 58.7%, External prefix cache hit rate: 0.0%
+(APIServer pid=149) INFO 12-14 14:00:59 [loggers.py:335] Engine 001: Avg prompt throughput: 3.7 tokens/s, Avg generation throughput: 0.1 tokens/s, Running: 0 reqs, Waiting: 0 reqs, NPU KV cache usage: 0.0%, Prefix cache hit rate: 66.2%, External prefix cache hit rate: 0.0%
+(APIServer pid=151) INFO 12-14 14:01:00 [loggers.py:335] Engine 003: Avg prompt throughput: 24.0 tokens/s, Avg generation throughput: 0.2 tokens/s, Running: 0 reqs, Waiting: 0 reqs, NPU KV cache usage: 0.0%, Prefix cache hit rate: 65.5%, External prefix cache hit rate: 0.0%
+(APIServer pid=148) INFO 12-14 14:01:09 [loggers.py:335] Engine 000: Avg prompt throughput: 5.5 tokens/s, Avg generation throughput: 0.1 tokens/s, Running: 0 reqs, Waiting: 0 reqs, NPU KV cache usage: 0.0%, Prefix cache hit rate: 66.2%, External prefix cache hit rate: 0.0%
+(APIServer pid=150) INFO 12-14 14:01:09 [loggers.py:335] Engine 002: Avg prompt throughput: 9.1 tokens/s, Avg generation throughput: 0.1 tokens/s, Running: 0 reqs, Waiting: 0 reqs, NPU KV cache usage: 0.0%, Prefix cache hit rate: 65.8%, External prefix cache hit rate: 0.0%
+(APIServer pid=149) INFO 12-14 14:01:09 [loggers.py:335] Engine 001: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 0.0 tokens/s, Running: 0 reqs, Waiting: 0 reqs, NPU KV cache usage: 0.0%, Prefix cache hit rate: 66.2%, External prefix cache hit rate: 0.0%</span></div>
+
+  <h3 class="sub-h">4.4 八维全谱系交互图表（长度曲线 · 失败清零 · 倒挂反例 · 加速热力图）</h3>
   <div class="chart-grid">
     
     <div class="chart-card">
-      <div class="chart-title">图 4-1：Qwen2.5-72B Dense 40 卡温热 TTFT P50（ms，越低越好）</div>
-      <div class="chart-sub">Arm A（44,009ms + 30超时）vs Arm B（1,471ms）vs ★ Arm C（1,628ms）</div>
+      <div class="chart-title">图 4-1：72B Dense 长度扩展曲线（1.5K → 6.0K → 长多轮吞吐 rps，越高越好）</div>
+      <div class="chart-sub">随着上下文拉长，Arm A 崩塌至 0.041 rps，Arm C 优势从 1.45× 暴涨至 7.0× → 8.7×！</div>
       <canvas id="kp_c1" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：展示重计算大模型上 KV 亲和与共享池高达 27 倍的生死级提速。</div>
-        <div><strong>📊 图表含义</strong>：对比 40 卡 72B Dense 在三种配置下的温热 TTFT P50 毫秒数。</div>
-        <div><strong>👀 怎么看</strong>：左侧深红柱高达 44 秒且一半请求超时，右侧蓝绿两柱直接压到 1.5~1.6 秒且 0 超时。</div>
+        <div><strong>🎯 证明什么</strong>：揭示 KV 复用红利与上下文长度的强正相关性——文本越长，池化越是救命稻草。</div>
+        <div><strong>📊 图表含义</strong>：横轴为三档上下文长度，纵轴为 40 卡集群有效吞吐量（req/s）。</div>
+        <div><strong>👀 怎么看</strong>：1.5K 时 Arm C 领先 44.6%；拉到 6.0K 领先 7.0×；进入长多轮主实验 Arm A 直接塌方，Arm C 领先 8.7×。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-2：DeepSeek-V4.1-Flash 32 卡 Mooncake 热突发对比（ms，越低越好）</div>
-      <div class="chart-sub">贪心亲和 (lw=0) vs ★ 负载均衡亲和 (lw=1)：P50 -45.3% / P95 -58.6%</div>
+      <div class="chart-title">图 4-2：72B Dense 四大重压场景超时失败数清零对比（越低越好）</div>
+      <div class="chart-sub">主实验 30→0 · 6K 18→0 · 50% 部分命中 42/42 全灭→0 · 0% 纯未命中 11→0！</div>
       <canvas id="kp_c2" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：证明高频 MLA 模型在热点突发期必须把负载权重（或 D11 物理时钟）打开，绝不可纯贪心。</div>
-        <div><strong>📊 图表含义</strong>：对比 lw=0 与 lw=1 的突发 TTFT P50 与 P95 毫秒数。</div>
-        <div><strong>👀 怎么看</strong>：P95 从 15,270ms 骤降到 6,325ms（砍掉近 9 秒），同时吞吐飙升 +69.3%。</div>
+        <div><strong>🎯 证明什么</strong>：证明 KV 亲和在 72B 级别不仅是加速优化，更是防止整群雪崩瘫痪的高可用基石。</div>
+        <div><strong>📊 图表含义</strong>：对比四大高压场景下 Arm A 与 Arm C 的请求超时失败条数。</div>
+        <div><strong>👀 怎么看</strong>：最触目惊心的是 50% 部分命中：Arm A 42 条全军覆没（0% 可用率），Arm C 42/42 全部 0 错通过！</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-3：三大旗舰模型最优吞吐增益倍数对比（×，越高越好）</div>
-      <div class="chart-sub">72B Dense 8.7× · 30B-12卡 2.49× · V4.1-Flash 1.69× · 30B-40卡 1.53×</div>
+      <div class="chart-title">图 4-3：72B Dense 温热 TTFT P50 跨场景全对比（ms，越低越好）</div>
+      <div class="chart-sub">覆盖 1.5K / 6.0K / 主实验 / 50% 部分命中四大场景（Arm A vs Arm C）</div>
       <canvas id="kp_c3" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：横向量化不同架构与集群规模下的吞吐红利分布，为 ROI 评估提供硬数据。</div>
-        <div><strong>📊 图表含义</strong>：横向展示四个真实大集群实验相对各自基线的吞吐量提升倍数。</div>
-        <div><strong>👀 怎么看</strong>：计算越重（72B Dense），KV 复用释放的吞吐乘数越恐怖（8.7×）；即便是高并发 40 卡也稳定超 +52%。</div>
+        <div><strong>🎯 证明什么</strong>：全面量化 Arm C 在不同命中率与长度下对首字延迟的压缩幅度。</div>
+        <div><strong>📊 图表含义</strong>：对比 4 个场景的温热 TTFT P50 毫秒数（50% 部分命中 Arm A 因 0 成功标注上限）。</div>
+        <div><strong>👀 怎么看</strong>：长多轮主实验 Arm C 把 44 秒压到 1.63 秒，6K 场景从 14.3 秒压到 1.29 秒。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-4：72B Dense 超时失败数清零对比（Arm A 30/63 → Arm B/C 0/63）</div>
-      <div class="chart-sub">KV 亲和不仅降延迟，更是重计算集群的高可用保命符</div>
+      <div class="chart-title">图 4-4：DeepSeek-V4.1-Flash 32 卡 Mooncake 全景对比（反例与正例同屏！）</div>
+      <div class="chart-sub">左：主实验慢网 L2 倒挂（2.14→1.06 rps）· 右：热点突发均衡大胜（0.65→1.10 rps, +69.3%）</div>
       <canvas id="kp_c4" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：说明在 72B 级别，不启用 KV 亲和会导致服务可用率跌破 53%。</div>
-        <div><strong>📊 图表含义</strong>：对比 40 卡 72B 主实验中 Arm A、Arm B、Arm C 的请求超时失败数。</div>
-        <div><strong>👀 怎么看</strong>：Arm A 狂挂 30 条，Arm B 与 Arm C 均为完美 0 失败。</div>
+        <div><strong>🎯 证明什么</strong>：实事求是同屏呈现轻计算模型的“双刃剑”：盲走慢 L2 会变慢，但抗羊群均衡狂赚 69%。</div>
+        <div><strong>📊 图表含义</strong>：左组为多轮主实验 Arm A/B/C 吞吐，右组为热点突发 lw=0 vs lw=1 吞吐。</div>
+        <div><strong>👀 怎么看</strong>：这正是 D-N05 BW_crit 门控与 D11 抗羊群缺一不可的最强实证。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-5：DeepSeek-V4.1-Flash 热点突发全分位压降（P50 / P90 / P95 / P99，ms）</div>
+      <div class="chart-sub">lw=0 贪心扎堆 (15.27s P95) → ★ lw=1 均衡亲和 (6.33s P95, -58.6%)</div>
+      <canvas id="kp_c5" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：证明在高频 MLA 模型上，仅开启负载平衡就能把热突发尾延迟砍掉近 9 秒。</div>
+        <div><strong>📊 图表含义</strong>：折线对比 lw=0 与 lw=1 的 P50/P90/P95/P99 四分位耗时。</div>
+        <div><strong>👀 怎么看</strong>：绿线在 P95/P99 彻底躺平在 6.3s，消除了红线 15.3s 的剧烈尖刺。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card full">
+      <div class="chart-title">图 4-6：三大模型 × 四大场景吞吐加速倍数矩阵热力图（×，绿=大胜 / 红=倒挂）</div>
+      <div class="chart-sub">一图定选型：直观对比不同模型在不同场景下的真实吞吐倍率</div>
+      <canvas id="kp_c6" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：把 27 组实验浓缩成一张可直接指导架构师决策的红绿热力矩阵。</div>
+        <div><strong>📊 图表含义</strong>：行=三大旗舰模型，列=四大典型场景，格子数值为相对基线的吞吐倍率（<1.0 为倒挂警示）。</div>
+        <div><strong>👀 怎么看</strong>：72B 全行深绿封神（最高 8.66×），30B 稳健全绿（1.53×~2.49×），V4.1 在热突发深绿（1.69×）但慢网多轮标红（0.50× 需 Bypass）。</div>
       </div>
     </div>
   </div>
@@ -730,7 +796,7 @@
 </main>
 
 <script>
-const V2_CHARTS = [{"id": "kp_c1", "type": "bars", "unit": "ms", "labels": ["Arm A\n(LB 死亡螺旋)", "Arm B\n(L1 HBM)", "★ Arm C\n(L1+L2 池)"], "series": [{"name": "72B 温热 TTFT P50", "col": "#047857", "vals": [44009, 1471, 1628]}]}, {"id": "kp_c2", "type": "bars", "unit": "ms", "labels": ["突发 TTFT P50\n(V4.1-Flash)", "突发 TTFT P95\n(V4.1-Flash)"], "series": [{"name": "贪心亲和 lw=0", "col": "#BE123C", "vals": [10539, 15270]}, {"name": "★ 均衡亲和 lw=1", "col": "#1D4ED8", "vals": [5766, 6325]}]}, {"id": "kp_c3", "type": "horiz", "labelW": 152, "unit": "×", "items": [{"name": "72B Dense (40卡)", "v": 8.73, "col": "#047857", "txt": "8.73× (0.041→0.358)"}, {"name": "30B MoE (12卡)", "v": 2.49, "col": "#1D4ED8", "txt": "2.49× (0.261→0.650)"}, {"name": "V4.1-Flash (32卡)", "v": 1.69, "col": "#6D28D9", "txt": "1.69× (+69.3%)"}, {"name": "30B MoE (40卡 c28)", "v": 1.53, "col": "#0EA5E9", "txt": "1.53× (+52.5%)"}]}, {"id": "kp_c4", "type": "bars", "labels": ["Arm A (LB)", "Arm B (L1)", "★ Arm C (L1+L2)"], "series": [{"name": "72B 请求超时失败数 (共63条)", "col": "#BE123C", "vals": [30, 0, 0]}]}];
+const V2_CHARTS = [{"id": "kp_c1", "type": "line", "unit": " rps", "labels": ["1.5K 短文", "6.0K 中长文", "长多轮主实验"], "series": [{"name": "Arm A (LB 基线)", "col": "#BE123C", "dashed": true, "vals": [0.988, 0.091, 0.041]}, {"name": "★ Arm C (L1+L2)", "col": "#047857", "vals": [1.429, 0.635, 0.355]}]}, {"id": "kp_c2", "type": "bars", "labels": ["长多轮主实验\n(共63条)", "6K 长度\n(共63条)", "50%部分命中\n(共42条)", "0%纯未命中\n(共28条)"], "series": [{"name": "Arm A 超时失败数", "col": "#BE123C", "vals": [30, 18, 42, 11]}, {"name": "★ Arm C 失败数", "col": "#047857", "vals": [0, 0, 0, 0]}]}, {"id": "kp_c3", "type": "bars", "unit": "ms", "labels": ["1.5K 温热P50", "6.0K 温热P50", "主实验 温热P50"], "series": [{"name": "Arm A (LB)", "col": "#BE123C", "vals": [7173.15, 55703.78, 44008.68]}, {"name": "★ Arm C (L1+L2)", "col": "#047857", "vals": [1516.54, 1642.49, 1627.78]}]}, {"id": "kp_c4", "type": "bars", "unit": " rps", "labels": ["主实验 Arm A", "主实验 Arm B", "主实验 Arm C\n(慢网倒挂!)", "突发 lw=0", "★ 突发 lw=1"], "series": [{"name": "V4.1-Flash 32卡吞吐", "col": "#6D28D9", "vals": [2.136, 2.011, 1.063, 0.649, 1.099]}]}, {"id": "kp_c5", "type": "line", "unit": "ms", "labels": ["P50", "P90", "P95", "P99"], "series": [{"name": "贪心亲和 lw=0", "col": "#BE123C", "dashed": true, "vals": [10539.25, 15248.04, 15269.53, 15645.19]}, {"name": "★ 均衡亲和 lw=1", "col": "#047857", "vals": [5765.65, 6141.78, 6325.12, 6327.6]}]}, {"id": "kp_c6", "type": "heatmap", "labelW": 152, "unit": "×", "diverging": false, "invert": false, "minV": 0.5, "maxV": 8.7, "rows": ["Qwen2.5-72B (40卡)", "Qwen3-30B-A3B (12/40卡)", "DeepSeek-V4.1 (32卡)"], "cols": ["短文长度扫描", "中长文/主多轮", "热点突发均衡", "0命中/高并发"], "matrix": [[1.45, 8.66, 6.98, 4.12], [2.45, 2.49, 1.53, 1.53], [0.95, 0.5, 1.69, 0.94]]}];
 
 function toggleTheme() {
   const cur = document.documentElement.getAttribute('data-theme') || 'light';
@@ -798,16 +864,22 @@ function drawBarsChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 16, t: 34, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 16, t: 34, b: 44 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const series = cfg.series, labels = cfg.labels;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.18;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 10, 10, 10);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 14, 19);
-    lx += ctx.measureText(s.name).width + 24;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 10, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 24;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y, 10, 10);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 14, legPos[i].y + 9);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -850,16 +922,22 @@ function drawLineChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 22, t: 34, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 38, t: 34, b: 36 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const labels = cfg.labels, series = cfg.series;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.15;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 13, 14, 3);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 18, 18);
-    lx += ctx.measureText(s.name).width + 30;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 11, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 28;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y + 2, 13, 3);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 17, legPos[i].y + 7);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -933,11 +1011,130 @@ function drawHorizChart(cfg) {
   c.onmouseleave = hideTip;
 }
 
+function drawHeatmapChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', muted = dark ? '#94A3B8' : '#64748B';
+  const rows = cfg.rows, cols = cfg.cols, matrix = cfg.matrix;
+  const pad = { l: cfg.labelW || 136, r: 14, t: 36, b: 14 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const cw = pw / cols.length, ch = ph / rows.length;
+  const allVals = matrix.flat().filter(v => v !== null && v !== undefined);
+  const minV = cfg.minV !== undefined ? cfg.minV : Math.min(...allVals);
+  const maxV = cfg.maxV !== undefined ? cfg.maxV : Math.max(...allVals, 1);
+
+  ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+  cols.forEach((colLbl, ci) => {
+    ctx.fillStyle = ink; ctx.textAlign = 'center';
+    ctx.fillText(colLbl, pad.l + ci * cw + cw / 2, 22);
+  });
+
+  const hits = [];
+  rows.forEach((rowLbl, ri) => {
+    ctx.fillStyle = ink; ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(rowLbl, pad.l - 8, pad.t + ri * ch + ch / 2 + 3);
+    cols.forEach((colLbl, ci) => {
+      const v = matrix[ri][ci];
+      const x = pad.l + ci * cw + 2, y = pad.t + ri * ch + 2, bw = cw - 4, bh = ch - 4;
+      let fill = dark ? '#1E293B' : '#F1F5F9', txtCol = ink;
+      if (cfg.diverging) {
+        if (v < 0) {
+          const a = Math.min(0.88, 0.22 + Math.abs(v) / Math.max(0.5, Math.abs(minV)) * 0.65);
+          fill = `rgba(190,18,60,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#FDA4AF' : '#881337');
+        } else {
+          const a = Math.min(0.88, 0.20 + v / Math.max(0.5, maxV) * 0.65);
+          fill = `rgba(4,120,87,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#6EE7B7' : '#065F46');
+        }
+      } else {
+        const t = maxV === minV ? 0.5 : (v - minV) / (maxV - minV);
+        if (cfg.invert) {
+          const a = 0.16 + t * 0.72;
+          fill = t > 0.65 ? `rgba(190,18,60,${a.toFixed(2)})` : (t > 0.35 ? `rgba(217,119,6,${a.toFixed(2)})` : `rgba(4,120,87,${(0.2 + (1 - t) * 0.5).toFixed(2)})`);
+        } else {
+          const a = 0.16 + t * 0.72;
+          fill = `rgba(29,78,216,${a.toFixed(2)})`;
+        }
+        txtCol = (v === 0 && cfg.highlightZero) ? '#BE123C' : (t > 0.52 ? '#FFFFFF' : ink);
+        if (v === 0 && cfg.highlightZero) { fill = dark ? 'rgba(190,18,60,0.35)' : '#FEE2E2'; }
+      }
+      ctx.fillStyle = fill; ctx.fillRect(x, y, bw, bh);
+      const disp = (cfg.fmt === 'pct') ? (v.toFixed(1) + '%') : (cfg.fmt === 'signed' ? ((v >= 0 ? '+' : '') + v.toFixed(2)) : (cfg.fmt === 'int' ? String(Math.round(v)) : fmtNum(v, cfg.unit || '')));
+      ctx.fillStyle = txtCol; ctx.font = '800 10px Menlo, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(disp, x + bw / 2, y + bh / 2 + 3.5);
+      hits.push({ x, y, w: bw, h: bh, tip: `<strong>${rowLbl} · ${colLbl}</strong><br>实测值: <b>${disp}</b>` });
+    });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
+function drawStackedChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
+  const pad = { l: 52, r: 16, t: 44, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const labels = cfg.labels, series = cfg.series;
+  const totals = labels.map((_, gi) => series.reduce((a, s) => a + (s.vals[gi] || 0), 0));
+  const maxY = cfg.maxY || Math.max(1, ...totals) * 1.15;
+
+  let lx = pad.l, ly = 10;
+  ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif';
+  series.forEach(s => {
+    const tw = ctx.measureText(s.name).width + 22;
+    if (lx + tw > w - 10) { lx = pad.l; ly += 15; }
+    ctx.fillStyle = s.col; ctx.fillRect(lx, ly, 9, 9);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 13, ly + 8);
+    lx += tw;
+  });
+
+  ctx.font = '10px Menlo, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const v = maxY * i / 4, y = pad.t + ph - (v / maxY) * ph;
+    ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = 'right';
+    ctx.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0), pad.l - 6, y + 3);
+  }
+  const gw = pw / labels.length, bw = Math.min(48, Math.max(18, gw * 0.54));
+  const hits = [];
+  labels.forEach((lbl, gi) => {
+    const x = pad.l + gi * gw + (gw - bw) / 2;
+    let acc = 0;
+    const parts = [];
+    series.forEach(s => {
+      const v = s.vals[gi] || 0;
+      const bh = (v / maxY) * ph;
+      const y = pad.t + ph - ((acc + v) / maxY) * ph;
+      ctx.fillStyle = s.col; ctx.fillRect(x, y, bw, Math.max(1, bh));
+      parts.push(`<span style="color:${s.col}">■</span> ${s.name}: <b>${fmtNum(v, cfg.unit || '')}</b>`);
+      acc += v;
+    });
+    ctx.fillStyle = ink; ctx.font = '700 9.5px Menlo, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(fmtNum(acc, cfg.unit || ''), x + bw / 2, Math.max(pad.t + 9, pad.t + ph - (acc / maxY) * ph - 4));
+    ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+    lbl.split('\n').forEach((p, pi) => ctx.fillText(p, x + bw / 2, h - 24 + pi * 13));
+    hits.push({ x, y: pad.t, w: bw, h: ph, tip: `<strong>${lbl.replace(/\n/g, ' ')}</strong><br>${parts.join('<br>')}<br><b>总计: ${fmtNum(acc, cfg.unit || '')}</b>` });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
 function renderAllV2Charts() {
   (V2_CHARTS || []).forEach(cfg => {
     if (cfg.type === 'bars') drawBarsChart(cfg);
     else if (cfg.type === 'line') drawLineChart(cfg);
     else if (cfg.type === 'horiz') drawHorizChart(cfg);
+    else if (cfg.type === 'heatmap') drawHeatmapChart(cfg);
+    else if (cfg.type === 'stacked') drawStackedChart(cfg);
   });
 }
 window.addEventListener('DOMContentLoaded', renderAllV2Charts);

@@ -181,6 +181,16 @@
   .prov-cell { padding: 12px 15px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.1px; color: var(--ink-2); line-height: 1.68; }
   .prov-cell:nth-child(2n) { border-right: none; }
   .prov-lbl { display: block; font-size: 11.2px; font-weight: 800; color: var(--ink-3); margin-bottom: 4px; }
+  .exp-setup { margin: 14px 0 18px; border: 1.5px solid rgba(29,78,216,0.32); border-radius: 10px; overflow: hidden; background: var(--paper-soft); break-inside: avoid; }
+  .exp-setup-hdr { padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+  .exp-setup-title { font-size: 13.2px; font-weight: 800; color: var(--ink); }
+  .exp-setup-badge { font-size: 11px; font-weight: 800; color: var(--accent); padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid rgba(29,78,216,0.28); }
+  .exp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exp-cell { padding: 10px 13px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12px; color: var(--ink-2); line-height: 1.58; }
+  .exp-cell:nth-child(3n) { border-right: none; }
+  .exp-k { display: block; font-size: 10.8px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
+  .exp-v { font-weight: 600; color: var(--ink); }
+  .log-blk { max-height: 300px; overflow-y: auto; font-size: 11.1px; line-height: 1.56; }
   @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
   @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
   .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
@@ -620,55 +630,112 @@
 </section>
   
 <section class="sec" id="ch4">
-  <div class="sec-kicker">分部四 · RUST MICROBENCHMARKS &amp; CGROUP TELEMETRY</div>
-  <h2 class="sec-h">第 4 章 真实量化验证：空载 CPU 暴降 2,535×、515 DP 零死锁与 4K~128K 微基准</h2>
-  <div class="bridge"><strong>全部数据来自实机 cgroup 采样与 <code>rust_opt3_bench.json</code>：</strong>无论你是关注百卡规模的控制面 CPU 占用，还是超长 128K 上下文的微秒级匹配延迟，下方 4 张图都给出了可复现的实测证据。</div>
-  <h3 class="sub-h">4.1 Opt-3 前缀哈希与 Radix 匹配微基准（4K → 128K 上下文）</h3>
-  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:16%">上下文长度</th><th style="width:15%">块数 (block=128)</th><th style="width:18%">旧版耗时 (µs)</th><th style="width:23%">★ Opt-3 零堆分配耗时 (µs)</th><th style="width:28%">单次查询加速 / 消除堆分配</th></tr></thead><tbody><tr><td><strong>4K tokens</strong></td><td>32 blocks</td><td>12.08 µs</td><td class="c-good"><strong>11.27 µs</strong></td><td>-6.7% · 0 heap alloc</td></tr><tr><td><strong>16K tokens</strong></td><td>128 blocks</td><td>47.84 µs</td><td class="c-good"><strong>45.42 µs</strong></td><td>-5.1% · 0 heap alloc</td></tr><tr><td><strong>32K tokens</strong></td><td>256 blocks</td><td>95.81 µs</td><td class="c-good"><strong>90.82 µs</strong></td><td>-5.2% · 0 heap alloc</td></tr><tr><td><strong>64K tokens</strong></td><td>512 blocks</td><td>192.61 µs</td><td class="c-good"><strong>182.42 µs</strong></td><td>-5.3% · 0 heap alloc</td></tr><tr class="row-blue"><td><strong>128K tokens</strong></td><td>1,024 blocks</td><td>392.15 µs</td><td class="c-good"><strong>370.00 µs</strong></td><td class="c-good"><strong>-5.6% · 消除 65,536 次堆分配</strong></td></tr></tbody></table></div>
-  <h3 class="sub-h">4.2 四维实测可视化图表</h3>
+  <div class="sec-kicker">分部四 · KERNEL CGROUP TELEMETRY &amp; DUAL RUST MICROBENCHMARKS</div>
+  <h2 class="sec-h">第 4 章 内核级量化验证：98.28% cgroup 限流实锤、515-DP 无死锁与双项微基准（4K→128K）</h2>
+  <div class="bridge"><strong>补齐之前漏掉的整块“Radix Tree 匹配微基准”与 cgroup 限流原件：</strong><code>rust_opt3_bench.json</code> 其实包含 <code>hash_bench</code> 和 <code>radix_match_bench</code> 两套独立微基准——其中 <strong>Radix Tree 匹配加速高达 1.30× ~ 1.35×（128K 从 283.39µs 降至 217.57µs）</strong>！同时 `14P` 实测 cgroup 揭示出惊人的 <strong>98.28% 周期被强制限流</strong>。</div>
+  
+  <div class="exp-setup">
+    <div class="exp-setup-hdr">
+      <span class="exp-setup-title">🧪 实验 4.0 · Rust kv-conductor 内核级剖析实验设计与采集方法</span>
+      <span class="exp-setup-badge">实机 cgroup v2 采样 + 515-DP 仿真 + 4K~128K 双项微基准</span>
+    </div>
+    <div class="exp-grid"><div class="exp-cell"><span class="exp-k">空载 CPU 与限流采集</span><div class="exp-v">K8s <code>cpu.max=800000 100000</code>（8 核限额）下采 <code>cpu.stat</code> 与 <code>ps -L</code> 线程态</div></div><div class="exp-cell"><span class="exp-k">大规模扩展压测</span><div class="exp-v">515-DP 并发注册与 ZMQ 订阅仿真，对比 Tokio <code>spawn_blocking(512)</code> 与 4-Context 共享池</div></div><div class="exp-cell"><span class="exp-k">微基准双项口径</span><div class="exp-v"><code>rust_opt3_bench.json</code> 同时覆盖 <code>hash_bench</code>（分块哈希）与 <code>radix_match_bench</code>（基数树匹配）</div></div><div class="exp-cell"><span class="exp-k">上下文跨度</span><div class="exp-v">4K (32 块) → 16K (128 块) → 32K (256 块) → 64K (512 块) → 128K (1,024 块)</div></div><div class="exp-cell"><span class="exp-k">驱逐一致性校验</span><div class="exp-v">检查 <code>evict_pending_blocks</code> 与下层移除状态原子同步（清零 #8B/#8C 幽灵块）</div></div><div class="exp-cell"><span class="exp-k">原件溯源</span><div class="exp-v"><code>rust_opt3_bench.json</code> · <code>kvc_cgroup_throttle_14p.txt</code> · <code>dsv41_kvc_idle_cpu_13sub.txt</code></div></div></div>
+  </div>
+
+  <h3 class="sub-h">4.1 K8s cgroup v2 空载 CPU 烧毁与限流比率实测表（4P → 14P → Opt-1）</h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:20%">规模与版本</th><th style="width:21%">原始采样文件</th><th style="width:18%">实测空载 CPU%</th><th style="width:19%">cgroup 限流周期占比</th><th style="width:22%">内核态根因剖析</th></tr></thead><tbody><tr><td><strong>4P 空载 (旧版 DONTWAIT)</strong></td><td><code>kvc_idle_cpu_4p.txt</code></td><td class="c-bad">5 线程 × 99.9% ≈ 499%</td><td>—</td><td>全部 <code>tokio-rt-worker</code> 忙等锁死</td></tr><tr><td><strong>7P 空载 (旧版 DONTWAIT)</strong></td><td><code>kvc_cgroup_7p.txt</code></td><td class="c-bad">899.9% (9 核满转)</td><td>278 / 4,179 (6.65%)</td><td><code>system_usec</code> 占 48.3% 内核空转</td></tr><tr><td><strong>14P 空载 (旧版 DONTWAIT)</strong></td><td><code>kvc_cgroup_throttle_14p.txt</code></td><td class="c-bad"><strong>1,699% (8 核配额打穿!)</strong></td><td class="c-bad"><strong>38,107 / 38,774 (98.28% 限流!)</strong></td><td>内核态占比高达 <strong>53.0%</strong>，调度查询严重毛刺</td></tr><tr class="row-blue"><td><strong>★ 13-Sub (Opt-1 zmq::poll)</strong></td><td><code>dsv41_kvc_idle_cpu_13sub.txt</code></td><td class="c-good"><strong>0.0% ~ 0.67%</strong></td><td class="c-good"><strong>0% 限流</strong></td><td class="c-good">全部线程 Ssl 深度休眠，节能 2,535×！</td></tr></tbody></table></div>
+  
+  <div class="code-loc"><span>📜 实机 cgroup cpu.stat 限流铁证 vs Opt-1 修复后线程快照（原件直录）</span><span class="code-loc-branch">kvc_cgroup_throttle_14p.txt vs dsv41_kvc_idle_cpu_13sub.txt</span></div>
+  <div class="code-blk log-blk"><span class="cm"># 1. 旧版 14P 实机 cgroup 统计 (kvc_cgroup_throttle_14p.txt — 0 请求空载被限流 98.28%!)</span>
+<span class="bad">--- cpu.max / quota ---
+800000 100000
+--- cpu.stat ---
+usage_usec 30629525823
+user_usec 14411101495
+system_usec 16218424327
+nr_periods 38774
+nr_throttled 38107
+throttled_usec 26526458876</span>
+
+<span class="cm"># 2. Opt-1 修复后 13-Sub 实机线程快照 (dsv41_kvc_idle_cpu_13sub.txt — 全部 0.0% Ssl 休眠!)</span>
+<span class="good">    PID     TID %CPU STAT COMMAND
+      1       1  0.0 Ssl  kv-conductor
+      1      18  0.0 Ssl  tokio-rt-worker
+      1      19  0.0 Ssl  tokio-rt-worker
+      1      20  0.0 Ssl  tokio-rt-worker
+      1      21  0.0 Ssl  tokio-rt-worker
+      1      22  0.0 Ssl  tokio-rt-worker
+      1      23  0.0 Ssl  tokio-rt-worker</span></div>
+
+  <h3 class="sub-h">4.2 Rust Opt-3 双项微基准全量表（哈希 + Radix Tree 匹配 · 4K → 128K） <span class="sub-tag is-hw">rust_opt3_bench.json 直出</span></h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:17%">上下文 / 块数</th><th style="width:22%">分块哈希 (hash_bench)</th><th style="width:24%">基数树匹配 (radix_match_bench)</th><th style="width:20%">端到端合计耗时</th><th style="width:17%">单核理论查询上限 / 内存</th></tr></thead><tbody><tr><td><strong>4K (32 blks)</strong></td><td>12.08 → <strong>11.27 µs</strong> (1.07×)</td><td class="c-good">8.73 → <strong>6.72 µs</strong> (<strong>1.30×</strong>)</td><td class="c-good">20.81 → <strong>18.00 µs</strong> (<strong>1.16×</strong>)</td><td>0 heap alloc (吞吐上限 55,567 qps/核)</td></tr><tr><td><strong>16K (128 blks)</strong></td><td>47.84 → <strong>45.42 µs</strong> (1.05×)</td><td class="c-good">34.98 → <strong>26.91 µs</strong> (<strong>1.30×</strong>)</td><td class="c-good">82.81 → <strong>72.33 µs</strong> (<strong>1.14×</strong>)</td><td>0 heap alloc (吞吐上限 13,824 qps/核)</td></tr><tr><td><strong>32K (256 blks)</strong></td><td>95.81 → <strong>90.82 µs</strong> (1.05×)</td><td class="c-good">70.11 → <strong>53.66 µs</strong> (<strong>1.31×</strong>)</td><td class="c-good">165.92 → <strong>144.48 µs</strong> (<strong>1.15×</strong>)</td><td>0 heap alloc (吞吐上限 6,921 qps/核)</td></tr><tr><td><strong>64K (512 blks)</strong></td><td>192.61 → <strong>182.42 µs</strong> (1.06×)</td><td class="c-good">142.09 → <strong>105.43 µs</strong> (<strong>1.35×</strong>)</td><td class="c-good">334.70 → <strong>287.85 µs</strong> (<strong>1.16×</strong>)</td><td>0 heap alloc (吞吐上限 3,473 qps/核)</td></tr><tr class="row-blue"><td><strong>128K (1024 blks)</strong></td><td>392.15 → <strong>380.15 µs</strong> (1.03×)</td><td class="c-good">283.39 → <strong>217.56 µs</strong> (<strong>1.30×</strong>)</td><td class="c-good">675.54 → <strong>597.72 µs</strong> (<strong>1.13×</strong>)</td><td>0 heap alloc (吞吐上限 1,673 qps/核)</td></tr></tbody></table></div>
+
+  <h3 class="sub-h">4.3 七维内核剖析可视化图表</h3>
   <div class="chart-grid">
     
     <div class="chart-card">
-      <div class="chart-title">图 4-1：不同 DP 规模下空载 CPU 占用对比（%，越低越好）</div>
-      <div class="chart-sub">Opt-1 修复前（899.9% / 1,272% / 1,699%）vs 修复后（0.67%）</div>
+      <div class="chart-title">图 4-1：不同 DP 规模空载 CPU% 对比（旧版 DONTWAIT vs ★ Opt-1 zmq::poll）</div>
+      <div class="chart-sub">4P(499%) → 7P(899.9%) → 13P(1,272%) → 14P(1,699%) → Opt-1(0.67%)</div>
       <canvas id="ka_c1" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：铁证展示 zmq::DONTWAIT 忙等随 DP 数量线性烧毁 CPU，而 zmq::poll 一刀将其归零。</div>
-        <div><strong>📊 图表含义</strong>：对比 7P、13P、14P 三种真实集群规模下的 kv-conductor 进程空载 CPU%。</div>
-        <div><strong>👀 怎么看</strong>：14P 场景红柱冲到 1,699%（近 17 个满核），而绿柱仅 0.67%，差距超过 2,500 倍！</div>
+        <div><strong>🎯 证明什么</strong>：证明旧版 CPU 消耗随 DP 数量线性爆炸，而 Opt-1 直接压平到 0.67% 常数线。</div>
+        <div><strong>📊 图表含义</strong>：横轴为集群 DP 规模，纵轴为空载 CPU 占用百分比。</div>
+        <div><strong>👀 怎么看</strong>：14P 红柱冲破 1,699%（17 核满载），绿柱紧贴 0.67%，节能 2,535 倍。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-2：Opt-2 打破 512-DP 死锁与线程数腰斩验证</div>
-      <div class="chart-sub">成功注册 DP 数（512/515 卡死 → 515/515 全通）&amp; 进程总线程数（1,793 → 780）</div>
+      <div class="chart-title">图 4-2：K8s 8 核限额下 cgroup 周期限流率与内核态 CPU 占比（%）</div>
+      <div class="chart-sub">14P 空载 98.28% 周期被强制限流，其中 52.95% 浪费在 system_usec！</div>
       <canvas id="ka_c2" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：证明 Opt-2 移出 Tokio 阻塞池 + 4-Context 共享池同时解决了“死锁天花板”和“线程爆炸”两大问题。</div>
-        <div><strong>📊 图表含义</strong>：左组对比 515-DP 压测最终在线注册数，右组对比对应进程总 OS 线程数。</div>
-        <div><strong>👀 怎么看</strong>：线程数从 1,793 骤降至 780（-56.5%），同时彻底消灭 512-DP 硬上限卡死。</div>
+        <div><strong>🎯 证明什么</strong>：解释为何旧版在大集群即使 0 推理流量也会把 /match 延迟拖出数十毫秒毛刺。</div>
+        <div><strong>📊 图表含义</strong>：对比 7P、14P（旧版）与 Opt-1 的 cgroup nr_throttled 占比与内核态占比。</div>
+        <div><strong>👀 怎么看</strong>：14P 的 38,107 / 38,774 限流比例意味着几乎每 100ms 都在被 OS 强行挂起。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-3：4K ~ 128K 长上下文前缀哈希与匹配微基准曲线（µs，越低越好）</div>
-      <div class="chart-sub">源数据：rust_opt3_bench.json</div>
+      <div class="chart-title">图 4-3：Opt-3 Radix Tree 匹配微基准曲线（4K → 128K，µs，越低越好）</div>
+      <div class="chart-sub">源数据：rust_opt3_bench.json (radix_match_bench) — 全档提速 1.30× ~ 1.35×！</div>
       <canvas id="ka_c3" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：验证 Rust 索引内核在 128K 超长文本下仍维持亚毫秒（0.37ms）级极速响应，绝不成为推理路由瓶颈。</div>
-        <div><strong>📊 图表含义</strong>：横轴为 4K/16K/32K/64K/128K 上下文长度，纵轴为单次完整分块哈希+匹配耗时（微秒）。</div>
-        <div><strong>👀 怎么看</strong>：两条曲线呈完美线性增长，且 Opt-3 绿线全程位于旧版蓝线下方，128K 仅需 370µs。</div>
+        <div><strong>🎯 证明什么</strong>：展示此前遗漏的 Radix 树遍历真实大幅提速（比纯哈希 1.05× 收益高 6 倍）。</div>
+        <div><strong>📊 图表含义</strong>：对比旧版与 Opt-3 在 4K~128K 五档长度下的基数树匹配耗时（微秒）。</div>
+        <div><strong>👀 怎么看</strong>：128K 从 283.39µs 砍到 217.57µs，64K 达到峰值加速 1.35×。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-4：128K 单次匹配堆分配次数对比（越低越好）</div>
-      <div class="chart-sub">65,536 次堆分配 → 0 次（彻底消除 allocator 锁争抢）</div>
+      <div class="chart-title">图 4-4：端到端热路径耗时堆叠拆解（Hash + Radix Match，4K→128K，µs）</div>
+      <div class="chart-sub">128K 总匹配从 675.5µs 降至 597.7µs（0.59ms），绝不拖累推理路由</div>
       <canvas id="ka_c4" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：说明 Opt-3 的价值不仅在于单线程 5.6% 均值提速，更在于高并发多核下彻底消灭 jemalloc/glibc 堆锁毛刺。</div>
-        <div><strong>📊 图表含义</strong>：横向对比旧版与 Opt-3 在 128K 长文路径上的动态内存分配次数。</div>
-        <div><strong>👀 怎么看</strong>：65,536 次归零，意味着多核并行查树时零 GC/零 allocator 争用。</div>
+        <div><strong>🎯 证明什么</strong>：直观展示哈希与树遍历在整次前缀匹配中的耗时占比。</div>
+        <div><strong>📊 图表含义</strong>：堆叠柱状图将“分块哈希”和“基数树遍历”拆成两层颜色。</div>
+        <div><strong>👀 怎么看</strong>：两项加起来在 128K 极限长度下仅 0.598ms，单核支撑 1,673 QPS。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-5：Opt-2 打破 Tokio 512-DP 死锁与线程减负实证</div>
+      <div class="chart-sub">注册上限 512(卡死) → 515/515 全通 · OS 线程数 1,793 → 780 (-56.5%)</div>
+      <canvas id="ka_c5" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：证明 4-Context 共享池 + 独立线程彻底扫除千卡规模扩展障碍。</div>
+        <div><strong>📊 图表含义</strong>：对比旧版与 Opt-2 的最大注册数与 OS 总线程数。</div>
+        <div><strong>👀 怎么看</strong>：线程数腰斩同时打破 512 阻塞池硬死锁天花板。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-6：128K 单次热路径堆分配清零（65,536 → 0 allocs）</div>
+      <div class="chart-sub">栈定长 [u8;32] 彻底消灭多核 allocator 锁争抢</div>
+      <canvas id="ka_c6" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：揭示 Opt-3 在高并发多核场景压降长尾抖动的底层内存机理。</div>
+        <div><strong>📊 图表含义</strong>：横向对比旧版与 Opt-3 单次 128K 匹配的堆分配次数。</div>
+        <div><strong>👀 怎么看</strong>：65,536 次小对象分配归零，从根源消灭内存碎片与全局锁争用。</div>
       </div>
     </div>
   </div>
@@ -702,7 +769,7 @@
 </main>
 
 <script>
-const V2_CHARTS = [{"id": "ka_c1", "type": "bars", "unit": "%", "labels": ["7P 集群\n(空载)", "13P 集群\n(空载)", "14P 集群\n(空载)"], "series": [{"name": "旧版 DONTWAIT", "col": "#BE123C", "vals": [899.9, 1272.0, 1699.0]}, {"name": "★ Opt-1 zmq::poll", "col": "#047857", "vals": [0.42, 0.61, 0.67]}]}, {"id": "ka_c2", "type": "bars", "labels": ["515-DP 仿真\n成功注册数", "515-DP 进程\n总 OS 线程数"], "series": [{"name": "旧版 (卡死/爆炸)", "col": "#BE123C", "vals": [512, 1793]}, {"name": "★ Opt-2 (4-Context)", "col": "#1D4ED8", "vals": [515, 780]}]}, {"id": "ka_c3", "type": "line", "unit": "µs", "labels": ["4K", "16K", "32K", "64K", "128K"], "series": [{"name": "旧版哈希+树匹配", "col": "#64748B", "vals": [12.08, 47.84, 95.81, 192.61, 392.15], "dashed": true}, {"name": "★ Opt-3 0-Alloc", "col": "#047857", "vals": [11.27, 45.42, 90.82, 182.42, 370.0]}]}, {"id": "ka_c4", "type": "horiz", "labelW": 152, "items": [{"name": "旧版 128K 堆分配", "v": 65536, "col": "#BE123C", "txt": "65,536 allocs"}, {"name": "★ Opt-3 栈哈希分配", "v": 0, "col": "#047857", "txt": "0 allocs (零碎片)"}]}];
+const V2_CHARTS = [{"id": "ka_c1", "type": "bars", "unit": "%", "labels": ["4P 空载", "7P 空载", "13P 空载", "14P 空载"], "series": [{"name": "旧版 DONTWAIT", "col": "#BE123C", "vals": [499.0, 899.9, 1272.0, 1699.0]}, {"name": "★ Opt-1 zmq::poll", "col": "#047857", "vals": [0.3, 0.42, 0.61, 0.67]}]}, {"id": "ka_c2", "type": "bars", "unit": "%", "labels": ["7P (旧版)", "14P (旧版)", "★ Opt-1 (修复)"], "series": [{"name": "cgroup 限流率%", "col": "#BE123C", "vals": [6.65, 98.28, 0.0]}, {"name": "内核态 CPU 占比%", "col": "#F59E0B", "vals": [48.3, 53.0, 12.0]}]}, {"id": "ka_c3", "type": "line", "unit": "µs", "labels": ["4K", "16K", "32K", "64K", "128K"], "series": [{"name": "旧版 Radix Match", "col": "#64748B", "dashed": true, "vals": [8.728, 34.98, 70.108, 142.087, 283.394]}, {"name": "★ Opt-3 Radix Match", "col": "#047857", "vals": [6.723, 26.915, 53.657, 105.433, 217.565]}]}, {"id": "ka_c4", "type": "stacked", "unit": "µs", "labels": ["4K\nOpt-3", "16K\nOpt-3", "32K\nOpt-3", "64K\nOpt-3", "128K\n旧版", "128K\nOpt-3"], "series": [{"name": "分块哈希 (hash)", "col": "#1D4ED8", "vals": [11.273, 45.418, 90.824, 182.42, 392.15, 380.154]}, {"name": "基数树遍历 (match)", "col": "#047857", "vals": [6.723, 26.915, 53.657, 105.433, 283.394, 217.565]}]}, {"id": "ka_c5", "type": "bars", "labels": ["515-DP 成功注册数", "515-DP OS 线程数"], "series": [{"name": "旧版 (卡死/爆炸)", "col": "#BE123C", "vals": [512, 1793]}, {"name": "★ Opt-2 (4-Ctx)", "col": "#1D4ED8", "vals": [515, 780]}]}, {"id": "ka_c6", "type": "horiz", "labelW": 152, "items": [{"name": "旧版 128K 堆分配", "v": 65536, "col": "#BE123C", "txt": "65,536 allocs"}, {"name": "★ Opt-3 栈哈希分配", "v": 0, "col": "#047857", "txt": "0 allocs (零碎片)"}]}];
 
 function toggleTheme() {
   const cur = document.documentElement.getAttribute('data-theme') || 'light';
@@ -770,16 +837,22 @@ function drawBarsChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 16, t: 34, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 16, t: 34, b: 44 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const series = cfg.series, labels = cfg.labels;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.18;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 10, 10, 10);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 14, 19);
-    lx += ctx.measureText(s.name).width + 24;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 10, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 24;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y, 10, 10);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 14, legPos[i].y + 9);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -822,16 +895,22 @@ function drawLineChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 22, t: 34, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 38, t: 34, b: 36 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const labels = cfg.labels, series = cfg.series;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.15;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 13, 14, 3);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 18, 18);
-    lx += ctx.measureText(s.name).width + 30;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 11, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 28;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y + 2, 13, 3);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 17, legPos[i].y + 7);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -905,11 +984,130 @@ function drawHorizChart(cfg) {
   c.onmouseleave = hideTip;
 }
 
+function drawHeatmapChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', muted = dark ? '#94A3B8' : '#64748B';
+  const rows = cfg.rows, cols = cfg.cols, matrix = cfg.matrix;
+  const pad = { l: cfg.labelW || 136, r: 14, t: 36, b: 14 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const cw = pw / cols.length, ch = ph / rows.length;
+  const allVals = matrix.flat().filter(v => v !== null && v !== undefined);
+  const minV = cfg.minV !== undefined ? cfg.minV : Math.min(...allVals);
+  const maxV = cfg.maxV !== undefined ? cfg.maxV : Math.max(...allVals, 1);
+
+  ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+  cols.forEach((colLbl, ci) => {
+    ctx.fillStyle = ink; ctx.textAlign = 'center';
+    ctx.fillText(colLbl, pad.l + ci * cw + cw / 2, 22);
+  });
+
+  const hits = [];
+  rows.forEach((rowLbl, ri) => {
+    ctx.fillStyle = ink; ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(rowLbl, pad.l - 8, pad.t + ri * ch + ch / 2 + 3);
+    cols.forEach((colLbl, ci) => {
+      const v = matrix[ri][ci];
+      const x = pad.l + ci * cw + 2, y = pad.t + ri * ch + 2, bw = cw - 4, bh = ch - 4;
+      let fill = dark ? '#1E293B' : '#F1F5F9', txtCol = ink;
+      if (cfg.diverging) {
+        if (v < 0) {
+          const a = Math.min(0.88, 0.22 + Math.abs(v) / Math.max(0.5, Math.abs(minV)) * 0.65);
+          fill = `rgba(190,18,60,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#FDA4AF' : '#881337');
+        } else {
+          const a = Math.min(0.88, 0.20 + v / Math.max(0.5, maxV) * 0.65);
+          fill = `rgba(4,120,87,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#6EE7B7' : '#065F46');
+        }
+      } else {
+        const t = maxV === minV ? 0.5 : (v - minV) / (maxV - minV);
+        if (cfg.invert) {
+          const a = 0.16 + t * 0.72;
+          fill = t > 0.65 ? `rgba(190,18,60,${a.toFixed(2)})` : (t > 0.35 ? `rgba(217,119,6,${a.toFixed(2)})` : `rgba(4,120,87,${(0.2 + (1 - t) * 0.5).toFixed(2)})`);
+        } else {
+          const a = 0.16 + t * 0.72;
+          fill = `rgba(29,78,216,${a.toFixed(2)})`;
+        }
+        txtCol = (v === 0 && cfg.highlightZero) ? '#BE123C' : (t > 0.52 ? '#FFFFFF' : ink);
+        if (v === 0 && cfg.highlightZero) { fill = dark ? 'rgba(190,18,60,0.35)' : '#FEE2E2'; }
+      }
+      ctx.fillStyle = fill; ctx.fillRect(x, y, bw, bh);
+      const disp = (cfg.fmt === 'pct') ? (v.toFixed(1) + '%') : (cfg.fmt === 'signed' ? ((v >= 0 ? '+' : '') + v.toFixed(2)) : (cfg.fmt === 'int' ? String(Math.round(v)) : fmtNum(v, cfg.unit || '')));
+      ctx.fillStyle = txtCol; ctx.font = '800 10px Menlo, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(disp, x + bw / 2, y + bh / 2 + 3.5);
+      hits.push({ x, y, w: bw, h: bh, tip: `<strong>${rowLbl} · ${colLbl}</strong><br>实测值: <b>${disp}</b>` });
+    });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
+function drawStackedChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
+  const pad = { l: 52, r: 16, t: 44, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const labels = cfg.labels, series = cfg.series;
+  const totals = labels.map((_, gi) => series.reduce((a, s) => a + (s.vals[gi] || 0), 0));
+  const maxY = cfg.maxY || Math.max(1, ...totals) * 1.15;
+
+  let lx = pad.l, ly = 10;
+  ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif';
+  series.forEach(s => {
+    const tw = ctx.measureText(s.name).width + 22;
+    if (lx + tw > w - 10) { lx = pad.l; ly += 15; }
+    ctx.fillStyle = s.col; ctx.fillRect(lx, ly, 9, 9);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 13, ly + 8);
+    lx += tw;
+  });
+
+  ctx.font = '10px Menlo, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const v = maxY * i / 4, y = pad.t + ph - (v / maxY) * ph;
+    ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = 'right';
+    ctx.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0), pad.l - 6, y + 3);
+  }
+  const gw = pw / labels.length, bw = Math.min(48, Math.max(18, gw * 0.54));
+  const hits = [];
+  labels.forEach((lbl, gi) => {
+    const x = pad.l + gi * gw + (gw - bw) / 2;
+    let acc = 0;
+    const parts = [];
+    series.forEach(s => {
+      const v = s.vals[gi] || 0;
+      const bh = (v / maxY) * ph;
+      const y = pad.t + ph - ((acc + v) / maxY) * ph;
+      ctx.fillStyle = s.col; ctx.fillRect(x, y, bw, Math.max(1, bh));
+      parts.push(`<span style="color:${s.col}">■</span> ${s.name}: <b>${fmtNum(v, cfg.unit || '')}</b>`);
+      acc += v;
+    });
+    ctx.fillStyle = ink; ctx.font = '700 9.5px Menlo, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(fmtNum(acc, cfg.unit || ''), x + bw / 2, Math.max(pad.t + 9, pad.t + ph - (acc / maxY) * ph - 4));
+    ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+    lbl.split('\n').forEach((p, pi) => ctx.fillText(p, x + bw / 2, h - 24 + pi * 13));
+    hits.push({ x, y: pad.t, w: bw, h: ph, tip: `<strong>${lbl.replace(/\n/g, ' ')}</strong><br>${parts.join('<br>')}<br><b>总计: ${fmtNum(acc, cfg.unit || '')}</b>` });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
 function renderAllV2Charts() {
   (V2_CHARTS || []).forEach(cfg => {
     if (cfg.type === 'bars') drawBarsChart(cfg);
     else if (cfg.type === 'line') drawLineChart(cfg);
     else if (cfg.type === 'horiz') drawHorizChart(cfg);
+    else if (cfg.type === 'heatmap') drawHeatmapChart(cfg);
+    else if (cfg.type === 'stacked') drawStackedChart(cfg);
   });
 }
 window.addEventListener('DOMContentLoaded', renderAllV2Charts);

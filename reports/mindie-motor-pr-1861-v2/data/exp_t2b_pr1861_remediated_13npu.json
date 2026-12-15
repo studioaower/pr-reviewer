@@ -1,0 +1,118 @@
+{
+  "experiment": "T2-B_pr1861_remediated_ab_13npu_real_hw",
+  "cluster": "13x Ascend 910B3 (179.178.2.4 + 179.178.2.6)",
+  "model": "deepseek-v2-lite",
+  "recorded_at_iso": "2026-12-15T13:25:13+08:00",
+  "scenario_1_p02_aimd": {
+    "orig": {
+      "mode": "orig_pr1861_sawtooth",
+      "ok": 176,
+      "errors": 0,
+      "wall_s": 52.6,
+      "qps": 3.35,
+      "tpot_p50_ms": 81.03,
+      "tpot_p95_ms": 95.79,
+      "tpot_p99_ms": 99.5,
+      "ttft_p50_ms": 206.07,
+      "ttft_p95_ms": 27442.98,
+      "limit_min": 1,
+      "limit_max": 6,
+      "limit_stddev": 0.51
+    },
+    "remediated": {
+      "mode": "remediated_aimd",
+      "ok": 176,
+      "errors": 0,
+      "wall_s": 16.2,
+      "qps": 10.87,
+      "tpot_p50_ms": 81.38,
+      "tpot_p95_ms": 94.36,
+      "tpot_p99_ms": 98.71,
+      "ttft_p50_ms": 307.46,
+      "ttft_p95_ms": 390.71,
+      "limit_min": 2,
+      "limit_max": 3,
+      "limit_stddev": 0.08
+    }
+  },
+  "scenario_2_p04_slowcard": {
+    "orig": {
+      "mode": "orig_pr1861_p04",
+      "total": 120,
+      "ok": 84,
+      "fake_503": 36,
+      "routed_to_slow_cards": 4,
+      "routed_to_healthy_cards": 80,
+      "healthy_cards_used": 2,
+      "healthy_cards_total": 11,
+      "wall_s": 4.15,
+      "qps": 20.24,
+      "ttft_p50_ms": 364.66,
+      "ttft_p95_ms": 390.42,
+      "tpot_p95_ms": 78.09,
+      "per_card_counts": [
+        4,
+        0,
+        40,
+        40,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "remediated": {
+      "mode": "remediated_p04",
+      "total": 120,
+      "ok": 120,
+      "fake_503": 0,
+      "routed_to_slow_cards": 0,
+      "routed_to_healthy_cards": 120,
+      "healthy_cards_used": 11,
+      "healthy_cards_total": 11,
+      "wall_s": 4.44,
+      "qps": 27.05,
+      "ttft_p50_ms": 350.39,
+      "ttft_p95_ms": 417.04,
+      "tpot_p95_ms": 98.28,
+      "per_card_counts": [
+        0,
+        0,
+        12,
+        12,
+        12,
+        12,
+        12,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ]
+    }
+  },
+  "scenario_3_p03_hot_toggle": {
+    "orig": {
+      "mode": "orig_pr1861_current_flag",
+      "toggles": 10,
+      "requests": 80,
+      "leaked_rpc_slots": 27,
+      "leaked_shm_slots": 0,
+      "total_ghost_slots_leaked": 27
+    },
+    "remediated": {
+      "mode": "remediated_entry_channel",
+      "toggles": 10,
+      "requests": 80,
+      "leaked_rpc_slots": 0,
+      "leaked_shm_slots": 0,
+      "total_ghost_slots_leaked": 0
+    }
+  }
+}

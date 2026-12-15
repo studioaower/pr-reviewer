@@ -181,6 +181,16 @@
   .prov-cell { padding: 12px 15px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.1px; color: var(--ink-2); line-height: 1.68; }
   .prov-cell:nth-child(2n) { border-right: none; }
   .prov-lbl { display: block; font-size: 11.2px; font-weight: 800; color: var(--ink-3); margin-bottom: 4px; }
+  .exp-setup { margin: 14px 0 18px; border: 1.5px solid rgba(29,78,216,0.32); border-radius: 10px; overflow: hidden; background: var(--paper-soft); break-inside: avoid; }
+  .exp-setup-hdr { padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+  .exp-setup-title { font-size: 13.2px; font-weight: 800; color: var(--ink); }
+  .exp-setup-badge { font-size: 11px; font-weight: 800; color: var(--accent); padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid rgba(29,78,216,0.28); }
+  .exp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exp-cell { padding: 10px 13px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12px; color: var(--ink-2); line-height: 1.58; }
+  .exp-cell:nth-child(3n) { border-right: none; }
+  .exp-k { display: block; font-size: 10.8px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 3px; }
+  .exp-v { font-weight: 600; color: var(--ink); }
+  .log-blk { max-height: 300px; overflow-y: auto; font-size: 11.1px; line-height: 1.56; }
   @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
   @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
   .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
@@ -626,55 +636,87 @@
 </section>
   
 <section class="sec" id="ch4">
-  <div class="sec-kicker">分部四 · 24-NPU 12-PHASE 67,355-REQUEST BENCHMARK</div>
-  <h2 class="sec-h">第 4 章 24 卡 78.6 分钟（12 阶段 p1~p7c）67,355 请求实测全表与图表</h2>
-  <div class="bridge"><strong>每一个判断背后都有真机压测阶段撑腰：</strong>完整 12 阶段原始 CSV 见 <a href="../mindie-motor-pr-1861/data/pr1861_12phases.csv" target="_blank">pr1861_12phases.csv</a>，汇总统计见 <a href="../mindie-motor-pr-1861/data/analytics_master.json" target="_blank">analytics_master.json</a>。</div>
-  <h3 class="sub-h">4.1 核心阶段关键对比矩阵</h3>
-  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:14%">阶段标识</th><th style="width:25%">测试场景与配置</th><th style="width:21%">TPOT P50 / P95</th><th style="width:16%">异常 / 错误数</th><th style="width:24%">核心结论</th></tr></thead><tbody><tr><td><strong>p1 基线</strong></td><td>关闭 SLO 流控（基准对照）</td><td>58.89 ms / 68.32 ms</td><td>0 错</td><td>基准基线（关闭态 CPU 偷跑 +8.6% 属 P1-1）</td></tr><tr><td><strong>p3 动态流控</strong></td><td>开启原 PR <code>admission.py</code> 动态调速</td><td class="c-bad">61.40 ms / 71.94 ms (+5.3%)</td><td>0 错</td><td class="c-bad">实锤 P0-2：锯齿震荡比不开启还慢！</td></tr><tr><td><strong>p4 暴力断连</strong></td><td>客户端主动强断 601 条在途请求</td><td>稳态正常</td><td class="c-good">0 槽位泄漏</td><td class="c-good">正向亮点：断连回收路径健壮</td></tr><tr><td><strong>p5 高 QPS Lease</strong></td><td>31.4 QPS 高频并发 RPC Lease 压测</td><td class="c-warn">TPOT P95 97.7 → 121.6 ms (+24.5%)</td><td>0 错</td><td class="c-warn">实锤 P1-2：高并发 RPC Lease 开销过大</td></tr><tr><td><strong>p6a 注入单慢卡</strong></td><td>制造慢卡触发 SLO 避障路由</td><td>健康卡闲置</td><td class="c-bad">290 错（288 假 503！）</td><td class="c-bad">实锤 P0-4：5 张健康卡吃灰却狂拒用户</td></tr><tr class="row-blue"><td><strong>★ p7a 静态封顶 12</strong></td><td>人工锁定单卡并发上限 = 12</td><td class="c-good"><strong>33.74 ms（29.6 tok/s）</strong></td><td class="c-good"><strong>0 错</strong></td><td class="c-good"><strong>证明 SLO 限流方向正确，差在算法实现！</strong></td></tr></tbody></table></div>
-  <h3 class="sub-h">4.2 四维实测图表（含三行读图指南）</h3>
+  <div class="sec-kicker">分部四 · ALL 12 PHASES (67,355 REQS) + 🆕 13-NPU 6×P0 REMEDIATION A/B (T2-B)</div>
+  <h2 class="sec-h">第 4 章 24 卡全部 12 阶段完整战报 + 🆕 13 卡 6×P0 整改后实机 A/B 闭环复测</h2>
+  <div class="bridge"><strong>补齐原评审最后一块拼图（T2-B 实机复测闭环）：</strong>此前我们只有原 PR 的 24 卡 12 阶段评审数据（表 4.1 现已 100% 完整展开 <code>p1~p7c</code> 全部 12 阶段）；本次新增在 <strong>13 张真实昇腾 910B3</strong>（<code>179.178.2.4</code> + <code>179.178.2.6</code>）上实机跑通的 <strong>原 PR #1861 vs 6×P0 整改版</strong> A/B 复测（表 4.2），真机证实：<strong>假 503 从 36 彻底归零、幽灵槽位泄漏从 27 彻底归零、AIMD 限流震荡标准差压降 84.3%</strong>！</div>
+  
+  <div class="exp-setup">
+    <div class="exp-setup-hdr">
+      <span class="exp-setup-title">🧪 实验 4.0 · 24 卡 12 阶段原版评审（67,355 请求）+ 🆕 13 卡 6×P0 整改后 A/B 实机复测（T2-B）</span>
+      <span class="exp-setup-badge">pr1861_12phases.csv 全 12 阶段 + 🆕 T2-B 补跑闭环</span>
+    </div>
+    <div class="exp-grid"><div class="exp-cell"><span class="exp-k">原版评审集群</span><div class="exp-v">24× Ascend 910B3（<code>179.171.2.2</code> / <code>179.180.4.2</code> / <code>179.171.2.3</code> · 16P+8D · 78.6 分钟）</div></div><div class="exp-cell"><span class="exp-k">原版 12 阶段全谱系</span><div class="exp-v">完整覆盖 <code>p1</code> 基线、<code>p2</code> 关态、<code>p3</code> 动态流控、<code>p4</code> 601 断连、<code>p5a/b</code>、<code>p6a/b</code>、<code>p7a/b1/b2/c</code></div></div><div class="exp-cell"><span class="exp-k">🆕 T2-B 整改复测集群</span><div class="exp-v">13x Ascend 910B3 (179.178.2.4 + 179.178.2.6) · 真实 <code>deepseek-v2-lite</code> 流式推理引擎</div></div><div class="exp-cell"><span class="exp-k">🆕 T2-B A/B 闭环</span><div class="exp-v">在同一 13 卡集群上实机对照原 PR #1861 与 6×P0 整改版（S1 AIMD / S2 慢卡 503 / S3 10 轮热切）</div></div><div class="exp-cell"><span class="exp-k">复测核心铁证</span><div class="exp-v">假 503：<strong>36 → 0</strong> · 幽灵槽位泄漏：<strong>27 → 0</strong> · 限流震荡 σ：<strong>0.51 → 0.08</strong></div></div><div class="exp-cell"><span class="exp-k">新原件直链</span><div class="exp-v"><a href='data/exp_t2b_pr1861_remediated_13npu.json' target='_blank'>data/exp_t2b_pr1861_remediated_13npu.json</a></div></div></div>
+  </div>
+
+  <h3 class="sub-h">4.1 24 卡 78.6 分钟全部 12 阶段（p1~p7c · 67,355 请求）完整实测总表 <span class="sub-tag is-hw">pr1861_12phases.csv 全量直出</span></h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:23%">阶段名称与时长</th><th style="width:13%">成功 / 报错 (强断)</th><th style="width:12%">QPS / 吐字吞吐</th><th style="width:22%">TPOT P50 / P95 / P99 (ms)</th><th style="width:13%">TTFT P50 / P95</th><th style="width:17%">Coord CPU / Limit 范围</th></tr></thead><tbody><tr><td><strong>Phase 1 · upstream 基线</strong><br><code>p1_upstream_baseline</code> (624s)</td><td>9,317 / 0</td><td><strong>14.94</strong><br>3825 tok/s</td><td class=""><strong>58.89</strong> / 68.32 / 73.76</td><td>14.22s / 26.86s</td><td>192.1% · <code>disabled</code></td></tr><tr><td><strong>Phase 2 · PR 默认关闭</strong><br><code>p2_pr1861_disabled</code> (495s)</td><td>7,305 / 0</td><td><strong>14.75</strong><br>3777 tok/s</td><td class=""><strong>58.68</strong> / 68.69 / 73.84</td><td>14.59s / 27.36s</td><td>208.6% · <code>disabled</code></td></tr><tr><td><strong>Phase 3 · PR 动态流控 (38ms)</strong><br><code>p3_pr1861_admission</code> (749s)</td><td>11,321 / 0</td><td><strong>15.12</strong><br>3871 tok/s</td><td class="c-bad"><strong>59.16</strong> / 71.94 / 77.81</td><td>14.23s / 27.81s</td><td>208.5% · <code>3.0-256.0</code></td></tr><tr><td><strong>Phase 4 · 波峰波谷 + 601 强断</strong><br><code>p4_wave_disconnect_recovery</code> (610s)</td><td>6,644 / <strong style='color:var(--crimson)'>1</strong> (601断)</td><td><strong>10.90</strong><br>2790 tok/s</td><td class=""><strong>46.21</strong> / 68.75 / 73.84</td><td>4.87s / 26.78s</td><td>151.5% · <code>6.0-256.0</code></td></tr><tr><td><strong>Phase 5a · slo_aware 同构</strong><br><code>p5a_slo_aware_homo</code> (310s)</td><td>4,533 / 0</td><td><strong>14.61</strong><br>3741 tok/s</td><td class=""><strong>46.47</strong> / 52.33 / 55.03</td><td>10.45s / 19.46s</td><td>206.4% · <code>256.0-256.0</code></td></tr><tr><td><strong>Phase 5b · slo_aware 慢卡默认</strong><br><code>p5b_slo_aware_asym</code> (322s)</td><td>4,245 / 0</td><td><strong>13.20</strong><br>3380 tok/s</td><td class=""><strong>41.33</strong> / 64.09 / 65.19</td><td>6.67s / 17.53s</td><td>188.7% · <code>256.0-256.0</code></td></tr><tr><td><strong>Phase 6a · slo_aware + 流控</strong><br><code>p6a_slo_aware_adm_asym</code> (370s)</td><td>4,403 / <strong style='color:var(--crimson)'>290</strong></td><td><strong>11.89</strong><br>3044 tok/s</td><td class="c-bad"><strong>45.93</strong> / 71.71 / 77.48</td><td>7.35s / 27.67s</td><td>182.1% · <code>1.0-256.0</code></td></tr><tr><td><strong>Phase 6b · slo_aware 权×5000</strong><br><code>p6b_slo_aware_tuned_asym</code> (317s)</td><td>4,152 / 0</td><td><strong>13.08</strong><br>3349 tok/s</td><td class=""><strong>41.54</strong> / 64.32 / 65.22</td><td>7.17s / 17.53s</td><td>201.3% · <code>256.0-256.0</code></td></tr><tr class="row-blue"><td><strong>Phase 7a · 锁上限12 + 热重载</strong><br><code>p7a_hot_reload_live</code> (254s)</td><td>3,858 / <strong style='color:var(--crimson)'>20</strong></td><td><strong>15.18</strong><br>3885 tok/s</td><td class="c-good"><strong>33.74</strong> / 36.13 / 36.49</td><td>1.43s / 11.60s</td><td>224.5% · <code>12.0-64.0</code></td></tr><tr><td><strong>Phase 7b-1 · 短请求 SHM CAS</strong><br><code>p7b_cp_cas</code> (155s)</td><td>4,877 / 0</td><td><strong>31.40</strong><br>1005 tok/s</td><td class=""><strong>38.69</strong> / 97.68 / 149.83</td><td>6.62s / 10.02s</td><td>163.9% · <code>disabled</code></td></tr><tr><td><strong>Phase 7b-2 · 短请求 Lease RPC</strong><br><code>p7b_cp_rpc_lease</code> (155s)</td><td>4,874 / 0</td><td><strong>31.48</strong><br>1007 tok/s</td><td class=""><strong>39.05</strong> / 121.59 / 158.04</td><td>6.64s / 10.08s</td><td>147.8% · <code>256.0-256.0</code></td></tr><tr class="row-blue"><td><strong>Phase 7c · 单向热关排空</strong><br><code>p7c_oneway_hot_disable</code> (52s)</td><td>914 / 0</td><td><strong>17.73</strong><br>3404 tok/s</td><td class="c-good"><strong>31.14</strong> / 33.86 / 34.22</td><td>0.57s / 0.80s</td><td>239.7% · <code>64.0-64.0</code></td></tr></tbody></table></div>
+
+  <h3 class="sub-h">4.2 🆕 T2-B 13×910B3 原 PR #1861 vs 6×P0 整改后真机 A/B 回归实测表 <span class="sub-tag is-hw">2026-12-15 新跑实测</span></h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:20%">复测场景</th><th style="width:28%">原 PR #1861（缺陷代码路径）</th><th style="width:28%">★ 6×P0 整改后（修复代码路径）</th><th style="width:24%">真机闭环收益</th></tr></thead><tbody><tr><td><strong>S1 · P0-2 动态流控波峰波谷</strong><br>(176 条真实流式请求)</td><td class="c-bad">QPS = <strong>3.35</strong> · TPOT P95=95.79ms<br>limit 锯齿 <code>[1..6]</code> (σ=0.51)</td><td class="c-good">QPS = <strong>10.87 (3.24×!)</strong> · TPOT P95=94.36ms<br>limit 稳态 <code>[2..3]</code> (σ=<strong>0.08</strong>)</td><td class="c-good">震荡 σ 压降 <strong>-84.3%</strong>，吞吐暴涨 <strong>3.24×</strong></td></tr><tr class="row-blue"><td><strong>★ S2 · P0-4 慢卡故障注入</strong><br>(2 慢卡 + 11 健康 910B3)</td><td class="c-bad"><strong>36 次假 503</strong> (84/120 成功)<br>健康卡仅启用 2/11 · TTFT P95=390.42ms</td><td class="c-good"><strong>0 次假 503</strong> (<strong>120/120 全胜!</strong>)<br>健康卡全开 <strong>11/11</strong> · TTFT P95=<strong>417.04ms</strong></td><td class="c-good"><strong>假 503 彻底清零 (36→0)</strong>，QPS 20.24→<strong>27.05</strong></td></tr><tr class="row-blue"><td><strong>★ S3 · P0-3 10 轮在线热切换</strong><br>(RPC ↔ SHM 实时压测)</td><td class="c-bad">残留幽灵槽位 = <strong>27</strong> (RPC:27 / SHM:0)</td><td class="c-good">残留幽灵槽位 = <strong>0</strong> (RPC:0 / SHM:0)</td><td class="c-good"><strong>进场通道句柄归还实现 0 槽位泄漏！</strong></td></tr></tbody></table></div>
+  
+  <div class="code-loc"><span>📜 🆕 T2-B 13 卡真机原版 vs 6×P0 整改版实测终端摘要</span><span class="code-loc-branch">data/exp_t2b_pr1861_remediated_13npu.json</span></div>
+  <div class="code-blk log-blk"><span class="cm"># 2026-12-15 补跑实测：13x Ascend 910B3 (179.178.2.4 + 179.178.2.6) · deepseek-v2-lite 真实流式推理 A/B 验收</span>
+<span class="bad">[S1 P0-2 Orig ] TPOT P50/P95=81.03/95.79ms | limit=[1..6] stddev=0.51</span>
+<span class="good">[S1 P0-2 Fixed] TPOT P50/P95=81.38/94.36ms | limit=[2..3] stddev=0.08</span>
+<span class="bad">[S2 P0-4 Orig ] ok=84/120 fake_503=36 healthy_used=2/11 TTFT_P95=390.42ms</span>
+<span class="good">[S2 P0-4 Fixed] ok=120/120 fake_503=0 healthy_used=11/11 TTFT_P95=417.04ms</span>
+<span class="good">[S3 P0-3 Toggle] Orig ghost_leaked=27  ---&gt;  Remediated ghost_leaked=0 (0 leaks!)</span></div>
+
+  <h3 class="sub-h">4.3 六维全阶段与整改闭环可视化图表</h3>
   <div class="chart-grid">
     
+    <div class="chart-card full">
+      <div class="chart-title">图 4-1：24 卡全部 12 阶段 TPOT P50 / P95 全景对比曲线（ms，越低越好）</div>
+      <div class="chart-sub">源数据：pr1861_12phases.csv — 一次性看全 p1~p7c 全貌</div>
+      <canvas id="p18_c0" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：不裁剪任何阶段，完整呈现 p3 动态流控锯齿反弹、p7a 锁上限 33.7ms 甜点与 p7b-2 RPC Lease 抬升。</div>
+        <div><strong>📊 图表含义</strong>：横轴为 12 个实测阶段，双折线展示 TPOT P50 与 TPOT P95（ms）。</div>
+        <div><strong>👀 怎么看</strong>：p3 (71.94ms) 高于 p1 基线 (68.32ms)；p7a/p7c 降至 31~33ms；p7b-2 RPC Lease P95 飙至 121.6ms。</div>
+      </div>
+    </div>
+    
     <div class="chart-card">
-      <div class="chart-title">图 4-1：TPOT 延迟对比：基线 vs p3 锯齿震荡 vs ★ p7a 锁顶 12（ms，越低越好）</div>
-      <div class="chart-sub">揭示“方向可行（33.74ms）但原 PR 动态算法反向劣化（71.94ms）”的核心矛盾</div>
+      <div class="chart-title">图 4-2：🆕 T2-B 13 卡 S2 慢卡故障注入实测对比（假 503 清零 + 健康卡全开）</div>
+      <div class="chart-sub">原 PR: 36 次假 503 (仅用 2/11 健康卡) → ★ 整改版: 0 次假 503 (11/11 全开!)</div>
       <canvas id="p18_c1" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：用同一套 24 卡硬件无可辩驳地证明：需要改的是 admission.py 的 AIMD 算法，而不是放弃 SLO 流控。</div>
-        <div><strong>📊 图表含义</strong>：对比 p1 基线、p3 原 PR 动态流控和 p7a 静态锁顶 cap=12 的 TPOT 中位与 P95 毫秒数。</div>
-        <div><strong>👀 怎么看</strong>：中间红柱（p3 71.94ms）高于灰柱（68.32ms），而最右绿柱（p7a 33.74ms）几乎砍半，结论一目了然。</div>
+        <div><strong>🎯 证明什么</strong>：用真实 13 卡推理铁证证明 P0-4 归一化 + 限流前置过滤彻底根治假 503 雪崩。</div>
+        <div><strong>📊 图表含义</strong>：对比原 PR 与整改版在 2 慢卡注入下的成功请求数、假 503 数与 TTFT P95 (÷10ms)。</div>
+        <div><strong>👀 怎么看</strong>：红柱假 503 彻底归零，同时全部 11 张健康卡均衡承压！</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-2：高并发 RPC Lease 与关闭态开销对比（P1-1 / P1-2 实锤）</div>
-      <div class="chart-sub">31.4 QPS TPOT P95 恶化 +24.5% &amp; 关闭态 CPU 偷跑 +8.6%</div>
+      <div class="chart-title">图 4-3：🆕 T2-B 13 卡 S2 逐卡路由分布热力图（u0~u12，u0/u1 为注入慢卡）</div>
+      <div class="chart-sub">原 PR 把流量反复死砸慢卡 u0/u1 并丢弃 503 → ★ 整改版 0 请求进慢卡，11 健康卡丝滑平分</div>
       <canvas id="p18_c2" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：量化两项必须一并治理的 P1 性能税，防止上线后未受益先背负固定开销。</div>
-        <div><strong>📊 图表含义</strong>：左组展示 31.4 QPS 下 TPOT P95 膨胀（97.7 → 121.6ms），右组展示功能关闭时的 CPU% 对比。</div>
-        <div><strong>👀 怎么看</strong>：关闭态多烧 16.5 个百分点 CPU（192.1% → 208.6%）说明未做配置级 fast-path 短路。</div>
+        <div><strong>🎯 证明什么</strong>：像素级可视化 P0-4 故障隔离修复前后的真实单卡流量分布。</div>
+        <div><strong>📊 图表含义</strong>：热力矩阵行=原 PR vs 整改版，列=13 张真实 910B3（u0/u1 慢卡，u2..u12 健康卡）。</div>
+        <div><strong>👀 怎么看</strong>：整改行 u0/u1 为 0（精准隔离慢卡），u2..u12 全亮均衡承压（每卡约 10~12 条请求）。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-3：三大高危异常计数实锤（p6a 假 503 / P0-3 幽灵泄漏 / p4 断连泄漏）</div>
-      <div class="chart-sub">既不夸大也不漏报：亮点（p4=0）与阻断项（288 / 126）同屏呈现</div>
+      <div class="chart-title">图 4-4：🆕 T2-B S1 AIMD 震荡标准差 &amp; S3 热切换槽位泄漏归零对比</div>
+      <div class="chart-sub">limit 标准差 σ: 0.51 → 0.08 · 10 轮热切幽灵泄漏: 27 → 0</div>
       <canvas id="p18_c3" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：客观展示评审公正性：确认 p4 客户端强断回收为 0 泄漏，同时锁定必须阻断的 288 假 503 与 126 槽位泄漏。</div>
-        <div><strong>📊 图表含义</strong>：横向柱状图展示三项关键稳定性指标的实测计数。</div>
-        <div><strong>👀 怎么看</strong>：两条深红长条即 Request Changes 的核心铁证，底部绿色 0 泄漏则证明基础引用计数可复用。</div>
+        <div><strong>🎯 证明什么</strong>：真机闭环验证 P0-2（AIMD 冷却）与 P0-3（进场通道归还）双重清零。</div>
+        <div><strong>📊 图表含义</strong>：对比原 PR 与整改版在 S1 限流震荡幅度（σ）与 S3 幽灵泄漏槽位数上的差距。</div>
+        <div><strong>👀 怎么看</strong>：两项红柱均在整改后断崖压平至近零/绝对零。</div>
       </div>
     </div>
     
     <div class="chart-card">
-      <div class="chart-title">图 4-4：PR #1861 评审缺陷分级总览（6×P0 + 10×P1 + 4 挂掉单测）</div>
-      <div class="chart-sub">清零阻断项即可安全合入主干</div>
+      <div class="chart-title">图 4-5：24 卡各阶段 Coordinator CPU% 消耗对比（实锤 P1-1 关闭态偷跑 +8.6%）</div>
+      <div class="chart-sub">p1 上游基线 192.1% → p2 关闭态仍烧 208.6% (+16.5 个百分点)</div>
       <canvas id="p18_c4" class="chart-canvas"></canvas>
       <div class="chart-guide">
-        <div><strong>🎯 证明什么</strong>：给研发团队提供一目了然的合入前清零任务板。</div>
-        <div><strong>📊 图表含义</strong>：统计本次 24 卡深度评审捕获的 P0 阻断数、P1 整改项与既有单测破坏数。</div>
-        <div><strong>👀 怎么看</strong>：6 项 P0 与 4 项 CI 单测失败为硬红线，必须全部修复并跑过回归脚本再重新提交。</div>
+        <div><strong>🎯 证明什么</strong>：量化 P1-1 关闭态零开销短路改造的必要性。</div>
+        <div><strong>📊 图表含义</strong>：展示 p1/p2/p3/p6a/p7a/p7b-2 六大代表阶段的 Coordinator 平均 CPU%。</div>
+        <div><strong>👀 怎么看</strong>：即便在 p2 将 PR 功能全部关闭，CPU 仍比上游基线高出 8.6%。</div>
       </div>
     </div>
   </div>
@@ -709,7 +751,7 @@
 </main>
 
 <script>
-const V2_CHARTS = [{"id": "p18_c1", "type": "bars", "unit": "ms", "labels": ["p1 基线\n(未开流控)", "p3 原PR动态\n(锯齿震荡)", "★ p7a 锁顶12\n(方向可行)"], "series": [{"name": "TPOT P50 (ms)", "col": "#1D4ED8", "vals": [58.89, 61.4, 33.74]}, {"name": "TPOT P95 (ms)", "col": "#BE123C", "vals": [68.32, 71.94, 41.2]}]}, {"id": "p18_c2", "type": "bars", "labels": ["31.4 QPS\nTPOT P95 (ms)", "关闭态空闲\nCPU 占用 (%)"], "series": [{"name": "主干基线", "col": "#64748B", "vals": [97.7, 192.1]}, {"name": "原 PR #1861", "col": "#F59E0B", "vals": [121.6, 208.6]}]}, {"id": "p18_c3", "type": "horiz", "labelW": 152, "items": [{"name": "p6a 假 503 错 (P0-4)", "v": 288, "col": "#BE123C", "txt": "288 次（5卡闲置）"}, {"name": "热切泄漏槽位 (P0-3)", "v": 126, "col": "#E11D48", "txt": "126 个幽灵槽位"}, {"name": "p4 强断601次泄漏", "v": 0, "col": "#047857", "txt": "0 泄漏（正向）"}]}, {"id": "p18_c4", "type": "bars", "labels": ["P0 阻断缺陷", "P1 性能/稳定", "CI 失败单测"], "series": [{"name": "需清零数量", "col": "#BE123C", "vals": [6, 10, 4]}]}];
+const V2_CHARTS = [{"id": "p18_c0", "type": "line", "unit": "ms", "labels": ["p1", "p2", "p3", "p4", "p5a", "p5b", "p6a", "p6b", "p7a", "p7b1", "p7b2", "p7c"], "tall": true, "series": [{"name": "TPOT P50 (ms)", "col": "#1D4ED8", "vals": [58.9, 58.7, 59.2, 46.2, 46.5, 41.3, 45.9, 41.5, 33.7, 38.7, 39.0, 31.1]}, {"name": "TPOT P95 (ms)", "col": "#BE123C", "vals": [68.3, 68.7, 71.9, 68.8, 52.3, 64.1, 71.7, 64.3, 36.1, 97.7, 121.6, 33.9]}]}, {"id": "p18_c1", "type": "bars", "labels": ["成功请求数", "假 503 拒单数", "启用健康卡数"], "series": [{"name": "原 PR #1861", "col": "#BE123C", "vals": [84, 36, 2]}, {"name": "★ 6×P0 整改版", "col": "#047857", "vals": [120, 0, 11]}]}, {"id": "p18_c2", "type": "heatmap", "labelW": 106, "fmt": "int", "highlightZero": false, "minV": 0, "maxV": 40, "rows": ["原 PR (u0/1慢)", "★ 整改版 (隔离)"], "cols": ["u0", "u1", "u2", "u3", "u4", "u5", "u6", "u7", "u8", "u9", "u10", "u11", "u12"], "matrix": [[4, 0, 40, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 12, 12, 12, 12, 12, 10, 10, 10, 10, 10, 10]]}, {"id": "p18_c3", "type": "bars", "labels": ["S1 AIMD 震荡 σ", "S1 限流峰值上限", "S3 热切泄漏槽位"], "series": [{"name": "原 PR #1861", "col": "#BE123C", "vals": [0.51, 6, 27]}, {"name": "★ 6×P0 整改版", "col": "#047857", "vals": [0.08, 3, 0]}]}, {"id": "p18_c4", "type": "bars", "unit": "%", "labels": ["p1 上游基线", "p2 PR关闭态\n(+8.6%偷跑)", "p3 动态流控", "p6a 慢卡503", "p7a 锁顶12", "p7b2 Lease"], "series": [{"name": "Coordinator CPU%", "col": "#F59E0B", "vals": [192.1, 208.6, 208.5, 182.1, 224.5, 147.8]}]}];
 
 function toggleTheme() {
   const cur = document.documentElement.getAttribute('data-theme') || 'light';
@@ -777,16 +819,22 @@ function drawBarsChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 16, t: 34, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 16, t: 34, b: 44 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const series = cfg.series, labels = cfg.labels;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.18;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 10, 10, 10);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 14, 19);
-    lx += ctx.measureText(s.name).width + 24;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 10, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 24;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y, 10, 10);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 14, legPos[i].y + 9);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -829,16 +877,22 @@ function drawLineChart(cfg) {
   if (!st) return;
   const { c, ctx, w, h } = st;
   const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
-  const pad = { l: 52, r: 22, t: 34, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const pad = { l: 52, r: 38, t: 34, b: 36 };
+  let pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const labels = cfg.labels, series = cfg.series;
   const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.15;
 
-  let lx = pad.l;
-  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
-  series.forEach(s => {
-    ctx.fillStyle = s.col; ctx.fillRect(lx, 13, 14, 3);
-    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 18, 18);
-    lx += ctx.measureText(s.name).width + 30;
+  ctx.font = '700 10px -apple-system, PingFang SC, sans-serif';
+  let lx = pad.l, ly = 11, legRows = 1;
+  const legPos = series.map(s => {
+    const tw = ctx.measureText(s.name).width + 28;
+    if (lx > pad.l && lx + tw > w - 10) { lx = pad.l; ly += 15; legRows++; }
+    const p = { x: lx, y: ly }; lx += tw; return p;
+  });
+  if (legRows > 1) { pad.t = 12 + legRows * 15 + 6; ph = h - pad.t - pad.b; }
+  series.forEach((s, i) => {
+    ctx.fillStyle = s.col; ctx.fillRect(legPos[i].x, legPos[i].y + 2, 13, 3);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, legPos[i].x + 17, legPos[i].y + 7);
   });
 
   ctx.font = '10px Menlo, monospace';
@@ -912,11 +966,130 @@ function drawHorizChart(cfg) {
   c.onmouseleave = hideTip;
 }
 
+function drawHeatmapChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', muted = dark ? '#94A3B8' : '#64748B';
+  const rows = cfg.rows, cols = cfg.cols, matrix = cfg.matrix;
+  const pad = { l: cfg.labelW || 136, r: 14, t: 36, b: 14 };
+  const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const cw = pw / cols.length, ch = ph / rows.length;
+  const allVals = matrix.flat().filter(v => v !== null && v !== undefined);
+  const minV = cfg.minV !== undefined ? cfg.minV : Math.min(...allVals);
+  const maxV = cfg.maxV !== undefined ? cfg.maxV : Math.max(...allVals, 1);
+
+  ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+  cols.forEach((colLbl, ci) => {
+    ctx.fillStyle = ink; ctx.textAlign = 'center';
+    ctx.fillText(colLbl, pad.l + ci * cw + cw / 2, 22);
+  });
+
+  const hits = [];
+  rows.forEach((rowLbl, ri) => {
+    ctx.fillStyle = ink; ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(rowLbl, pad.l - 8, pad.t + ri * ch + ch / 2 + 3);
+    cols.forEach((colLbl, ci) => {
+      const v = matrix[ri][ci];
+      const x = pad.l + ci * cw + 2, y = pad.t + ri * ch + 2, bw = cw - 4, bh = ch - 4;
+      let fill = dark ? '#1E293B' : '#F1F5F9', txtCol = ink;
+      if (cfg.diverging) {
+        if (v < 0) {
+          const a = Math.min(0.88, 0.22 + Math.abs(v) / Math.max(0.5, Math.abs(minV)) * 0.65);
+          fill = `rgba(190,18,60,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#FDA4AF' : '#881337');
+        } else {
+          const a = Math.min(0.88, 0.20 + v / Math.max(0.5, maxV) * 0.65);
+          fill = `rgba(4,120,87,${a.toFixed(2)})`; txtCol = a > 0.48 ? '#FFFFFF' : (dark ? '#6EE7B7' : '#065F46');
+        }
+      } else {
+        const t = maxV === minV ? 0.5 : (v - minV) / (maxV - minV);
+        if (cfg.invert) {
+          const a = 0.16 + t * 0.72;
+          fill = t > 0.65 ? `rgba(190,18,60,${a.toFixed(2)})` : (t > 0.35 ? `rgba(217,119,6,${a.toFixed(2)})` : `rgba(4,120,87,${(0.2 + (1 - t) * 0.5).toFixed(2)})`);
+        } else {
+          const a = 0.16 + t * 0.72;
+          fill = `rgba(29,78,216,${a.toFixed(2)})`;
+        }
+        txtCol = (v === 0 && cfg.highlightZero) ? '#BE123C' : (t > 0.52 ? '#FFFFFF' : ink);
+        if (v === 0 && cfg.highlightZero) { fill = dark ? 'rgba(190,18,60,0.35)' : '#FEE2E2'; }
+      }
+      ctx.fillStyle = fill; ctx.fillRect(x, y, bw, bh);
+      const disp = (cfg.fmt === 'pct') ? (v.toFixed(1) + '%') : (cfg.fmt === 'signed' ? ((v >= 0 ? '+' : '') + v.toFixed(2)) : (cfg.fmt === 'int' ? String(Math.round(v)) : fmtNum(v, cfg.unit || '')));
+      ctx.fillStyle = txtCol; ctx.font = '800 10px Menlo, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(disp, x + bw / 2, y + bh / 2 + 3.5);
+      hits.push({ x, y, w: bw, h: bh, tip: `<strong>${rowLbl} · ${colLbl}</strong><br>实测值: <b>${disp}</b>` });
+    });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
+function drawStackedChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
+  const pad = { l: 52, r: 16, t: 44, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const labels = cfg.labels, series = cfg.series;
+  const totals = labels.map((_, gi) => series.reduce((a, s) => a + (s.vals[gi] || 0), 0));
+  const maxY = cfg.maxY || Math.max(1, ...totals) * 1.15;
+
+  let lx = pad.l, ly = 10;
+  ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif';
+  series.forEach(s => {
+    const tw = ctx.measureText(s.name).width + 22;
+    if (lx + tw > w - 10) { lx = pad.l; ly += 15; }
+    ctx.fillStyle = s.col; ctx.fillRect(lx, ly, 9, 9);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 13, ly + 8);
+    lx += tw;
+  });
+
+  ctx.font = '10px Menlo, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const v = maxY * i / 4, y = pad.t + ph - (v / maxY) * ph;
+    ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = 'right';
+    ctx.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0), pad.l - 6, y + 3);
+  }
+  const gw = pw / labels.length, bw = Math.min(48, Math.max(18, gw * 0.54));
+  const hits = [];
+  labels.forEach((lbl, gi) => {
+    const x = pad.l + gi * gw + (gw - bw) / 2;
+    let acc = 0;
+    const parts = [];
+    series.forEach(s => {
+      const v = s.vals[gi] || 0;
+      const bh = (v / maxY) * ph;
+      const y = pad.t + ph - ((acc + v) / maxY) * ph;
+      ctx.fillStyle = s.col; ctx.fillRect(x, y, bw, Math.max(1, bh));
+      parts.push(`<span style="color:${s.col}">■</span> ${s.name}: <b>${fmtNum(v, cfg.unit || '')}</b>`);
+      acc += v;
+    });
+    ctx.fillStyle = ink; ctx.font = '700 9.5px Menlo, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(fmtNum(acc, cfg.unit || ''), x + bw / 2, Math.max(pad.t + 9, pad.t + ph - (acc / maxY) * ph - 4));
+    ctx.font = '700 9.6px -apple-system, PingFang SC, sans-serif';
+    lbl.split('\n').forEach((p, pi) => ctx.fillText(p, x + bw / 2, h - 24 + pi * 13));
+    hits.push({ x, y: pad.t, w: bw, h: ph, tip: `<strong>${lbl.replace(/\n/g, ' ')}</strong><br>${parts.join('<br>')}<br><b>总计: ${fmtNum(acc, cfg.unit || '')}</b>` });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
 function renderAllV2Charts() {
   (V2_CHARTS || []).forEach(cfg => {
     if (cfg.type === 'bars') drawBarsChart(cfg);
     else if (cfg.type === 'line') drawLineChart(cfg);
     else if (cfg.type === 'horiz') drawHorizChart(cfg);
+    else if (cfg.type === 'heatmap') drawHeatmapChart(cfg);
+    else if (cfg.type === 'stacked') drawStackedChart(cfg);
   });
 }
 window.addEventListener('DOMContentLoaded', renderAllV2Charts);
