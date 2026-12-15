@@ -3,206 +3,233 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Motor KV Observatory · 昇腾 910B3 真实硬件全链路观测与回放台</title>
+  <title>D11 双虚拟时钟物理 TTFT 预测路由 · 零点击交互演示与真机实录</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- ======================================================================
-       SLIM TOP OBSERVATORY CHROME
-       ====================================================================== -->
+  <!-- CLEAN SINGLE-TOPIC TOP BAR (Binds to D11 Whitepaper + Homepage) -->
   <header class="obs-header">
     <div class="obs-header-inner">
       <div class="brand-block">
-        <div class="brand-mark">KV</div>
+        <div class="brand-mark">D11</div>
         <div>
           <div class="brand-title">
-            MOTOR KV OBSERVATORY
-            <span id="env-pill" class="live-pill"><span class="dot"></span> 真实实测数据 · 179.178.2.3 &amp; 179.180.3.3</span>
+            D11 双虚拟时钟路由 · 交互演示页
+            <span class="live-pill"><span class="dot"></span> 真实昇腾 910B3 录屏 · 179.178.2.3 &amp; 179.180.3.3</span>
           </div>
-          <div class="brand-sub">MindIE-Motor D11 双虚拟时钟 × PR #1622 缓存迁移 × 5大故障黑匣子 × 40卡实测墙</div>
+          <div class="brand-sub">所属专题：D11 双虚拟时钟物理 TTFT 预测路由 · 一页到底零点击叙事</div>
         </div>
       </div>
 
-      <nav class="scene-nav" role="tablist">
-        <button class="scene-tab active" data-scene="perfetto" onclick="switchScene('perfetto')">
-          <span class="idx">01</span> 双时钟泳道示波器
-        </button>
-        <button class="scene-tab" data-scene="migration" onclick="switchScene('migration')">
-          <span class="idx">02</span> PR #1622 迁移解剖室
-        </button>
-        <button class="scene-tab" data-scene="incidents" onclick="switchScene('incidents')">
-          <span class="idx">03</span> 5大事故黑匣子
-        </button>
-        <button class="scene-tab" data-scene="benchmarks" onclick="switchScene('benchmarks')">
-          <span class="idx">04</span> 全景多模型实验墙
-        </button>
-        <button class="scene-tab" data-scene="live" onclick="switchScene('live')">
-          <span class="idx">05</span> 物理机柜实时监控
-        </button>
+      <nav class="crumb-nav">
+        <a class="crumb-link home" href="../../">← 返回专题索引首页</a>
+        <a class="crumb-link" href="../req-d11/">📖 D11 深度白皮书</a>
+        <a class="crumb-link" href="../req-d11/req_d11_complete_report.pdf" target="_blank">📄 下载 A4 PDF</a>
+        <a class="crumb-link" href="../kv-pool-nextgen-optimizations-and-requirements/">🚀 下一代修复白皮书</a>
+        <button class="btn sm" onclick="openModelRawJson()">🧬 原始 JSON</button>
       </nav>
-
-      <div class="header-actions">
-        <button class="btn sm" onclick="toggleGuide()">📖 30秒图例</button>
-        <button class="btn sm" onclick="openCurrentRawJson()">🧬 原始 JSON</button>
-      </div>
     </div>
   </header>
 
   <main class="obs-main">
-    <!-- Collapsible 30-second Human Guide -->
-    <section id="guide-drawer" class="guide-drawer">
-      <div class="guide-3">
+    <!-- HERO + MODEL SWITCHER -->
+    <section class="story-hero">
+      <div class="story-top">
         <div>
-          <strong style="color:var(--emerald)">① 这不是模拟动画，每一像素都是真硬件日志</strong><br />
-          泳道里的每根实体横条对应 MindIE-Motor Coordinator 真实派发的 1 条推理请求，带真实 28 位 <code>req_id</code>、提交/首字/结束毫秒时间戳；下方示波器与机柜功耗直接来自两台 910B3 宿主机（<code>179.178.2.3</code> &amp; <code>179.180.3.3</code>）每 500ms 采集的真实 <code>npu-smi</code> 读数。
+          <div class="story-kicker">
+            <span>TOPIC DEMO · D11 DUAL VIRTUAL CLOCK vs UNIFIED ROUTER</span>
+            <span id="p-recorded-meta" style="color:var(--text-muted)"></span>
+          </div>
+          <h1 id="p-headline" class="story-headline">正在加载真实硬件实测数据...</h1>
+          <p id="p-lead" class="story-lead"></p>
         </div>
-        <div>
-          <strong style="color:var(--cyan)">② 怎么看懂“双时钟路由”和“缓存命中”</strong><br />
-          每根请求条<strong>前半段亮色 = 首字等待 TTFT</strong>，<strong>后半段半透明 = 吐字生成 Decode</strong>。<br />
-          <span style="color:var(--emerald)">■ 绿色</span> = HBM 显存热命中（最快）｜<span style="color:var(--cyan)">■ 蓝色</span> = L2 内存池拉取｜<span style="color:var(--crimson)">■ 红色</span> = 被挤去冷卡拉 L2/重算卡顿（&gt;650ms）｜<span style="color:var(--violet)">■ 紫色</span> = 首次冷预热。
-        </div>
-        <div>
-          <strong style="color:var(--amber)">③ 5 个场景，5 种专属表现形式</strong><br />
-          <b>01</b> Perfetto 毫秒泳道 + 同轴示波器 ｜ <b>02</b> 物理内存罐排空动画 + 14 条真实断流取证 ｜ <b>03</b> 一案一专属取证图 ｜ <b>04</b> 40 卡哑铃飞跃图 + 镜像图 ｜ <b>05</b> 物理 2U 刀片机柜实时流与本地 SSE 录制。
+
+        <div class="pill-switch" id="p-model-switch">
+          <button class="pill-opt active" data-model="deepseek-v2-lite" onclick="selectModel('deepseek-v2-lite')">
+            DeepSeek-V2-Lite-Chat
+            <small>8×910B3 · TP=1 · P3突发 -31.9%</small>
+          </button>
+          <button class="pill-opt" data-model="qwen3-30b-a3b" onclick="selectModel('qwen3-30b-a3b')">
+            Qwen3-30B-A3B-w8a8
+            <small>16×910B3 · TP=2 · 全卡唤醒 + 反噬排雷</small>
+          </button>
         </div>
       </div>
+
+      <div class="metric-ribbon" id="p-metrics"></div>
+    </section>
+
+    <!-- IN-PAGE SMOOTH SCROLL ANCHORS (NO HIDDEN TABS — EVERYTHING IS ON THIS PAGE!) -->
+    <div class="anchor-toc">
+      <span class="toc-lbl">本页顺着往下看（无需切换弹窗）：</span>
+      <a class="toc-pill" href="#sec-old">§1 先彻底看懂老算法</a>
+      <a class="toc-pill" href="#sec-new">§2 再彻底看懂新算法 D11</a>
+      <a class="toc-pill" href="#sec-dual">§3 双图同轴大对决 &amp; 回放</a>
+      <a class="toc-pill" href="#sec-anomalies">§4 4大异常排雷 &amp; 修复方案</a>
+      <a class="toc-pill" href="#sec-summary">§5 优缺点 &amp; 模型差异本质</a>
+      <span style="margin-left:auto;display:flex;gap:6px;align-items:center;">
+        <span class="mono" style="font-size:11px;color:var(--text-muted)">观察波次：</span>
+        <div class="speed-group" id="p-zoom-group">
+          <button class="spd-btn active" data-zoom="w1" onclick="setZoom('w1')">🎯 第1波 16人 (最清晰)</button>
+          <button class="spd-btn" data-zoom="w2" onclick="setZoom('w2')">第2波 16人</button>
+          <button class="spd-btn" data-zoom="p3" onclick="setZoom('p3')">两波合看</button>
+          <button class="spd-btn" data-zoom="all" onclick="setZoom('all')">全流程</button>
+        </div>
+      </span>
+    </div>
+
+    <!-- PLAIN-CHINESE KITCHEN METAPHOR (SET THE STAGE ONCE FOR §1, §2, §3!) -->
+    <div class="metaphor-strip" id="p-metaphor-strip"></div>
+
+    <!-- ====================================================================
+         §1 · ONLY OLD ALGORITHM (UNIFIED)
+         ==================================================================== -->
+    <section id="sec-old" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--crimson)">SECTION 01 · BASELINE ROUTER</div>
+          <h2 class="sec-title">§1 · 先单独看懂「老算法 (unified)」：它怎么算分？为什么会画出这样一张图？</h2>
+          <p class="sec-sub">先别急着对比——只看老算法自己，一眼看清它在 8 张昇腾 910B3 上为什么会冒红条或空出大片泳道。</p>
+        </div>
+        <span class="tag cr">本节仅展示 Arm A · 老算法</span>
+      </div>
+
+      <div id="sec1-explainer"></div>
+      <div class="plain-compare single-col" id="sec1-tiles"></div>
+
+      <div class="perfetto-frame">
+        <div class="perfetto-bar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="color:#fb7185;font-family:var(--mono)">老算法 (unified) 独立时间轴：</strong>
+            <span style="color:#cbd5e1">横向 = 时间(秒) ｜ 纵向 8 行 = 8 张显卡 ｜ <b>亮色头</b>=等首字TTFT，<b>浅尾</b>=吐字中</span>
+          </div>
+          <div class="legend-inline">
+            <span class="leg-dot"><i class="leg-swatch" style="background:#10b981"></i>HBM热命中(快)</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#38bdf8"></i>L2拉取</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#f43f5e"></i>冷卡踩坑(&gt;650ms)</span>
+          </div>
+        </div>
+        <div class="canvas-box"><canvas id="sec1-perfetto" height="334"></canvas></div>
+        <div class="osc-header">
+          <strong style="color:#fb7185;font-family:var(--mono)">🎯 老算法 (unified) · 逐请求 KV Cache 命中率 (%) 独立曲线</strong>
+          <span style="font-size:11.5px;color:var(--text-muted)">● 绿点 = HBM 显存直接命中 · ◆ 青菱形 = 被迫跨级拉 L2 · ● 红点 = 0% 重算</span>
+        </div>
+        <div class="canvas-box"><canvas id="sec1-osc" height="136"></canvas></div>
+      </div>
+
+      <details class="voice-details">
+        <summary>
+          <span>🎙️ 展开 / 收起 · §1 视频旁白解说词（录屏可直接照读）</span>
+          <button class="btn sm" onclick="event.preventDefault();event.stopPropagation();copyVoice(1)">📋 复制</button>
+        </summary>
+        <p id="voice-1"></p>
+      </details>
     </section>
 
     <!-- ====================================================================
-         SCENE 01 · DUAL-CLOCK PERFETTO HARDWARE SWIMLANES × OSCILLOSCOPE
+         §2 · ONLY NEW ALGORITHM (D11 DUAL VIRTUAL CLOCK)
          ==================================================================== -->
-    <section id="scene-perfetto" class="scene active">
-      <!-- Editorial Narrative Header (Style C DNA) -->
-      <div class="story-hero">
-        <div class="story-top">
-          <div>
-            <div class="story-kicker">
-              <span>SCENE 01 · PERFETTO HARDWARE TRACE + NPU-SMI OSCILLOSCOPE</span>
-              <span id="p-recorded-meta" style="color:var(--text-muted)"></span>
-            </div>
-            <h1 id="p-headline" class="story-headline">正在加载真实硬件实测数据...</h1>
-            <p id="p-lead" class="story-lead"></p>
+    <section id="sec-new" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--emerald)">SECTION 02 · D11 DUAL VIRTUAL CLOCK</div>
+          <h2 class="sec-title">§2 · 再单独看懂「新算法 D11 (双虚拟时钟)」：两块表怎么算？为什么会画出这样一张图？</h2>
+          <p class="sec-sub">理解老算法的盲区后，再看 D11 如何把“算力排队”和“拉缓存 IO”统一换算到同一把毫秒尺子上。</p>
+        </div>
+        <span class="tag em">本节仅展示 Arm B · D11 双虚拟时钟</span>
+      </div>
+
+      <div id="sec2-explainer"></div>
+      <div class="plain-compare single-col" id="sec2-tiles"></div>
+
+      <div class="perfetto-frame">
+        <div class="perfetto-bar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="color:#34d399;font-family:var(--mono)">新算法 D11 (双虚拟时钟) 独立时间轴：</strong>
+            <span style="color:#cbd5e1">相同 16 位用户提问、相同硬件环境下的真实调度轨迹</span>
           </div>
-          <div class="pill-switch" id="p-model-switch">
-            <button class="pill-opt active" data-model="deepseek-v2-lite" onclick="selectAbModel('deepseek-v2-lite')">
-              DeepSeek-V2-Lite-Chat
-              <small>8×910B3 · TP=1 · P3突发 -31.9%</small>
-            </button>
-            <button class="pill-opt" data-model="qwen3-30b-a3b" onclick="selectAbModel('qwen3-30b-a3b')">
-              Qwen3-30B-A3B-w8a8
-              <small>16×910B3 · TP=2 · 全卡唤醒 + 诚实暴露反噬</small>
-            </button>
+          <div class="legend-inline">
+            <span class="leg-dot"><i class="leg-swatch" style="background:#10b981"></i>HBM热命中(快)</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#38bdf8"></i>L2拉取</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#f43f5e"></i>先验误判冷重算(&gt;650ms)</span>
           </div>
         </div>
-
-        <!-- 4 Sharp Contrast Metrics -->
-        <div class="metric-ribbon" id="p-metrics"></div>
-
-        <!-- One-Click "直达名场面" Bookmarks -->
-        <div class="bookmark-strip" id="p-bookmarks"></div>
+        <div class="canvas-box"><canvas id="sec2-perfetto" height="334"></canvas></div>
+        <div class="osc-header">
+          <strong style="color:#34d399;font-family:var(--mono)">🎯 新算法 D11 (双虚拟时钟) · 逐请求 KV Cache 命中率 (%) 独立曲线</strong>
+          <span style="font-size:11.5px;color:var(--text-muted)">● 绿点 = HBM 显存直接命中 · ◆ 青菱形 = L2 拉取 · ● 红点 = 0% 冷卡重算</span>
+        </div>
+        <div class="canvas-box"><canvas id="sec2-osc" height="136"></canvas></div>
       </div>
 
-      <!-- 🎬 5-ACT VIDEO PRESENTATION & STEP-BY-STEP STORY STEPPER -->
-      <div class="act-stepper" id="p-act-stepper">
-        <div class="act-pills">
-          <button class="act-btn act-bad" data-act="1" onclick="setPerfettoAct(1)"><span class="num">第1幕</span>只看老算法 (为什么这样画)</button>
-          <button class="act-btn act-good" data-act="2" onclick="setPerfettoAct(2)"><span class="num">第2幕</span>只看新算法 D11 (两块表原理)</button>
-          <button class="act-btn active" data-act="3" onclick="setPerfettoAct(3)"><span class="num">第3幕</span>双图同轴大对决</button>
-          <button class="act-btn" data-act="4" onclick="setPerfettoAct(4)"><span class="num">第4幕</span>异常排雷 &amp; 修复方案</button>
-          <button class="act-btn" data-act="5" onclick="setPerfettoAct(5)"><span class="num">第5幕</span>优缺点 &amp; 为什么不同模型差这么大</button>
+      <details class="voice-details">
+        <summary>
+          <span>🎙️ 展开 / 收起 · §2 视频旁白解说词</span>
+          <button class="btn sm" onclick="event.preventDefault();event.stopPropagation();copyVoice(2)">📋 复制</button>
+        </summary>
+        <p id="voice-2"></p>
+      </details>
+    </section>
+
+    <!-- ====================================================================
+         §3 · DUAL-ARM STACKED SHOWDOWN + INTERACTIVE PLAYBACK + X-RAY
+         ==================================================================== -->
+    <section id="sec-dual" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--cyan)">SECTION 03 · HEAD-TO-HEAD SYNCHRONIZED REPLAY</div>
+          <h2 class="sec-title">§3 · 两张图叠在一起同轴大对决：实时倍速回放、独立分表对照 &amp; 单请求 X-Ray 透视</h2>
+          <p class="sec-sub">拖动时间轴或点「▶ 回放实测」看两套算法在同一毫秒的真实分流差距；下方示波器严格上下分表，绝不重叠。</p>
         </div>
-        <div class="act-nav-ctrl">
-          <button id="p-script-btn" class="btn sm" onclick="toggleTeleprompter()">🎙️ 视频旁白提词</button>
-          <button class="btn sm" onclick="stepPerfettoAct(-1)" title="快捷键 ←">← 上一幕</button>
-          <button class="btn sm primary" onclick="stepPerfettoAct(1)" title="快捷键 →">下一幕 →</button>
-        </div>
+        <span class="tag cy">支持 0.25× ~ 50× 加速回放</span>
       </div>
 
-      <!-- 🎙️ Toggleable Video Voiceover Teleprompter -->
-      <div class="teleprompter" id="p-teleprompter">
-        <div class="teleprompter-head">
-          <span class="tag vi" id="tp-title">🎙️ 视频解说旁白提词卡（按键盘 ← / → 可边录屏边切幕）</span>
-          <button class="btn sm" onclick="copyTeleprompter()">📋 复制本幕解说词</button>
-        </div>
-        <p class="teleprompter-text" id="tp-text"></p>
-      </div>
-
-      <!-- Act 1 / Act 2 Deep Algorithm Mechanism Explainer -->
-      <div id="p-algo-explainer" style="display:none;"></div>
-
-      <!-- INTERACTIVE TRACE STAGE (Shown in Act 1, Act 2, Act 3) -->
-      <div id="p-trace-stage">
-      <!-- 1-SECOND PLAIN-CHINESE VISUAL COMPARISON (NO JARGON!) -->
-      <div class="metaphor-strip" id="p-metaphor-strip"></div>
-      <div class="plain-compare" id="p-plain-compare"></div>
-
-      <!-- Master Playback & Zoom Transport Dock -->
+      <!-- Playback & Oscilloscope Controls -->
       <div class="transport-dock">
-        <button id="p-play-btn" class="btn primary sm" onclick="togglePerfettoPlay()">▶ 回放实测</button>
+        <button id="p-play-btn" class="btn primary sm" onclick="togglePlay()">▶ 回放实测</button>
         <div class="speed-group" id="p-speed-group">
-          <button class="spd-btn" onclick="setPerfettoSpeed(0.25)">0.25×</button>
-          <button class="spd-btn" onclick="setPerfettoSpeed(0.5)">0.5×</button>
-          <button class="spd-btn active" onclick="setPerfettoSpeed(1)">1×</button>
-          <button class="spd-btn" onclick="setPerfettoSpeed(2)">2×</button>
-          <button class="spd-btn" onclick="setPerfettoSpeed(5)">5×</button>
-          <button class="spd-btn" onclick="setPerfettoSpeed(15)">15×</button>
-          <button class="spd-btn" onclick="setPerfettoSpeed(50)">50×</button>
+          <button class="spd-btn" onclick="setSpeed(0.25)">0.25×</button>
+          <button class="spd-btn" onclick="setSpeed(0.5)">0.5×</button>
+          <button class="spd-btn active" onclick="setSpeed(1)">1×</button>
+          <button class="spd-btn" onclick="setSpeed(2)">2×</button>
+          <button class="spd-btn" onclick="setSpeed(5)">5×</button>
+          <button class="spd-btn" onclick="setSpeed(15)">15×</button>
+          <button class="spd-btn" onclick="setSpeed(50)">50×</button>
         </div>
-
-        <div class="speed-group" id="p-zoom-group">
-          <button class="spd-btn active" data-zoom="w1" onclick="setPerfettoZoom('w1')">🎯 第1波 16人 (最清晰)</button>
-          <button class="spd-btn" data-zoom="w2" onclick="setPerfettoZoom('w2')">第2波 16人</button>
-          <button class="spd-btn" data-zoom="p3" onclick="setPerfettoZoom('p3')">两波合看</button>
-          <button class="spd-btn" data-zoom="all" onclick="setPerfettoZoom('all')">全流程</button>
-          <button class="spd-btn" data-zoom="p2" onclick="setPerfettoZoom('p2')">P2 混合</button>
-          <button class="spd-btn" data-zoom="p4" onclick="setPerfettoZoom('p4')">P4 长尾</button>
-        </div>
-
-        <button id="p-anno-btn" class="btn sm active-pill" onclick="toggleAnnotations()">💬 气泡批注: 开</button>
-
         <div class="scrubber-wrap">
-          <input id="p-scrubber" type="range" min="0" max="60000" value="28500" step="10" oninput="scrubPerfetto(+this.value)" />
+          <input id="p-scrubber" type="range" min="0" max="60000" value="28194" step="10" oninput="scrubTo(+this.value)" />
           <div class="phase-ruler">
-            <span id="p-win-start">0 ms</span>
-            <span id="p-cur-time" style="color:var(--cyan);font-weight:700">t = 28,500 ms</span>
-            <span id="p-win-end">60,000 ms</span>
+            <span id="p-win-start">26,734 ms</span>
+            <span id="p-cur-time" style="color:var(--cyan);font-weight:700">t = 27,945 ms</span>
+            <span id="p-win-end">30,220 ms</span>
           </div>
         </div>
       </div>
 
-      <!-- Dynamic Live Plain-Chinese Narrator Ribbon -->
       <div class="narrator-bar">
         <div class="narrator-main">
           <span id="p-narrator-badge" class="narrator-badge">P3 热前缀突发</span>
-          <span id="p-narrator-text">拖动时间轴或点击任意请求条，实时对照老算法与 D11 双虚拟时钟在每张昇腾卡上的真实调度差异。</span>
+          <span id="p-narrator-text"></span>
         </div>
         <span id="p-narrator-stat" class="mono" style="font-size:11.5px;color:var(--text-secondary)"></span>
       </div>
 
-      <!-- CENTERPIECE: Perfetto Dual-Track Swimlanes + Aligned npu-smi Oscilloscope -->
       <div class="perfetto-frame">
         <div class="perfetto-bar">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <strong style="color:var(--cyan);font-family:var(--mono)">怎么看这张时间轴：</strong>
-            <span style="color:#cbd5e1"><b>横向</b> = 时间(秒) ｜ <b>纵向 8 行</b> = 8 张昇腾显卡 ｜ <b>每根横条</b> = 1 个真实用户提问（<b>亮头</b>=等首字TTFT，<b>浅尾</b>=吐字中Decode）</span>
-          </div>
+          <strong style="color:var(--cyan);font-family:var(--mono)">上下同轴泳道大对决（点击任意横条立即锁定下方 X-Ray 透视镜）</strong>
           <div class="legend-inline">
-            <span class="leg-dot"><i class="leg-swatch" style="background:#10b981"></i>绿色=本卡有缓存(快)</span>
-            <span class="leg-dot"><i class="leg-swatch" style="background:#38bdf8"></i>蓝色=去内存池拉缓存</span>
-            <span class="leg-dot"><i class="leg-swatch" style="background:#f43f5e"></i>红色=甩去冷卡踩坑(&gt;650ms)</span>
-            <span class="leg-dot"><i class="leg-swatch" style="background:#a78bfa"></i>紫色=首次冷预热</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#10b981"></i>HBM热命中</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#38bdf8"></i>L2拉取</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#f43f5e"></i>卡顿/冷拉&gt;650ms</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:rgba(148,163,184,0.32)"></i>浅尾=Decode</span>
           </div>
         </div>
+        <div class="canvas-box"><canvas id="sec3-perfetto" height="504"></canvas></div>
 
-        <div class="canvas-box">
-          <canvas id="perfetto-canvas" height="500"></canvas>
-        </div>
-
-        <!-- Synchronized KV Hit-Rate & npu-smi Oscilloscope Header -->
         <div class="osc-header">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <strong id="osc-title" style="color:var(--cyan);font-family:var(--mono)">🎯 同轴逐请求 KV Cache 命中率 (%) 独立分表</strong>
-            <span id="osc-sub" style="font-size:11.5px;color:var(--text-muted)">两套方案分表独立画，绝不重叠 · <span style="color:var(--emerald)">● HBM热命中</span> · <span style="color:var(--cyan)">◆ L2跨级拉取</span> · <span style="color:var(--crimson)">● 0% Miss</span></span>
+            <span id="osc-sub" style="font-size:11.5px;color:var(--text-muted)">上表=老算法 · 下表=新算法 D11，彻底分开绝不重叠</span>
           </div>
           <div class="speed-group" id="osc-chan-group">
             <button class="spd-btn active" data-ch="hitrate" onclick="setOscChannel('hitrate')">🎯 KV 命中率 (%)</button>
@@ -212,15 +239,11 @@
             <button class="spd-btn" data-ch="temp" onclick="setOscChannel('temp')">🌡️ 芯片温度 (°C)</button>
           </div>
         </div>
-
-        <div class="canvas-box">
-          <canvas id="osc-canvas" height="170"></canvas>
-        </div>
+        <div class="canvas-box"><canvas id="sec3-osc" height="256"></canvas></div>
       </div>
 
-      <!-- BOTTOM SPLIT: X-Ray Candidate Inspector + Serial Tape / RLS Proof -->
+      <!-- X-Ray Request Inspector + Live Serial Log Tape -->
       <div class="split-grid">
-        <!-- Left: X-Ray Inspector -->
         <div class="panel">
           <div class="panel-head">
             <div class="panel-title">
@@ -228,269 +251,84 @@
               <span id="xray-arm-tag" class="tag cr">Arm A</span>
             </div>
             <div style="display:flex;gap:6px;align-items:center;">
-              <button class="btn sm" onclick="xraySwitchArm('arm_a_unified')">看同编号 Arm A</button>
-              <button class="btn sm" onclick="xraySwitchArm('arm_b_ttft_clock')">看同编号 Arm B</button>
+              <button class="btn sm" onclick="xraySwitchArm('arm_a_unified')">看同编号老算法</button>
+              <button class="btn sm" onclick="xraySwitchArm('arm_b_ttft_clock')">看同编号 D11</button>
               <button class="btn sm" onclick="openInspectedReqJson()">{ } 原文</button>
             </div>
           </div>
           <div class="panel-body" id="xray-body"></div>
         </div>
 
-        <!-- Right: Serial Log Tape & RLS Calibration Curve -->
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">📡 硬件实录取证台</div>
-            <div class="speed-group">
-              <button id="rtab-log" class="spd-btn active" onclick="switchRightTab('log')">📜 实时硬件串口日志</button>
-              <button id="rtab-rls" class="spd-btn" onclick="switchRightTab('rls')">📈 D11 RLS 校准实测</button>
-            </div>
+            <div class="panel-title">📜 真实硬件串口日志（与游标毫秒对齐）</div>
+            <span class="tag am">179.178.2.3 &amp; 179.180.3.3</span>
           </div>
           <div class="panel-body">
-            <div id="right-pane-log">
-              <div class="serial-tape" id="serial-tape"></div>
-            </div>
-            <div id="right-pane-rls" style="display:none;">
-              <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;" id="rls-caption"></div>
-              <canvas id="rls-canvas" height="255" style="width:100%;display:block;border-radius:8px;background:#06090f;border:1px solid var(--border-subtle);"></canvas>
-            </div>
+            <div class="serial-tape" id="serial-tape"></div>
           </div>
         </div>
       </div>
-      </div> <!-- end #p-trace-stage -->
 
-      <!-- ACT 4 · ANOMALY AUTOPSY & REPAIR BLUEPRINT -->
-      <div id="p-act4-stage" style="display:none;"></div>
-
-      <!-- ACT 5 · PROS/CONS & WHY DIFFERENT MODELS BEHAVE SO DIFFERENTLY -->
-      <div id="p-act5-stage" style="display:none;"></div>
+      <details class="voice-details">
+        <summary>
+          <span>🎙️ 展开 / 收起 · §3 视频旁白解说词</span>
+          <button class="btn sm" onclick="event.preventDefault();event.stopPropagation();copyVoice(3)">📋 复制</button>
+        </summary>
+        <p id="voice-3"></p>
+      </details>
     </section>
 
     <!-- ====================================================================
-         SCENE 02 · PR #1622 MIGRATION CUTAWAY & -3106 FAILURE AUTOPSY
+         §4 · ANOMALY AUTOPSY & REPAIR BLUEPRINT (DIRECTLY VISIBLE ON SCROLL!)
          ==================================================================== -->
-    <section id="scene-migration" class="scene">
-      <div class="story-hero mig-theme">
-        <div class="story-top">
-          <div>
-            <div class="story-kicker" style="color:var(--amber)">SCENE 02 · PHYSICAL 3-POOL DRAM CUTAWAY + REAL E2E FAILURE AUTOPSY</div>
-            <h1 id="m-headline" class="story-headline">PR #1622 缩容缓存池迁移：为什么原版会断流 57% 并跨超节点溢出，方案二如何零溢出提速 2×？</h1>
-            <p id="m-lead" class="story-lead"></p>
-          </div>
+    <section id="sec-anomalies" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--amber)">SECTION 04 · ANOMALY AUTOPSY &amp; FIX BLUEPRINT</div>
+          <h2 class="sec-title">§4 · 逐个解剖 4 处真实异常与修复方案：双虚拟时钟算法真的不好吗？</h2>
+          <p class="sec-sub">正面拆解每一根红条、每一次误判与 RLS 未更新的原因，并给出已验证的代码级修复路线。</p>
         </div>
-        <div class="mig-selector-grid" id="m-selector"></div>
+        <span class="tag am">全部真机铁证 · 诚实排雷</span>
       </div>
 
-      <!-- Migration Animation Controls -->
-      <div class="transport-dock">
-        <button id="m-play-btn" class="btn emerald sm" onclick="toggleMigPlay()">▶ 播放排空搬迁</button>
-        <div class="speed-group" id="m-speed-group">
-          <button class="spd-btn" onclick="setMigSpeed(1)">1× 真实速度</button>
-          <button class="spd-btn active" onclick="setMigSpeed(4)">4× 演示</button>
-          <button class="spd-btn" onclick="setMigSpeed(10)">10× 快进</button>
-        </div>
-        <div class="scrubber-wrap">
-          <input id="m-scrubber" type="range" min="0" max="1000" value="1000" oninput="setMigProgress(+this.value/1000)" />
-          <div class="phase-ruler">
-            <span>t = 0.0s (触发缩容排空)</span>
-            <span id="m-time-label" style="color:var(--amber);font-weight:700">100% 搬迁完成</span>
-            <span id="m-wall-max">30.0s</span>
-          </div>
-        </div>
-      </div>
+      <div id="sec4-content"></div>
 
-      <!-- Plain-Chinese Water-Tank Metaphor -->
-      <div class="metaphor-strip">
-        💡 <b>10 秒听懂“缓存迁移”在干嘛：</b>把每台服务器的内存池当成 <b>64 GiB 的水箱</b>。现在 <code>rank-1</code> 服务器要下线缩容，得把里面存着的大模型对话记忆（KV Cache）倒进同机房邻居 <code>rank-0</code> 水箱。<b>左边老版本</b>不分冷热全往里倒，直接撑爆 64G 红线、沿慢网线溢流到远处机房 <code>rank-2</code>，还把正在跑的 14 个用户掐断 8 个；<b>右边方案二</b>先筛掉没用的冷缓存、只搬热缓存，邻居稳稳装下，<b>0 溢出、0 断流</b>！
-      </div>
-
-      <!-- Dual Physical 3-Pool DRAM Tank Cutaway -->
-      <div class="mig-stage-dual" id="m-tanks"></div>
-
-      <!-- Bottom Autopsy Panel (14-request real E2E failure capsules OR TP-Atomic Audit) -->
-      <div class="panel" id="m-autopsy-panel">
-        <div class="panel-head">
-          <div class="panel-title" id="m-autopsy-title">🩸 在线缩容真实请求断流解剖</div>
-          <span id="m-autopsy-meta" class="mono" style="font-size:11.5px;color:var(--text-secondary)"></span>
-        </div>
-        <div class="panel-body" id="m-autopsy-body"></div>
-      </div>
+      <details class="voice-details">
+        <summary>
+          <span>🎙️ 展开 / 收起 · §4 视频旁白解说词</span>
+          <button class="btn sm" onclick="event.preventDefault();event.stopPropagation();copyVoice(4)">📋 复制</button>
+        </summary>
+        <p id="voice-4"></p>
+      </details>
     </section>
 
     <!-- ====================================================================
-         SCENE 03 · 5 REAL PRODUCTION INCIDENTS BLACK-BOX FORENSICS
+         §5 · PROS / CONS & WHY DIFFERENT MODELS BEHAVE SO DIFFERENTLY
          ==================================================================== -->
-    <section id="scene-incidents" class="scene">
-      <div class="story-hero inc-theme">
-        <div class="story-kicker" style="color:var(--crimson)">SCENE 03 · PRODUCTION POSTMORTEM BLACK-BOX FORENSICS</div>
-        <h1 class="story-headline">5 大真实生产事故黑匣子：每一桩故障，配一张<span class="hl-cr">专属真实证据图</span></h1>
-        <p class="story-lead">
-          不是泛泛的文字复盘——这 5 个事故全部在昇腾 910B3 集群上真实触发并抓包归档：从 PR #1622 缩容 8/14 <code>-3106</code> 断流、128 帧 ZMQ 乱序幽灵缓存、100 并发 256× 热点羊群效应、<code>host_tcp</code> 带宽倒挂，到 CapacityPlanner 545% 误膨胀。点击左侧案卷切换专属取证视图。
-        </p>
+    <section id="sec-summary" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--violet)">SECTION 05 · MODEL PHYSICS &amp; ARCHITECTURE VERDICT</div>
+          <h2 class="sec-title">§5 · 新老算法优缺点总评 &amp; 为什么不同模型上表现差异这么大？</h2>
+          <p class="sec-sub">用 5 维真实物理基因参数解释 DeepSeek-V2-Lite (-31.9%) 与 Qwen3-30B-A3B 表现分化的根本原因。</p>
+        </div>
+        <span class="tag vi">MLA vs 稀疏 MoE vs 稠密大模型</span>
       </div>
 
-      <div class="forensics-layout">
-        <div class="case-rail" id="inc-rail"></div>
+      <div id="sec5-content"></div>
 
-        <div class="panel" id="inc-stage">
-          <div class="panel-head">
-            <div class="panel-title" id="inc-stage-title">案卷加载中...</div>
-            <div style="display:flex;gap:8px;align-items:center;" id="inc-stage-controls"></div>
-          </div>
-          <div class="panel-body">
-            <div id="inc-visual-mount"></div>
-            <div class="verdict-3col" id="inc-verdict"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         SCENE 04 · FLEET MULTI-MODEL BENCHMARK WALL
-         ==================================================================== -->
-    <section id="scene-benchmarks" class="scene">
-      <div class="story-hero bench-theme">
-        <div class="story-kicker" style="color:var(--violet)">SCENE 04 · MULTI-MODEL LARGE-SCALE BENCHMARK WALL (8–40 NPUS)</div>
-        <h1 class="story-headline">大批量多模型全景实测墙：<span class="hl-em">最高 26.3× 首字提速</span> · 5 模型 0 溢出 · MemCache &amp; Mooncake 全覆盖</h1>
-        <p class="story-lead">
-          汇集 12 卡、16 卡、32 卡、40 卡真实昇腾 910B3 集群上的批量压测结果（DeepSeek-V2-Lite / DeepSeek-V4.1 / Qwen3-8B / Qwen3-30B-A3B / Qwen3-32B / Qwen2.5-72B），使用哑铃飞跃图、双面镜像图、水位自适应水尺图和全量可审计数据表呈现。
-        </p>
-      </div>
-
-      <div class="bench-grid-2">
-        <!-- Chart 1: Editorial Dumbbell Slope Chart (Large Fleets 12-40 NPUs) -->
-        <div class="panel">
-          <div class="panel-head">
-            <div class="panel-title">🏋️ 大集群 12~40 卡 Warm TTFT 哑铃飞跃图（对数刻度）</div>
-            <span class="tag em">最高 -96.2% (26.3×)</span>
-          </div>
-          <div class="panel-body">
-            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">
-              红点 = 基线路由（无 KV 亲和/贪心）→ 绿点 = 启用 KV 亲和/统一路由实测平均首字延迟，每根箭头长度直接体现降幅倍数。
-            </div>
-            <canvas id="bench-dumbbell" height="260" style="width:100%;display:block;"></canvas>
-          </div>
-        </div>
-
-        <!-- Chart 2: Mirror Chart (5 Models Stage-1 Drain Time vs R2 Spillover) -->
-        <div class="panel">
-          <div class="panel-head">
-            <div class="panel-title">🪞 5 模型 192 GiB 排空双面镜像图（左:耗时 · 右:跨超节点溢出）</div>
-            <span class="tag cy">方案二全系 0.00 GiB 溢出</span>
-          </div>
-          <div class="panel-body">
-            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">
-              按单块 KV 体积从 MLA 3.8 MiB 到 Dense 40.0 MiB 排序：左翼对比排空耗时（越短越好），右翼对比跨超节点溢流（原 PR 固定溢出 ~8 GiB，方案二全系归零）。
-            </div>
-            <canvas id="bench-mirror" height="260" style="width:100%;display:block;"></canvas>
-          </div>
-        </div>
-
-        <!-- Chart 3: Concurrency Sweep c=4..64 + D-N03 cold="auto" 3 Watermarks -->
-        <div class="panel">
-          <div class="panel-head">
-            <div class="panel-title">⚡ 排空并发度扫描 (c=4..64) &amp; D-N03 三水位自适应水尺</div>
-            <span class="tag am">1.24 GB/s · 自动零溢出</span>
-          </div>
-          <div class="panel-body">
-            <canvas id="bench-conc-auto" height="250" style="width:100%;display:block;"></canvas>
-          </div>
-        </div>
-
-        <!-- Chart 4: 16-NPU E2E 4-Arm Matrix -->
-        <div class="panel">
-          <div class="panel-head">
-            <div class="panel-title">🧪 16 卡在线缩容 E2E 四臂实测矩阵（含 Layerwise 加速）</div>
-            <span class="tag em">方案二 100% 零报错</span>
-          </div>
-          <div class="panel-body" id="bench-e2e-matrix"></div>
-        </div>
-      </div>
-
-      <!-- Full Searchable Raw Audit Table -->
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-title">📋 全量实测实验审计台账（100% 源自本地归档 JSON）</div>
-          <input id="bench-filter" class="live-input" placeholder="筛选模型或实验名 (如 72B / Mooncake / 32B)..." oninput="renderBenchTable()" />
-        </div>
-        <div class="panel-body" style="overflow-x:auto;">
-          <table class="data-table" id="bench-audit-table"></table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         SCENE 05 · PHYSICAL SERVER-RACK BLADE COCKPIT (LIVE SSE + REPLAY MIRROR)
-         ==================================================================== -->
-    <section id="scene-live" class="scene">
-      <div class="story-hero">
-        <div class="story-top">
-          <div>
-            <div class="story-kicker" style="color:var(--emerald)">SCENE 05 · PHYSICAL 2U ASCEND 910B3 BLADE COCKPIT (LIVE SSE &amp; RECORDING)</div>
-            <h1 class="story-headline">物理机柜刀片控制台：实时监视两台 910B3 宿主机功耗、算力、显存与录制回放</h1>
-            <p id="live-mode-desc" class="story-lead">
-              正在检测本地 FastAPI SSE 服务状态... 即使在纯静态 GitHub Pages 环境，也可一键启动“真实实测录屏实时驱动模式”，按物理时间看着 8 张刀片功耗从 94W 飙到 188.9W。
-            </p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <button id="live-sim-btn" class="btn emerald" onclick="toggleLiveMirror()">▶ 用真实实测流驱动刀片机柜</button>
-            <button id="live-sse-btn" class="btn" onclick="connectRealSse()">🔌 连接本地实时 SSE</button>
-            <button id="live-rec-btn" class="btn crimson" onclick="toggleLiveRecord()" style="display:none;">⏺ 开始录制</button>
-          </div>
-        </div>
-
-        <!-- Optional local SSE config bar -->
-        <div id="live-cfg-bar" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle);display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11.5px;">
-          <span class="mono" style="color:var(--text-muted)">目标集群：</span>
-          <input id="cfg-head-ip" class="live-input" value="179.178.2.3" style="width:120px" />
-          <input id="cfg-agents" class="live-input" value="http://179.178.2.3:19101/npu,http://179.180.3.3:19101/npu" style="width:360px" />
-          <select id="live-mirror-src" class="live-input" onchange="restartLiveMirrorIfRunning()">
-            <option value="deepseek-v2-lite|arm_b_ttft_clock">实测录屏源: DeepSeek-V2-Lite · D11 双时钟</option>
-            <option value="deepseek-v2-lite|arm_a_unified">实测录屏源: DeepSeek-V2-Lite · 老算法 unified</option>
-            <option value="qwen3-30b-a3b|arm_b_ttft_clock">实测录屏源: Qwen3-30B-A3B · D11 双时钟</option>
-            <option value="qwen3-30b-a3b|arm_a_unified">实测录屏源: Qwen3-30B-A3B · 老算法 unified</option>
-          </select>
-          <span id="live-status-text" class="mono" style="color:var(--cyan);margin-left:auto;">待机 · 展示最新实测帧</span>
-        </div>
-      </div>
-
-      <div class="metaphor-strip">
-        💡 <b>怎么看物理机柜：</b>左边机箱 = <code>179.178.2.3</code> 宿主机上的 4 张昇腾 910B3 卡（<code>u0~u3</code>），右边机箱 = <code>179.180.3.3</code> 上的 4 张卡（<code>u4~u7</code>）。每张卡的 <b>AICore 算力、HBM 显存、实时电表功率(W)、芯片温度(°C)</b> 都来自真机 <code>npu-smi</code>——哪张卡变<b>橙/绿亮框</b>，就是此刻正接满请求在狂算！点右上角绿色按钮即可看实测回放动起来。
-      </div>
-
-      <!-- Two Physical 4-Blade Server Chassis -->
-      <div class="rack-grid" id="live-racks"></div>
-
-      <!-- Bottom Live Coordinator Event Feed -->
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-title">📟 实时 Coordinator 路由 &amp; npu-smi 串口流</div>
-          <span id="live-clock-readout" class="mono" style="font-size:11.5px;color:var(--amber)">0.0 s</span>
-        </div>
-        <div class="panel-body">
-          <div class="serial-tape" id="live-console" style="height:220px;"></div>
-        </div>
-      </div>
+      <details class="voice-details">
+        <summary>
+          <span>🎙️ 展开 / 收起 · §5 视频旁白解说词</span>
+          <button class="btn sm" onclick="event.preventDefault();event.stopPropagation();copyVoice(5)">📋 复制</button>
+        </summary>
+        <p id="voice-5"></p>
+      </details>
     </section>
   </main>
 
-  <!-- Floating Tooltip for High-DPI Canvases -->
-  <div id="float-tip" class="float-tip"></div>
-
-  <!-- Raw JSON Proof Modal -->
-  <div id="json-modal" class="modal-backdrop" onclick="if(event.target===this) closeJsonModal()">
-    <div class="modal-card">
-      <div class="panel-head">
-        <div class="panel-title" id="json-modal-title">🧬 原始硬件数据 JSON 凭证</div>
-        <div style="display:flex;gap:8px;">
-          <button class="btn sm primary" onclick="downloadModalJson()">📥 下载 .json</button>
-          <button class="btn sm" onclick="copyModalJson()">📋 复制</button>
-          <button class="btn sm" onclick="closeJsonModal()">✕ 关闭</button>
-        </div>
-      </div>
-      <pre id="json-modal-pre" class="modal-pre"></pre>
-    </div>
-  </div>
-
-  <script src="app.js"></script>
+  <script src="shared.js"></script>
+  <script src="dual_clock.js"></script>
 </body>
 </html>

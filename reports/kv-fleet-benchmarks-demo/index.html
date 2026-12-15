@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12–40 卡多模型实测全景 &amp; 2U 物理机柜刀片监控台</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="obs-header">
+    <div class="obs-header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" style="color:var(--violet);border-color:rgba(167,139,250,0.45);">40×</div>
+        <div>
+          <div class="brand-title">
+            12–40 卡多模型实测墙 &amp; 2U 物理机柜监控台
+            <span id="live-env-pill" class="live-pill"><span class="dot"></span> 昇腾 910B3 · MemCache &amp; Mooncake</span>
+          </div>
+          <div class="brand-sub">所属专题：KV Conductor 多级缓存路由 × 12–40 卡大集群压测与实时机柜观测</div>
+        </div>
+      </div>
+      <nav class="crumb-nav">
+        <a class="crumb-link home" href="../../">← 返回专题索引首页</a>
+        <a class="crumb-link" href="../kv-conductor-k8s-deploy/">🛠️ K8s 部署指南</a>
+        <a class="crumb-link" href="../kv-conductor-architecture-deep-dive/">🧬 源码全景剖析</a>
+        <a class="crumb-link" href="../kv-conductor-painpoints-optimizations/">📊 三大模型战报</a>
+        <button class="btn sm" onclick="openBenchRawJson()">🧬 原始 JSON</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="obs-main">
+    <section class="story-hero bench-theme">
+      <div class="story-kicker" style="color:var(--violet)">TOPIC DEMO · 12–40 NPU FLEET BENCHMARK WALL &amp; 2U BLADE COCKPIT</div>
+      <h1 class="story-headline">大批量多模型全景实测墙：<span class="hl-em">最高 26.3× 首字提速</span> · 2U 昇腾 910B3 物理机柜实时流</h1>
+      <p class="story-lead">汇聚 12 卡、16 卡、32 卡、40 卡真实昇腾 910B3 集群压测结果（DeepSeek-V2-Lite / DeepSeek-V4.1 Mooncake / Qwen3-8B / Qwen3-30B-A3B / Qwen3-32B / Qwen2.5-72B），并附双机 8 卡 2U 物理刀片机柜实时流与本地 SSE 录制控制台。</p>
+    </section>
+
+    <div class="anchor-toc">
+      <span class="toc-lbl">本页顺着往下看：</span>
+      <a class="toc-pill" href="#b-sec1">§1 12–40 卡哑铃飞跃图 &amp; 16 卡四臂矩阵</a>
+      <a class="toc-pill" href="#b-sec2">§2 2U 昇腾 910B3 物理机柜实时流 &amp; SSE 录制</a>
+      <a class="toc-pill" href="#b-sec3">§3 全量可筛选实测审计台账</a>
+    </div>
+
+    <!-- §1 · DUMBBELL + 16-NPU E2E MATRIX -->
+    <section id="b-sec1" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--violet)">SECTION 01 · LARGE-SCALE MULTI-MODEL SPEEDUPS</div>
+          <h2 class="sec-title">§1 · 大集群 12～40 卡 Warm TTFT 哑铃飞跃图 &amp; 16 卡在线缩容四臂实测矩阵</h2>
+        </div>
+        <span class="tag em">最高提速 26.3× (-96.2%)</span>
+      </div>
+
+      <div class="bench-grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">🏋️ 大集群 12~40 卡 Warm TTFT 哑铃飞跃图（对数刻度）</div>
+            <span class="tag em">红点=基线 → 绿点=KV亲和</span>
+          </div>
+          <div class="panel-body">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">
+              绿线拉得越长 = 提速越猛：40 卡 <code>Qwen2.5-72B</code> 从 55.8s 暴降至 2.12s（26.3×）；32 卡 <code>DeepSeek-V4.1 (Mooncake)</code> 压低 -52.3%。
+            </div>
+            <canvas id="bench-dumbbell" height="260" style="width:100%;display:block;"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">🧪 16 卡在线缩容 E2E 四臂实测矩阵（含 Layerwise 加速）</div>
+            <span class="tag em">方案二 100% 零报错</span>
+          </div>
+          <div class="panel-body" id="bench-e2e-matrix"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- §2 · 2U PHYSICAL ASCEND 910B3 SERVER-RACK BLADE COCKPIT -->
+    <section id="b-sec2" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--emerald)">SECTION 02 · PHYSICAL 2U ASCEND 910B3 BLADE COCKPIT</div>
+          <h2 class="sec-title">§2 · 2U 物理机柜刀片控制台（179.178.2.3 &amp; 179.180.3.3 实时流 / 录屏驱动）</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button id="live-sim-btn" class="btn emerald sm" onclick="toggleLiveMirror()">▶ 用真实实测流驱动刀片机柜</button>
+          <button id="live-sse-btn" class="btn sm" onclick="connectRealSse()">🔌 连接本地实时 SSE</button>
+          <button id="live-rec-btn" class="btn crimson sm" onclick="toggleLiveRecord()" style="display:none;">⏺ 开始录制</button>
+        </div>
+      </div>
+
+      <div class="metaphor-strip">
+        💡 <b>怎么看物理机柜：</b>左边机箱 = <code>179.178.2.3</code> 上的 4 张昇腾 910B3（<code>u0~u3</code>），右边机箱 = <code>179.180.3.3</code> 上的 4 张卡（<code>u4~u7</code>）。每张刀片上的 <b>AICore 算力、HBM 显存、电表功耗(W)、温度(°C)</b> 都来自真机 <code>npu-smi</code>；变<b>橙/绿亮框</b>说明此刻正满载狂算！
+      </div>
+
+      <div class="transport-dock" style="margin-bottom:12px;">
+        <span class="mono" style="font-size:11.5px;color:var(--text-muted)">目标集群：</span>
+        <input id="cfg-head-ip" class="live-input" value="179.178.2.3" style="width:120px" />
+        <input id="cfg-agents" class="live-input" value="http://179.178.2.3:19101/npu,http://179.180.3.3:19101/npu" style="width:340px" />
+        <select id="live-mirror-src" class="live-input" onchange="restartLiveMirrorIfRunning()">
+          <option value="deepseek-v2-lite|arm_b_ttft_clock">实测录屏源: DeepSeek-V2-Lite · D11 双时钟</option>
+          <option value="deepseek-v2-lite|arm_a_unified">实测录屏源: DeepSeek-V2-Lite · 老算法 unified</option>
+          <option value="qwen3-30b-a3b|arm_b_ttft_clock">实测录屏源: Qwen3-30B-A3B · D11 双时钟</option>
+          <option value="qwen3-30b-a3b|arm_a_unified">实测录屏源: Qwen3-30B-A3B · 老算法 unified</option>
+        </select>
+        <span id="live-status-text" class="mono" style="color:var(--cyan);margin-left:auto;font-size:11.5px;">待机 · 展示实测高负载帧</span>
+      </div>
+
+      <div class="rack-grid" id="live-racks"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">📟 实时 Coordinator 路由 &amp; npu-smi 串口流</div>
+          <span id="live-clock-readout" class="mono" style="font-size:11.5px;color:var(--amber)">实测快照 t = 28.65 s</span>
+        </div>
+        <div class="panel-body">
+          <div class="serial-tape" id="live-console" style="height:210px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- §3 · FULL SEARCHABLE AUDIT TABLE -->
+    <section id="b-sec3" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--cyan)">SECTION 03 · FULL AUDIT LEDGER</div>
+          <h2 class="sec-title">§3 · 全量真机实测审计台账（支持按模型 / 后端筛选）</h2>
+        </div>
+        <input id="bench-filter" class="live-input" placeholder="筛选模型或实验名 (如 72B / Mooncake / 32B)..." oninput="renderBenchTable()" />
+      </div>
+      <div class="panel">
+        <div class="panel-body" style="overflow-x:auto;">
+          <table class="data-table" id="bench-audit-table"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="benchmarks.js"></script>
+</body>
+</html>

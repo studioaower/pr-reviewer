@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KV 池化与调度 5 大真实生产事故黑匣子 · 零点击全案取证页</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="obs-header">
+    <div class="obs-header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" style="color:var(--crimson);border-color:rgba(244,63,94,0.45);">5×</div>
+        <div>
+          <div class="brand-title">
+            5 大真实生产事故黑匣子 · 全案取证演示页
+            <span class="live-pill"><span class="dot"></span> 全部昇腾 910B3 真机抓包复现</span>
+          </div>
+          <div class="brand-sub">所属专题：L2 DRAM 亲和断链、ZMQ 乱序、热点雪崩、带宽倒挂与容量规划震荡</div>
+        </div>
+      </div>
+      <nav class="crumb-nav">
+        <a class="crumb-link home" href="../../">← 返回专题索引首页</a>
+        <a class="crumb-link" href="../l2-dram-pdu-kv-affinity/">📖 L2 DRAM 10-Bug 根治</a>
+        <a class="crumb-link" href="../repo-bug-optimization-audit/">📖 14 项源码审计白皮书</a>
+        <a class="crumb-link" href="../kv-pool-nextgen-optimizations-and-requirements/">📖 下一代需求白皮书</a>
+        <button class="btn sm" onclick="openAllIncJson()">🧬 原始 JSON</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="obs-main">
+    <section class="story-hero inc-theme">
+      <div class="story-kicker" style="color:var(--crimson)">TOPIC DEMO · 5 PRODUCTION INCIDENTS BLACK-BOX FORENSICS (ZERO-CLICK)</div>
+      <h1 class="story-headline">5 大真实生产事故黑匣子：一页顺着看完 5 桩真机故障，<span class="hl-cr">每案一张专属证据图</span></h1>
+      <p class="story-lead">无需点左侧按钮切换——全部 5 桩昇腾 910B3 真机实抓故障直接按顺序平铺展开，每桩附带专属真机取证图、大白话现场还原、代码根因与已验证修复方案。</p>
+    </section>
+
+    <div class="anchor-toc">
+      <span class="toc-lbl">直达案卷（全部已展开，向下滚动即看）：</span>
+      <a class="toc-pill" href="#case-01">CASE-01 · PR #1622 断流 57%</a>
+      <a class="toc-pill" href="#case-02">CASE-02 · 128 帧 ZMQ 乱序</a>
+      <a class="toc-pill" href="#case-03">CASE-03 · 256× 羊群效应 &amp; 4卡空闲</a>
+      <a class="toc-pill" href="#case-04">CASE-04 · BW_crit 带宽倒挂 (η=-0.64)</a>
+      <a class="toc-pill" href="#case-05">CASE-05 · CapacityPlanner 545% 震荡</a>
+    </div>
+
+    <!-- ALL 5 INCIDENTS RENDERED VERTICALLY WITH ZERO CLICKS! -->
+    <div id="incidents-mount"></div>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="incidents.js"></script>
+</body>
+</html>

@@ -60,7 +60,7 @@
     "pr_number": "Live Studio",
     "badge_text": "★ 交互式实时监控 & 倍速回放指挥台 · 双时钟 A/B · 逐请求缓存命中 · NPU 算力显存 · PR #1622 迁移剧场",
     "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
-    "title": "Motor KV Observatory · 双时钟 Perfetto 泳道 × PR #1622 迁移解剖 × 5大事故黑匣子 × 物理机柜实时监控",
+    "title": "D11 双虚拟时钟物理 TTFT 预测路由 · 零点击一页到底交互演示（含独立分表与视频旁白）",
     "date": "2026-12-15",
     "verdict": "Interactive Replay Cockpit (0.25×~50× 变速 · 2模型实机双时钟A/B · 9迁移剧场 · 5故障复现)",
     "verdict_type": "approved",
@@ -72,7 +72,7 @@
     "requests_total": 160,
     "hbm_tb": 1.0,
     "scale_summary": "支持 0.25×~50× 变速回放、时间轴拖动、单步透视全 8 候选双时钟与 HBM/L2 命中分层、同步 500ms 真实 AICore/HBM 曲线、9 组 PR #1622 迁移实时动画与 5 大线上故障复现",
-    "summary": "彻底革新 5 大专属场景交互台：01 Perfetto 毫秒泳道+同轴 npu-smi 示波器 (188.9W/100%真卡)、02 PR #1622 物理内存罐+14条真实 -3106 断流解剖、03 5大事故一案一图黑匣子、04 12~40卡哑铃飞跃/镜像实测墙、05 2U刀片机柜实时流与原始 JSON 下载验证。",
+    "summary": "一页到底零点击精讲：§1 单独看老算法 → §2 单独看新算法 D11 → §3 双图同轴大对决与独立上下分表 → §4 4大异常排雷与修复方案 → §5 新老优缺点与 5 维模型物理基因对比。",
     "report_path": "./reports/motor-dual-clock-live-replay/",
     "pdf_path": "./reports/kv-pool-nextgen-optimizations-and-requirements/kv_pool_nextgen_exploration_report.pdf",
     "remediation_anchor": "./reports/motor-dual-clock-live-replay/#view-migration",
@@ -104,6 +104,42 @@
       "5大故障 + 批量图库"
     ],
     "category": "pr"
+  },
+  {
+    "id": "kv-fleet-benchmarks-demo",
+    "category": "demo",
+    "repo": "KV Conductor + MemCache/Mooncake",
+    "pr_number": "12–40 NPU",
+    "title": "12–40 卡多模型实测全景墙 & 2U 昇腾 910B3 物理机柜刀片监控台",
+    "date": "2026-12-15",
+    "verdict": "最高提速 26.3× · 实时机柜流",
+    "verdict_type": "approved",
+    "report_path": "./reports/kv-fleet-benchmarks-demo/",
+    "summary": "12~40 卡 Warm TTFT 哑铃飞跃图、16 卡 E2E 四臂矩阵、2U 物理机柜实测流驱动与本地 SSE 录制、全量可筛选台账。"
+  },
+  {
+    "id": "kv-incidents-forensics-demo",
+    "category": "demo",
+    "repo": "MindIE-Motor + kv-conductor",
+    "pr_number": "5 Incidents",
+    "title": "KV 池化与调度 5 大真实生产事故黑匣子（零点击全案取证页）",
+    "date": "2026-12-15",
+    "verdict": "5 大真机事故全抓包复现与修复",
+    "verdict_type": "changes",
+    "report_path": "./reports/kv-incidents-forensics-demo/",
+    "summary": "零点击一页全览：-3106 缩容雪崩、128 帧 ZMQ 乱序、256× 羊群效应、host_tcp 带宽倒挂 (η=-0.64) 与 CapacityPlanner 545% 震荡。"
+  },
+  {
+    "id": "pr1622-migration-demo",
+    "category": "demo",
+    "repo": "Ascend/MindIE-Motor + memcache",
+    "pr_number": "PR #1622 Demo",
+    "title": "PR #1622 缓存池缩容迁移 · 物理 3 池内存罐动画与 14 条 -3106 断流解剖",
+    "date": "2026-12-15",
+    "verdict": "方案二 14/14 零中断 · 0.00 GiB 溢出",
+    "verdict_type": "approved",
+    "report_path": "./reports/pr1622-migration-demo/",
+    "summary": "9 组真机缩容迁移物理水箱动画 + 14 条在线断流胶囊与甘特图 + 5 模型双面镜像图 + D-N03 三水位水尺。"
   },
   {
     "id": "kv-pool-nextgen-optimizations-and-requirements",

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PR #1622 KV 缓存池缩容迁移 · 物理内存罐动画与 14 条断流解剖</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="obs-header">
+    <div class="obs-header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" style="color:var(--amber);border-color:rgba(245,158,11,0.45);">1622</div>
+        <div>
+          <div class="brand-title">
+            PR #1622 缓存池缩容迁移 · 交互演示页
+            <span class="live-pill"><span class="dot"></span> 5 模型 192 GiB + 16 卡在线缩容实测</span>
+          </div>
+          <div class="brand-sub">所属专题：PR #1622 + #1847 方案二（保热弃冷自治排空 vs 原版冷热全搬）</div>
+        </div>
+      </div>
+      <nav class="crumb-nav">
+        <a class="crumb-link home" href="../../">← 返回专题索引首页</a>
+        <a class="crumb-link" href="../mindie-motor-pr-1622-scheme2/">📖 方案二完整白皮书</a>
+        <a class="crumb-link" href="../mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf" target="_blank">📄 下载方案二 PDF</a>
+        <a class="crumb-link" href="../mindie-motor-pr-1622/">📖 方案三 24卡报告</a>
+        <button class="btn sm" onclick="openMigRawJson()">🧬 原始 JSON</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="obs-main">
+    <section class="story-hero mig-theme">
+      <div class="story-kicker" style="color:var(--amber)">TOPIC DEMO · PR #1622 + #1847 AUTONOMOUS KV POOL MIGRATION</div>
+      <h1 id="m-headline" class="story-headline">PR #1622 缩容缓存池迁移：原版 57% 断流 &amp; 跨超节点溢出 vs 方案二零溢出提速 2×</h1>
+      <p id="m-lead" class="story-lead"></p>
+      <div class="mig-selector-grid" id="m-selector"></div>
+    </section>
+
+    <div class="anchor-toc">
+      <span class="toc-lbl">本页顺着往下看：</span>
+      <a class="toc-pill" href="#m-sec1">§1 物理 3 池内存罐排空动画</a>
+      <a class="toc-pill" href="#m-sec2">§2 14 条在线缩容真实请求断流解剖</a>
+      <a class="toc-pill" href="#m-sec3">§3 5 模型双面镜像图 &amp; 并发/水位水尺</a>
+    </div>
+
+    <!-- §1 · PHYSICAL 3-POOL DRAM TANK CUTAWAY -->
+    <section id="m-sec1" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--amber)">SECTION 01 · PHYSICAL 3-POOL DRAM TANK DRAIN</div>
+          <h2 class="sec-title">§1 · 物理 3 池内存罐实时排空动画（原 PR #1622 vs 方案二 DaemonSet）</h2>
+        </div>
+        <span class="tag am">9 组真实昇腾缩容实测自由切换</span>
+      </div>
+
+      <div class="metaphor-strip">
+        💡 <b>10 秒听懂“缓存迁移”在干嘛：</b>把每台服务器的内存池想象成 <b>64 GiB 的水箱</b>。现在 <code>rank-1</code> 服务器要下线缩容，得把里面存着的大模型对话记忆倒进同机房邻居 <code>rank-0</code> 水箱。<b>左边老版本</b>不分冷热全往里倒，直接撑爆 64G 红线、沿慢网线溢流到远处机房 <code>rank-2</code>，还把正在跑的 14 个用户掐断 8 个；<b>右边方案二</b>先筛掉没用的冷缓存、只搬热缓存，邻居稳稳装下，<b>0 溢出、0 断流</b>！
+      </div>
+
+      <div class="transport-dock">
+        <button id="m-play-btn" class="btn emerald sm" onclick="toggleMigPlay()">▶ 播放排空搬迁</button>
+        <div class="speed-group" id="m-speed-group">
+          <button class="spd-btn" onclick="setMigSpeed(1)">1× 真实速度</button>
+          <button class="spd-btn active" onclick="setMigSpeed(4)">4× 演示</button>
+          <button class="spd-btn" onclick="setMigSpeed(10)">10× 快进</button>
+        </div>
+        <div class="scrubber-wrap">
+          <input id="m-scrubber" type="range" min="0" max="1000" value="1000" oninput="setMigProgress(+this.value/1000)" />
+          <div class="phase-ruler">
+            <span>t = 0.0s (触发缩容排空)</span>
+            <span id="m-time-label" style="color:var(--amber);font-weight:700">100% 搬迁完成</span>
+            <span id="m-wall-max">57.1s</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mig-stage-dual" id="m-tanks"></div>
+    </section>
+
+    <!-- §2 · 14-REQUEST REAL E2E FAILURE AUTOPSY + GANTT -->
+    <section id="m-sec2" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--crimson)">SECTION 02 · REAL E2E SCALE-IN FAILURE AUTOPSY</div>
+          <h2 class="sec-title">§2 · 在线缩容真实请求逐条解剖（Qwen3-32B 14 条并发：原版 8 条 -3106 挂死 vs 方案二 14/14 零中断）</h2>
+        </div>
+        <span id="m-autopsy-meta" class="tag cr">原 PR 6/14 成功 · 方案二 14/14 全绿</span>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-head">
+          <div class="panel-title">🩸 14 条真实推理请求挂死耗时甘特对比（Qwen3-32B BF16 · 16×910B3）</div>
+          <span class="mono" style="font-size:11px;color:var(--text-muted)">数据源：e2e_m1_qwen3-32b_arm_b_pr1622_reqs.json</span>
+        </div>
+        <div class="panel-body">
+          <canvas id="mig-gantt" height="325" style="width:100%;display:block;border-radius:8px;background:#060910;border:1px solid var(--border-subtle);"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title" id="m-autopsy-title">📦 当前所选场景的逐条请求胶囊 / TP 原子审计（点击胶囊查看原始 JSON）</div>
+        </div>
+        <div class="panel-body" id="m-autopsy-body"></div>
+      </div>
+    </section>
+
+    <!-- §3 · 5-MODEL MIRROR + CONCURRENCY + D-N03 AUTO WATERMARKS -->
+    <section id="m-sec3" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--emerald)">SECTION 03 · 5-MODEL SWEEP &amp; D-N03 AUTO WATERMARKS</div>
+          <h2 class="sec-title">§3 · 5 模型 192 GiB 双面镜像对比 &amp; D-N03 三水位自适应零溢出验证</h2>
+        </div>
+        <span class="tag em">5 模型全系 0.00 GiB 跨超节点溢出</span>
+      </div>
+
+      <div class="bench-grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">🪞 5 模型 192 GiB 排空双面镜像图（左:耗时 · 右:跨超节点溢出）</div>
+          </div>
+          <div class="panel-body">
+            <canvas id="mig-mirror" height="260" style="width:100%;display:block;"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">⚡ 并发度吞吐曲线 (c=4..64) &amp; D-N03 三水位自适应水尺</div>
+          </div>
+          <div class="panel-body">
+            <canvas id="mig-conc-auto" height="260" style="width:100%;display:block;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="migration.js"></script>
+</body>
+</html>
