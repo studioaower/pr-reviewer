@@ -10,6 +10,8 @@ let HAS_LOCAL_API = false;
 // Scene 1 (Perfetto) state
 const P = {
   modelKey: 'deepseek-v2-lite',
+  act: 1, // 1=Old only, 2=New D11 only, 3=Dual compare, 4=Anomalies & fixes, 5=Pros/cons & model diff
+  showTeleprompter: false,
   zoom: 'w1', // 'w1' | 'w2' | 'p3' | 'all' | 'p2' | 'p4'
   showAnnotations: true,
   winStart: 27000,
@@ -97,18 +99,34 @@ async function init() {
   bindPerfettoInteractions();
   window.addEventListener('resize', handleResize);
 
-  // URL deep-link support (?scene=migration&model=qwen3-30b-a3b&case=case4)
+  // URL deep-link support (?scene=perfetto&act=4&model=qwen3-30b-a3b&case=case4)
   const sp = new URLSearchParams(window.location.search);
   const qModel = sp.get('model');
   if (qModel && DATA.ab_models[qModel]) selectAbModel(qModel);
   const qCh = sp.get('ch');
   if (qCh && ['hitrate', 'power', 'aicore', 'hbm', 'temp'].includes(qCh)) setOscChannel(qCh);
+  const qAct = parseInt(sp.get('act') || '1', 10);
+  setPerfettoAct([1, 2, 3, 4, 5].includes(qAct) ? qAct : 1);
+  if (sp.get('script') === '1') {
+    P.showTeleprompter = true;
+    document.getElementById('p-teleprompter').classList.add('open');
+    document.getElementById('p-script-btn').classList.add('active-pill');
+  }
   const qCase = sp.get('case');
   if (qCase && INCIDENT_CASES.some(x => x.id === qCase)) INC.active = qCase;
   const qScene = sp.get('scene');
   if (qScene && ['perfetto', 'migration', 'incidents', 'benchmarks', 'live'].includes(qScene)) {
     switchScene(qScene);
   }
+
+  // Keyboard shortcuts ← / → for effortless video recording act stepping
+  window.addEventListener('keydown', (e) => {
+    if (CURRENT_SCENE !== 'perfetto') return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepPerfettoAct(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepPerfettoAct(-1); }
+  });
 }
 
 function updateEnvBanner() {
@@ -153,9 +171,15 @@ function switchScene(name) {
 function handleResize() {
   if (!DATA) return;
   if (CURRENT_SCENE === 'perfetto') {
-    drawPerfetto();
-    drawOscilloscope();
-    if (P.rightTab === 'rls') drawRlsCanvas();
+    if (P.act <= 3) {
+      drawPerfetto();
+      drawOscilloscope();
+      if (P.rightTab === 'rls') drawRlsCanvas();
+    } else if (P.act === 4) {
+      drawAct4RlsCanvas();
+    } else if (P.act === 5) {
+      drawAct5ModelDiffCanvas();
+    }
   } else if (CURRENT_SCENE === 'incidents') {
     renderIncidentCase(INC.active);
   } else if (CURRENT_SCENE === 'benchmarks') {
@@ -423,9 +447,480 @@ function renderPlainComparison() {
     vB = `🔍 <b>全卡激活 + 诚实暴露问题：</b>D11 唤醒了 <b>${usedB}/8</b> 个实例，但因冷启动带宽先验偏乐观，导致 <b>${badB.length} 条请求</b>溢流到冷卡全量重算（红块 1.1~2.7s），直接证明必须引入 C-N02 在线带宽校准！`;
   }
 
-  document.getElementById('p-plain-compare').innerHTML =
-    renderCard('arm_a_unified', listA, false, `老算法 (unified) · ${waveTitle}`, bA, vA) +
-    renderCard('arm_b_ttft_clock', listB, P.modelKey === 'deepseek-v2-lite', `新算法 D11 (双虚拟时钟) · ${waveTitle}`, bB, vB);
+  const container = document.getElementById('p-plain-compare');
+  const cardA = renderCard('arm_a_unified', listA, false, `老算法 (unified) · ${waveTitle}`, bA, vA);
+  const cardB = renderCard('arm_b_ttft_clock', listB, P.modelKey === 'deepseek-v2-lite', `新算法 D11 (双虚拟时钟) · ${waveTitle}`, bB, vB);
+  if (P.act === 1) {
+    container.className = 'plain-compare single-col';
+    container.innerHTML = cardA;
+  } else if (P.act === 2) {
+    container.className = 'plain-compare single-col';
+    container.innerHTML = cardB;
+  } else {
+    container.className = 'plain-compare';
+    container.innerHTML = cardA + cardB;
+  }
+}
+
+// ============================================================================
+// 5-ACT VIDEO PRESENTATION ENGINE (ACT 1 OLD -> ACT 2 NEW -> ACT 3 DUAL -> ACT 4 ANOMALIES -> ACT 5 SUMMARY)
+// ============================================================================
+function setPerfettoAct(act) {
+  P.act = Math.max(1, Math.min(5, act));
+  document.querySelectorAll('#p-act-stepper .act-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.act) === P.act);
+  });
+
+  if (P.act === 1) P.inspectArm = 'arm_a_unified';
+  else if (P.act === 2) P.inspectArm = 'arm_b_ttft_clock';
+
+  const expEl = document.getElementById('p-algo-explainer');
+  const traceEl = document.getElementById('p-trace-stage');
+  const act4El = document.getElementById('p-act4-stage');
+  const act5El = document.getElementById('p-act5-stage');
+
+  expEl.style.display = (P.act === 1 || P.act === 2) ? 'block' : 'none';
+  traceEl.style.display = (P.act <= 3) ? 'block' : 'none';
+  act4El.style.display = (P.act === 4) ? 'block' : 'none';
+  act5El.style.display = (P.act === 5) ? 'block' : 'none';
+
+  renderTeleprompter();
+  if (P.act === 1 || P.act === 2) renderAlgoExplainer();
+  if (P.act <= 3) {
+    renderAllPerfettoViews();
+  } else if (P.act === 4) {
+    renderAct4Stage();
+  } else if (P.act === 5) {
+    renderAct5Stage();
+  }
+}
+
+function stepPerfettoAct(delta) {
+  const next = P.act + delta;
+  if (next >= 1 && next <= 5) setPerfettoAct(next);
+}
+
+function toggleTeleprompter() {
+  P.showTeleprompter = !P.showTeleprompter;
+  document.getElementById('p-teleprompter').classList.toggle('open', P.showTeleprompter);
+  document.getElementById('p-script-btn').classList.toggle('active-pill', P.showTeleprompter);
+  renderTeleprompter();
+}
+
+function copyTeleprompter() {
+  const txt = document.getElementById('tp-text').textContent || '';
+  navigator.clipboard.writeText(txt);
+}
+
+function renderTeleprompter() {
+  const isDs = P.modelKey === 'deepseek-v2-lite';
+  const scripts = {
+    1: {
+      title: '🎙️ 第 1 幕口播提词 · 只讲老算法 (unified)',
+      text: isDs
+        ? '我们先别急着对比，单独看“老算法 unified”在 8 张昇腾 910B3 显卡上干了什么。想象 8 张卡是 8 位厨师，此刻 16 个用户同时发来几乎一样的 6,900 字长提示词。前 6 个请求一切顺利，全部命中了有 HBM 缓存的 u2 和 u7，首字只要 300 到 460 毫秒。但是到了第 35、36、37 号请求，老算法看到热卡排了一点队就慌了——它只有一把粗略的经验加权尺子，根本算不清“去冷卡跨级拉 L2 缓存到底要等几毫秒”，直接把这 3 个人甩去了手里没缓存的 u6、u5、u4。结果你看到图上瞬间炸出 3 根刺眼的红条，首字延迟直接翻倍飙到 685 到 782 毫秒！'
+        : '我们先单独看“老算法 unified”在 16 卡 Qwen3-30B-A3B 上的表现。因为老算法的缓存亲和分权重太死板，第 1 波 16 个并发涌进来时，它只认手里有缓存的 u2、u3、u5 三个实例，把全部流量死往里砸；你抬头看上面 u0、u1、u4、u6、u7 五行泳道，整整 10 张昇腾显卡在这波突发里完全是空的、0 请求吃白饭，单卡挤兑占比冲到 43.8%！',
+    },
+    2: {
+      title: '🎙️ 第 2 幕口播提词 · 只讲新算法 D11 (双虚拟时钟)',
+      text: isDs
+        ? '现在我们把画面切给新算法——D11 双虚拟时钟。它为什么叫“双时钟”？因为它给每张卡维护了两块精确到毫秒的虚拟表：第一块“算力时钟”算清这张卡前面排队还要算几毫秒；第二块“IO 时钟”算清如果要去 L2 内存池搬缓存，网卡通道还要占几毫秒。两块表一算账，D11 发现：把 16 个人分散留在 4 张有 HBM 缓存的热卡（u0 到 u3）上，哪怕稍微排一下队也只要 300 到 621 毫秒，远比甩去冷卡拉 L2 快！所以你看这张图，整片 16 根横条全绿、0 人踩红坑，卡 u2 的真实硬件功耗丝滑冲到 188.9 瓦！'
+        : '再单独看新算法 D11 双虚拟时钟在 Qwen3-30B 上的真实表现。首先它确实打破了老算法的死板僵局，成功唤醒了全集群 8/8 实例（全部 16 张卡）。但你一定注意到了图上冒出的 10 根红条——别急着说双时钟不好！这是因为我们首版原型把冷启动参数写死成了高速卡的 24 GB/s，误以为把请求甩去冷卡重算只要几十毫秒，实际上 910B3 冷重算要 1.2 到 2.7 秒！这恰恰是我们在第 4 幕要重点解剖的教科书级排雷案例。',
+    },
+    3: {
+      title: '🎙️ 第 3 幕口播提词 · 双图同轴大对决',
+      text: isDs
+        ? '现在把老算法和新算法严格对齐到同一毫秒 X 轴上，上下叠在一起看！上面老算法在 u4/u5/u6 炸出 3 根 782 毫秒红条，下方拆分开的独立命中率图里也清晰标出了 3 颗青色 L2 菱形；下面新算法 D11 整片全绿，同一个 36 号请求从 782 毫秒压到 322 毫秒，单条就省了 460 毫秒，整个 P3 突发阶段 P95 延迟直降 31.9%！底下你还可以切到“峰值功耗”，亲眼看到真机 npu-smi 电表与上方请求严丝合缝。'
+        : '上下同轴一对比，两个算法各自的“命门”一目了然：上面老算法空着 5 行泳道让 10 张卡吃白饭，下面 D11 虽全卡唤醒却因先验带宽猜太高而误甩冷卡。看底下拆分好的两张 KV 命中率图最震撼：上面老算法稳稳一条 87% 绿线，下面 D11 每次误甩冷卡就垂直跌到 0% 红点——真正把问题暴露得干干净净！',
+    },
+    4: {
+      title: '🎙️ 第 4 幕口播提词 · 异常排雷 & 修复方案（双时钟真的不好吗？）',
+      text: '很多人看到 Qwen3-30B 的红条会问：是不是双虚拟时钟算法本身不好？恰恰相反！双时钟的物理建模方向完全正确，真机帮我们抓出了 3 个具体的工程实现坑：第一，冷启动硬件先验 alpha1=0.012 和 bw_h2d=24 GB/s 是按 A3/950 写的，低估了 910B3 冷重算耗时 15 倍；第二，RLS 在线校准虽然采了 60 条样本，但 60 秒内还没越过提交门槛导致没生效；第三，低速 host_tcp 下缺少 BW_crit 临界带宽门控。这三个问题每一个都有明确的工程修复方案：启动单次探针标定 + 5 样本快收敛 RLS + D-N05 带宽门控。',
+    },
+    5: {
+      title: '🎙️ 第 5 幕口播提词 · 优缺点总结 & 为什么不同模型表现差这么大？',
+      text: '最后回答最核心的问题：为什么同样的算法，在 DeepSeek-V2-Lite 上大胜 31.9%，在 Qwen3-30B-A3B 上却翻车？答案藏在两个模型的物理基因里：DeepSeek 用 MLA 架构把 KV 压缩到每 token 只要 30.4 KiB，L2 搬运极划算；而 Qwen3-30B-A3B 是稀疏 MoE，每 token KV 胖了 3.16 倍（96 KiB），算力却只激活 3B 重算极快，导致在 host_tcp 网卡上拉缓存比原地重算还慢（η=-0.64 带宽倒挂），再加上显存 85.6% 几乎满载、L2 命中 0%，只要预测稍微乐观一点就会掉进重算坑。所以生产级最佳实践不是“老算法 vs 裸版 D11”，而是“D11 双时钟 + C-N02 在线校准 + Layerwise 逐层流水”完全体！',
+    },
+  };
+  const sc = scripts[P.act] || scripts[1];
+  document.getElementById('tp-title').textContent = sc.title + '（快捷键 ← / → 切幕）';
+  document.getElementById('tp-text').textContent = sc.text;
+}
+
+function renderAlgoExplainer() {
+  const el = document.getElementById('p-algo-explainer');
+  const isDs = P.modelKey === 'deepseek-v2-lite';
+  if (P.act === 1) {
+    el.innerHTML = `<div class="algo-explainer bad-accent">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <strong style="font-size:15px;color:#fb7185">📖 第 1 幕 · 先把「老算法 (unified)」讲透：它是怎么派单的？为什么会画出下面这张图？</strong>
+        <span class="tag cr">当前仅显示 Arm A（老算法）</span>
+      </div>
+      <div class="algo-grid">
+        <div>
+          <div class="formula-box">
+            <div style="color:#fb7185;font-weight:800;margin-bottom:4px;">老算法 unified 路由打分公式（经验加权，不含真实毫秒）</div>
+            <div>score(卡) = <span style="color:#fbbf24">当前排队 Token 数</span> + <span style="color:#38bdf8">未命中前缀 Token 数 × 经验权重</span></div>
+            <div style="color:#94a3b8;margin-top:6px;">
+              → 选 score 最低的卡。<br/>
+              <b style="color:#fda4af">致命盲区：</b>它把“排队 Token”和“跨级拉 L2 / 重算”硬凑成同一个无量纲分数，<b>根本不知道“在热卡排队”要等 120ms，而“去冷卡拉 L2”要干等 780ms！</b>
+            </div>
+          </div>
+        </div>
+        <div class="step-bullets">
+          ${isDs ? `
+            <div class="step-bullet" onclick="selectReqFromTile('arm_a_unified', 29)">
+              <b style="color:#34d399">① 开局正常 (#29~#34，点击看图)：</b>前 6 个请求到来时，热卡 <code>u2</code>、<code>u7</code> 排队分还很低，老算法顺利派去热卡 HBM，全部 <b>309~462ms 绿条</b>。
+            </div>
+            <div class="step-bullet" onclick="selectReqFromTile('arm_a_unified', 36)">
+              <b style="color:#fb7185">② 突发翻车 (#35/#36/#37，点击定位红条)：</b>第 7~9 个请求一到，热卡排队分一抬头，老算法慌了，误以为去冷卡 <code>u6/u5/u4</code> 分更低，结果被迫跨级拉 L2，瞬间炸出 <b>685 / 782 / 745ms 三根红条</b>！
+            </div>
+            <div class="step-bullet" onclick="setPerfettoAct(2)">
+              <b style="color:#38bdf8">③ 带着疑问看下一幕 →：</b>如果路由器真能提前算出“在热卡排队几毫秒 vs 去冷卡拉缓存几毫秒”，还会犯这个错吗？点我进入 <b>第 2 幕</b>！
+            </div>
+          ` : `
+            <div class="step-bullet" onclick="selectReqFromTile('arm_a_unified', 34)">
+              <b style="color:#34d399">① 热卡死守 (#29~#44)：</b>Qwen3-30B 上老算法只把请求发给已有 HBM 缓存的 <code>u2/u3/u5</code>，所以图上虽然都是绿条（275~697ms），但流量高度集中。
+            </div>
+            <div class="step-bullet" onclick="selectReqFromTile('arm_a_unified', 38)">
+              <b style="color:#fbbf24">② 10 张显卡吃白饭 (看图上 5 行空白)：</b><code>u0/u1/u4/u6/u7</code> 五个实例在本波全程 <b>0 请求</b>！两波合算 <code>u5</code> 独吞 <b>43.8% (14/32)</b> 突发流量，集群算力严重浪费。
+            </div>
+            <div class="step-bullet" onclick="setPerfettoAct(2)">
+              <b style="color:#38bdf8">③ 看下一幕 →：</b>换上 D11 双虚拟时钟后，能否唤醒这些空闲卡？又会踩到什么新坑？点我进入 <b>第 2 幕</b>！
+            </div>
+          `}
+        </div>
+      </div>
+    </div>`;
+  } else if (P.act === 2) {
+    el.innerHTML = `<div class="algo-explainer good-accent">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <strong style="font-size:15px;color:#34d399">📖 第 2 幕 · 再把「新算法 D11 (双虚拟时钟)」讲透：两块表怎么算？为什么会画出下面这张图？</strong>
+        <span class="tag em">当前仅显示 Arm B（D11 双虚拟时钟）</span>
+      </div>
+      <div class="algo-grid">
+        <div>
+          <div class="formula-box">
+            <div style="color:#34d399;font-weight:800;margin-bottom:4px;">D11 双虚拟时钟路由公式（统一换算到真实毫秒 TTFT）</div>
+            <div>🕒 <span style="color:#fbbf24">算力时钟 compute_free_at_ms</span> = 卡上现有排队还要算几毫秒</div>
+            <div>⏱️ <span style="color:#38bdf8">IO 时钟 io_free_at_ms</span> = 从 L2 拉缓存还要占 PCIe/网卡几毫秒</div>
+            <div style="margin-top:4px;">🎯 <b>预测首字耗时</b> = max(算力排队, IO加载) + 新词计算耗时</div>
+            <div style="color:#94a3b8;margin-top:5px;">
+              → 选 <b>预测首字毫秒数最小</b> 的卡，并结合在线 RLS 回调不断校准参数。
+            </div>
+          </div>
+        </div>
+        <div class="step-bullets">
+          ${isDs ? `
+            <div class="step-bullet" onclick="selectReqFromTile('arm_b_ttft_clock', 36)">
+              <b style="color:#34d399">① 精准算账 (#36，点击定位 u0 绿条)：</b>两块表一算：把 #36 派给有 HBM 缓存的热卡 <code>u0</code> 只要 <b>322ms</b>，远快于去冷卡拉 L2！单条直接省下 <b>460ms</b>。
+            </div>
+            <div class="step-bullet" onclick="selectReqFromTile('arm_b_ttft_clock', 40)">
+              <b style="color:#fbbf24">② 16/16 整片全绿 + 188.9W 真机释放：</b>16 个请求均匀落在 <code>u0/u1/u2/u3</code> 四张热卡上，<b>0 人踩红坑</b>，<code>u2</code> 真实硬件功耗从 94W 丝滑飙到 <b>188.9W</b>。
+            </div>
+            <div class="step-bullet" onclick="setPerfettoAct(3)">
+              <b style="color:#38bdf8">③ 下一步：两张图叠在一起看 →</b> 进入 <b>第 3 幕</b>，上下同轴直观看老算法与新算法的毫秒级差距！
+            </div>
+          ` : `
+            <div class="step-bullet" onclick="selectReqFromTile('arm_b_ttft_clock', 35)">
+              <b style="color:#34d399">① 确实唤醒了空闲卡：</b>你看下面 8 行泳道不再大片空白，第 1 波激活 6/8 实例、全阶段激活 <b>8/8 全部实例 (16 张卡)</b>，全流程 P95 也降了 -5.8%。
+            </div>
+            <div class="step-bullet" onclick="selectReqFromTile('arm_b_ttft_clock', 33)">
+              <b style="color:#fb7185">② 为什么冒出 10 根红条 (1.1~2.7s)？：</b>看下方 X-Ray 里的“预测 TTFT”仅 <b>85ms</b>——因为冷启动先验 <code>alpha1=0.012 / bw=24GB/s</code> 严重低估了 910B3 冷重算耗时，误把请求甩去无缓存冷卡！
+            </div>
+            <div class="step-bullet" onclick="setPerfettoAct(4)">
+              <b style="color:#fbbf24">③ 别急，第 4 幕专门给这 10 根红条做手术 →</b> 点我直达 <b>第 4 幕（异常排雷 & 修复方案）</b>！
+            </div>
+          `}
+        </div>
+      </div>
+    </div>`;
+  }
+}
+
+function jumpToAnomaly(modelKey, act, armKey, reqIdx) {
+  if (P.modelKey !== modelKey) selectAbModel(modelKey, true);
+  P.inspectArm = armKey;
+  P.inspectIdx = reqIdx;
+  setPerfettoZoom('w1', true);
+  const arm = getAbBundle().arms[armKey];
+  const r = arm.requests.find(x => x.idx === reqIdx);
+  if (r) P.curT = Math.max(P.winStart, Math.min(P.winEnd, Math.round((r.t0 + r.tf) / 2)));
+  syncPerfettoScrubber();
+  setPerfettoAct(act);
+}
+
+function renderAct4Stage() {
+  const el = document.getElementById('p-act4-stage');
+  const dsB = DATA.ab_models['deepseek-v2-lite'].arms.arm_b_ttft_clock;
+  const qB = DATA.ab_models['qwen3-30b-a3b'].arms.arm_b_ttft_clock;
+  el.innerHTML = `
+    <div class="algo-explainer good-accent" style="margin-bottom:14px;">
+      <div style="font-size:16px;font-weight:800;color:#f8fafc;margin-bottom:6px;">
+        💡 直接回答核心疑问：<span style="color:var(--emerald)">「双虚拟时钟算法并不好吗？」—— 不是算法不好，而是真机揪出了 3 个必须修的冷启动工程坑！</span>
+      </div>
+      <div style="font-size:13px;color:#cbd5e1;line-height:1.65;">
+        在 <b>DeepSeek-V2-Lite</b> 上，双虚拟时钟已经证明了它的核心威力：<b>P3 突发 P95 直降 -31.9% (852.8 → 580.8ms)、0 次冷拉掉坑</b>。而在 <b>Qwen3-30B-A3B</b> 上之所以出现突发 P95 反涨（653.9 → 2,689.1ms），<b>并不是“双虚拟时钟建模思想有错”</b>，而是首版原型把硬件先验写死成了 A3/950 高速卡参数、且 RLS 在线校准尚未生效，导致它把 <code>~1,300ms</code> 的 910B3 冷重算误算成了 <code>~85ms</code>！下面逐一解剖全部 4 处真机异常与对应的代码级修复方案：
+      </div>
+    </div>
+
+    <div class="anomaly-grid">
+      <!-- Anomaly 1 -->
+      <div class="anomaly-card sev-high">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:#fb7185;font-size:13.5px;">异常 ① · 老算法在 DeepSeek 炸出 5 根 685~881ms 红条</strong>
+          <button class="btn sm" onclick="jumpToAnomaly('deepseek-v2-lite', 3, 'arm_a_unified', 36)">🔎 去图上指认 #36</button>
+        </div>
+        <div class="anom-sec"><strong>发生了什么：</strong>第 1 波 <code>#35/#36/#37</code> 和第 2 波 <code>#58/#60</code>，老算法看到热卡排队分上涨，把请求甩给无 HBM 缓存的冷卡跨级拉 L2，首字延迟从 ~400ms 飙到 <b>782~881ms</b>。</div>
+        <div class="anom-sec"><strong>根因定位：</strong><code>unified</code> 只有无量纲经验加权，完全不知道 L2 拉取与热卡排队的真实毫秒比值。</div>
+        <div class="anom-sec fix-box"><strong>✅ 修复状态：已由 D11 双虚拟时钟根治！</strong>DeepSeek-V2-Lite 实测 P3 突发 P95 从 852.8ms 降至 <b>580.8ms (-31.9%)</b>，红条数量 <b>5 → 0</b>。</div>
+      </div>
+
+      <!-- Anomaly 2 -->
+      <div class="anomaly-card sev-high">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:#fb7185;font-size:13.5px;">异常 ② · Qwen3-30B 上 D11 突发 P95 反涨至 2,689ms (核心排雷!)</strong>
+          <button class="btn sm" onclick="jumpToAnomaly('qwen3-30b-a3b', 3, 'arm_b_ttft_clock', 33)">🔎 去图上指认 #33</button>
+        </div>
+        <div class="anom-sec"><strong>发生了什么：</strong>Qwen3-30B 第 1 波里有 <b>10/16 条请求</b>被 D11 派去了无缓存冷卡（命中率掉到 <b>0%</b>），引发 6.9K 全量重算，延迟飙到 <b>1,122~2,721ms</b>。</div>
+        <div class="anom-sec"><strong>根因定位（真机铁证）：</strong>D11 代码里冷启动默认先验写死为 <code>alpha1=0.012 ms/tok</code>、<code>bw_h2d=24 GB/s</code>（A3/950 理想值），再加上本轮 Qwen3-30B 的 <code>L2命中=0%</code>，导致它把实际 <b>~1,300ms</b> 的冷重算错算成 <b>~85ms</b>，误以为甩去冷卡更划算！</div>
+        <div class="anom-sec fix-box"><strong>🛠️ 修复方案（3 步根治）：</strong>① 服务启动时发 1 条 4K 探针自动标定真实 <code>alpha1</code>（910B3 约 <code>0.12 ms/tok</code>，放大 10× 还原真相）；② 引入 <b>D-N05 <code>BW_crit</code> 门控</b>（当 L2=0 或带宽 &lt; 0.447 GB/s 时，按实测重算耗时加权禁止盲目甩离热卡）；③ 开启 <b>Layerwise 逐层异步拉取</b>（实测把 Qwen3-30B L2 恢复延迟压低 <b>-29.0%</b>）。</div>
+      </div>
+
+      <!-- Anomaly 3 -->
+      <div class="anomaly-card sev-warn">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:#fbbf24;font-size:13.5px;">异常 ③ · D11 在线 RLS 采了 58/60 样本却还没修正先验</strong>
+          <span class="tag am">sample_count = 0</span>
+        </div>
+        <div class="anom-sec"><strong>发生了什么：</strong>查看下方真实 RLS 散点图：DeepSeek 采了 <b>${dsB.rls_series.length} 条</b>、Qwen3-30B 采了 <b>${qB.rls_series.length} 条</b>回调，但整个 60 秒测试期内 <code>pred_ttft_ms</code> 始终停在 <b>~30ms</b>，而 <code>actual_ttft_ms</code> 是 <b>330~1,300ms</b>（相差 10× 以上！）。</div>
+        <div class="anom-sec"><strong>根因定位：</strong>RLS 校准器的更新门槛/热身窗口偏长，或未在请求异常偏离时触发快速回退更新，导致短时突发期间一直拿着旧的冷启动先验在派单。</div>
+        <div class="anom-sec fix-box"><strong>🛠️ 修复方案：</strong>① 将 RLS 首次提交门槛降到 <b>前 5~8 条</b>真实回调；② 引入带遗忘因子（λ=0.92）的快速在线估计；③ 将标定好的 <code>(alpha0, alpha1, bw_h2d)</code> 按模型名持久化到配置中心，重启秒级继承、告别冷启动盲飞。</div>
+      </div>
+
+      <!-- Anomaly 4 -->
+      <div class="anomaly-card sev-warn">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:#fbbf24;font-size:13.5px;">异常 ④ · 老算法在 Qwen3-30B 让 4/8 实例 (8张卡) 全程吃白饭</strong>
+          <button class="btn sm" onclick="jumpToAnomaly('qwen3-30b-a3b', 1, 'arm_a_unified', 38)">🔎 去第 1 幕看空泳道</button>
+        </div>
+        <div class="anom-sec"><strong>发生了什么：</strong>虽然老算法在 Qwen3-30B 上“歪打正着”靠死守热卡保住了突发 P95（653.9ms），但它把 <b>43.8% (14/32)</b> 的请求全砸在 <code>u5</code> 上，<code>u0/u1/u4/u7</code> 四台实例（8张卡）全程 0 单，全流程 P95 反而比 D11 更慢（11,115ms vs 10,469ms）！</div>
+        <div class="anom-sec"><strong>根因定位：</strong>高并发长提示词下，老算法前缀命中加分压倒负载惩罚，一旦并发继续拉高（如 100 并发），单卡队列瞬间雪崩至 <b>46.1 秒</b>（详见场景 03 <code>CASE-03</code>）。</div>
+        <div class="anom-sec fix-box"><strong>🛠️ 修复方案：</strong>用 <b>校准后的 D11 双时钟 + N06 热点防羊群软上限</b>：当队列真实排队耗时 &lt; 冷重算耗时时，稳守热卡绝不瞎甩；当队列真超重算耗时时，果断溢流唤醒空闲卡，鱼和熊掌兼得！</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">📈 异常 ③ 真机铁证：双模型 RLS 预测值 (蓝) vs 实测首字延迟 (绿/红) 偏差全貌</div>
+        <span class="tag cr">先验低估 10×~20× → 亟需快收敛校准</span>
+      </div>
+      <div class="panel-body">
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">
+          左边 = DeepSeek-V2-Lite（${dsB.rls_series.length} 条真实回调），右边 = Qwen3-30B-A3B（${qB.rls_series.length} 条真实回调）。一眼就能看出为什么 D11 在 Qwen3-30B 会过度乐观地把请求甩去冷卡：底部那条贴地飞行的蓝线就是它以为的 <code>pred_ttft_ms</code>（仅 10~90ms），而上面是真机实际耗时！
+        </div>
+        <canvas id="act4-rls-canvas" height="240" style="width:100%;display:block;border-radius:8px;background:#060910;border:1px solid var(--border-subtle);"></canvas>
+      </div>
+    </div>
+  `;
+  drawAct4RlsCanvas();
+}
+
+function drawAct4RlsCanvas() {
+  const canvas = document.getElementById('act4-rls-canvas');
+  if (!canvas) return;
+  const { ctx, w, h } = setupHiDpiCanvas(canvas, 240);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#060910'; ctx.fillRect(0, 0, w, h);
+
+  const drawPanel = (ox, pwTot, title, series, actualCol) => {
+    const pad = { l: 50, r: 16, t: 30, b: 26 };
+    const pw = pwTot - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const maxY = 2600;
+    const xOf = (i) => ox + pad.l + (i / Math.max(1, series.length - 1)) * pw;
+    const yOf = (v) => pad.t + ph - (Math.min(maxY, v || 0) / maxY) * ph;
+
+    ctx.fillStyle = '#f1f5f9'; ctx.font = 'bold 11.5px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(title, ox + pad.l, 18);
+
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    [0, 650, 1300, 1950, 2600].forEach(v => {
+      const y = yOf(v);
+      ctx.strokeStyle = 'rgba(148,163,184,0.09)';
+      ctx.beginPath(); ctx.moveTo(ox + pad.l, y); ctx.lineTo(ox + pwTot - pad.r, y); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.textAlign = 'right';
+      ctx.fillText(v + 'ms', ox + pad.l - 6, y + 3);
+    });
+
+    const plot = (key, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      series.forEach((s, i) => {
+        const x = xOf(i), y = yOf(s[key]);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = col;
+      series.forEach((s, i) => {
+        ctx.beginPath(); ctx.arc(xOf(i), yOf(s[key]), 2.5, 0, Math.PI * 2); ctx.fill();
+      });
+    };
+    plot('actual_ttft_ms', actualCol);
+    plot('pred_ttft_ms', '#38bdf8');
+
+    ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = actualCol; ctx.fillText('● 实测 actual_ttft', ox + pad.l + 8, pad.t + 14);
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('● 冷启动预测 pred_ttft (贴地偏低!)', ox + pad.l + 132, pad.t + 14);
+  };
+
+  const dsS = DATA.ab_models['deepseek-v2-lite'].arms.arm_b_ttft_clock.rls_series || [];
+  const qS = DATA.ab_models['qwen3-30b-a3b'].arms.arm_b_ttft_clock.rls_series || [];
+  drawPanel(0, w / 2 - 6, `DeepSeek-V2-Lite (${dsS.length} 样本 · 热卡多未甩坑)`, dsS, '#10b981');
+  ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+  ctx.beginPath(); ctx.moveTo(w / 2, 12); ctx.lineTo(w / 2, h - 12); ctx.stroke();
+  drawPanel(w / 2 + 6, w / 2 - 6, `Qwen3-30B-A3B (${qS.length} 样本 · 偏低先验引发冷卡重算飙高)`, qS, '#f43f5e');
+}
+
+function renderAct5Stage() {
+  const el = document.getElementById('p-act5-stage');
+  el.innerHTML = `
+    <div class="diff-bars-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">🧬 为什么同样的算法，在两个模型上表现天差地别？（5 维物理基因对比）</div>
+          <span class="tag vi">100% 真机参数</span>
+        </div>
+        <div class="panel-body">
+          <canvas id="act5-model-diff-canvas" height="295" style="width:100%;display:block;border-radius:8px;background:#060910;border:1px solid var(--border-subtle);"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">🧭 三类大模型架构的 KV 调度黄金规律</div>
+          <span class="tag cy">一页记住选型</span>
+        </div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="anom-sec fix-box">
+            <strong>① MLA 极致压缩型（如 DeepSeek-V2 / V3 / V4.1）：</strong><br/>
+            每 token KV 仅 <b>30.4 KiB</b>，临界带宽只要 <b>0.114 GB/s</b>，连普通 TCP 拉 L2 都有正收益（η=+0.58~+0.91）。<b>D11 双虚拟时钟 + MemCache/Mooncake 如鱼得水，突发 P95 直接砍掉 31.9%！</b>
+          </div>
+          <div class="anom-sec" style="border-color:rgba(245,158,11,0.42);background:rgba(245,158,11,0.06);">
+            <strong>② 稀疏 MoE + 大 KV 型（如 Qwen3-30B-A3B）：</strong><br/>
+            仅激活 3B 参数（8K 重算仅 <b>838ms</b>），但 KV 胖了 <b>3.16×（96 KiB/tok）</b>，临界带宽飙到 <b>0.447 GB/s</b>，普通 TCP 整块拉缓存 <b>η=-0.64 直接倒挂</b>！且显存 85.6% 几乎满载。<b>必须搭配“在线带宽校准 + Layerwise 逐层流水”或高速 RDMA/A5 UB 互联！</b>
+          </div>
+          <div class="anom-sec" style="border-color:rgba(56,189,248,0.38);background:rgba(56,189,248,0.06);">
+            <strong>③ 超大稠密型（如 Qwen3-32B / Qwen2.5-72B）：</strong><br/>
+            本地重算极慢（2,000~2,950ms），一旦命中 KV 缓存收益高达 <b>26.3×（55.8s → 2.1s）</b>；但单块 KV 高达 10~40 MiB，缩容迁移必须用 <b>PR #1622 方案二（保热弃冷 + DaemonSet）</b>，否则会触发 57% <code>-3106</code> 断流雪崩！
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">⚖️ 新老算法全面优缺点 &amp; 生产落地演进路线</div>
+        <span class="tag em">推荐最终形态：校准完全体 D11 + C-N02 + Layerwise</span>
+      </div>
+      <div class="panel-body" style="overflow-x:auto;">
+        <table class="data-table procon-table">
+          <thead>
+            <tr>
+              <th style="width:15%">对比维度</th>
+              <th style="width:27%;color:#fb7185">老算法 (unified 经验加权)</th>
+              <th style="width:28%;color:#fbbf24">当前原型 D11 (双时钟 · 固定冷启动先验)</th>
+              <th style="width:30%;color:#34d399">★ 生产完全体 (D11 + C-N02 快校准 + D-N05 门控 + Layerwise)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b style="color:#f8fafc">核心优点</b></td>
+              <td>实现极简、零硬件标定依赖；在低并发且缓存命中稳态时不容易乱甩单。</td>
+              <td>物理建模直击本质，DeepSeek 突发 P95 <b>-31.9%</b>；彻底打破僵化偏斜，Qwen3-30B 唤醒全部 <b>8/8 实例</b>、总 P95 降 <b>-5.8%</b>。</td>
+              <td><b>鱼和熊掌兼得：</b>既有毫秒级物理精准调度、唤醒全卡，又绝不在低速网络/冷卡上误判倒挂，全模型正收益。</td>
+            </tr>
+            <tr>
+              <td><b style="color:#f8fafc">核心缺点 / 风险</b></td>
+              <td>① 看不清 L2 拉取毫秒成本（DeepSeek 炸出 5 根 782~881ms 红条）；② 极端偏斜让 4~7 张卡吃白饭，高并发雪崩至 46 秒。</td>
+              <td>① 冷启动先验按 A3/950 写死，在 910B3 + 稀疏 MoE 上低估重算耗时；② RLS 60s 内未及时更新。</td>
+              <td>需要启动时 1 次 4K 探针标定（耗时 &lt;2 秒）及客户端开启 Layerwise 逐层流水。</td>
+            </tr>
+            <tr>
+              <td><b style="color:#f8fafc">突发抗挤兑能力</b></td>
+              <td><span class="tag cr">弱</span> 单卡挤兑高达 37.5% ~ 43.8%（极限 100%）</td>
+              <td><span class="tag em">强</span> 单卡最高挤兑稳压在 <b>25.0%</b>，全卡激活</td>
+              <td><span class="tag em">极强</span> 双时钟 + N06 软上限，热点均衡且零冷重算反噬</td>
+            </tr>
+            <tr>
+              <td><b style="color:#f8fafc">不同模型适配度</b></td>
+              <td>需针对每个模型人工调参，换模型权重就失效。</td>
+              <td>MLA 压缩模型大胜；大 KV + 低速 TCP 稀疏 MoE 易受先验误差反噬。</td>
+              <td><b>全模型自适应：</b>自动识别 MLA / 稀疏 MoE / 稠密大模型及 TCP / RDMA / A5 UB 链路带宽。</td>
+            </tr>
+            <tr>
+              <td><b style="color:#f8fafc">上线建议</b></td>
+              <td>仅作兜底基线或极低并发单机部署。</td>
+              <td>适合 MLA 模型（DeepSeek 系列）与 RDMA/UB 高速互联集群。</td>
+              <td><b>全集群生产首选方案</b>（配合 PR #1622 方案二缩容零中断）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  drawAct5ModelDiffCanvas();
+}
+
+function drawAct5ModelDiffCanvas() {
+  const canvas = document.getElementById('act5-model-diff-canvas');
+  if (!canvas) return;
+  const { ctx, w, h } = setupHiDpiCanvas(canvas, 295);
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#060910'; ctx.fillRect(0, 0, w, h);
+
+  const dims = [
+    { name: '每 Token KV 体积', ds: 30.4, qw: 96.0, max: 110, dsTxt: '30.4 KiB (MLA超省)', qwTxt: '96.0 KiB (胖 3.16×!)', badQw: true },
+    { name: '8K 本地重算耗时', ds: 2085, qw: 838, max: 2400, dsTxt: '2,085 ms (重算慢→缓存值钱)', qwTxt: '838 ms (重算极快→易倒挂)', badQw: false },
+    { name: '临界带宽 BW_crit', ds: 0.114, qw: 0.447, max: 0.55, dsTxt: '0.114 GB/s (TCP轻松受益)', qwTxt: '0.447 GB/s (TCP下 η=-0.64!)', badQw: true },
+    { name: '实测 HBM 显存水位', ds: 69.4, qw: 85.6, max: 100, dsTxt: '69.4% (余 19 GiB 存KV)', qwTxt: '85.6% (仅余 9 GiB 极紧!)', badQw: true },
+    { name: '实测 L2 池命中占比', ds: 66.0, qw: 0.0, max: 100, dsTxt: '66.0% (L2 有效兜底)', qwTxt: '0.0% (离热卡即全量重算!)', badQw: true },
+  ];
+
+  // Top legend
+  ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#10b981'; ctx.fillText('■ DeepSeek-V2-Lite (27L MLA · D11大胜 -31.9%)', 14, 18);
+  ctx.fillStyle = '#f59e0b'; ctx.fillText('■ Qwen3-30B-A3B (48L MoE · 先验敏感)', w * 0.52, 18);
+
+  const leftPad = 128, rightPad = 16, topPad = 32;
+  const plotW = w - leftPad - rightPad;
+  const rowH = (h - topPad - 10) / dims.length;
+
+  dims.forEach((d, i) => {
+    const y = topPad + i * rowH;
+    ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(d.name, leftPad - 12, y + rowH * 0.52);
+
+    // Track backgrounds
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(leftPad, y + 6, plotW, 13);
+    ctx.fillRect(leftPad, y + 23, plotW, 13);
+
+    // DS bar
+    const wDs = Math.max(4, (d.ds / d.max) * plotW * 0.62);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(leftPad, y + 6, wDs, 13);
+    ctx.font = 'bold 10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#a7f3d0';
+    ctx.fillText(d.dsTxt, leftPad + wDs + 7, y + 16);
+
+    // Qwen bar
+    const wQw = Math.max(4, (d.qw / d.max) * plotW * 0.62);
+    ctx.fillStyle = d.badQw ? '#f43f5e' : '#f59e0b';
+    ctx.fillRect(leftPad, y + 23, wQw, 13);
+    ctx.fillStyle = d.badQw ? '#fecdd3' : '#fde68a';
+    ctx.fillText(d.qwTxt, leftPad + wQw + 7, y + 33);
+  });
 }
 
 function selectAbModel(mk, initial) {
@@ -516,15 +1011,21 @@ function selectAbModel(mk, initial) {
     bks.map((bk, i) => `<button class="bk-chip" onclick="jumpBookmark(${i})">${bk.label}</button>`).join('');
   P._bookmarks = bks;
 
-  P.inspectArm = mk === 'deepseek-v2-lite' ? 'arm_a_unified' : 'arm_b_ttft_clock';
+  P.inspectArm = P.act === 2 ? 'arm_b_ttft_clock' : (P.act === 1 ? 'arm_a_unified' : (mk === 'deepseek-v2-lite' ? 'arm_a_unified' : 'arm_b_ttft_clock'));
   P.inspectIdx = mk === 'deepseek-v2-lite' ? 36 : 35;
-  setPerfettoZoom('w1', initial);
-  const rInit = (mk === 'deepseek-v2-lite' ? a : b).requests.find(r => r.idx === P.inspectIdx);
+  setPerfettoZoom('w1', true);
+  const rInit = (P.inspectArm === 'arm_a_unified' ? a : b).requests.find(r => r.idx === P.inspectIdx);
   if (rInit) {
     P.curT = Math.max(P.winStart, Math.min(P.winEnd, Math.round((rInit.t0 + rInit.tf) / 2)));
   }
   syncPerfettoScrubber();
-  renderAllPerfettoViews();
+  if (!initial) {
+    renderTeleprompter();
+    if (P.act === 1 || P.act === 2) renderAlgoExplainer();
+    if (P.act <= 3) renderAllPerfettoViews();
+    else if (P.act === 4) renderAct4Stage();
+    else if (P.act === 5) renderAct5Stage();
+  }
 }
 
 function jumpBookmark(i) {
@@ -539,7 +1040,8 @@ function jumpBookmark(i) {
   P.curT = req ? Math.round((req.t0 + req.tf) / 2) : bk.t;
   P.curT = Math.max(P.winStart, Math.min(P.winEnd, P.curT));
   syncPerfettoScrubber();
-  renderAllPerfettoViews();
+  if (P.act >= 4) setPerfettoAct(3);
+  else renderAllPerfettoViews();
 }
 
 function setPerfettoZoom(mode, silent) {
@@ -613,12 +1115,12 @@ function setOscChannel(ch) {
   if (titleEl && subEl) {
     if (ch === 'hitrate') {
       titleEl.style.color = 'var(--cyan)';
-      titleEl.textContent = '🎯 同轴逐请求 KV Cache 命中率 (%) 示波器';
-      subEl.innerHTML = '每点 = 1条真实请求 · <span style="color:var(--emerald)">● HBM热命中</span> · <span style="color:var(--cyan)">◆ L2跨级拉取</span> · <span style="color:var(--crimson)">● 0% Miss</span> ｜ <span style="color:var(--crimson)">--- 虚线 Arm A</span> vs <span style="color:var(--emerald)">─── 实线 Arm B</span>';
+      titleEl.textContent = '🎯 同轴逐请求 KV Cache 命中率 (%) 独立分表';
+      subEl.innerHTML = '两套方案分表独立画，绝不重叠 · <span style="color:var(--emerald)">● HBM热命中</span> · <span style="color:var(--cyan)">◆ L2跨级拉取</span> · <span style="color:var(--crimson)">● 0% Miss</span>';
     } else {
       titleEl.style.color = 'var(--amber)';
-      titleEl.textContent = '⚡ 同轴 npu-smi 真实物理硬件示波器';
-      subEl.innerHTML = '500ms 宿主机真实采点 · <span style="color:var(--crimson)">--- 虚线 Arm A 老算法</span> vs <span style="color:var(--emerald)">─── 实线 Arm B D11 双时钟</span>';
+      titleEl.textContent = '⚡ 同轴 npu-smi 真实物理硬件分表';
+      subEl.innerHTML = '500ms 宿主机真实采点 · 上下分表独立对照（绝不纠缠重叠）';
     }
   }
   drawOscilloscope();
@@ -692,7 +1194,10 @@ function updateNarrator() {
 
 function drawPerfetto() {
   const canvas = document.getElementById('perfetto-canvas');
-  const { ctx, w, h } = setupHiDpiCanvas(canvas, 504);
+  const singleMode = (P.act === 1 || P.act === 2);
+  const laneH = singleMode ? 35 : 26;
+  const canvasH = singleMode ? (22 + 24 + 8 * laneH + 8) : 504;
+  const { ctx, w, h } = setupHiDpiCanvas(canvas, canvasH);
   const bundle = getAbBundle();
   const armA = bundle.arms.arm_a_unified;
   const armB = bundle.arms.arm_b_ttft_clock;
@@ -728,7 +1233,6 @@ function drawPerfetto() {
   P.hitBoxes = [];
 
   const drawArmBlock = (armKey, arm, topY, title, accent) => {
-    const laneH = 26;
     // Section header strip
     ctx.fillStyle = '#0e1522';
     ctx.fillRect(0, topY, w, 24);
@@ -763,6 +1267,7 @@ function drawPerfetto() {
 
     for (let u = 0; u < 8; u++) {
       const ly = lanesTop + u * laneH;
+      const textY = ly + laneH * 0.58;
       ctx.fillStyle = u % 2 === 0 ? '#080c14' : '#0b101b';
       ctx.fillRect(0, ly, w, laneH);
 
@@ -778,32 +1283,32 @@ function drawPerfetto() {
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillText(`u${u}`, 10, ly + 16);
+      ctx.fillText(`u${u}`, 10, textY);
 
       ctx.font = '10px ui-monospace, Menlo, monospace';
       ctx.fillStyle = '#64748b';
-      ctx.fillText(ipShort, 30, ly + 16);
+      ctx.fillText(ipShort, 30, textY);
 
       if (c) {
         const aiCol = c.aic >= 40 ? '#f59e0b' : (c.aic > 0 ? '#34d399' : '#475569');
         ctx.fillStyle = aiCol;
         ctx.textAlign = 'right';
-        ctx.fillText(`${Math.round(c.aic)}%`, 94, ly + 16);
+        ctx.fillText(`${Math.round(c.aic)}%`, 94, textY);
 
         ctx.fillStyle = c.pw >= 135 ? '#fbbf24' : '#94a3b8';
-        ctx.fillText(`${c.pw.toFixed(0)}W`, 134, ly + 16);
+        ctx.fillText(`${c.pw.toFixed(0)}W`, 134, textY);
 
         ctx.fillStyle = '#64748b';
-        ctx.fillText(`${Math.round(c.tp)}°`, 159, ly + 16);
+        ctx.fillText(`${Math.round(c.tp)}°`, 159, textY);
       }
 
       // Draw lane requests with automatic non-overlapping sub-tracks
       const laneReqs = visReqs.filter(r => instIndexOf(r.sel.id) === u).sort((x, y) => x.t0 - y.t0);
       if (laneReqs.length === 0) {
-        ctx.fillStyle = 'rgba(100,116,139,0.24)';
-        ctx.font = 'italic 10px ui-monospace, Menlo, monospace';
+        ctx.fillStyle = 'rgba(100,116,139,0.28)';
+        ctx.font = 'italic 10.5px ui-monospace, Menlo, monospace';
         ctx.textAlign = 'left';
-        ctx.fillText('— 此时间窗内无请求分配 (空闲) —', leftPad + 10, ly + 16);
+        ctx.fillText('— 此时间窗内无请求分配 (空闲) —', leftPad + 10, textY);
       } else {
         const slotsEnd = [];
         const assigned = laneReqs.map(r => {
@@ -813,8 +1318,10 @@ function drawPerfetto() {
           return { r, s };
         });
         const nSlots = Math.min(3, Math.max(1, slotsEnd.length));
-        const barH = nSlots === 1 ? 17 : (nSlots === 2 ? 10 : 7);
-        const gap = nSlots === 1 ? 4 : 2;
+        const barH = singleMode
+          ? (nSlots === 1 ? 22 : (nSlots === 2 ? 14 : 9.5))
+          : (nSlots === 1 ? 17 : (nSlots === 2 ? 10 : 7));
+        const gap = singleMode ? (nSlots === 1 ? 6 : 2.5) : (nSlots === 1 ? 4 : 2);
 
         for (const { r, s } of assigned) {
           const slot = s % nSlots;
@@ -841,10 +1348,10 @@ function drawPerfetto() {
           // Print real KV hit% + TTFT ms inside bar when wide enough!
           const ttftW = xft - x1;
           const fullW = x2 - x1;
-          if (barH >= 10 && fullW >= 46) {
+          if (barH >= 9.5 && fullW >= 46) {
             const hi = reqHitInfo(r);
             const pctStr = Math.round(hi.pct) + '%';
-            ctx.font = 'bold 9.5px ui-monospace, Menlo, monospace';
+            ctx.font = `bold ${singleMode ? 10 : 9.5}px ui-monospace, Menlo, monospace`;
             ctx.textAlign = 'left';
             let lbl = '';
             let onSolid = false;
@@ -879,8 +1386,14 @@ function drawPerfetto() {
     ctx.stroke();
   };
 
-  drawArmBlock('arm_a_unified', armA, 22, '上 · 老算法 (unified) — 看到热卡排队就慌着乱甩单', '#f43f5e');
-  drawArmBlock('arm_b_ttft_clock', armB, 264, '下 · 新算法 D11 (双虚拟时钟) — 算清“排队 vs 搬缓存”再精准派单', '#10b981');
+  if (P.act === 1) {
+    drawArmBlock('arm_a_unified', armA, 22, '第1幕独显 · 老算法 (unified) — 看到热卡排队就慌着乱甩单', '#f43f5e');
+  } else if (P.act === 2) {
+    drawArmBlock('arm_b_ttft_clock', armB, 22, '第2幕独显 · 新算法 D11 (双虚拟时钟) — 算清“排队 vs 搬缓存”再精准派单', '#10b981');
+  } else {
+    drawArmBlock('arm_a_unified', armA, 22, '上 · 老算法 (unified) — 看到热卡排队就慌着乱甩单', '#f43f5e');
+    drawArmBlock('arm_b_ttft_clock', armB, 264, '下 · 新算法 D11 (双虚拟时钟) — 算清“排队 vs 搬缓存”再精准派单', '#10b981');
+  }
 
   // Synchronized glowing cyan playhead laser
   const px = xOf(P.curT);
@@ -897,7 +1410,7 @@ function drawPerfetto() {
     ctx.fill();
   }
 
-  // DIRECT ON-CANVAS CHINESE CALLOUT BUBBLES + ARROWS (NYT Graphics Style!)
+  // DIRECT ON-CANVAS CHINESE CALLOUT BUBBLES + ARROWS (Adapts cleanly to Act 1 / 2 / 3!)
   if (P.showAnnotations && (P.zoom === 'w1' || P.zoom === 'w2')) {
     const drawCallout = (targetX, targetY, boxX, boxY, lines, borderCol, bgCol, textCol) => {
       ctx.save();
@@ -908,7 +1421,6 @@ function drawPerfetto() {
       const bx = Math.max(leftPad + 8, Math.min(w - bw - 14, boxX));
       const by = Math.max(48, Math.min(h - bh - 6, boxY));
 
-      // Connector elbow + dot from bubble edge to target bar
       const anchorX = targetX < bx ? bx : (targetX > bx + bw ? bx + bw : bx + bw * 0.25);
       const anchorY = targetY < by ? by : (targetY > by + bh ? by + bh : by + bh / 2);
 
@@ -927,7 +1439,6 @@ function drawPerfetto() {
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // Bubble card
       ctx.fillStyle = bgCol;
       ctx.strokeStyle = borderCol;
       ctx.lineWidth = 1.5;
@@ -936,7 +1447,6 @@ function drawPerfetto() {
       ctx.fill();
       ctx.stroke();
 
-      // Bubble text
       ctx.fillStyle = textCol;
       ctx.textAlign = 'left';
       lines.forEach((ln, idx) => {
@@ -947,60 +1457,72 @@ function drawPerfetto() {
     };
 
     const findBox = (armKey, idx) => P.hitBoxes.find(b => b.armKey === armKey && b.req.idx === idx);
+    const showA = (P.act === 1 || P.act === 3);
+    const showB = (P.act === 2 || P.act === 3);
 
     if (P.modelKey === 'deepseek-v2-lite' && P.zoom === 'w1') {
-      const b36a = findBox('arm_a_unified', 36);
-      if (b36a) {
-        drawCallout(
-          b36a.x + Math.min(b36a.w * 0.35, 90), b36a.y + b36a.h / 2,
-          leftPad + plotW * 0.56, 52,
-          ['🚨 看这里！老算法“翻车现场” (#35/#36/#37)', '把这 3 人甩去无 HBM 缓存的冷卡 u4/u5/u6，干等 685~782ms！'],
-          '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
-        );
+      if (showA) {
+        const b36a = findBox('arm_a_unified', 36);
+        if (b36a) {
+          drawCallout(
+            b36a.x + Math.min(b36a.w * 0.35, 90), b36a.y + b36a.h / 2,
+            leftPad + plotW * 0.54, 54,
+            ['🚨 看这里！老算法“翻车现场” (#35/#36/#37)', '把这 3 人甩去无 HBM 缓存的冷卡 u4/u5/u6，干等 685~782ms！'],
+            '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
+          );
+        }
       }
-      const b36b = findBox('arm_b_ttft_clock', 36);
-      if (b36b) {
-        drawCallout(
-          b36b.x + Math.min(b36b.w * 0.25, 65), b36b.y + b36b.h / 2,
-          leftPad + plotW * 0.44, 412,
-          ['✅ 同一个 #36！D11 派去有缓存热卡 u0，只要 322ms（省 460ms！）', '16/16 全部稳在 4 张热卡，0 条红坑；u2 真实功耗蹿到 189W'],
-          '#10b981', 'rgba(6, 26, 20, 0.94)', '#d1fae5'
-        );
+      if (showB) {
+        const b36b = findBox('arm_b_ttft_clock', 36);
+        if (b36b) {
+          drawCallout(
+            b36b.x + Math.min(b36b.w * 0.25, 65), b36b.y + b36b.h / 2,
+            leftPad + plotW * 0.44, P.act === 2 ? 226 : 412,
+            ['✅ 同一个 #36！D11 派去有缓存热卡 u0，只要 322ms（省 460ms！）', '16/16 全部稳在 4 张热卡，0 条红坑；u2 真实功耗蹿到 189W'],
+            '#10b981', 'rgba(6, 26, 20, 0.94)', '#d1fae5'
+          );
+        }
       }
     } else if (P.modelKey === 'deepseek-v2-lite' && P.zoom === 'w2') {
       const badA = P.hitBoxes.find(b => b.armKey === 'arm_a_unified' && reqColorInfo(b.req).isStall);
-      if (badA) {
+      if (showA && badA) {
         drawCallout(
           badA.x + 60, badA.y + badA.h / 2,
-          leftPad + plotW * 0.48, 168,
+          leftPad + plotW * 0.48, P.act === 1 ? 210 : 168,
           [`🚨 第 2 波老算法再次踩坑 (#${badA.req.idx} · ${Math.round(badA.req.ttft)}ms)`, 'u0/u1 又冒出 2 条 853~881ms L2 慢拉红条！'],
           '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
         );
       }
-      const okB = P.hitBoxes.find(b => b.armKey === 'arm_b_ttft_clock' && b.req.idx === (badA ? badA.req.idx : 51));
-      if (okB) {
-        drawCallout(
-          okB.x + 40, okB.y + okB.h / 2,
-          leftPad + plotW * 0.42, 304,
-          ['✅ D11 第 2 波依然 0 红条！', '热前缀稳稳命中 HBM，P3 两波综合 P95 压低 -31.9%'],
-          '#10b981', 'rgba(6, 26, 20, 0.94)', '#d1fae5'
-        );
+      if (showB) {
+        const okB = P.hitBoxes.find(b => b.armKey === 'arm_b_ttft_clock' && b.req.idx === (badA ? badA.req.idx : 51));
+        if (okB) {
+          drawCallout(
+            okB.x + 40, okB.y + okB.h / 2,
+            leftPad + plotW * 0.42, P.act === 2 ? 78 : 304,
+            ['✅ D11 第 2 波依然 0 红条！', '热前缀稳稳命中 HBM，P3 两波综合 P95 压低 -31.9%'],
+            '#10b981', 'rgba(6, 26, 20, 0.94)', '#d1fae5'
+          );
+        }
       }
     } else if (P.modelKey === 'qwen3-30b-a3b' && P.zoom === 'w1') {
-      drawCallout(
-        leftPad + plotW * 0.25, 72,
-        leftPad + plotW * 0.48, 52,
-        ['⚠️ 看上面空行！本波老算法只用 u2/u3/u5 (3/8 实例)', 'u0/u1/u4/u6/u7 五个实例（10张卡）全程 0 请求吃白饭！'],
-        '#f59e0b', 'rgba(30, 20, 8, 0.94)', '#fef3c7'
-      );
-      const badB = P.hitBoxes.find(b => b.armKey === 'arm_b_ttft_clock' && reqColorInfo(b.req).isStall);
-      if (badB) {
+      if (showA) {
         drawCallout(
-          badB.x + 55, badB.y + badB.h / 2,
-          leftPad + plotW * 0.48, 396,
-          [`🔍 诚实暴露真机反噬 (#${badB.req.idx} · ${Math.round(badB.req.ttft)}ms)`, 'D11 唤醒全部 8/8 实例，但默认带宽 24GB/s 猜太高 → 需开在线校准'],
-          '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
+          leftPad + plotW * 0.25, 76,
+          leftPad + plotW * 0.48, 54,
+          ['⚠️ 看上面空行！本波老算法只用 u2/u3/u5 (3/8 实例)', 'u0/u1/u4/u6/u7 五个实例（10张卡）全程 0 请求吃白饭！'],
+          '#f59e0b', 'rgba(30, 20, 8, 0.94)', '#fef3c7'
         );
+      }
+      if (showB) {
+        const badB = P.hitBoxes.find(b => b.armKey === 'arm_b_ttft_clock' && reqColorInfo(b.req).isStall);
+        if (badB) {
+          drawCallout(
+            badB.x + 55, badB.y + badB.h / 2,
+            leftPad + plotW * 0.48, P.act === 2 ? 210 : 396,
+            [`🔍 诚实暴露真机反噬 (#${badB.req.idx} · ${Math.round(badB.req.ttft)}ms)`, 'D11 唤醒全卡，但先验 24GB/s 偏高 → 详见第 4 幕修复方案'],
+            '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
+          );
+        }
       }
     }
   }
@@ -1008,17 +1530,17 @@ function drawPerfetto() {
 
 function drawOscilloscope() {
   const canvas = document.getElementById('osc-canvas');
-  const { ctx, w, h } = setupHiDpiCanvas(canvas, 174);
+  const singleMode = (P.act === 1 || P.act === 2);
+  const subH = singleMode ? 142 : 124;
+  const totalH = singleMode ? subH : (subH * 2 + 8);
+  const { ctx, w, h } = setupHiDpiCanvas(canvas, totalH);
   const bundle = getAbBundle();
   const armA = bundle.arms.arm_a_unified;
   const armB = bundle.arms.arm_b_ttft_clock;
 
   const leftPad = 166;
   const rightPad = 18;
-  const topPad = 16;
-  const botPad = 22;
   const plotW = w - leftPad - rightPad;
-  const plotH = h - topPad - botPad;
   const dur = Math.max(100, P.winEnd - P.winStart);
   const xOf = (t) => leftPad + ((t - P.winStart) / dur) * plotW;
 
@@ -1027,209 +1549,212 @@ function drawOscilloscope() {
   ctx.fillRect(0, 0, w, h);
   P.oscDots = [];
 
-  if (P.oscChannel === 'hitrate') {
-    const yOf = (v) => topPad + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
+  const drawSubChart = (armKey, arm, topY, boxH, title, accent, fillAlpha) => {
+    const hdrH = 22;
+    const pTop = topY + hdrH + 8;
+    const pBot = topY + boxH - 12;
+    const pH = Math.max(40, pBot - pTop);
 
-    // Horizontal grid 0% / 25% / 50% / 75% / 100%
-    ctx.font = '10px ui-monospace, Menlo, monospace';
-    [0, 25, 50, 75, 100].forEach(v => {
-      const y = yOf(v);
-      ctx.strokeStyle = v === 50 ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.08)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - rightPad, y); ctx.stroke();
-      ctx.fillStyle = '#64748b';
-      ctx.textAlign = 'right';
-      ctx.fillText(v + '%', leftPad - 8, y + 3);
-    });
+    // Sub-chart header bar (makes Arm A vs Arm B 100% unmistakable!)
+    ctx.fillStyle = '#0d1421';
+    ctx.fillRect(0, topY, w, hdrH);
+    ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, topY); ctx.lineTo(w, topY);
+    ctx.moveTo(0, topY + hdrH); ctx.lineTo(w, topY + hdrH);
+    ctx.stroke();
 
-    const latestAt = (arm) => {
-      const list = arm.requests.filter(r => r.t0 <= P.curT);
-      return list.length ? list[list.length - 1] : arm.requests[0];
-    };
-    const winAvg = (arm, hbmOnly) => {
-      const vis = arm.requests.filter(r => r.te >= P.winStart && r.t0 <= P.winEnd);
-      if (!vis.length) return 0;
-      return vis.reduce((s, r) => s + (hbmOnly ? reqHitInfo(r).hbmPct : reqHitInfo(r).pct), 0) / vis.length;
-    };
-
-    const rA = latestAt(armA);
-    const rB = latestAt(armB);
-    const hA = rA ? reqHitInfo(rA) : { pct: 0, tier: 'MISS' };
-    const hB = rB ? reqHitInfo(rB) : { pct: 0, tier: 'MISS' };
-
-    // Left gutter live readout
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.arc(13, topY + hdrH / 2, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif';
-    ctx.fillText('逐请求 KV 命中率', 12, 26);
+    ctx.textAlign = 'left';
+    ctx.fillText(title, 23, topY + 15);
 
-    ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
-    ctx.fillStyle = '#fb7185';
-    ctx.fillText(`A: ${hA.pct.toFixed(1)}% (${hA.tier})`, 12, 47);
-    ctx.fillStyle = '#34d399';
-    ctx.fillText(`B: ${hB.pct.toFixed(1)}% (${hB.tier})`, 12, 65);
+    if (P.oscChannel === 'hitrate') {
+      const yOf = (v) => pBot - (Math.max(0, Math.min(100, v)) / 100) * pH;
+      ctx.font = '9.5px ui-monospace, Menlo, monospace';
+      [0, 50, 100].forEach(v => {
+        const y = yOf(v);
+        ctx.strokeStyle = v === 50 ? 'rgba(148,163,184,0.13)' : 'rgba(148,163,184,0.08)';
+        ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - rightPad, y); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.textAlign = 'right';
+        ctx.fillText(v + '%', leftPad - 8, y + 3);
+      });
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '10px ui-monospace, Menlo, monospace';
-    ctx.fillText(`总命中 A${winAvg(armA,false).toFixed(0)}% B${winAvg(armB,false).toFixed(0)}%`, 12, 92);
-    ctx.fillStyle = '#34d399';
-    ctx.fillText(`纯HBM  A${winAvg(armA,true).toFixed(0)}% B${winAvg(armB,true).toFixed(0)}%`, 12, 108);
-    ctx.fillStyle = '#64748b';
-    ctx.fillText('●HBM  ◆L2  ●Miss', 12, 134);
+      const listUntil = arm.requests.filter(r => r.t0 <= P.curT);
+      const rNow = listUntil.length ? listUntil[listUntil.length - 1] : arm.requests[0];
+      const hNow = rNow ? reqHitInfo(rNow) : { pct: 0, tier: 'MISS' };
+      const visAll = arm.requests.filter(r => r.te >= P.winStart && r.t0 <= P.winEnd);
+      const avgTot = visAll.length ? visAll.reduce((s, r) => s + reqHitInfo(r).pct, 0) / visAll.length : 0;
+      const avgHbm = visAll.length ? visAll.reduce((s, r) => s + reqHitInfo(r).hbmPct, 0) / visAll.length : 0;
+      const l2Cnt = visAll.filter(r => reqHitInfo(r).tier === 'L2').length;
+      const missCnt = visAll.filter(r => reqHitInfo(r).tier === 'MISS').length;
 
-    const plotHitArm = (armKey, arm, lineCol, dashed, yShift) => {
+      // Right summary pill on sub-header
+      ctx.font = 'bold 10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'right';
+      ctx.fillStyle = (l2Cnt > 0 || missCnt > 0) ? '#fbbf24' : '#34d399';
+      ctx.fillText(
+        `窗口总命中 ${avgTot.toFixed(1)}% · 纯HBM ${avgHbm.toFixed(1)}% · L2拉取 ${l2Cnt}次 · Miss ${missCnt}次`,
+        w - 14, topY + 15
+      );
+
+      // Left gutter stats
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11.5px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = accent;
+      ctx.fillText(`${hNow.pct.toFixed(1)}% (${hNow.tier})`, 12, pTop + 16);
+      ctx.font = '10px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`总命中均: ${avgTot.toFixed(1)}%`, 12, pTop + 36);
+      ctx.fillStyle = '#34d399';
+      ctx.fillText(`纯HBM均: ${avgHbm.toFixed(1)}%`, 12, pTop + 52);
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('●HBM ◆L2 ●Miss', 12, pTop + 70);
+
+      // Plot arm's own request hit-rate trajectory
       const vis = arm.requests
         .filter(r => r.t0 >= P.winStart - 2500 && r.t0 <= P.winEnd + 2500)
         .sort((a, b) => a.t0 - b.t0);
-      if (!vis.length) return;
-      const pts = vis.map(r => {
-        const hi = reqHitInfo(r);
-        return { r, hi, x: xOf(r.t0), y: Math.max(topPad + 2, Math.min(topPad + plotH - 2, yOf(hi.pct) + yShift)) };
-      });
+      if (vis.length) {
+        const pts = vis.map(r => {
+          const hi = reqHitInfo(r);
+          return { r, hi, x: xOf(r.t0), y: Math.max(pTop + 2, Math.min(pBot - 2, yOf(hi.pct))) };
+        });
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(leftPad, topPad - 6, plotW, plotH + 12);
-      ctx.clip();
+        ctx.save();
+        ctx.beginPath(); ctx.rect(leftPad, pTop - 6, plotW, pH + 12); ctx.clip();
 
-      ctx.strokeStyle = lineCol;
-      ctx.lineWidth = dashed ? 1.6 : 2.1;
-      ctx.setLineDash(dashed ? [5, 4] : []);
-      ctx.beginPath();
-      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      for (const p of pts) {
-        const isSel = (P.inspectArm === armKey && P.inspectIdx === p.r.idx);
-        const dotCol = p.hi.tier === 'HBM' ? '#10b981' : (p.hi.tier === 'L2' ? '#38bdf8' : '#f43f5e');
-        ctx.fillStyle = dotCol;
-        if (p.hi.tier === 'L2') {
-          // Highlighted Cyan Diamond marker for L2 MemCache pull!
-          const sz = isSel ? 6.2 : 5.0;
-          ctx.fillStyle = 'rgba(56,189,248,0.28)';
-          ctx.beginPath(); ctx.arc(p.x, p.y, sz + 3, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y - sz); ctx.lineTo(p.x + sz, p.y);
-          ctx.lineTo(p.x, p.y + sz); ctx.lineTo(p.x - sz, p.y);
-          ctx.closePath(); ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, isSel ? 4.8 : 3.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        if (isSel) {
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
-        }
-        if (p.x >= leftPad && p.x <= w - rightPad) {
-          P.oscDots.push({ kind: 'req', armKey, req: p.r, hi: p.hi, x: p.x, y: p.y });
-        }
-      }
-      ctx.restore();
-    };
-
-    plotHitArm('arm_a_unified', armA, '#f43f5e', true, -2);
-    plotHitArm('arm_b_ttft_clock', armB, '#10b981', false, 2);
-  } else {
-    const chCfg = {
-      power: { unit: 'W', label: '单卡峰值功耗', min: 80, max: 215, extract: (f) => Math.max(...f.c.map(x => x.pw)) },
-      aicore: { unit: '%', label: '峰值 AICore 算力', min: 0, max: 105, extract: (f) => Math.max(...f.c.map(x => x.aic)) },
-      hbm: { unit: 'GiB', label: '平均 HBM 显存', min: 40, max: 64, extract: (f) => (f.c.reduce((s, x) => s + x.hm, 0) / f.c.length) / 1024 },
-      temp: { unit: '°C', label: '芯片最高温度', min: 34, max: 60, extract: (f) => Math.max(...f.c.map(x => x.tp)) },
-    }[P.oscChannel];
-
-    const yOf = (v) => topPad + plotH - ((Math.max(chCfg.min, Math.min(chCfg.max, v)) - chCfg.min) / (chCfg.max - chCfg.min)) * plotH;
-
-    // Horizontal grid + Y labels
-    ctx.font = '10px ui-monospace, Menlo, monospace';
-    for (let i = 0; i <= 3; i++) {
-      const v = chCfg.min + ((chCfg.max - chCfg.min) * i) / 3;
-      const y = yOf(v);
-      ctx.strokeStyle = 'rgba(148,163,184,0.09)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - rightPad, y); ctx.stroke();
-
-      ctx.fillStyle = '#64748b';
-      ctx.textAlign = 'right';
-      ctx.fillText(v.toFixed(0) + chCfg.unit, leftPad - 8, y + 3);
-    }
-
-    // Left legend inside gutter
-    const fA = sampleNpuFrame(armA, P.curT);
-    const fB = sampleNpuFrame(armB, P.curT);
-    const vA = fA ? chCfg.extract(fA) : 0;
-    const vB = fB ? chCfg.extract(fB) : 0;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif';
-    ctx.fillText(chCfg.label, 12, 34);
-    ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
-    ctx.fillStyle = '#fb7185';
-    ctx.fillText(`Arm A: ${vA.toFixed(1)} ${chCfg.unit}`, 12, 62);
-    ctx.fillStyle = '#34d399';
-    ctx.fillText(`Arm B: ${vB.toFixed(1)} ${chCfg.unit}`, 12, 82);
-    ctx.fillStyle = '#64748b';
-    ctx.font = '10px ui-monospace, Menlo, monospace';
-    ctx.fillText('实时对齐 npu-smi', 12, 108);
-    ctx.fillText('179.178.2.3 & .3.3', 12, 124);
-
-    // Plot waveforms
-    const plotSeries = (armKey, arm, color, dashed, fillAlpha) => {
-      const pts = (arm.npu || [])
-        .filter(f => f.t >= P.winStart - 1600 && f.t <= P.winEnd + 1600)
-        .map(f => ({ f, x: xOf(f.t), y: yOf(chCfg.extract(f)), v: chCfg.extract(f) }));
-      if (pts.length < 2) return;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(leftPad, topPad - 4, plotW, plotH + 8);
-      ctx.clip();
-
-      if (fillAlpha) {
+        // Subtle area fill under this arm's curve
         ctx.beginPath();
-        ctx.moveTo(pts[0].x, topPad + plotH);
+        ctx.moveTo(pts[0].x, pBot);
         pts.forEach(p => ctx.lineTo(p.x, p.y));
-        ctx.lineTo(pts[pts.length - 1].x, topPad + plotH);
+        ctx.lineTo(pts[pts.length - 1].x, pBot);
         ctx.closePath();
         ctx.fillStyle = fillAlpha;
         ctx.fill();
-      }
 
-      ctx.strokeStyle = color;
-      ctx.lineWidth = dashed ? 1.8 : 2.2;
-      ctx.setLineDash(dashed ? [5, 4] : []);
-      ctx.beginPath();
-      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = color;
-      for (const p of pts) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        if (p.x >= leftPad && p.x <= w - rightPad) {
-          P.oscDots.push({ kind: 'npu', armKey, v: p.v, unit: chCfg.unit, label: chCfg.label, t: p.f.t, x: p.x, y: p.y });
-        }
-      }
-      ctx.restore();
-    };
+        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
 
-    plotSeries('arm_a_unified', armA, '#f43f5e', true, 'rgba(244,63,94,0.07)');
-    plotSeries('arm_b_ttft_clock', armB, '#10b981', false, 'rgba(16,185,129,0.12)');
+        for (const p of pts) {
+          const isSel = (P.inspectArm === armKey && P.inspectIdx === p.r.idx);
+          if (p.hi.tier === 'L2') {
+            const sz = isSel ? 6.5 : 5.2;
+            ctx.fillStyle = 'rgba(56,189,248,0.32)';
+            ctx.beginPath(); ctx.arc(p.x, p.y, sz + 3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y - sz); ctx.lineTo(p.x + sz, p.y);
+            ctx.lineTo(p.x, p.y + sz); ctx.lineTo(p.x - sz, p.y);
+            ctx.closePath(); ctx.fill();
+          } else {
+            ctx.fillStyle = p.hi.tier === 'HBM' ? '#10b981' : '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, isSel ? 5.0 : 3.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (isSel) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke(); }
+          if (p.x >= leftPad && p.x <= w - rightPad) {
+            P.oscDots.push({ kind: 'req', armKey, req: p.r, hi: p.hi, x: p.x, y: p.y });
+          }
+        }
+        ctx.restore();
+      }
+    } else {
+      const chCfg = {
+        power: { unit: 'W', label: '单卡峰值功耗', min: 80, max: 215, extract: (f) => Math.max(...f.c.map(x => x.pw)) },
+        aicore: { unit: '%', label: '峰值 AICore', min: 0, max: 105, extract: (f) => Math.max(...f.c.map(x => x.aic)) },
+        hbm: { unit: 'GiB', label: '平均 HBM 显存', min: 40, max: 64, extract: (f) => (f.c.reduce((s, x) => s + x.hm, 0) / f.c.length) / 1024 },
+        temp: { unit: '°C', label: '最高芯片温度', min: 34, max: 60, extract: (f) => Math.max(...f.c.map(x => x.tp)) },
+      }[P.oscChannel];
+
+      const yOf = (v) => pBot - ((Math.max(chCfg.min, Math.min(chCfg.max, v)) - chCfg.min) / (chCfg.max - chCfg.min)) * pH;
+      ctx.font = '9.5px ui-monospace, Menlo, monospace';
+      for (let i = 0; i <= 2; i++) {
+        const v = chCfg.min + ((chCfg.max - chCfg.min) * i) / 2;
+        const y = yOf(v);
+        ctx.strokeStyle = 'rgba(148,163,184,0.09)';
+        ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - rightPad, y); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.textAlign = 'right';
+        ctx.fillText(v.toFixed(0) + chCfg.unit, leftPad - 8, y + 3);
+      }
+
+      const fNow = sampleNpuFrame(arm, P.curT);
+      const vNow = fNow ? chCfg.extract(fNow) : 0;
+      const pts = (arm.npu || [])
+        .filter(f => f.t >= P.winStart - 1600 && f.t <= P.winEnd + 1600)
+        .map(f => ({ f, x: xOf(f.t), y: yOf(chCfg.extract(f)), v: chCfg.extract(f) }));
+      const vPeak = pts.length ? Math.max(...pts.map(p => p.v)) : vNow;
+
+      ctx.font = 'bold 10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'right';
+      ctx.fillStyle = accent;
+      ctx.fillText(`当前 ${vNow.toFixed(1)} ${chCfg.unit} · 窗口峰值 ${vPeak.toFixed(1)} ${chCfg.unit}`, w - 14, topY + 15);
+
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 12px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = accent;
+      ctx.fillText(`${vNow.toFixed(1)} ${chCfg.unit}`, 12, pTop + 20);
+      ctx.font = '10px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(chCfg.label, 12, pTop + 38);
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('npu-smi 500ms', 12, pTop + 56);
+
+      if (pts.length >= 2) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(leftPad, pTop - 4, plotW, pH + 8); ctx.clip();
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pBot);
+        pts.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, pBot);
+        ctx.closePath();
+        ctx.fillStyle = fillAlpha;
+        ctx.fill();
+
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+
+        ctx.fillStyle = accent;
+        for (const p of pts) {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2); ctx.fill();
+          if (p.x >= leftPad && p.x <= w - rightPad) {
+            P.oscDots.push({ kind: 'npu', armKey, v: p.v, unit: chCfg.unit, label: chCfg.label, t: p.f.t, x: p.x, y: p.y });
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // Gutter vertical separator
+    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(leftPad, topY + hdrH); ctx.lineTo(leftPad, topY + boxH); ctx.stroke();
+  };
+
+  if (P.act === 1) {
+    drawSubChart('arm_a_unified', armA, 0, subH, '老算法 (unified) · 独立示波表', '#f43f5e', 'rgba(244,63,94,0.10)');
+  } else if (P.act === 2) {
+    drawSubChart('arm_b_ttft_clock', armB, 0, subH, '新算法 D11 (双虚拟时钟) · 独立示波表', '#10b981', 'rgba(16,185,129,0.12)');
+  } else {
+    drawSubChart('arm_a_unified', armA, 0, subH, '上表 · 老算法 (unified)', '#f43f5e', 'rgba(244,63,94,0.09)');
+    drawSubChart('arm_b_ttft_clock', armB, subH + 8, subH, '下表 · 新算法 D11 (双虚拟时钟)', '#10b981', 'rgba(16,185,129,0.11)');
   }
 
-  // Vertical gutter separator & laser cursor
-  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(leftPad, 0); ctx.lineTo(leftPad, h); ctx.stroke();
-
+  // Synchronized glowing cyan laser playhead slicing through BOTH sub-charts!
   const px = xOf(P.curT);
   if (px >= leftPad && px <= w - rightPad) {
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h - botPad); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
   }
 }
 

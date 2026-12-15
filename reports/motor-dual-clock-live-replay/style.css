@@ -512,9 +512,221 @@ html, body {
   line-height: 1.55;
 }
 
+/* ============================================================================
+   5-ACT VIDEO PRESENTATION STEPPER & TELEPROMPTER (SCENE 01)
+   ============================================================================ */
+.act-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(135deg, rgba(14, 21, 35, 0.96), rgba(9, 13, 22, 0.98));
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: var(--radius-lg);
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.act-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.act-btn {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: rgba(8, 12, 20, 0.72);
+  color: var(--text-secondary);
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.act-btn .num {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-muted);
+}
+
+.act-btn:hover { border-color: rgba(56, 189, 248, 0.45); color: #f8fafc; }
+.act-btn.active {
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.2), rgba(56, 189, 248, 0.08));
+  border-color: var(--cyan);
+  color: #f8fafc;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.14);
+}
+.act-btn.active .num { background: var(--cyan); color: #04101b; font-weight: 800; }
+
+.act-btn.act-bad.active {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.08));
+  border-color: var(--crimson);
+}
+.act-btn.act-bad.active .num { background: var(--crimson); color: #fff; }
+
+.act-btn.act-good.active {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.08));
+  border-color: var(--emerald);
+}
+.act-btn.act-good.active .num { background: var(--emerald); color: #04140d; }
+
+.act-nav-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Video Voiceover Teleprompter Card */
+.teleprompter {
+  display: none;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.12), rgba(15, 23, 42, 0.94));
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+.teleprompter.open { display: block; }
+
+.teleprompter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  gap: 10px;
+}
+
+.teleprompter-text {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #f1f5f9;
+  margin: 0;
+}
+
+/* Act 1 / Act 2 Algorithm Mechanism Explainer Card */
+.algo-explainer {
+  background: linear-gradient(135deg, rgba(15, 22, 36, 0.96), rgba(9, 13, 22, 0.98));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 15px 18px;
+  margin-bottom: 12px;
+}
+
+.algo-explainer.bad-accent { border-color: rgba(244, 63, 94, 0.45); }
+.algo-explainer.good-accent { border-color: rgba(16, 185, 129, 0.48); }
+
+.algo-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.formula-box {
+  background: #060910;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #e2e8f0;
+  line-height: 1.65;
+}
+
+.step-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.step-bullet {
+  background: rgba(8, 12, 20, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.step-bullet:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.08); }
+
+/* Single-arm compare card spans full width nicely in Act 1 / Act 2 */
+.plain-compare.single-col {
+  grid-template-columns: 1fr;
+}
+.plain-compare.single-col .req-tile-grid {
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+}
+
+/* Act 4 Anomaly Autopsy & Fix Cards */
+.anomaly-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.anomaly-card {
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.96), rgba(9, 13, 22, 0.98));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.anomaly-card.sev-high { border-color: rgba(244, 63, 94, 0.45); }
+.anomaly-card.sev-warn { border-color: rgba(245, 158, 11, 0.45); }
+
+.anom-sec {
+  background: rgba(6, 9, 16, 0.78);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.55;
+}
+.anom-sec strong { color: #f8fafc; }
+.anom-sec.fix-box {
+  border-color: rgba(16, 185, 129, 0.38);
+  background: rgba(16, 185, 129, 0.07);
+}
+
+/* Act 5 Pros/Cons & Model Difference Deck */
+.diff-bars-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.procon-table th, .procon-table td {
+  white-space: normal !important;
+  line-height: 1.55;
+  vertical-align: top;
+  padding: 10px 11px !important;
+  font-family: var(--sans) !important;
+  font-size: 12.5px;
+}
+
 @media (max-width: 1120px) {
   .plain-compare { grid-template-columns: 1fr; }
   .req-tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plain-compare.single-col .req-tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .algo-grid, .anomaly-grid, .diff-bars-grid { grid-template-columns: 1fr; }
 }
 
 .tag {

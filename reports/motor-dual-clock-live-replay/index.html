@@ -102,6 +102,36 @@
         <div class="bookmark-strip" id="p-bookmarks"></div>
       </div>
 
+      <!-- 🎬 5-ACT VIDEO PRESENTATION & STEP-BY-STEP STORY STEPPER -->
+      <div class="act-stepper" id="p-act-stepper">
+        <div class="act-pills">
+          <button class="act-btn act-bad" data-act="1" onclick="setPerfettoAct(1)"><span class="num">第1幕</span>只看老算法 (为什么这样画)</button>
+          <button class="act-btn act-good" data-act="2" onclick="setPerfettoAct(2)"><span class="num">第2幕</span>只看新算法 D11 (两块表原理)</button>
+          <button class="act-btn active" data-act="3" onclick="setPerfettoAct(3)"><span class="num">第3幕</span>双图同轴大对决</button>
+          <button class="act-btn" data-act="4" onclick="setPerfettoAct(4)"><span class="num">第4幕</span>异常排雷 &amp; 修复方案</button>
+          <button class="act-btn" data-act="5" onclick="setPerfettoAct(5)"><span class="num">第5幕</span>优缺点 &amp; 为什么不同模型差这么大</button>
+        </div>
+        <div class="act-nav-ctrl">
+          <button id="p-script-btn" class="btn sm" onclick="toggleTeleprompter()">🎙️ 视频旁白提词</button>
+          <button class="btn sm" onclick="stepPerfettoAct(-1)" title="快捷键 ←">← 上一幕</button>
+          <button class="btn sm primary" onclick="stepPerfettoAct(1)" title="快捷键 →">下一幕 →</button>
+        </div>
+      </div>
+
+      <!-- 🎙️ Toggleable Video Voiceover Teleprompter -->
+      <div class="teleprompter" id="p-teleprompter">
+        <div class="teleprompter-head">
+          <span class="tag vi" id="tp-title">🎙️ 视频解说旁白提词卡（按键盘 ← / → 可边录屏边切幕）</span>
+          <button class="btn sm" onclick="copyTeleprompter()">📋 复制本幕解说词</button>
+        </div>
+        <p class="teleprompter-text" id="tp-text"></p>
+      </div>
+
+      <!-- Act 1 / Act 2 Deep Algorithm Mechanism Explainer -->
+      <div id="p-algo-explainer" style="display:none;"></div>
+
+      <!-- INTERACTIVE TRACE STAGE (Shown in Act 1, Act 2, Act 3) -->
+      <div id="p-trace-stage">
       <!-- 1-SECOND PLAIN-CHINESE VISUAL COMPARISON (NO JARGON!) -->
       <div class="metaphor-strip" id="p-metaphor-strip"></div>
       <div class="plain-compare" id="p-plain-compare"></div>
@@ -171,8 +201,8 @@
         <!-- Synchronized KV Hit-Rate & npu-smi Oscilloscope Header -->
         <div class="osc-header">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <strong id="osc-title" style="color:var(--cyan);font-family:var(--mono)">🎯 同轴逐请求 KV Cache 命中率 (%) 示波器</strong>
-            <span id="osc-sub" style="font-size:11.5px;color:var(--text-muted)">逐请求真实 Prefix Hit · <span style="color:var(--crimson)">--- 虚线 Arm A 老算法</span> vs <span style="color:var(--emerald)">─── 实线 Arm B D11 双时钟</span></span>
+            <strong id="osc-title" style="color:var(--cyan);font-family:var(--mono)">🎯 同轴逐请求 KV Cache 命中率 (%) 独立分表</strong>
+            <span id="osc-sub" style="font-size:11.5px;color:var(--text-muted)">两套方案分表独立画，绝不重叠 · <span style="color:var(--emerald)">● HBM热命中</span> · <span style="color:var(--cyan)">◆ L2跨级拉取</span> · <span style="color:var(--crimson)">● 0% Miss</span></span>
           </div>
           <div class="speed-group" id="osc-chan-group">
             <button class="spd-btn active" data-ch="hitrate" onclick="setOscChannel('hitrate')">🎯 KV 命中率 (%)</button>
@@ -226,6 +256,13 @@
           </div>
         </div>
       </div>
+      </div> <!-- end #p-trace-stage -->
+
+      <!-- ACT 4 · ANOMALY AUTOPSY & REPAIR BLUEPRINT -->
+      <div id="p-act4-stage" style="display:none;"></div>
+
+      <!-- ACT 5 · PROS/CONS & WHY DIFFERENT MODELS BEHAVE SO DIFFERENTLY -->
+      <div id="p-act5-stage" style="display:none;"></div>
     </section>
 
     <!-- ====================================================================
