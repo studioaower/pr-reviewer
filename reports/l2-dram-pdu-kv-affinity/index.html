@@ -610,7 +610,7 @@
     </div>
     <div style="display:flex;align-items:center;gap:12px;">
       <a href="../l2-dram-pdu-kv-affinity-demo/" style="font-size:12px;font-weight:800;color:#0284C7;text-decoration:none;">🎬 打开独立动画演示页 ↗</a>
-      <a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank" style="font-size:12px;font-weight:800;color:var(--emerald);text-decoration:none;">GitCode PR #9 (8afc9413) ↗</a>
+      <a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank" style="font-size:12px;font-weight:800;color:var(--emerald);text-decoration:none;">GitCode PR #9 (4dfd7dab) ↗</a>
     </div>
   </div>
 </header>
@@ -620,13 +620,13 @@
     <div class="hero-badge">📖 类 PDF 零按钮深度技术白皮书 · 严格「总 — 分 — 总」结构 · 复现 → 主修复 → 深层 Bug 图示拆解 → 全量实测 → 终极总结</div>
     <h1>MindIE-Motor L2 DRAM 共享池 KV 亲和性断链根治：<br>统一 P/D/U 架构 × 10-Bug 深层拆解与多模型大集群实测白皮书</h1>
     <p class="hero-sub">
-      <strong>【总 · 全文核心结论】</strong>针对 PD 分离 + 共享 L2 DRAM 池场景下 <strong>「HBM 命中 410 块，L2 DRAM 池化命中仅 0、1、4」</strong> 的线上故障：我们已在 <strong>7 节点 52 卡与 5 节点 36 卡真机 1:1 复现</strong>出该现象；用零协议侵入的 <strong>统一 P/D/U 注册方案</strong>替代了原 PR #1796 的临时 <code>index_only</code>；并连环定位根治了全量订阅在大集群下暴露的 <strong>8 项深层 Rust / ZeroMQ / 状态机 Bug</strong>，最终在 <strong>4 大模型（34~52 卡）与 64 节点 512-DP</strong> 规模下全部验证通过（单测 <strong>529/529 PASS</strong>）。
+      <strong>【总 · 全文核心结论】</strong>针对 PD 分离 + 共享 L2 DRAM 池场景下 <strong>「HBM 命中 410 块，L2 DRAM 池化命中仅 0、1、4」</strong> 的线上故障：我们已在 <strong>7 节点 52 卡与 5 节点 36 卡真机 1:1 复现</strong>出该现象；用零协议侵入的 <strong>统一 P/D/U 注册方案</strong>替代了原 PR #1796 的临时 <code>index_only</code>；并连环定位根治了全量订阅在大集群下暴露的 <strong>14+ 项深层 Rust / ZeroMQ / 状态机与千卡风暴隐患</strong>，最终在 <strong>4 大模型（34~52 卡）与 64~128 节点（512~1,024 DP）</strong> 规模下全部验证通过（单测 <strong>536/536 PASS</strong>）。
     </p>
     <div class="hero-meta">
-      <span>修复 PR：<a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank">aower/MindIE-Motor PR #9 :: fix/l2-dram-pdu-kv-affinity (7fec035a + 8afc9413)</a></span>
+      <span>修复 PR：<a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank">aower/MindIE-Motor PR #9 :: fix/l2-dram-pdu-kv-affinity (7fec035a + 8afc9413 + 4dfd7dab)</a></span>
       <span>对比基线：<code>upstream/master (e6e3713c)</code> &amp; 原 PR #1796 (<code>index_only</code>)</span>
       <span>实测硬件：<code>179.178.2.3/4/6</code> + <code>179.180.3.2/3</code> (+ 52卡基线 <code>179.180.4.2/4</code>)</span>
-      <span>单测：<strong>Rust 221/221 + Python 313/313 = 534/534 PASS</strong></span>
+      <span>单测：<strong>Rust 222/222 + Python 314/314 = 536/536 PASS</strong></span>
     </div>
 
     <div class="roadmap-strip">
@@ -1935,7 +1935,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
     </table>
   </div>
 
-  <div class="sub-h">5.2 精确代码修改清单（PR #9 · Commits <code>7fec035a</code> + <code>8afc9413</code> · 11 文件） <span class="sub-tag is-cpp">点击直达 GitCode 源码</span></div>
+  <div class="sub-h">5.2 精确代码修改清单（PR #9 · Commits <code>7fec035a</code> + <code>8afc9413</code> + <code>4dfd7dab</code> · 21 文件 <code>+1,019 / -154</code>） <span class="sub-tag is-cpp">点击直达 GitCode 源码</span></div>
   <div class="tbl-wrap">
     <table class="data-tbl">
       <thead>
@@ -1944,11 +1944,12 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
       <tbody>
         <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/api_client/conductor_api_client.py#L28" target="_blank"><code>motor/coordinator/api_client/conductor_api_client.py</code></a> (L28-80, 135-208, 941-955)</td><td class="mono">+26 / -4</td><td>Bug #1 统一 <code>_KVA_ROLES</code>；Bug #3 Decode 命名；Bug #6 重启补注册中心池；Bug #7 空 <code>model_path</code> 回落</td></tr>
         <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/zmq_subscriber.rs#L138" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs</code></a> (L138-285, 366-390, 770-790)</td><td class="mono">+131 / -34</td><td>Bug #4 去掉 <code>DONTWAIT</code>；Bug #9 独立 OS 线程(1MiB栈)；Bug #10 8-Ctx 共享池(~8,184槽)；<code>set_linger(0)</code> 防死 replay 泄漏 + 可中断退避 + 3 新单测</td></tr>
-        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs#L56" target="_blank"><code>motor/kv_conductor/src/registry.rs</code></a> (L56-66, 145-170, 230-265, 455-525)</td><td class="mono">+302 / -59</td><td>Bug #5 <code>hbm_ip_index</code> 去重；无锁并发 <code>unregister/re-register</code> 消写锁护航(40.9×)；<code>replay_semaphore(32)</code> + 陈旧 replay 跳过 + 3 新并发单测</td></tr>
+        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs#L56" target="_blank"><code>motor/kv_conductor/src/registry.rs</code></a> (L56-66, 145-170, 230-265, 455-525)</td><td class="mono">+360 / -64</td><td>Bug #5 <code>hbm_ip_index</code> 去重；无锁并发 <code>unregister/re-register</code> 消写锁护航(40.9×)；<code>replay_semaphore(32)</code> + 陈旧 replay 跳过 + 4 新并发单测</td></tr>
         <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/indexer/mod.rs#L922" target="_blank"><code>motor/kv_conductor/src/indexer/mod.rs</code></a> (L922-962)</td><td class="mono">+11 / -2</td><td>Bug #8C HBM 淘汰隔离不碰 <code>offload_pool_state</code>；Bug #8B <code>Cpu|Disk</code> 清暂存后继续推入删树</td></tr>
         <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L578" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py</code></a> (L578-618, 736-744)</td><td class="mono">+27 / -6</td><td>远端权重开启时 <code>_tier_hit_tokens</code> 展示 <code>cpu_global_hit</code> / <code>disk_global_hit</code></td></tr>
         <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/register.py#L180" target="_blank"><code>motor/coordinator/register.py</code></a> (L180-187, 378-398)</td><td class="mono">+16 / -8</td><td>支持为 <code>--prefill + --decode</code> 全部组显式配置 <code>--kv-events-port</code> / <code>--kv-replay-port</code></td></tr>
-        <tr><td>5 个 Rust / Python 单测文件（<code>events/tests.rs</code> + 4 个 <code>tests/coordinator/...</code>）</td><td class="mono">+347 / -12</td><td>全量新增回归单测，总计 <strong>Rust 221/221 + Python 313/313 = 534/534 PASS</strong></td></tr>
+        <tr><td>5 个 Rust / Python 单测文件（<code>events/tests.rs</code> + 4 个 <code>tests/coordinator/...</code>）</td><td class="mono">+383 / -12</td><td>全量新增回归单测，总计 <strong>Rust 222/222 + Python 314/314 = 536/536 PASS</strong></td></tr>
+        <tr><td>10 个设计/用户文档、Skill Sync 与 <code>bug-fix-history</code> 文件（<code>docs/zh/**</code>、<code>README.md</code>、<code>.agents/skills/motor-dev/**</code>）</td><td class="mono">+99 / -36</td><td>按 MindIE-Motor 仓库门禁补齐设计文档、用户指南、配置参考、Skill Sync 与 3 篇 <code>bug-fix-history/kv_conductor/</code> 缺陷案例</td></tr>
       </tbody>
     </table>
   </div>

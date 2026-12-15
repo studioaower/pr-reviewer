@@ -486,13 +486,13 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
         <div class="synth-body">512-DP 空载 CPU 从 <strong>255.3 核 → 0.07 核 (-3,400×)</strong>、线程 <strong>1,793 → 780 (-1,013)</strong>、根治 Tokio 512 死锁（<code>515/515</code> 全通）、P99 查询降 <strong>67.1%</strong>，且重启自愈与淘汰状态机幽灵块全部真二进制 PASS。</div>
       </div>
       <div class="synth-card is-violet">
-        <div class="synth-title">4. 代码与原始数据 100% 可复查（PR #9 · 529/529 单测 PASS）</div>
-        <div class="synth-body">全部改动已整理为干净单 Commit PR #9（<code>7fec035a</code>，11 文件 <code>+518/-60</code>），17 份真机与压测原始 JSON 全量归档在白皮书末尾，并额外定位了 <code>vllm-ascend 0.34.0</code> 的 <code>use_layerwise</code> 跨栈 Bug #11。</div>
+        <div class="synth-title">4. 代码与原始数据 100% 可复查（PR #9 · 536/536 单测 PASS）</div>
+        <div class="synth-body">全部改动已整理为干净 3 Commit PR #9（<code>7fec035a</code> + <code>8afc9413</code> + <code>4dfd7dab</code>，21 文件 <code>+1,019/-154</code>，含完整文档、Skill Sync 与缺陷历史案例），18 份真机与千卡压测原始 JSON 全量归档在白皮书末尾，并额外定位了 <code>vllm-ascend 0.34.0</code> 的 <code>use_layerwise</code> 跨栈 Bug #11。</div>
       </div>
     </div>
     <div class="cta-row">
       <a class="cta-btn primary" href="../l2-dram-pdu-kv-affinity/">📖 返回类 PDF 深度白皮书（源码行号 + Rust/ZMQ 图解 + 14 维对照）</a>
-      <a class="cta-btn secondary" href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank">🔗 查看 GitCode PR #9 (7fec035a) ↗</a>
+      <a class="cta-btn secondary" href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank">🔗 查看 GitCode PR #9 (4dfd7dab) ↗</a>
       <a class="cta-btn secondary" href="../../">← 返回全部专题门户</a>
     </div>
   </section>
