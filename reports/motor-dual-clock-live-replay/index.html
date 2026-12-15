@@ -102,6 +102,10 @@
         <div class="bookmark-strip" id="p-bookmarks"></div>
       </div>
 
+      <!-- 1-SECOND PLAIN-CHINESE VISUAL COMPARISON (NO JARGON!) -->
+      <div class="metaphor-strip" id="p-metaphor-strip"></div>
+      <div class="plain-compare" id="p-plain-compare"></div>
+
       <!-- Master Playback & Zoom Transport Dock -->
       <div class="transport-dock">
         <button id="p-play-btn" class="btn primary sm" onclick="togglePerfettoPlay()">▶ 回放实测</button>
@@ -116,11 +120,15 @@
         </div>
 
         <div class="speed-group" id="p-zoom-group">
-          <button class="spd-btn active" data-zoom="p3" onclick="setPerfettoZoom('p3')">🎯 聚焦 P3 突发 (最震撼)</button>
-          <button class="spd-btn" data-zoom="all" onclick="setPerfettoZoom('all')">全流程 0~60s</button>
-          <button class="spd-btn" data-zoom="p2" onclick="setPerfettoZoom('p2')">P2 混合前缀</button>
-          <button class="spd-btn" data-zoom="p4" onclick="setPerfettoZoom('p4')">P4 长尾压测</button>
+          <button class="spd-btn active" data-zoom="w1" onclick="setPerfettoZoom('w1')">🎯 第1波 16人 (最清晰)</button>
+          <button class="spd-btn" data-zoom="w2" onclick="setPerfettoZoom('w2')">第2波 16人</button>
+          <button class="spd-btn" data-zoom="p3" onclick="setPerfettoZoom('p3')">两波合看</button>
+          <button class="spd-btn" data-zoom="all" onclick="setPerfettoZoom('all')">全流程</button>
+          <button class="spd-btn" data-zoom="p2" onclick="setPerfettoZoom('p2')">P2 混合</button>
+          <button class="spd-btn" data-zoom="p4" onclick="setPerfettoZoom('p4')">P4 长尾</button>
         </div>
+
+        <button id="p-anno-btn" class="btn sm active-pill" onclick="toggleAnnotations()">💬 气泡批注: 开</button>
 
         <div class="scrubber-wrap">
           <input id="p-scrubber" type="range" min="0" max="60000" value="28500" step="10" oninput="scrubPerfetto(+this.value)" />
@@ -144,16 +152,15 @@
       <!-- CENTERPIECE: Perfetto Dual-Track Swimlanes + Aligned npu-smi Oscilloscope -->
       <div class="perfetto-frame">
         <div class="perfetto-bar">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <strong style="color:var(--cyan);font-family:var(--mono)">PERFETTO 毫秒级硬件泳道</strong>
-            <span style="color:var(--text-muted)">上下两套 8 卡集群共享同一毫秒 X 轴 · 悬停或点击任意请求条进行 X-Ray 透视</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="color:var(--cyan);font-family:var(--mono)">怎么看这张时间轴：</strong>
+            <span style="color:#cbd5e1"><b>横向</b> = 时间(秒) ｜ <b>纵向 8 行</b> = 8 张昇腾显卡 ｜ <b>每根横条</b> = 1 个真实用户提问（<b>亮头</b>=等首字TTFT，<b>浅尾</b>=吐字中Decode）</span>
           </div>
           <div class="legend-inline">
-            <span class="leg-dot"><i class="leg-swatch" style="background:#10b981"></i>HBM热命中TTFT</span>
-            <span class="leg-dot"><i class="leg-swatch" style="background:#38bdf8"></i>L2内存池拉取</span>
-            <span class="leg-dot"><i class="leg-swatch" style="background:#f43f5e"></i>卡顿/冷拉&gt;650ms</span>
-            <span class="leg-dot"><i class="leg-swatch" style="background:#a78bfa"></i>首次冷预热</span>
-            <span class="leg-dot"><i class="leg-swatch" style="background:rgba(148,163,184,0.32)"></i>浅色段=Decode生成</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#10b981"></i>绿色=本卡有缓存(快)</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#38bdf8"></i>蓝色=去内存池拉缓存</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#f43f5e"></i>红色=甩去冷卡踩坑(&gt;650ms)</span>
+            <span class="leg-dot"><i class="leg-swatch" style="background:#a78bfa"></i>紫色=首次冷预热</span>
           </div>
         </div>
 
@@ -252,6 +259,11 @@
             <span id="m-wall-max">30.0s</span>
           </div>
         </div>
+      </div>
+
+      <!-- Plain-Chinese Water-Tank Metaphor -->
+      <div class="metaphor-strip">
+        💡 <b>10 秒听懂“缓存迁移”在干嘛：</b>把每台服务器的内存池当成 <b>64 GiB 的水箱</b>。现在 <code>rank-1</code> 服务器要下线缩容，得把里面存着的大模型对话记忆（KV Cache）倒进同机房邻居 <code>rank-0</code> 水箱。<b>左边老版本</b>不分冷热全往里倒，直接撑爆 64G 红线、沿慢网线溢流到远处机房 <code>rank-2</code>，还把正在跑的 14 个用户掐断 8 个；<b>右边方案二</b>先筛掉没用的冷缓存、只搬热缓存，邻居稳稳装下，<b>0 溢出、0 断流</b>！
       </div>
 
       <!-- Dual Physical 3-Pool DRAM Tank Cutaway -->
@@ -402,6 +414,10 @@
           </select>
           <span id="live-status-text" class="mono" style="color:var(--cyan);margin-left:auto;">待机 · 展示最新实测帧</span>
         </div>
+      </div>
+
+      <div class="metaphor-strip">
+        💡 <b>怎么看物理机柜：</b>左边机箱 = <code>179.178.2.3</code> 宿主机上的 4 张昇腾 910B3 卡（<code>u0~u3</code>），右边机箱 = <code>179.180.3.3</code> 上的 4 张卡（<code>u4~u7</code>）。每张卡的 <b>AICore 算力、HBM 显存、实时电表功率(W)、芯片温度(°C)</b> 都来自真机 <code>npu-smi</code>——哪张卡变<b>橙/绿亮框</b>，就是此刻正接满请求在狂算！点右上角绿色按钮即可看实测回放动起来。
       </div>
 
       <!-- Two Physical 4-Blade Server Chassis -->

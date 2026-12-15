@@ -10,10 +10,11 @@ let HAS_LOCAL_API = false;
 // Scene 1 (Perfetto) state
 const P = {
   modelKey: 'deepseek-v2-lite',
-  zoom: 'p3', // 'p3' | 'all' | 'p2' | 'p4'
+  zoom: 'w1', // 'w1' | 'w2' | 'p3' | 'all' | 'p2' | 'p4'
+  showAnnotations: true,
   winStart: 27000,
-  winEnd: 40000,
-  curT: 28600,
+  winEnd: 30600,
+  curT: 28194,
   speed: 1,
   playing: false,
   rafId: null,
@@ -314,19 +315,117 @@ function getAbBundle() {
   return DATA.ab_models[P.modelKey];
 }
 
-function computePhaseBounds(bundle, phasePrefix) {
+function computePhaseBounds(bundle, mode) {
   let mn = Infinity, mx = -Infinity;
   for (const ak of ['arm_a_unified', 'arm_b_ttft_clock']) {
     const arm = bundle.arms[ak];
     for (const r of arm.requests) {
-      if (phasePrefix === 'all' || (r.phase || '').startsWith(phasePrefix)) {
+      let match = false;
+      if (mode === 'all') match = true;
+      else if (mode === 'w1') match = (r.phase === 'P3_HOT_BURST' && r.group === 'ALPHA');
+      else if (mode === 'w2') match = (r.phase === 'P3_HOT_BURST' && r.group === 'BETA');
+      else match = (r.phase || '').startsWith(mode);
+      if (match) {
         if (r.t0 < mn) mn = r.t0;
         if (r.te > mx) mx = r.te;
       }
     }
   }
   if (!isFinite(mn)) return [0, 60000];
-  return [Math.max(0, Math.floor(mn - 450)), Math.ceil(mx + 450)];
+  const pad = (mode === 'w1' || mode === 'w2') ? 260 : 450;
+  return [Math.max(0, Math.floor(mn - pad)), Math.ceil(mx + pad)];
+}
+
+function toggleAnnotations() {
+  P.showAnnotations = !P.showAnnotations;
+  const btn = document.getElementById('p-anno-btn');
+  if (btn) {
+    btn.classList.toggle('active-pill', P.showAnnotations);
+    btn.textContent = P.showAnnotations ? '💬 气泡批注: 开' : '💬 气泡批注: 关';
+  }
+  drawPerfetto();
+}
+
+function selectReqFromTile(armKey, idx) {
+  P.inspectArm = armKey;
+  P.inspectIdx = idx;
+  const arm = getAbBundle().arms[armKey];
+  const r = arm.requests.find(x => x.idx === idx);
+  if (r) {
+    if (r.phase === 'P3_HOT_BURST' && r.group === 'ALPHA' && P.zoom !== 'w1' && P.zoom !== 'p3') setPerfettoZoom('w1', true);
+    if (r.phase === 'P3_HOT_BURST' && r.group === 'BETA' && P.zoom !== 'w2' && P.zoom !== 'p3') setPerfettoZoom('w2', true);
+    P.curT = Math.max(P.winStart, Math.min(P.winEnd, Math.round((r.t0 + r.tf) / 2)));
+    syncPerfettoScrubber();
+  }
+  renderAllPerfettoViews();
+}
+
+function renderPlainComparison() {
+  const b = getAbBundle();
+  const armA = b.arms.arm_a_unified;
+  const armB = b.arms.arm_b_ttft_clock;
+  const waveGroup = P.zoom === 'w2' ? 'BETA' : 'ALPHA';
+  const waveTitle = waveGroup === 'BETA' ? '第 2 波 16 人并发（文档 BETA）' : '第 1 波 16 人并发（文档 ALPHA）';
+  const listA = armA.requests.filter(r => r.phase === 'P3_HOT_BURST' && r.group === waveGroup);
+  const listB = armB.requests.filter(r => r.phase === 'P3_HOT_BURST' && r.group === waveGroup);
+
+  const metaEl = document.getElementById('p-metaphor-strip');
+  if (P.modelKey === 'deepseek-v2-lite') {
+    metaEl.innerHTML =
+      `💡 <b>30 秒大白话看懂这场实验：</b>8 张昇腾显卡（<code>u0~u7</code>）像 8 位厨师。此刻 <b>16 位客人同时点了同一道 6,900 字长菜（${waveTitle}）</b>：其中 4 张热卡已提前备好半成品（HBM 缓存，<b>300~550ms</b> 出菜）；另外 4 张冷卡手里没备料（甩给它就得跨级去 L2 内存池翻找，干等 <b>685~880ms</b>）。<b>下面 16 个方块 = 这 16 位真实客人的等待结果（点任意方块直接定位泳道！）</b>：`;
+  } else {
+    metaEl.innerHTML =
+      `💡 <b>30 秒大白话看懂 Qwen3-30B (16卡) 实测：</b>同样是 <b>16 位客人同时涌入（${waveTitle}）</b>：左边老算法死守 4 张热卡，让另外 <b>4 个实例（8张卡）全程 0 单吃白饭</b>；右边新算法 D11 虽唤醒了全部 8/8 实例，但因为把默认带宽猜太高（24 GB/s），误把请求甩去无缓存冷卡反而变慢——<b>诚实记录真机正反两面证据！</b>`;
+  }
+
+  const renderCard = (armKey, list, isGood, title, badgeTxt, verdictHtml) => {
+    const tiles = list.map(r => {
+      const ci = reqColorInfo(r);
+      const hi = reqHitInfo(r);
+      const u = instIndexOf(r.sel.id);
+      const cls = ci.isStall ? 't-bad' : (hi.tier === 'L2' ? 't-l2' : 't-ok');
+      const sel = (P.inspectArm === armKey && P.inspectIdx === r.idx) ? 'selected' : '';
+      return `<div class="req-tile ${cls} ${sel}" onclick="selectReqFromTile('${armKey}', ${r.idx})" title="请求 #${r.idx} (${r.rid}) · 卡 u${u} · KV命中 ${hi.pct.toFixed(0)}%(${hi.tier}) · TTFT ${r.ttft.toFixed(1)}ms">
+        <span class="rt-id">#${r.idx} · u${u}</span>
+        <span class="rt-ms">${Math.round(r.ttft)}ms</span>
+        <span class="rt-u">${hi.tier === 'HBM' ? 'HBM ' + Math.round(hi.pct) + '%' : (hi.tier === 'L2' ? '⚠ L2冷拉' : '✕ 0%重算')}</span>
+      </div>`;
+    }).join('');
+    return `<div class="plain-card ${isGood ? 'arm-good' : 'arm-bad'}">
+      <div class="plain-card-head">
+        <span class="plain-card-title">${title}</span>
+        <span class="tag ${isGood ? 'em' : 'cr'}">${badgeTxt}</span>
+      </div>
+      <div class="req-tile-grid">${tiles}</div>
+      <div class="plain-verdict">${verdictHtml}</div>
+    </div>`;
+  };
+
+  const badA = listA.filter(r => reqColorInfo(r).isStall);
+  const badB = listB.filter(r => reqColorInfo(r).isStall);
+  const usedA = new Set(listA.map(r => instIndexOf(r.sel.id))).size;
+  const usedB = new Set(listB.map(r => instIndexOf(r.sel.id))).size;
+
+  let vA, vB, bA, bB;
+  if (P.modelKey === 'deepseek-v2-lite') {
+    const r36a = listA.find(r => r.idx === 36) || badA[0] || listA[0];
+    const r36b = listB.find(r => r.idx === (r36a ? r36a.idx : 36)) || listB[0];
+    bA = `${badA.length} 人踩红坑 · 最慢 ${Math.round(Math.max(...listA.map(x => x.ttft)))}ms`;
+    bB = `${badB.length} 人踩红坑 · 最慢 ${Math.round(Math.max(...listB.map(x => x.ttft)))}ms`;
+    vA = badA.length
+      ? `❌ <b>看红方块（${badA.map(x => '#' + x.idx + ' ' + Math.round(x.ttft) + 'ms').join('、')}）：</b>老算法看热卡排了一点队就慌了，把他们甩去无 HBM 缓存的冷卡跨级拉 L2，首字等待直接翻倍！`
+      : `本波暂未踩坑，但热卡局部排队仍较高。`;
+    vB = `✅ <b>整片全绿、0 人踩红坑！</b>新算法算清“在热卡排队 vs 去冷卡搬缓存”的账：比如同一个 <b>#${r36a.idx}</b>，老算法干等 <b style="color:#fb7185">${Math.round(r36a.ttft)}ms</b>，D11 派去热卡 u${instIndexOf(r36b.sel.id)} 只要 <b style="color:#34d399">${Math.round(r36b.ttft)}ms</b>（单条省 <b>${Math.round(r36a.ttft - r36b.ttft)}ms</b>）！`;
+  } else {
+    bA = `仅用 ${usedA}/8 实例 · ${8 - usedA} 实例吃白饭`;
+    bB = `激活 ${usedB}/8 实例 · ${badB.length} 条溢流红警`;
+    vA = `⚠️ <b>负载严重偏斜：</b>老算法本波只用到了 <b>${usedA}/8</b> 个实例，其余 <b>${8 - usedA} 个实例（${(8 - usedA) * 2} 张显卡）全程闲置 0 单</b>！`;
+    vB = `🔍 <b>全卡激活 + 诚实暴露问题：</b>D11 唤醒了 <b>${usedB}/8</b> 个实例，但因冷启动带宽先验偏乐观，导致 <b>${badB.length} 条请求</b>溢流到冷卡全量重算（红块 1.1~2.7s），直接证明必须引入 C-N02 在线带宽校准！`;
+  }
+
+  document.getElementById('p-plain-compare').innerHTML =
+    renderCard('arm_a_unified', listA, false, `老算法 (unified) · ${waveTitle}`, bA, vA) +
+    renderCard('arm_b_ttft_clock', listB, P.modelKey === 'deepseek-v2-lite', `新算法 D11 (双虚拟时钟) · ${waveTitle}`, bB, vB);
 }
 
 function selectAbModel(mk, initial) {
@@ -399,16 +498,16 @@ function selectAbModel(mk, initial) {
   // Model-specific "直达名场面" Bookmarks
   const bks = mk === 'deepseek-v2-lite'
     ? [
-        { label: '🎯 老算法 3 条掉进 782ms L2 坑 (#36)', zoom: 'p3', t: 28050, arm: 'arm_a_unified', idx: 36 },
-        { label: '🔥 D11 卡 u2 功率飙至 188.9W (#40)', zoom: 'p3', t: 28650, arm: 'arm_b_ttft_clock', idx: 40 },
-        { label: '🌊 P3 第二波 BETA 并发争抢 (#51)', zoom: 'p3', t: 37450, arm: 'arm_a_unified', idx: 51 },
+        { label: '🎯 老算法 3 条掉进 782ms L2 坑 (#36)', zoom: 'w1', t: 28050, arm: 'arm_a_unified', idx: 36 },
+        { label: '🔥 D11 卡 u2 功率飙至 188.9W (#40)', zoom: 'w1', t: 28650, arm: 'arm_b_ttft_clock', idx: 40 },
+        { label: '🌊 第 2 波 BETA · 老算法又踩 881ms 坑 (#58)', zoom: 'w2', t: 37450, arm: 'arm_a_unified', idx: 58 },
         { label: '🧬 P2 混合前缀 L2 MemCache 跨级拉取 (#16)', zoom: 'p2', t: 18500, arm: 'arm_b_ttft_clock', idx: 16 },
         { label: '🐢 P4 长尾突发全卡满载 (#72)', zoom: 'p4', t: 52000, arm: 'arm_b_ttft_clock', idx: 72 },
       ]
     : [
-        { label: '🚨 老算法 u5 独吞 14/32 · 4张卡吃白饭', zoom: 'p3', t: 30000, arm: 'arm_a_unified', idx: 38 },
-        { label: '⚠️ D11 host_tcp 带宽先验高估反噬 (#35)', zoom: 'p3', t: 29500, arm: 'arm_b_ttft_clock', idx: 35 },
-        { label: '✅ D11 唤醒全部 8/8 实例 (16张910B3)', zoom: 'p3', t: 39200, arm: 'arm_b_ttft_clock', idx: 54 },
+        { label: '🚨 老算法 u5 独吞 14/32 · 4张卡吃白饭', zoom: 'w1', t: 28500, arm: 'arm_a_unified', idx: 38 },
+        { label: '⚠️ D11 host_tcp 带宽先验高估反噬 (#35)', zoom: 'w1', t: 28500, arm: 'arm_b_ttft_clock', idx: 35 },
+        { label: '✅ 第 2 波：D11 唤醒全部 8/8 实例', zoom: 'w2', t: 38500, arm: 'arm_b_ttft_clock', idx: 54 },
         { label: '💾 85.6% 满载显存 · P4 长尾压测', zoom: 'p4', t: 53000, arm: 'arm_b_ttft_clock', idx: 70 },
       ];
 
@@ -419,9 +518,10 @@ function selectAbModel(mk, initial) {
 
   P.inspectArm = mk === 'deepseek-v2-lite' ? 'arm_a_unified' : 'arm_b_ttft_clock';
   P.inspectIdx = mk === 'deepseek-v2-lite' ? 36 : 35;
-  setPerfettoZoom('p3', initial);
-  if (mk === 'deepseek-v2-lite') {
-    P.curT = Math.min(P.winEnd - 500, P.winStart + 1650);
+  setPerfettoZoom('w1', initial);
+  const rInit = (mk === 'deepseek-v2-lite' ? a : b).requests.find(r => r.idx === P.inspectIdx);
+  if (rInit) {
+    P.curT = Math.max(P.winStart, Math.min(P.winEnd, Math.round((rInit.t0 + rInit.tf) / 2)));
   }
   syncPerfettoScrubber();
   renderAllPerfettoViews();
@@ -447,11 +547,11 @@ function setPerfettoZoom(mode, silent) {
   document.querySelectorAll('#p-zoom-group .spd-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.zoom === mode);
   });
-  const map = { all: 'all', p2: 'P2', p3: 'P3', p4: 'P4' };
-  const [s, e] = computePhaseBounds(getAbBundle(), map[mode] || 'all');
+  const map = { w1: 'w1', w2: 'w2', all: 'all', p2: 'P2', p3: 'P3', p4: 'P4' };
+  const [s, e] = computePhaseBounds(getAbBundle(), map[mode] || 'w1');
   P.winStart = s;
   P.winEnd = e;
-  if (P.curT < s || P.curT > e) P.curT = Math.round(s + (e - s) * 0.14);
+  if (P.curT < s || P.curT > e) P.curT = Math.round(s + (e - s) * 0.32);
   syncPerfettoScrubber();
   if (!silent) renderAllPerfettoViews();
 }
@@ -534,6 +634,7 @@ function switchRightTab(tab) {
 }
 
 function renderAllPerfettoViews() {
+  renderPlainComparison();
   updateNarrator();
   drawPerfetto();
   drawOscilloscope();
@@ -778,8 +879,8 @@ function drawPerfetto() {
     ctx.stroke();
   };
 
-  drawArmBlock('arm_a_unified', armA, 22, 'Arm A · 老算法 unified (对照基线)', '#f43f5e');
-  drawArmBlock('arm_b_ttft_clock', armB, 264, 'Arm B · D11 双虚拟时钟 (ttft_clock 实测)', '#10b981');
+  drawArmBlock('arm_a_unified', armA, 22, '上 · 老算法 (unified) — 看到热卡排队就慌着乱甩单', '#f43f5e');
+  drawArmBlock('arm_b_ttft_clock', armB, 264, '下 · 新算法 D11 (双虚拟时钟) — 算清“排队 vs 搬缓存”再精准派单', '#10b981');
 
   // Synchronized glowing cyan playhead laser
   const px = xOf(P.curT);
@@ -794,6 +895,114 @@ function drawPerfetto() {
     ctx.beginPath();
     ctx.moveTo(px - 5, 18); ctx.lineTo(px + 5, 18); ctx.lineTo(px, 24); ctx.closePath();
     ctx.fill();
+  }
+
+  // DIRECT ON-CANVAS CHINESE CALLOUT BUBBLES + ARROWS (NYT Graphics Style!)
+  if (P.showAnnotations && (P.zoom === 'w1' || P.zoom === 'w2')) {
+    const drawCallout = (targetX, targetY, boxX, boxY, lines, borderCol, bgCol, textCol) => {
+      ctx.save();
+      ctx.font = 'bold 11.5px -apple-system, PingFang SC, sans-serif';
+      const maxTw = Math.max(...lines.map(l => ctx.measureText(l).width));
+      const bw = Math.min(w - 24, maxTw + 22);
+      const bh = lines.length * 16 + 14;
+      const bx = Math.max(leftPad + 8, Math.min(w - bw - 14, boxX));
+      const by = Math.max(48, Math.min(h - bh - 6, boxY));
+
+      // Connector elbow + dot from bubble edge to target bar
+      const anchorX = targetX < bx ? bx : (targetX > bx + bw ? bx + bw : bx + bw * 0.25);
+      const anchorY = targetY < by ? by : (targetY > by + bh ? by + bh : by + bh / 2);
+
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(anchorX, anchorY);
+      ctx.lineTo(targetX, targetY);
+      ctx.stroke();
+
+      ctx.fillStyle = borderCol;
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Bubble card
+      ctx.fillStyle = bgCol;
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Bubble text
+      ctx.fillStyle = textCol;
+      ctx.textAlign = 'left';
+      lines.forEach((ln, idx) => {
+        ctx.font = idx === 0 ? 'bold 11.5px -apple-system, PingFang SC, sans-serif' : '11px -apple-system, PingFang SC, sans-serif';
+        ctx.fillText(ln, bx + 11, by + 18 + idx * 16);
+      });
+      ctx.restore();
+    };
+
+    const findBox = (armKey, idx) => P.hitBoxes.find(b => b.armKey === armKey && b.req.idx === idx);
+
+    if (P.modelKey === 'deepseek-v2-lite' && P.zoom === 'w1') {
+      const b36a = findBox('arm_a_unified', 36);
+      if (b36a) {
+        drawCallout(
+          b36a.x + Math.min(b36a.w * 0.35, 90), b36a.y + b36a.h / 2,
+          leftPad + plotW * 0.56, 52,
+          ['🚨 看这里！老算法“翻车现场” (#35/#36/#37)', '把这 3 人甩去无 HBM 缓存的冷卡 u4/u5/u6，干等 685~782ms！'],
+          '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
+        );
+      }
+      const b36b = findBox('arm_b_ttft_clock', 36);
+      if (b36b) {
+        drawCallout(
+          b36b.x + Math.min(b36b.w * 0.25, 65), b36b.y + b36b.h / 2,
+          leftPad + plotW * 0.44, 412,
+          ['✅ 同一个 #36！D11 派去有缓存热卡 u0，只要 322ms（省 460ms！）', '16/16 全部稳在 4 张热卡，0 条红坑；u2 真实功耗蹿到 189W'],
+          '#10b981', 'rgba(6, 26, 20, 0.94)', '#d1fae5'
+        );
+      }
+    } else if (P.modelKey === 'deepseek-v2-lite' && P.zoom === 'w2') {
+      const badA = P.hitBoxes.find(b => b.armKey === 'arm_a_unified' && reqColorInfo(b.req).isStall);
+      if (badA) {
+        drawCallout(
+          badA.x + 60, badA.y + badA.h / 2,
+          leftPad + plotW * 0.48, 168,
+          [`🚨 第 2 波老算法再次踩坑 (#${badA.req.idx} · ${Math.round(badA.req.ttft)}ms)`, 'u0/u1 又冒出 2 条 853~881ms L2 慢拉红条！'],
+          '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
+        );
+      }
+      const okB = P.hitBoxes.find(b => b.armKey === 'arm_b_ttft_clock' && b.req.idx === (badA ? badA.req.idx : 51));
+      if (okB) {
+        drawCallout(
+          okB.x + 40, okB.y + okB.h / 2,
+          leftPad + plotW * 0.42, 304,
+          ['✅ D11 第 2 波依然 0 红条！', '热前缀稳稳命中 HBM，P3 两波综合 P95 压低 -31.9%'],
+          '#10b981', 'rgba(6, 26, 20, 0.94)', '#d1fae5'
+        );
+      }
+    } else if (P.modelKey === 'qwen3-30b-a3b' && P.zoom === 'w1') {
+      drawCallout(
+        leftPad + plotW * 0.25, 72,
+        leftPad + plotW * 0.48, 52,
+        ['⚠️ 看上面空行！本波老算法只用 u2/u3/u5 (3/8 实例)', 'u0/u1/u4/u6/u7 五个实例（10张卡）全程 0 请求吃白饭！'],
+        '#f59e0b', 'rgba(30, 20, 8, 0.94)', '#fef3c7'
+      );
+      const badB = P.hitBoxes.find(b => b.armKey === 'arm_b_ttft_clock' && reqColorInfo(b.req).isStall);
+      if (badB) {
+        drawCallout(
+          badB.x + 55, badB.y + badB.h / 2,
+          leftPad + plotW * 0.48, 396,
+          [`🔍 诚实暴露真机反噬 (#${badB.req.idx} · ${Math.round(badB.req.ttft)}ms)`, 'D11 唤醒全部 8/8 实例，但默认带宽 24GB/s 猜太高 → 需开在线校准'],
+          '#f43f5e', 'rgba(28, 10, 18, 0.94)', '#ffe4e6'
+        );
+      }
+    }
   }
 }
 
