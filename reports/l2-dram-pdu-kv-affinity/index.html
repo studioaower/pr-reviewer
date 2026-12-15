@@ -957,6 +957,61 @@ conductor query response: {
       <text x="524" y="222" font-size="10.2" font-family="Menlo,monospace" fill="#065F46">✓ 实测抓包验证：DP0/DP1 cpu_end=0, cpu_global_hit=0</text>
     </svg>
   </div>
+
+  <div class="sub-h">3.4.1 逐行源码与内存表状态推演（为什么会留幽灵块？为什么 DP 0 漏删而 DP 1 删掉了？） <span class="sub-tag is-cpp">events/vllm.rs:971 · events/pool.rs:361 · indexer/mod.rs:922</span></div>
+  <div class="prose">
+    <code>IndexerEntry</code> 内部维护三张内存表：<strong>表 A <code>hbm_tree</code></strong>（各 DP 的 HBM 缓存）、<strong>表 B <code>lower_tier</code></strong>（各 DP 的 CPU/Disk 缓存）、以及<strong>表 C <code>offload_pool_state.offload</code></strong>（全模型按 <code>block_hash</code> 共享的暂存表，<strong>不按 DP 隔离</strong>）。无论是引擎发来的淘汰（<code>events/vllm.rs:971</code>）还是 MemCache 发来的淘汰（<code>events/pool.rs:361</code>），都会先调用 <code>evict_pending_blocks()</code>，且<strong>只对返回的 <code>tree_hashes</code> 执行真正删树（<code>apply_event(Removed)</code>）</strong>：
+  </div>
+  <div class="code-blk"><span class="cm">// 上游调用方 (events/vllm.rs:971 &amp; events/pool.rs:361)：只删除 evict_pending_blocks 返回的 tree_hashes！</span>
+for worker in &amp;target_workers {
+    let tree_hashes = entry.evict_pending_blocks(block_hashes, worker);
+    if !tree_hashes.is_empty() {
+        entry.apply_event(worker, &amp;KvCacheEventData::Removed { block_hashes: tree_hashes })?;
+    }
+}
+
+<span class="cm">// 缺陷函数本体 (motor/kv_conductor/src/indexer/mod.rs:922-942) —— 红删绿增精确对比：</span>
+pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;WorkerKey) -&gt; Vec&lt;u64&gt; {
+<span class="good">+   // [修复 Bug #8C] HBM (NPU) 淘汰只影响 hbm_tree，绝对不能碰 CPU 暂存表，直接全量返回给上层删 HBM 树</span>
+<span class="good">+   if matches!(worker.medium, StorageMedium::Npu | StorageMedium::Unknown) {</span>
+<span class="good">+       return block_hashes.to_vec();</span>
+<span class="good">+   }</span>
+    let mut state = self.offload_pool_state.write();
+    let mut need_tree_removal = Vec::new();
+    for &amp;bh in block_hashes {
+        if state.offload.remove(&amp;bh).is_some() {
+            state.content.remove(&amp;bh);
+<span class="bad">-           // [原 Bug #8C/#8B] 原作者误以为只要在 offload 里就一定没进过树，直接 continue 返回空 []！</span>
+<span class="good">+           // [修复 Bug #8B] 清暂存表后仍推入 need_tree_removal（未入树时 O(1) 空操作，已入树则彻底清零）</span>
+<span class="good">+           need_tree_removal.push(bh);</span>
+            continue;
+        }
+        ...
+        need_tree_removal.push(bh);
+    }
+    need_tree_removal
+}</div>
+
+  <div class="dual-grid">
+    <div class="dual-card is-plain">
+      <div class="dual-tag">Bug #8C 逐行推演 · 块 X=990001</div>
+      <h4>HBM 淘汰为何既留幽灵 HBM 又误杀在途 L2？</h4>
+      <p><strong>T1</strong>：DP0 发 <code>Stored(X, NPU)</code> 写入 <code>hbm_tree[DP0]</code>，并发 <code>Stored(X, CPU)</code> 写入 <code>offload[X]</code> 等 MemCache 确认。<br>
+      <strong>T2</strong>：MemCache 确认尚未到达，HBM 满先发 <code>Removed(X, NPU)</code>，携 <code>worker.medium = Npu</code> 进入 <code>evict_pending_blocks</code>：<br>
+      ① 原代码未判断介质，直接执行 <code>state.offload.remove(&amp;X)</code> 命中并<strong>删掉了在途 CPU offload 记录</strong>；<br>
+      ② 接着直接 <code>continue</code> 返回空 <code>[]</code>，导致上层 <code>if !tree_hashes.is_empty()</code> 为假，<strong>跳过了删除 <code>hbm_tree[DP0]</code></strong>！<br>
+      <strong>T3</strong>：MemCache <code>stored(X)</code> 到达时 <code>offload[X]</code> 已被删导致 L2 丢失（<code>cpu=0</code>），而 <code>hbm_tree[DP0]</code> 永远留着幽灵块（<code>npu_end=1</code>）。</p>
+    </div>
+    <div class="dual-card is-pro">
+      <div class="dual-tag">Bug #8B 逐行推演 · 同机 DP0 &amp; DP1 共享块 Y=880001</div>
+      <h4>为何 MemCache 淘汰后 DP0 留永久幽灵而 DP1 删掉了？</h4>
+      <p><strong>T1</strong>：DP0 offload 块 Y → MemCache 确认 → 按 IP 扇出<strong>同时写入 <code>lower_tier[DP0]</code> 与 <code>lower_tier[DP1]</code></strong>，此时 <code>offload</code> 被消费变空。<br>
+      <strong>T2</strong>：同机 DP1 算到相同前缀再发一次 <code>Stored(Y, CPU)</code> → <strong>全局共享的 <code>offload</code> 里重新出现 <code>{Y}</code></strong>！<br>
+      <strong>T3</strong>：MemCache 淘汰 Y 发 <code>removed(Y, IP)</code>，<code>events/pool.rs:361</code> 循环 <code>for worker in [DP0, DP1]</code>：<br>
+      • <strong>第 1 轮 (DP0)</strong>：<code>state.offload.remove(&amp;Y)</code> 命中了 DP1 刚塞进去的 Y → <code>continue</code> 返回空 <code>[]</code> → <strong>跳过删除 <code>lower_tier[DP0]</code></strong>！此后 MemCache 不会再发 <code>removed(Y)</code>，DP0 永久残留幽灵块 <code>cpu_end=1</code>；<br>
+      • <strong>第 2 轮 (DP1)</strong>：此时 <code>offload</code> 已被第 1 轮删空，返回 <code>None</code> → 走到末尾 <code>push(Y)</code> → 正常删掉了 <code>lower_tier[DP1]</code>（<code>cpu_end=0</code>）！</p>
+    </div>
+  </div>
 </section>
 
   
