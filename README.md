@@ -8,12 +8,12 @@
 
 ## 一、核心专题索引（一专题绑定多页面）
 
-### 🎯 TOPIC-01 · D11 双虚拟时钟物理 TTFT 预测路由
-> **核心问题**：传统经验加权路由看不清“热卡排队”与“跨卡拉 L2/冷重算”的真实毫秒代价；真机对比 `DeepSeek-V2-Lite (8×910B3)`（突发 P95 **-31.9%**）与 `Qwen3-30B-A3B (16×910B3)`（唤醒 8/8 实例 + 诚实排雷冷启动先验低估与 3 步代码修复）。
+### 🎯 TOPIC-01 · D11 双虚拟时钟物理 TTFT 预测路由（含 ★ 生产级完全体 Arm C 三架构实测）
+> **核心问题**：传统经验加权路由看不清“热卡排队”与“跨卡拉 L2/冷重算”的真实毫秒代价；真机覆盖三大架构 `DeepSeek-V2-Lite (8×910B3 MLA)`、`Qwen3-30B-A3B (16×910B3 稀疏MoE)` 与 `Qwen3-32B BF16 (16×910B3 64L大稠密)`——**★ 生产级完全体 Arm C（D11 v2 连续批处理时钟 + 启动探针 + C-N02 跨进程快收敛 RLS + D-N05 门控 + Layerwise）**将 Qwen3-30B 突发 P95 从裸版 `2,689ms` 压至 **`902.5ms (-66.4%)`**（总 P95 `-14.4%`）、Qwen3-32B 从 `2,141ms` 压至 **`1,266ms (-40.8%)`**、DeepSeek 预测 MAE 从 ~380ms 压至 **`48.6ms`（误差缩小 8×）**。
 
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
-| 🎬 **交互演示** | **一页到底零点击精讲演示**（§1 只看老算法 → §2 只看新算法 → §3 双图同轴独立分表 → §4 4大异常排雷 → §5 优缺点与 5 维模型基因 · 含视频旁白提词） | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/motor-dual-clock-live-replay/) |
+| 🎬 **交互演示** | **一页到底 6 段零点击精讲演示**（§1 老算法 → §2 裸版 D11 → §3 双图独立分表 → §4 4大异常排雷 → §5 模型基因 → **★ §6 生产级完全体三模型真机验收** · 含 6 段视频旁白提词） | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/motor-dual-clock-live-replay/) |
 | 📖 **深度白皮书** | D11 需求独立深度白皮书（原理、单测与 16 卡实测） | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/req-d11/) |
 | 📄 **A4 PDF** | D11 需求完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/req-d11/req_d11_complete_report.pdf) |
 | 🚀 **延伸修复** | 前沿优化实机验证与 14 项下一代需求（含 `C-N02` 在线校准 & `D-N05 BW_crit` 门控） | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) |
