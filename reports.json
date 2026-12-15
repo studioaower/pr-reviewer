@@ -2,55 +2,109 @@
   {
     "id": "l2-dram-pdu-kv-affinity",
     "repo": "Ascend/MindIE-Motor + Ascend/memcache + vllm-ascend",
-    "pr_number": "PR #9",
-    "badge_text": "★ 旗舰根治专著 · 10-Bug 真机实证 · 阶段一 vs 主干 vs PR #1796 vs 导师全景对比 · 4模型 34~52卡 + 512-DP",
+    "pr_number": "PR #9 · 白皮书",
+    "badge_text": "📖 类 PDF 深度技术白皮书 · 复现→修复 (vs PR #1796)→Rust/ZMQ 四大图示→4模型 34~52卡 & 512-DP",
     "pr_url": "https://gitcode.com/aower/MindIE-Motor/merge_requests/9",
-    "title": "MindIE-Motor L2 DRAM 共享池 KV 亲和性断链根治：统一 P/D/U 架构 × 10-Bug 实机复现 × 4 模型 34~52 卡与 512-DP 白皮书",
+    "title": "MindIE-Motor L2 DRAM 共享池 KV 亲和性断链根治：统一 P/D/U 架构 × 10-Bug 深层拆解与多模型实测白皮书",
     "date": "2026-12-15",
-    "verdict": "Fixed & Verified (4模型 0.9%~3.8% → 100.0% · 512-DP CPU -3,400× · 529/529 单测 · 实时动画回放)",
+    "verdict": "PDF Monograph (4模型 0.9%~3.8% → 100.0% · 512-DP CPU -3,400× · 529/529 单测 · 配套独立动画页)",
     "verdict_type": "approved",
     "p0_count": 5,
     "p1_count": 5,
-    "ut_summary": "Rust 216/216 + Python 313/313 = 529/529 PASS · 4模型 34~52×910B3 真机 A/B + 64节点 512-DP 压测 + 6项真二进制抓包",
+    "ut_summary": "Rust 216/216 + Python 313/313 = 529/529 PASS · 4模型 34~52×910B3 真机 + 64节点 512-DP 压测",
     "hardware": "34~52×昇腾 910B3 (179.178.2.3/4/6, 179.180.3.2/3 + 52卡基线 179.180.4.2/4) + 320~448 GiB 100GbE MemCache",
     "duration_min": 95.0,
     "requests_total": 680,
     "hbm_tb": 3.3,
-    "scale_summary": "DeepSeek-V2-Lite / Qwen3-8B / Qwen3-30B-A3B-w8a8 / Qwen3-32B 四模型全局 L2 全达 100.0%，Decode 多轮 0%→94%，512-DP CPU 255.3核→0.07核 (-3,400×)，P99 -67.1%",
-    "summary": "直击线上「HBM 命中 410 块，L2 DRAM 池化命中仅 0/1/4」故障：含零基础 4 进程 + ZeroMQ + Rust/Tokio 前置课、阶段一修复 (PR #9 · 7fec035a) vs 库上主干 vs PR #1796 (index_only) vs 导师方向 14 维逐行对比、多级缓存倍速回放与 36 卡机柜实时热力监控、五大线上故障动态剧场、4 模型 34~52 卡实机 + 512-DP 扩展图库，并额外抓出 vllm-ascend 0.34.0 use_layerwise=true 漏发 CPU offload 事件的 Bonus Bug #11！",
+    "scale_summary": "DeepSeek-V2-Lite / Qwen3-8B / Qwen3-30B-A3B / Qwen3-32B 全局 L2 均达 100.0%，Decode 多轮 0%→94%，512-DP CPU 255.3→0.07核",
+    "summary": "类 PDF 零按钮深度技术白皮书（与独立动画演示页职责分离、双向互链）：按「① 52/36卡复现与几何断链推导 → ② 废弃原 PR #1796 index_only 改用统一 P/D/U 主修复 → ③ ZeroMQ DONTWAIT / Rust Tokio 512 死锁 / libzmq Context 线程爆炸 / 两阶段淘汰状态机 4 张专业 SVG 原理图示 → ④ 14 维三方对照与 10+1 项真二进制抓包实证（含跨栈 Bonus Bug #11）→ ⑤ 四大模型与 512-DP 实测图库 + 17 份原始 JSON 溯源」完整呈现。",
     "report_path": "./reports/l2-dram-pdu-kv-affinity/",
     "pdf_path": "./reports/l2-dram-pdu-kv-affinity/",
-    "remediation_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch2",
-    "data_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch7",
+    "remediation_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch4",
+    "data_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch5-prov",
     "quick_links": [
       {
-        "label": "01 断链根因与数学推导",
+        "label": "01 复现与几何断链",
         "href": "./reports/l2-dram-pdu-kv-affinity/#ch1"
       },
       {
-        "label": "02 🔥 阶段一 vs 主干 vs PR#1796 vs 导师",
+        "label": "02 主修复 vs 原 PR #1796",
         "href": "./reports/l2-dram-pdu-kv-affinity/#ch2"
       },
       {
-        "label": "03 🎬 多级缓存倍速回放 & 36卡机柜",
+        "label": "03 Rust/ZMQ 四大图示课",
         "href": "./reports/l2-dram-pdu-kv-affinity/#ch3"
       },
       {
-        "label": "04 🎬 五大故障剧场 & 10-Bug 实证",
+        "label": "04 10-Bug 拆解与 Diff",
         "href": "./reports/l2-dram-pdu-kv-affinity/#ch4"
       },
       {
-        "label": "05 📊 四大模型 34~52 卡 & 512-DP 图库",
-        "href": "./reports/l2-dram-pdu-kv-affinity/#ch5"
+        "label": "🎬 打开独立动画演示页",
+        "href": "./reports/l2-dram-pdu-kv-affinity-demo/"
       }
     ],
     "tags": [
-      "L2 DRAM 100% 命中",
+      "类 PDF 深度白皮书",
       "统一 P/D/U 替代 #1796",
-      "4模型 34~52卡真机",
-      "512-DP CPU -3400×",
-      "多级缓存动画回放",
+      "Rust/ZMQ 四大图示",
+      "4模型 34~52卡",
+      "512-DP -3400×",
       "529/529 单测"
+    ],
+    "category": "pr"
+  },
+  {
+    "id": "l2-dram-pdu-kv-affinity-demo",
+    "repo": "Ascend/MindIE-Motor (PR #9) + Ascend/memcache",
+    "pr_number": "PR #9 · 动画页",
+    "badge_text": "🎬 独立交互式动画演示页 · 0.5×~10× 倍速回放 · 36 卡机柜实时监控 · 五大故障黑匣子",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/merge_requests/9",
+    "title": "L2 DRAM 共享池 PD/U 统一亲和性 · 独立交互式动画演示与 36 卡物理机柜实录（Dark Observatory）",
+    "date": "2026-12-15",
+    "verdict": "Interactive Demo Studio (一页到底零隐藏 · 单独看旧→单独看新→双轨倍速回放 · 4模型实时切换)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "真实加载 4 模型 34~36 卡昇腾 910B3 逐请求命中记录 + 500ms npu-smi 遥测帧 + 512-DP 压测数据",
+    "hardware": "34~36×昇腾 910B3 (179.178.2.3/4/6, 179.180.3.2/3) + 320 GiB 5 节点 MemCache",
+    "duration_min": 95.0,
+    "requests_total": 680,
+    "hbm_tb": 2.3,
+    "scale_summary": "先单独演播旧方案断链，再单独演播新方案贯通，再双轨 0.5×~10× 同轴回放 + 36 卡刀片机柜热力图 + 五大故障动态剧场",
+    "summary": "与 PR #9 类 PDF 白皮书严格分离的独立动态演播控制台（Dark Obsidian Observatory 风格）：支持 4 模型一键切换，按「§1 单独看旧方案 0/1/4 断链 → §2 单独看 PR #9 全链贯通 → §3 0.5×~10× 双轨倍速回放与 36 卡物理机柜热力监控 → §4 五大线上故障动态黑匣子 → §5 并发波次散点与 512-DP 看板」一页到底沉浸演示。",
+    "report_path": "./reports/l2-dram-pdu-kv-affinity-demo/",
+    "pdf_path": "./reports/l2-dram-pdu-kv-affinity/",
+    "remediation_anchor": "./reports/l2-dram-pdu-kv-affinity-demo/#sec-incidents",
+    "data_anchor": "./reports/l2-dram-pdu-kv-affinity-demo/#sec-batch",
+    "quick_links": [
+      {
+        "label": "§1 单独看旧方案断链",
+        "href": "./reports/l2-dram-pdu-kv-affinity-demo/#sec-old"
+      },
+      {
+        "label": "§2 单独看新方案贯通",
+        "href": "./reports/l2-dram-pdu-kv-affinity-demo/#sec-new"
+      },
+      {
+        "label": "§3 倍速回放 & 36卡机柜",
+        "href": "./reports/l2-dram-pdu-kv-affinity-demo/#sec-dual"
+      },
+      {
+        "label": "§4 五大故障动态剧场",
+        "href": "./reports/l2-dram-pdu-kv-affinity-demo/#sec-incidents"
+      },
+      {
+        "label": "📖 打开类 PDF 白皮书",
+        "href": "./reports/l2-dram-pdu-kv-affinity/"
+      }
+    ],
+    "tags": [
+      "独立动画演示页",
+      "0.5×~10× 倍速回放",
+      "36卡机柜热力图",
+      "五大故障黑匣子",
+      "4模型切换"
     ],
     "category": "pr"
   },
