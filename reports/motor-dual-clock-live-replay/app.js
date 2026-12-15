@@ -18,11 +18,12 @@ const P = {
   playing: false,
   rafId: null,
   lastFrameMs: 0,
-  oscChannel: 'power', // 'power' | 'aicore' | 'hbm' | 'temp'
+  oscChannel: 'hitrate', // 'hitrate' | 'power' | 'aicore' | 'hbm' | 'temp'
   inspectArm: 'arm_a_unified',
   inspectIdx: 36,
   rightTab: 'log', // 'log' | 'rls'
   hitBoxes: [],
+  oscDots: [],
 };
 
 // Scene 2 (Migration) state
@@ -99,6 +100,8 @@ async function init() {
   const sp = new URLSearchParams(window.location.search);
   const qModel = sp.get('model');
   if (qModel && DATA.ab_models[qModel]) selectAbModel(qModel);
+  const qCh = sp.get('ch');
+  if (qCh && ['hitrate', 'power', 'aicore', 'hbm', 'temp'].includes(qCh)) setOscChannel(qCh);
   const qCase = sp.get('case');
   if (qCase && INCIDENT_CASES.some(x => x.id === qCase)) INC.active = qCase;
   const qScene = sp.get('scene');
@@ -280,6 +283,16 @@ function reqColorInfo(r) {
     return { solid: '#a78bfa', tail: 'rgba(167,139,250,0.22)', label: '冷前缀 Miss 重算', isStall: false, hbm, l2 };
   }
   return { solid: '#10b981', tail: 'rgba(16,185,129,0.20)', label: 'HBM 显存热命中', isStall: false, hbm, l2 };
+}
+
+function reqHitInfo(r) {
+  const ci = reqColorInfo(r);
+  const ptok = Math.max(1, r.ptok || 1);
+  const pct = Math.min(100, ((ci.hbm + ci.l2) / ptok) * 100);
+  const hbmPct = Math.min(100, (ci.hbm / ptok) * 100);
+  const l2Pct = Math.min(100, (ci.l2 / ptok) * 100);
+  const tier = ci.hbm > 0 ? 'HBM' : (ci.l2 > 0 ? 'L2' : 'MISS');
+  return { pct, hbmPct, l2Pct, tier, hbm: ci.hbm, l2: ci.l2 };
 }
 
 function sampleNpuFrame(arm, t) {
@@ -495,6 +508,19 @@ function setOscChannel(ch) {
   document.querySelectorAll('#osc-chan-group .spd-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.ch === ch);
   });
+  const titleEl = document.getElementById('osc-title');
+  const subEl = document.getElementById('osc-sub');
+  if (titleEl && subEl) {
+    if (ch === 'hitrate') {
+      titleEl.style.color = 'var(--cyan)';
+      titleEl.textContent = '🎯 同轴逐请求 KV Cache 命中率 (%) 示波器';
+      subEl.innerHTML = '每点 = 1条真实请求 · <span style="color:var(--emerald)">● HBM热命中</span> · <span style="color:var(--cyan)">◆ L2跨级拉取</span> · <span style="color:var(--crimson)">● 0% Miss</span> ｜ <span style="color:var(--crimson)">--- 虚线 Arm A</span> vs <span style="color:var(--emerald)">─── 实线 Arm B</span>';
+    } else {
+      titleEl.style.color = 'var(--amber)';
+      titleEl.textContent = '⚡ 同轴 npu-smi 真实物理硬件示波器';
+      subEl.innerHTML = '500ms 宿主机真实采点 · <span style="color:var(--crimson)">--- 虚线 Arm A 老算法</span> vs <span style="color:var(--emerald)">─── 实线 Arm B D11 双时钟</span>';
+    }
+  }
   drawOscilloscope();
 }
 
@@ -711,15 +737,31 @@ function drawPerfetto() {
           ctx.lineWidth = isSelected ? 1.8 : 0.8;
           ctx.strokeRect(x1, by, x2 - x1, barH);
 
-          // Print real TTFT ms + short req_id inside bar when wide enough!
+          // Print real KV hit% + TTFT ms inside bar when wide enough!
           const ttftW = xft - x1;
           const fullW = x2 - x1;
           if (barH >= 10 && fullW >= 46) {
+            const hi = reqHitInfo(r);
+            const pctStr = Math.round(hi.pct) + '%';
             ctx.font = 'bold 9.5px ui-monospace, Menlo, monospace';
             ctx.textAlign = 'left';
-            const lbl = ttftW >= 44 ? `${Math.round(r.ttft)}ms` : `#${r.idx}`;
-            ctx.fillStyle = ttftW >= 44 ? '#041016' : '#e2e8f0';
-            ctx.fillText(lbl, x1 + 3, by + barH - 2);
+            let lbl = '';
+            let onSolid = false;
+            if (ttftW >= 78) {
+              lbl = `${hi.tier === 'L2' ? 'L2 ' : ''}${pctStr}·${Math.round(r.ttft)}ms`;
+              onSolid = true;
+            } else if (ttftW >= 44) {
+              lbl = `${Math.round(r.ttft)}ms`;
+              onSolid = true;
+            } else if (fullW >= 74) {
+              lbl = `${pctStr} · ${Math.round(r.ttft)}ms`;
+              onSolid = false;
+            } else {
+              lbl = `${pctStr}`;
+              onSolid = false;
+            }
+            ctx.fillStyle = onSolid ? '#041016' : '#e2e8f0';
+            ctx.fillText(lbl, onSolid ? (x1 + 3) : (xft + 4), by + barH - 2);
           }
 
           P.hitBoxes.push({ armKey, req: r, x: x1, y: by, w: Math.max(8, x2 - x1), h: barH });
@@ -757,7 +799,7 @@ function drawPerfetto() {
 
 function drawOscilloscope() {
   const canvas = document.getElementById('osc-canvas');
-  const { ctx, w, h } = setupHiDpiCanvas(canvas, 168);
+  const { ctx, w, h } = setupHiDpiCanvas(canvas, 174);
   const bundle = getAbBundle();
   const armA = bundle.arms.arm_a_unified;
   const armB = bundle.arms.arm_b_ttft_clock;
@@ -774,91 +816,200 @@ function drawOscilloscope() {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#060910';
   ctx.fillRect(0, 0, w, h);
+  P.oscDots = [];
 
-  const chCfg = {
-    power: { unit: 'W', label: '单卡峰值功耗', min: 80, max: 215, extract: (f) => Math.max(...f.c.map(x => x.pw)) },
-    aicore: { unit: '%', label: '峰值 AICore 算力', min: 0, max: 105, extract: (f) => Math.max(...f.c.map(x => x.aic)) },
-    hbm: { unit: 'GiB', label: '平均 HBM 显存', min: 40, max: 64, extract: (f) => (f.c.reduce((s, x) => s + x.hm, 0) / f.c.length) / 1024 },
-    temp: { unit: '°C', label: '芯片最高温度', min: 34, max: 60, extract: (f) => Math.max(...f.c.map(x => x.tp)) },
-  }[P.oscChannel];
+  if (P.oscChannel === 'hitrate') {
+    const yOf = (v) => topPad + plotH - (Math.max(0, Math.min(100, v)) / 100) * plotH;
 
-  const yOf = (v) => topPad + plotH - ((Math.max(chCfg.min, Math.min(chCfg.max, v)) - chCfg.min) / (chCfg.max - chCfg.min)) * plotH;
+    // Horizontal grid 0% / 25% / 50% / 75% / 100%
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    [0, 25, 50, 75, 100].forEach(v => {
+      const y = yOf(v);
+      ctx.strokeStyle = v === 50 ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - rightPad, y); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'right';
+      ctx.fillText(v + '%', leftPad - 8, y + 3);
+    });
 
-  // Horizontal grid + Y labels
-  ctx.font = '10px ui-monospace, Menlo, monospace';
-  for (let i = 0; i <= 3; i++) {
-    const v = chCfg.min + ((chCfg.max - chCfg.min) * i) / 3;
-    const y = yOf(v);
-    ctx.strokeStyle = 'rgba(148,163,184,0.09)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - rightPad, y); ctx.stroke();
+    const latestAt = (arm) => {
+      const list = arm.requests.filter(r => r.t0 <= P.curT);
+      return list.length ? list[list.length - 1] : arm.requests[0];
+    };
+    const winAvg = (arm, hbmOnly) => {
+      const vis = arm.requests.filter(r => r.te >= P.winStart && r.t0 <= P.winEnd);
+      if (!vis.length) return 0;
+      return vis.reduce((s, r) => s + (hbmOnly ? reqHitInfo(r).hbmPct : reqHitInfo(r).pct), 0) / vis.length;
+    };
 
+    const rA = latestAt(armA);
+    const rB = latestAt(armB);
+    const hA = rA ? reqHitInfo(rA) : { pct: 0, tier: 'MISS' };
+    const hB = rB ? reqHitInfo(rB) : { pct: 0, tier: 'MISS' };
+
+    // Left gutter live readout
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('逐请求 KV 命中率', 12, 26);
+
+    ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = '#fb7185';
+    ctx.fillText(`A: ${hA.pct.toFixed(1)}% (${hA.tier})`, 12, 47);
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(`B: ${hB.pct.toFixed(1)}% (${hB.tier})`, 12, 65);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    ctx.fillText(`总命中 A${winAvg(armA,false).toFixed(0)}% B${winAvg(armB,false).toFixed(0)}%`, 12, 92);
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(`纯HBM  A${winAvg(armA,true).toFixed(0)}% B${winAvg(armB,true).toFixed(0)}%`, 12, 108);
     ctx.fillStyle = '#64748b';
-    ctx.textAlign = 'right';
-    ctx.fillText(v.toFixed(0) + chCfg.unit, leftPad - 8, y + 3);
+    ctx.fillText('●HBM  ◆L2  ●Miss', 12, 134);
+
+    const plotHitArm = (armKey, arm, lineCol, dashed, yShift) => {
+      const vis = arm.requests
+        .filter(r => r.t0 >= P.winStart - 2500 && r.t0 <= P.winEnd + 2500)
+        .sort((a, b) => a.t0 - b.t0);
+      if (!vis.length) return;
+      const pts = vis.map(r => {
+        const hi = reqHitInfo(r);
+        return { r, hi, x: xOf(r.t0), y: Math.max(topPad + 2, Math.min(topPad + plotH - 2, yOf(hi.pct) + yShift)) };
+      });
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(leftPad, topPad - 6, plotW, plotH + 12);
+      ctx.clip();
+
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = dashed ? 1.6 : 2.1;
+      ctx.setLineDash(dashed ? [5, 4] : []);
+      ctx.beginPath();
+      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const p of pts) {
+        const isSel = (P.inspectArm === armKey && P.inspectIdx === p.r.idx);
+        const dotCol = p.hi.tier === 'HBM' ? '#10b981' : (p.hi.tier === 'L2' ? '#38bdf8' : '#f43f5e');
+        ctx.fillStyle = dotCol;
+        if (p.hi.tier === 'L2') {
+          // Highlighted Cyan Diamond marker for L2 MemCache pull!
+          const sz = isSel ? 6.2 : 5.0;
+          ctx.fillStyle = 'rgba(56,189,248,0.28)';
+          ctx.beginPath(); ctx.arc(p.x, p.y, sz + 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y - sz); ctx.lineTo(p.x + sz, p.y);
+          ctx.lineTo(p.x, p.y + sz); ctx.lineTo(p.x - sz, p.y);
+          ctx.closePath(); ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, isSel ? 4.8 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (isSel) {
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+        if (p.x >= leftPad && p.x <= w - rightPad) {
+          P.oscDots.push({ kind: 'req', armKey, req: p.r, hi: p.hi, x: p.x, y: p.y });
+        }
+      }
+      ctx.restore();
+    };
+
+    plotHitArm('arm_a_unified', armA, '#f43f5e', true, -2);
+    plotHitArm('arm_b_ttft_clock', armB, '#10b981', false, 2);
+  } else {
+    const chCfg = {
+      power: { unit: 'W', label: '单卡峰值功耗', min: 80, max: 215, extract: (f) => Math.max(...f.c.map(x => x.pw)) },
+      aicore: { unit: '%', label: '峰值 AICore 算力', min: 0, max: 105, extract: (f) => Math.max(...f.c.map(x => x.aic)) },
+      hbm: { unit: 'GiB', label: '平均 HBM 显存', min: 40, max: 64, extract: (f) => (f.c.reduce((s, x) => s + x.hm, 0) / f.c.length) / 1024 },
+      temp: { unit: '°C', label: '芯片最高温度', min: 34, max: 60, extract: (f) => Math.max(...f.c.map(x => x.tp)) },
+    }[P.oscChannel];
+
+    const yOf = (v) => topPad + plotH - ((Math.max(chCfg.min, Math.min(chCfg.max, v)) - chCfg.min) / (chCfg.max - chCfg.min)) * plotH;
+
+    // Horizontal grid + Y labels
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    for (let i = 0; i <= 3; i++) {
+      const v = chCfg.min + ((chCfg.max - chCfg.min) * i) / 3;
+      const y = yOf(v);
+      ctx.strokeStyle = 'rgba(148,163,184,0.09)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(leftPad, y); ctx.lineTo(w - rightPad, y); ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(0) + chCfg.unit, leftPad - 8, y + 3);
+    }
+
+    // Left legend inside gutter
+    const fA = sampleNpuFrame(armA, P.curT);
+    const fB = sampleNpuFrame(armB, P.curT);
+    const vA = fA ? chCfg.extract(fA) : 0;
+    const vB = fB ? chCfg.extract(fB) : 0;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText(chCfg.label, 12, 34);
+    ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = '#fb7185';
+    ctx.fillText(`Arm A: ${vA.toFixed(1)} ${chCfg.unit}`, 12, 62);
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(`Arm B: ${vB.toFixed(1)} ${chCfg.unit}`, 12, 82);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px ui-monospace, Menlo, monospace';
+    ctx.fillText('实时对齐 npu-smi', 12, 108);
+    ctx.fillText('179.178.2.3 & .3.3', 12, 124);
+
+    // Plot waveforms
+    const plotSeries = (armKey, arm, color, dashed, fillAlpha) => {
+      const pts = (arm.npu || [])
+        .filter(f => f.t >= P.winStart - 1600 && f.t <= P.winEnd + 1600)
+        .map(f => ({ f, x: xOf(f.t), y: yOf(chCfg.extract(f)), v: chCfg.extract(f) }));
+      if (pts.length < 2) return;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(leftPad, topPad - 4, plotW, plotH + 8);
+      ctx.clip();
+
+      if (fillAlpha) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, topPad + plotH);
+        pts.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, topPad + plotH);
+        ctx.closePath();
+        ctx.fillStyle = fillAlpha;
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dashed ? 1.8 : 2.2;
+      ctx.setLineDash(dashed ? [5, 4] : []);
+      ctx.beginPath();
+      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = color;
+      for (const p of pts) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.x >= leftPad && p.x <= w - rightPad) {
+          P.oscDots.push({ kind: 'npu', armKey, v: p.v, unit: chCfg.unit, label: chCfg.label, t: p.f.t, x: p.x, y: p.y });
+        }
+      }
+      ctx.restore();
+    };
+
+    plotSeries('arm_a_unified', armA, '#f43f5e', true, 'rgba(244,63,94,0.07)');
+    plotSeries('arm_b_ttft_clock', armB, '#10b981', false, 'rgba(16,185,129,0.12)');
   }
-
-  // Left legend inside gutter
-  const fA = sampleNpuFrame(armA, P.curT);
-  const fB = sampleNpuFrame(armB, P.curT);
-  const vA = fA ? chCfg.extract(fA) : 0;
-  const vB = fB ? chCfg.extract(fB) : 0;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif';
-  ctx.fillText(chCfg.label, 12, 34);
-  ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
-  ctx.fillStyle = '#fb7185';
-  ctx.fillText(`Arm A: ${vA.toFixed(1)} ${chCfg.unit}`, 12, 62);
-  ctx.fillStyle = '#34d399';
-  ctx.fillText(`Arm B: ${vB.toFixed(1)} ${chCfg.unit}`, 12, 82);
-  ctx.fillStyle = '#64748b';
-  ctx.font = '10px ui-monospace, Menlo, monospace';
-  ctx.fillText('实时对齐 npu-smi', 12, 108);
-  ctx.fillText('179.178.2.3 & .3.3', 12, 124);
-
-  // Plot waveforms
-  const plotSeries = (arm, color, dashed, fillAlpha) => {
-    const pts = (arm.npu || [])
-      .filter(f => f.t >= P.winStart - 1600 && f.t <= P.winEnd + 1600)
-      .map(f => ({ x: xOf(f.t), y: yOf(chCfg.extract(f)), v: chCfg.extract(f) }));
-    if (pts.length < 2) return;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(leftPad, topPad - 4, plotW, plotH + 8);
-    ctx.clip();
-
-    if (fillAlpha) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, topPad + plotH);
-      pts.forEach(p => ctx.lineTo(p.x, p.y));
-      ctx.lineTo(pts[pts.length - 1].x, topPad + plotH);
-      ctx.closePath();
-      ctx.fillStyle = fillAlpha;
-      ctx.fill();
-    }
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = dashed ? 1.8 : 2.2;
-    ctx.setLineDash(dashed ? [5, 4] : []);
-    ctx.beginPath();
-    pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Draw actual sampled hardware dots (proves real 500ms discrete sampling!)
-    ctx.fillStyle = color;
-    for (const p of pts) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  };
-
-  plotSeries(armA, '#f43f5e', true, 'rgba(244,63,94,0.07)');
-  plotSeries(armB, '#10b981', false, 'rgba(16,185,129,0.12)');
 
   // Vertical gutter separator & laser cursor
   ctx.strokeStyle = 'rgba(148,163,184,0.22)';
@@ -891,7 +1042,7 @@ function bindPerfettoInteractions() {
         <div>req_id: <b style="color:#fff">${r.rid || '—'}</b></div>
         <div>目标卡: <b>u${u}</b> (${r.sel.ip}:${r.sel.port})</div>
         <div>首字 TTFT: <b style="color:${ci.solid}">${r.ttft.toFixed(1)} ms</b> ｜ 总 E2E: ${r.e2e.toFixed(0)} ms</div>
-        <div>缓存构成: HBM <b>${ci.hbm}</b> · L2 <b>${ci.l2}</b> · 重算 <b>${Math.max(0, r.ptok - ci.hbm - ci.l2)}</b> / ${r.ptok} tok</div>
+        <div>KV 命中率: <b style="color:${reqHitInfo(r).tier === 'HBM' ? '#10b981' : (reqHitInfo(r).tier === 'L2' ? '#38bdf8' : '#fb7185')}">${reqHitInfo(r).pct.toFixed(1)}% (${reqHitInfo(r).tier})</b> · HBM <b>${ci.hbm}</b> · L2 <b>${ci.l2}</b> · Miss <b>${Math.max(0, r.ptok - ci.hbm - ci.l2)}</b> / ${r.ptok} tok</div>
         ${card ? `<div style="color:#fbbf24;margin-top:3px;">npu-smi: ${card.aic}% AICore · ${card.pw}W · ${card.tp}°C · ${card.hm} MB</div>` : ''}
         <div style="color:#64748b;margin-top:3px;">点击锁定下方 X-Ray 8卡打分透视镜</div>
       `);
@@ -909,6 +1060,66 @@ function bindPerfettoInteractions() {
       P.inspectArm = hit.armKey;
       P.inspectIdx = hit.req.idx;
       P.curT = Math.round((hit.req.t0 + hit.req.tf) / 2);
+      syncPerfettoScrubber();
+      renderAllPerfettoViews();
+    } else if (mx >= 166) {
+      const plotW = rect.width - 166 - 18;
+      const frac = Math.max(0, Math.min(1, (mx - 166) / plotW));
+      P.curT = Math.round(P.winStart + frac * (P.winEnd - P.winStart));
+      syncPerfettoScrubber();
+      renderAllPerfettoViews();
+    }
+  });
+
+  // Oscilloscope hover & click inspection (KV Hit-Rate dots + npu-smi dots!)
+  const oc = document.getElementById('osc-canvas');
+  oc.addEventListener('mousemove', (ev) => {
+    const rect = oc.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const my = ev.clientY - rect.top;
+    let best = null, bestD = 16;
+    for (const d of P.oscDots || []) {
+      const dist = Math.hypot(d.x - mx, d.y - my);
+      if (dist < bestD) { best = d; bestD = dist; }
+    }
+    if (best) {
+      if (best.kind === 'req') {
+        const r = best.req;
+        const hi = best.hi;
+        const armLbl = best.armKey === 'arm_a_unified' ? 'Arm A 老算法' : 'Arm B D11';
+        const col = hi.tier === 'HBM' ? '#10b981' : (hi.tier === 'L2' ? '#38bdf8' : '#fb7185');
+        showTip(ev, `
+          <div style="color:${col};font-weight:800;margin-bottom:3px;">${armLbl} · 请求 #${r.idx} KV 命中率</div>
+          <div>命中率: <b style="color:${col}">${hi.pct.toFixed(1)}% (${hi.tier})</b></div>
+          <div>HBM: <b>${hi.hbm}</b> · L2: <b>${hi.l2}</b> / 共 ${r.ptok} tok</div>
+          <div>目标卡: <b>u${instIndexOf(r.sel.id)}</b> (${r.sel.ip}) · TTFT <b>${r.ttft.toFixed(1)} ms</b></div>
+          <div style="color:#64748b;margin-top:2px;">req_id: ${r.rid || '—'} · 点击锁定 X-Ray</div>
+        `);
+      } else {
+        const armLbl = best.armKey === 'arm_a_unified' ? 'Arm A 老算法' : 'Arm B D11';
+        showTip(ev, `
+          <div style="color:${best.armKey === 'arm_a_unified' ? '#fb7185' : '#34d399'};font-weight:800;">${armLbl} · ${best.label}</div>
+          <div>实测读数: <b style="color:#fff">${best.v.toFixed(1)} ${best.unit}</b> @ t=${(best.t / 1000).toFixed(2)}s</div>
+        `);
+      }
+    } else {
+      hideTip();
+    }
+  });
+  oc.addEventListener('mouseleave', hideTip);
+  oc.addEventListener('click', (ev) => {
+    const rect = oc.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const my = ev.clientY - rect.top;
+    let best = null, bestD = 16;
+    for (const d of P.oscDots || []) {
+      const dist = Math.hypot(d.x - mx, d.y - my);
+      if (dist < bestD) { best = d; bestD = dist; }
+    }
+    if (best && best.kind === 'req') {
+      P.inspectArm = best.armKey;
+      P.inspectIdx = best.req.idx;
+      P.curT = Math.round((best.req.t0 + best.req.tf) / 2);
       syncPerfettoScrubber();
       renderAllPerfettoViews();
     } else if (mx >= 166) {
@@ -1011,12 +1222,13 @@ function renderSerialTape() {
   for (const r of arm.requests) {
     if (r.t0 >= P.winStart - 500 && r.t0 <= P.winEnd + 500) {
       const ci = reqColorInfo(r);
+      const hi = reqHitInfo(r);
       const u = instIndexOf(r.sel.id);
       evs.push({
         t: r.t0,
         cls: ci.isStall ? 'log-tag-err' : 'log-tag-route',
         tag: ci.isStall ? '[STALL]' : '[ROUTE]',
-        msg: `#${r.idx} req=${(r.rid || '').slice(-8)} -> u${u}(${r.sel.ip}) hbm=${ci.hbm} l2=${ci.l2} ttft=${r.ttft.toFixed(1)}ms`,
+        msg: `#${r.idx} req=${(r.rid || '').slice(-8)} -> u${u}(${r.sel.ip}) hit=${hi.pct.toFixed(1)}%(${hi.tier}) hbm=${ci.hbm} l2=${ci.l2} ttft=${r.ttft.toFixed(1)}ms`,
       });
     }
   }
@@ -2027,8 +2239,9 @@ function renderLiveStaticPreview() {
     const recent = arm.requests.filter(r => r.t0 <= tRef && r.t0 >= tRef - 2000).slice(-8);
     for (const r of recent) {
       const ci = reqColorInfo(r);
+      const hi = reqHitInfo(r);
       appendLiveLog(ci.isStall ? 'log-tag-err' : 'log-tag-ok', ci.isStall ? '[L2-STALL]' : '[DISPATCH]',
-        `req=${r.rid} -> u${instIndexOf(r.sel.id)}(${r.sel.ip}) hbm=${ci.hbm} l2=${ci.l2} ttft=${r.ttft.toFixed(1)}ms`);
+        `req=${r.rid} -> u${instIndexOf(r.sel.id)}(${r.sel.ip}) hit=${hi.pct.toFixed(1)}%(${hi.tier}) hbm=${ci.hbm} l2=${ci.l2} ttft=${r.ttft.toFixed(1)}ms`);
     }
     if (f && f.c) {
       let mx = f.c[0];
@@ -2143,8 +2356,9 @@ function toggleLiveMirror() {
     const fired = arm.requests.filter(r => r.t0 >= prevT && r.t0 < LIVE.mirrorT);
     for (const r of fired) {
       const ci = reqColorInfo(r);
+      const hi = reqHitInfo(r);
       appendLiveLog(ci.isStall ? 'log-tag-err' : 'log-tag-ok', ci.isStall ? '[L2-STALL]' : '[DISPATCH]',
-        `req=${r.rid} -> u${instIndexOf(r.sel.id)}(${r.sel.ip}) hbm=${ci.hbm} l2=${ci.l2} ttft=${r.ttft.toFixed(1)}ms`);
+        `req=${r.rid} -> u${instIndexOf(r.sel.id)}(${r.sel.ip}) hit=${hi.pct.toFixed(1)}%(${hi.tier}) hbm=${ci.hbm} l2=${ci.l2} ttft=${r.ttft.toFixed(1)}ms`);
     }
     if (f) {
       let mx = f.c[0];
