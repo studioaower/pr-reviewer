@@ -1,0 +1,111 @@
+{
+  "version": "v2.0",
+  "motor_deploy_config": {
+    "p_instances_num": 2,
+    "d_instances_num": 0,
+    "single_p_instance_pod_num": 1,
+    "p_pod_npu_num": 8,
+    "image_name": "<MindIE-Motor-Scheme2-Image>",
+    "job_id": "pr1622-scheme2-prod",
+    "hardware_type": "800I_A2",
+    "weight_mount_path": "/mnt/weight/home-weights/Qwen3-32B"
+  },
+  "kv_conductor_config": {
+    "conductor_service": "kv-conductor",
+    "http_server_port": 13333,
+    "identity_mode": "legacy"
+  },
+  "kv_cache_store_config": {
+    "backend": "memcache",
+    "local_service_mode": "daemonset",
+    "port": 50088,
+    "global_segment_size": "64GB",
+    "alloc_strategy": "random",
+    "eviction_high_watermark_ratio": 0.9,
+    "eviction_ratio": 0.1,
+    "drain_policy": {
+      "autonomous_target_selection": true,
+      "cold_evict_ratio": "auto",
+      "preserve_prefix_affinity": true,
+      "make_before_break_zmq": true,
+      "max_concurrency": 32,
+      "drain_timeout_sec": 30
+    }
+  },
+  "motor_controller_config": {
+    "kv_migration_mode": "storage_autonomous_decommission",
+    "fail_fast_on_protocol_error": true,
+    "allow_benign_skipped_keys": true
+  },
+  "motor_coordinator_config": {
+    "api_config": {
+      "coordinator_api_host": "0.0.0.0",
+      "coordinator_api_infer_port": 1025,
+      "coordinator_api_mgmt_port": 1026,
+      "coordinator_obs_port": 1027
+    },
+    "inference_workers_config": {
+      "num_workers": 4,
+      "worker_metaserver_base_port": 12000
+    },
+    "scheduler_config": {
+      "scheduler_type": "kv_cache_affinity",
+      "prefill_scheduler_type": "kv_cache_affinity",
+      "decode_scheduler_type": "load_balance",
+      "kv_conductor_config": {
+        "conductor_service": "kv-conductor",
+        "http_server_port": 13333,
+        "store_backend": "Memcache",
+        "block_size": 128,
+        "engine_type": "vLLM",
+        "model_path": "/mnt/weight/home-weights/Qwen3-32B",
+        "pool_endpoint": "tcp://178.27.3.1:5599",
+        "npu_endpoint": "tcp://*:5557",
+        "replay_endpoint": "tcp://*:6667",
+        "re_register_interval_sec": 10,
+        "global_hit": true
+      },
+      "kv_affinity": {
+        "mode": "ttft_clock",
+        "transfer_mode": "layerwise",
+        "block_bytes_mb": 40.0,
+        "w_npu": 1.0,
+        "w_cpu": 0.7,
+        "w_cpu_remote": 0.5,
+        "enable_online_rls": true,
+        "enable_partial_cache_bypass": true,
+        "rls_min_samples": 4,
+        "rls_profile_path": "/d11/conf/rls_profile_qwen3-32b_arm_c_production.json",
+        "hardware_type": "ascend_910b",
+        "max_node_inflight_soft_cap": 10
+      }
+    },
+    "render_config": { "enable": false }
+  },
+  "motor_engine_prefill_config": {
+    "engine_type": "vllm",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "VLLM_USE_V1": "1",
+      "MMC_LOCAL_CONFIG_PATH": "/etc/memcache/local_client.conf",
+      "MMC_COLD_EVICT_RATIO": "0.4",
+      "MMC_KV_EVENTS_ENABLE": "true"
+    },
+    "engine_config": {
+      "model": "/mnt/weight/home-weights/Qwen3-32B",
+      "served-model-name": "qwen3-32b",
+      "tensor-parallel-size": 2,
+      "block-size": 128,
+      "enable-prefix-caching": true,
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "memcache",
+          "lookup_rpc_port": "0",
+          "load_async": true
+        }
+      }
+    }
+  }
+}

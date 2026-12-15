@@ -26,7 +26,8 @@
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
 | 🎬 **交互演示** | **物理 3 池内存罐排空动画 & 14 条 `-3106` 断流解剖**（9 组真机场景 + 5 模型双面镜像图 + 三水位水尺） | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/pr1622-migration-demo/) |
-| 📖 **深度白皮书** | 原版本（PR #1622 + #1847）vs 方案二完整白皮书（24卡 + 192 GiB RDMA + 5 模型） | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/) |
+| 📖 **深度白皮书 v2** | **总-分-总完整重构版 v2**：零基础补全 Context → 先讲透原 PR (#1622+#1847) 6 跳时序与 13 项复现 → 再拆解方案二双仓 4 PR (40 文件 `+4,217/-527` 行) 2 跳时序、源码与折叠零注释配置 | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v2/) |
+| 📖 **深度白皮书 v1** | 原版本（PR #1622 + #1847）vs 方案二完整白皮书 v1（原版保留，24卡 + 192 GiB RDMA + 5 模型） | [在线阅读 v1](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/) |
 | 📄 **A4 PDF** | 方案二完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf) |
 | 📖 **深度白皮书** | PR #1622 方案三 DaemonSet + Motor 9-Span 追踪 24 卡 81 分钟实测 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/) |
 | 📄 **A4 PDF** | 方案三完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/pr1622_complete_report.pdf) |
