@@ -1,0 +1,45 @@
+{
+  "arm": "arm_b_pr1622",
+  "tag": "qwen3-8b_arm_b_pr1622",
+  "cold_ratio_used": 0.0,
+  "drain_wall_sec": 42.434,
+  "moved_gib": 43.242,
+  "cold_dropped_keys": 0,
+  "successful_keys": 2460,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "pre_gib": {
+    "r0": 36.0,
+    "r1": 43.242,
+    "r2": 0.0
+  },
+  "post_gib": {
+    "r0": 63.971,
+    "r1": 0.0,
+    "r2": 15.24
+  },
+  "delta_gib": {
+    "same_superpod_r0": 27.971,
+    "src_r1": -43.242,
+    "cross_superpod_r2": 15.24
+  },
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 0,
+    "cold_evict_mode": "fixed",
+    "cold_evict_ratio": 0.0,
+    "drain_id": "209f097f-23ef-a44b-c187-2014a8bf2e9f",
+    "failed_keys": 0,
+    "moved_blobs": 2460,
+    "moved_bytes": 46430945280,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": false,
+    "resolved_cold_evict_ratio": 0.0,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 2460,
+    "total_blobs": 2460,
+    "total_keys": 2460
+  }
+}

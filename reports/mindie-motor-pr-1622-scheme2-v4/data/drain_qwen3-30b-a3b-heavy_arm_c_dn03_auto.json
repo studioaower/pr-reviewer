@@ -1,0 +1,45 @@
+{
+  "arm": "arm_c_dn03_auto",
+  "tag": "qwen3-30b-a3b-heavy_arm_c_dn03_auto",
+  "cold_ratio_used": 0.6878,
+  "drain_wall_sec": 11.313,
+  "moved_gib": 10.805,
+  "cold_dropped_keys": 4060,
+  "successful_keys": 1844,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "pre_gib": {
+    "r0": 52.0,
+    "r1": 34.594,
+    "r2": 0.0
+  },
+  "post_gib": {
+    "r0": 62.805,
+    "r1": 0.0,
+    "r2": 0.0
+  },
+  "delta_gib": {
+    "same_superpod_r0": 10.805,
+    "src_r1": -34.594,
+    "cross_superpod_r2": 0.0
+  },
+  "query_resp": {
+    "cancelled_keys": 0,
+    "cold_dropped_keys": 4060,
+    "cold_evict_mode": "fixed",
+    "cold_evict_ratio": 0.6878,
+    "drain_id": "5016f090-b179-8045-d011-3fea3a1571d3",
+    "failed_keys": 0,
+    "moved_blobs": 1844,
+    "moved_bytes": 11601444864,
+    "oom_keys": 0,
+    "preserve_prefix_affinity": true,
+    "resolved_cold_evict_ratio": 0.6878,
+    "skipped_keys": 0,
+    "status": "done",
+    "success": true,
+    "successful_keys": 1844,
+    "total_blobs": 1844,
+    "total_keys": 1844
+  }
+}

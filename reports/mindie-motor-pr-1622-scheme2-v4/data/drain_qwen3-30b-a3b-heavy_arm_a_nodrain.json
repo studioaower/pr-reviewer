@@ -1,0 +1,27 @@
+{
+  "arm": "arm_a_nodrain",
+  "tag": "qwen3-30b-a3b-heavy_arm_a_nodrain",
+  "cold_ratio_used": 1.0,
+  "drain_wall_sec": 0.0,
+  "moved_gib": 0.0,
+  "cold_dropped_keys": 0,
+  "successful_keys": 0,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "pre_gib": {
+    "r0": 52.0,
+    "r1": 34.594,
+    "r2": 0.0
+  },
+  "post_gib": {
+    "r0": 52.0,
+    "r1": 0.0,
+    "r2": 0.0
+  },
+  "delta_gib": {
+    "same_superpod_r0": 0.0,
+    "src_r1": -34.594,
+    "cross_superpod_r2": 0.0
+  },
+  "query_resp": {}
+}

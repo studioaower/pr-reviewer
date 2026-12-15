@@ -1,0 +1,264 @@
+{
+  "experiment": "Exp-M4: Real 4-Node 256 GiB C++17 Pareto Frontier Sweep + 3-Node Simultaneous Collapse",
+  "nodes": [
+    "179.178.2.3 (178.27.3.1)",
+    "179.178.2.4 (178.27.3.2)",
+    "179.178.2.6 (178.27.3.4)",
+    "179.180.3.3 (178.27.3.28)"
+  ],
+  "recorded_at_iso": "2026-12-15T17:23:56Z",
+  "pareto_sweep": [
+    {
+      "point": "fixed_0.00",
+      "ratio_config": 0.0,
+      "ratio_effective": 0.0,
+      "autonomous": false,
+      "drain_wall_s": 30.374,
+      "moved_gib": 24.0,
+      "successful_keys": 1536,
+      "cold_dropped_keys": 0,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "hot_retained_pct": 100.0,
+      "r0_before_gib": 46.0,
+      "r0_after_gib": 64.0,
+      "r0_free_headroom_gib": 0.0,
+      "r2_cross_sp_after_gib": 0.0,
+      "cross_sp_total_spill_gib": 6.0,
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    },
+    {
+      "point": "fixed_0.20",
+      "ratio_config": 0.2,
+      "ratio_effective": 0.2,
+      "autonomous": true,
+      "drain_wall_s": 27.363,
+      "moved_gib": 19.203,
+      "successful_keys": 1229,
+      "cold_dropped_keys": 307,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "hot_retained_pct": 80.0,
+      "r0_before_gib": 46.0,
+      "r0_after_gib": 64.0,
+      "r0_free_headroom_gib": 0.0,
+      "r2_cross_sp_after_gib": 0.562,
+      "cross_sp_total_spill_gib": 1.203,
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    },
+    {
+      "point": "fixed_0.40",
+      "ratio_config": 0.4,
+      "ratio_effective": 0.4,
+      "autonomous": true,
+      "drain_wall_s": 15.541,
+      "moved_gib": 14.406,
+      "successful_keys": 922,
+      "cold_dropped_keys": 614,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "hot_retained_pct": 60.0,
+      "r0_before_gib": 46.0,
+      "r0_after_gib": 60.406,
+      "r0_free_headroom_gib": 3.594,
+      "r2_cross_sp_after_gib": 0.0,
+      "cross_sp_total_spill_gib": 0.0,
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    },
+    {
+      "point": "fixed_0.60",
+      "ratio_config": 0.6,
+      "ratio_effective": 0.6,
+      "autonomous": true,
+      "drain_wall_s": 11.591,
+      "moved_gib": 9.609,
+      "successful_keys": 615,
+      "cold_dropped_keys": 921,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "hot_retained_pct": 40.0,
+      "r0_before_gib": 46.0,
+      "r0_after_gib": 55.609,
+      "r0_free_headroom_gib": 8.391,
+      "r2_cross_sp_after_gib": 0.0,
+      "cross_sp_total_spill_gib": 0.0,
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    },
+    {
+      "point": "fixed_0.80",
+      "ratio_config": 0.8,
+      "ratio_effective": 0.8,
+      "autonomous": true,
+      "drain_wall_s": 6.996,
+      "moved_gib": 4.812,
+      "successful_keys": 308,
+      "cold_dropped_keys": 1228,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "hot_retained_pct": 20.1,
+      "r0_before_gib": 46.0,
+      "r0_after_gib": 50.812,
+      "r0_free_headroom_gib": 13.188,
+      "r2_cross_sp_after_gib": 0.0,
+      "cross_sp_total_spill_gib": 0.0,
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    },
+    {
+      "point": "dn03_auto",
+      "ratio_config": "auto",
+      "ratio_effective": 0.325,
+      "autonomous": true,
+      "drain_wall_s": 18.593,
+      "moved_gib": 16.203,
+      "successful_keys": 1037,
+      "cold_dropped_keys": 499,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "hot_retained_pct": 67.5,
+      "r0_before_gib": 46.0,
+      "r0_after_gib": 62.203,
+      "r0_free_headroom_gib": 1.797,
+      "r2_cross_sp_after_gib": 0.0,
+      "cross_sp_total_spill_gib": 0.0,
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    }
+  ],
+  "three_node_collapse": [
+    {
+      "arm": "orig_pr1622_3node_collapse",
+      "r0_preload_gib": 36.0,
+      "total_retiring_gib": 48.0,
+      "ratio_used": 0.0,
+      "total_wall_s": 72.213,
+      "segments_before_gib": {
+        "rank-0-dram": 36.0,
+        "rank-1-dram": 16.0,
+        "rank-2-dram": 16.0,
+        "rank-3-dram": 16.0
+      },
+      "segments_after_gib": {
+        "rank-0-dram": 53.969,
+        "rank-1-dram": 0.0,
+        "rank-2-dram": 0.0,
+        "rank-3-dram": 0.0
+      },
+      "r0_free_headroom_gib": 10.031,
+      "total_failed_keys": 0,
+      "total_oom_keys": 0,
+      "total_succ_keys": 3086,
+      "total_cold_keys": 0,
+      "retiring_residual_gib": 0.0,
+      "jobs": {
+        "sp0-node1": {
+          "wall_s": 65.862,
+          "succ": 1024,
+          "cold": 0,
+          "fail": 0,
+          "oom": 0,
+          "status": "done"
+        },
+        "sp0-node2": {
+          "wall_s": 67.939,
+          "succ": 1038,
+          "cold": 0,
+          "fail": 0,
+          "oom": 0,
+          "status": "done"
+        },
+        "sp1-node3": {
+          "wall_s": 72.213,
+          "succ": 1024,
+          "cold": 0,
+          "fail": 0,
+          "oom": 0,
+          "status": "done"
+        }
+      },
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    },
+    {
+      "arm": "scheme2_dn03_auto_3node_collapse",
+      "r0_preload_gib": 36.0,
+      "total_retiring_gib": 48.0,
+      "ratio_used": 0.475,
+      "total_wall_s": 34.802,
+      "segments_before_gib": {
+        "rank-0-dram": 36.0,
+        "rank-1-dram": 16.0,
+        "rank-2-dram": 16.0,
+        "rank-3-dram": 16.0
+      },
+      "segments_after_gib": {
+        "rank-0-dram": 54.297,
+        "rank-1-dram": 0.0,
+        "rank-2-dram": 0.0,
+        "rank-3-dram": 0.0
+      },
+      "r0_free_headroom_gib": 9.703,
+      "total_failed_keys": 0,
+      "total_oom_keys": 0,
+      "total_succ_keys": 1624,
+      "total_cold_keys": 1467,
+      "retiring_residual_gib": 0.0,
+      "jobs": {
+        "sp0-node1": {
+          "wall_s": 31.387,
+          "succ": 538,
+          "cold": 486,
+          "fail": 0,
+          "oom": 0,
+          "status": "done"
+        },
+        "sp0-node2": {
+          "wall_s": 34.434,
+          "succ": 548,
+          "cold": 495,
+          "fail": 0,
+          "oom": 0,
+          "status": "done"
+        },
+        "sp1-node3": {
+          "wall_s": 34.802,
+          "succ": 538,
+          "cold": 486,
+          "fail": 0,
+          "oom": 0,
+          "status": "done"
+        }
+      },
+      "sha256_verify": {
+        "checked": 8,
+        "found": 8,
+        "bit_exact": 8
+      }
+    }
+  ]
+}

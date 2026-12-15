@@ -1,5 +1,168 @@
 [
   {
+    "id": "mindie-motor-pr-1622-scheme2-v4",
+    "repo": "Ascend/MindIE-Motor (PR #1622+#1847) + Ascend/memcache + vllm-ascend",
+    "pr_number": "PR #1622 · 风格 A 白皮书 v4",
+    "badge_text": "📖 【风格 A · ACM 深度工程白皮书 v4】18 个单 Bug 线性闭环 · Exp-M1~M6 · 双轴 Pareto & Roofline 物理极限",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "MindIE-Motor 缩容 KV 迁移根治白皮书（v4）：原 PR #1622+#1847 深度解剖 × 方案二++ 纵深架构、Pareto 前沿与 Roofline 理论极限",
+    "date": "2026-12-16",
+    "verdict": "Approved (52G 28/28 & 32B-W8A8 14/14 → 0 报错 · RoCE 88.9% 线速 · 18 单 Bug 全 Diff)",
+    "verdict_type": "approved",
+    "p0_count": 13,
+    "p1_count": 5,
+    "ut_summary": "13/13 原 PR 确定性复现 FAIL → 方案二 10/10 + C++ UT 全绿 · 6 组真机压测 (Exp-M1~M6) · 独立子 Agent 审计二轮精修",
+    "hardware": "5 台物理昇腾 910B3 (179.178.2.3/4/6, 179.180.3.2/3 · 最高 29 卡并发 · 256 GiB C++17 + 16 卡在线 E2E)",
+    "duration_min": 145.0,
+    "requests_total": 1240,
+    "hbm_tb": 1.9,
+    "scale_summary": "52G 高压 28/28→0/28、32B-W8A8 14/14→0/14 (QPS +75%)、Qwen3-8B Layerwise P50 -38.8%、RoCE 10.35 GiB/s (88.9% 线速)",
+    "summary": "严格遵循四条规范的 ACM/O'Reilly 浅色工程白皮书（风格 A）：零前置术语堆砌、18 个单 Bug 独立小节线性闭环（含 52G 实测新发跨栈 Bug C5 -3106）、Exp-M1~M6 全套真机数据（5 大 16 卡在线模型 + 6 点实测双轴 Pareto 前沿 + 3 机同退极压 + Roofline 解析上界与五阶瀑布图）、3 份默认折叠零注释配置、14 维架构终极对比与下一代四维优化蓝图。",
+    "report_path": "./reports/mindie-motor-pr-1622-scheme2-v4/",
+    "pdf_path": "./reports/mindie-motor-pr-1622-scheme2-v4/pr1622_scheme2_v4_complete_report.pdf",
+    "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2-v4/#ch3",
+    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2-v4/#ch5-nextgen",
+    "quick_links": [
+      {
+        "label": "01 真机故障现场",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-v4/#ch1"
+      },
+      {
+        "label": "02 6跳 vs 2跳与配置",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-v4/#ch2"
+      },
+      {
+        "label": "03 18 单 Bug Diff",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-v4/#ch3"
+      },
+      {
+        "label": "04 Exp-M1~M6 & Roofline",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-v4/#ch4"
+      },
+      {
+        "label": "📄 A4 PDF (9.2MB)",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-v4/pr1622_scheme2_v4_complete_report.pdf"
+      }
+    ],
+    "tags": [
+      "风格 A 白皮书 v4",
+      "18 单 Bug 闭环",
+      "Bug C5 -3106",
+      "Exp-M1~M6",
+      "Pareto & Roofline",
+      "A4 PDF"
+    ],
+    "category": "pr"
+  },
+  {
+    "id": "pr1622-migration-demo-v2",
+    "repo": "Ascend/MindIE-Motor (PR #1622+#1847) + Ascend/memcache",
+    "pr_number": "PR #1622 · 风格 B 演播台 v2",
+    "badge_text": "🎬 【风格 B · 暗夜指挥舱演播台 v2】0.5×~10× 6 场景物理水箱回放 + 实时 D-N03 & Roofline 交互沙箱",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "PR #1622 vs 方案二自治缩容 · 暗夜指挥舱双轨演播台与实时 Roofline 探索沙箱（v2）",
+    "date": "2026-12-16",
+    "verdict": "Interactive Observatory v2 (6 组真机场景 · 物理 4 节点水箱 · 5 故障黑匣子 · 交互 Roofline 沙箱)",
+    "verdict_type": "approved",
+    "p0_count": 0,
+    "p1_count": 0,
+    "ut_summary": "100% 绑定 Exp-M1~M5 与 RoCE RDMA Test 1E 真实 JSON 遥测 + 实时 D-N03 参数滑动探索器",
+    "hardware": "5 台物理昇腾 910B3 · 256 GiB 4 节点并发 + 16 卡在线多模型 + 10.35 GiB/s RoCE RDMA",
+    "duration_min": 145.0,
+    "requests_total": 1240,
+    "hbm_tb": 1.9,
+    "scale_summary": "§1 先单讲旧方案 → §2 再单讲新方案 → §3 0.5×~10× 双轨物理水箱 → §4 故障黑匣子 → §5 规模图表 + D-N03/Roofline 交互沙箱",
+    "summary": "独立于白皮书的 Dark Obsidian Observatory 沉浸式动态演播台（风格 B）：2×3 均衡切换 6 组真机场景（4节点 256G 双退服 / 32B / 30B-MoE 52G / 8B+Layerwise / DS-V2-Lite / RoCE RDMA 32G），全页 15 个视觉面板均配三行导读，内置实时滑动 D-N03 & Roofline 交互沙箱（支持 100GbE TCP / RoCE RDMA / A5 UB 切换与 95% 限幅溢流预警）。",
+    "report_path": "./reports/pr1622-migration-demo-v2/",
+    "pdf_path": "./reports/mindie-motor-pr-1622-scheme2-v4/pr1622_scheme2_v4_complete_report.pdf",
+    "remediation_anchor": "./reports/pr1622-migration-demo-v2/#sec-incidents",
+    "data_anchor": "./reports/pr1622-migration-demo-v2/#sec-sandbox",
+    "quick_links": [
+      {
+        "label": "§1 单独看旧方案",
+        "href": "./reports/pr1622-migration-demo-v2/#sec-old"
+      },
+      {
+        "label": "§2 单独看新方案",
+        "href": "./reports/pr1622-migration-demo-v2/#sec-new"
+      },
+      {
+        "label": "§3 双轨水箱回放",
+        "href": "./reports/pr1622-migration-demo-v2/#sec-dual"
+      },
+      {
+        "label": "§5 Roofline 交互沙箱",
+        "href": "./reports/pr1622-migration-demo-v2/#sec-sandbox"
+      },
+      {
+        "label": "📖 风格 A 白皮书 v4",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-v4/"
+      }
+    ],
+    "tags": [
+      "风格 B 暗夜演播台",
+      "0.5×~10× 回放",
+      "6 场景物理水箱",
+      "Roofline 沙箱",
+      "Bug C5 演示"
+    ],
+    "category": "pr"
+  },
+  {
+    "id": "mindie-motor-pr-1622-scheme2-editorial-v4",
+    "repo": "Ascend/MindIE-Motor (PR #1622+#1847) + Ascend/memcache",
+    "pr_number": "PR #1622 · 风格 C 架构志 v4",
+    "badge_text": "📰 【风格 C · 暖白瑞士网格 & Tufte 边注架构志 v4】3 幅全幅矢量海报 + 下一代四维优化蓝图 + 6 页杂志 PDF",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "从 100% 瘫痪到物理线速 88.9%：缩容 KV 迁移跨栈雪崩解剖、帕累托拐点与下一代四维优化蓝图（瑞士网格版）",
+    "date": "2026-12-16",
+    "verdict": "Editorial Monograph (Tufte 右栏边注 · 3 幅全幅矢量海报 · 6 页精装 A4 PDF)",
+    "verdict_type": "approved",
+    "p0_count": 13,
+    "p1_count": 5,
+    "ut_summary": "Exp-M1~M6 全量实测总表 + 4 份补丁精确交付清单 + Opt-A/B/C/D 下一代四维前沿规划",
+    "hardware": "5 台物理昇腾 910B3 (179.178.2.3/4/6, 179.180.3.2/3) · 256 GiB C++17 + 16 卡在线 E2E",
+    "duration_min": 145.0,
+    "requests_total": 1240,
+    "hbm_tb": 1.9,
+    "scale_summary": "专为架构师与高管快速深读打造的 Stripe Press / Edward Tufte 暖纸杂志版，6 页 A4 精炼讲透跨栈雪崩、帕累托拐点与下一代演进",
+    "summary": "与风格 A（ACM 深度工程白皮书）和风格 B（暗夜交互演播台）视觉完全区隔的暖白瑞士网格架构志（风格 C）：采用博物馆暖白纸底、衬线大标题与 Tufte 右栏边注实现零跳转现用到现讲，配备 3 幅 100% 矢量架构海报（Bug C5 四层跨栈雪崩解剖 / 6 点真机双轴 Pareto 前沿 / 五阶 357× 演进瀑布图）与 Opt-A/B/C/D 下一代优化蓝图。",
+    "report_path": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/",
+    "pdf_path": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/pr1622_scheme2_editorial_a4.pdf",
+    "remediation_anchor": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/#s1",
+    "data_anchor": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/#s3",
+    "quick_links": [
+      {
+        "label": "海报 I · Bug C5 解剖",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/#s1"
+      },
+      {
+        "label": "海报 II · Pareto 拐点",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/#s2"
+      },
+      {
+        "label": "Exp-M1~M6 总表",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/#s3"
+      },
+      {
+        "label": "下一代四维优化",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/#s4"
+      },
+      {
+        "label": "📄 杂志 PDF (2.6MB)",
+        "href": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/pr1622_scheme2_editorial_a4.pdf"
+      }
+    ],
+    "tags": [
+      "风格 C 瑞士网格版",
+      "Tufte 边注",
+      "3 幅全幅海报",
+      "Opt-A/B/C/D 蓝图",
+      "6 页精装 PDF"
+    ],
+    "category": "pr"
+  },
+  {
     "id": "l2-dram-pdu-kv-affinity",
     "repo": "Ascend/MindIE-Motor + Ascend/memcache + vllm-ascend",
     "pr_number": "PR #9 · 白皮书",
@@ -19,7 +182,7 @@
     "scale_summary": "DeepSeek-V2-Lite / Qwen3-8B / Qwen3-30B-A3B / Qwen3-32B 全局 L2 均达 100.0%，Decode 多轮 0%→94%，512-DP CPU 255.3→0.07核",
     "summary": "类 PDF 零按钮深度技术白皮书（与独立动画演示页职责分离、双向互链）：按「① 52/36卡复现与几何断链推导 → ② 废弃原 PR #1796 index_only 改用统一 P/D/U 主修复 → ③ ZeroMQ DONTWAIT / Rust Tokio 512 死锁 / libzmq Context 线程爆炸 / 两阶段淘汰状态机 4 张专业 SVG 原理图示 → ④ 14 维三方对照与 10+1 项真二进制抓包实证（含跨栈 Bonus Bug #11）→ ⑤ 四大模型与 512-DP 实测图库 + 17 份原始 JSON 溯源」完整呈现。",
     "report_path": "./reports/l2-dram-pdu-kv-affinity/",
-    "pdf_path": "./reports/l2-dram-pdu-kv-affinity/",
+    "pdf_path": "./reports/l2-dram-pdu-kv-affinity/l2_dram_pdu_kv_affinity_whitepaper.pdf",
     "remediation_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch4",
     "data_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch5-prov",
     "quick_links": [

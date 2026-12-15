@@ -1,0 +1,183 @@
+{
+  "cluster": "179.178.2.3 / 179.180.3.3 / 179.180.3.2 (100GbE 178.27.3.1/28/27)",
+  "tag": "qwen3-8b_arm_a_nodrain",
+  "model": "qwen3-8b",
+  "prompt_tokens_target": 8000,
+  "cold_count": 16,
+  "hot_count": 24,
+  "conc": 8,
+  "retiring_endpoints": [
+    "http://179.180.3.3:18100/v1/chat/completions",
+    "http://179.180.3.3:18101/v1/chat/completions",
+    "http://179.180.3.3:18102/v1/chat/completions",
+    "http://179.180.3.3:18103/v1/chat/completions",
+    "http://179.180.3.3:18104/v1/chat/completions",
+    "http://179.180.3.3:18105/v1/chat/completions",
+    "http://179.180.3.3:18106/v1/chat/completions",
+    "http://179.180.3.3:18107/v1/chat/completions"
+  ],
+  "surviving_endpoints": [
+    "http://179.178.2.3:18100/v1/chat/completions",
+    "http://179.178.2.3:18101/v1/chat/completions",
+    "http://179.178.2.3:18102/v1/chat/completions",
+    "http://179.178.2.3:18103/v1/chat/completions",
+    "http://179.178.2.3:18104/v1/chat/completions",
+    "http://179.178.2.3:18105/v1/chat/completions",
+    "http://179.178.2.3:18106/v1/chat/completions",
+    "http://179.178.2.3:18107/v1/chat/completions"
+  ],
+  "seg_before_gib": {
+    "rank-0-dram": 36.0,
+    "rank-1-dram": 43.242,
+    "rank-2-dram": 0.0
+  },
+  "seg_after_gib": {
+    "rank-0-dram": 36.0,
+    "rank-2-dram": 0.0
+  },
+  "scalein_wall_s": 3.742,
+  "drain": {
+    "arm": "arm_a_nodrain",
+    "tag": "qwen3-8b_arm_a_nodrain",
+    "cold_ratio_used": 1.0,
+    "drain_wall_sec": 0.0,
+    "moved_gib": 0.0,
+    "cold_dropped_keys": 0,
+    "successful_keys": 0,
+    "failed_keys": 0,
+    "oom_keys": 0,
+    "pre_gib": {
+      "r0": 36.0,
+      "r1": 43.242,
+      "r2": 0.0
+    },
+    "post_gib": {
+      "r0": 36.0,
+      "r1": 0.0,
+      "r2": 0.0
+    },
+    "delta_gib": {
+      "same_superpod_r0": 0.0,
+      "src_r1": -43.242,
+      "cross_superpod_r2": 0.0
+    },
+    "query_resp": {}
+  },
+  "phases": {
+    "cold_fill": {
+      "total": 16,
+      "ok": 16,
+      "errors": 0,
+      "wall_s": 18.58,
+      "qps": 0.861,
+      "prompt_tokens_total": 127121,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 6826.6,
+        "p50": 8643.93,
+        "p90": 9047.11,
+        "p95": 9049.3,
+        "p99": 9049.3,
+        "max": 9049.3
+      },
+      "e2e_ms": {
+        "mean": 8490.79,
+        "p50": 9686.86,
+        "p95": 15819.06
+      }
+    },
+    "hot_pre_r0": {
+      "total": 24,
+      "ok": 24,
+      "errors": 0,
+      "wall_s": 25.72,
+      "qps": 0.933,
+      "prompt_tokens_total": 190306,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 6299.48,
+        "p50": 6356.88,
+        "p90": 8104.02,
+        "p95": 8121.23,
+        "p99": 8124.26,
+        "max": 8124.26
+      },
+      "e2e_ms": {
+        "mean": 8012.98,
+        "p50": 7367.72,
+        "p95": 14873.0
+      }
+    },
+    "hot_pre_r1": {
+      "total": 24,
+      "ok": 24,
+      "errors": 0,
+      "wall_s": 3.5,
+      "qps": 6.848,
+      "prompt_tokens_total": 190306,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 183.91,
+        "p50": 183.57,
+        "p90": 203.78,
+        "p95": 218.61,
+        "p99": 219.38,
+        "max": 219.38
+      },
+      "e2e_ms": {
+        "mean": 1119.7,
+        "p50": 1126.67,
+        "p95": 1217.91
+      }
+    },
+    "post_recovery_w1": {
+      "total": 24,
+      "ok": 24,
+      "errors": 0,
+      "wall_s": 31.18,
+      "qps": 0.77,
+      "prompt_tokens_total": 190306,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 7436.61,
+        "p50": 7548.27,
+        "p90": 10151.05,
+        "p95": 10161.92,
+        "p99": 10164.36,
+        "max": 10164.36
+      },
+      "e2e_ms": {
+        "mean": 9582.08,
+        "p50": 8453.35,
+        "p95": 18271.58
+      }
+    },
+    "post_steady_w2": {
+      "total": 24,
+      "ok": 24,
+      "errors": 0,
+      "wall_s": 3.74,
+      "qps": 6.423,
+      "prompt_tokens_total": 190306,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 197.87,
+        "p50": 190.77,
+        "p90": 246.33,
+        "p95": 260.34,
+        "p99": 264.33,
+        "max": 264.33
+      },
+      "e2e_ms": {
+        "mean": 1164.42,
+        "p50": 1132.83,
+        "p95": 1412.66
+      }
+    }
+  }
+}

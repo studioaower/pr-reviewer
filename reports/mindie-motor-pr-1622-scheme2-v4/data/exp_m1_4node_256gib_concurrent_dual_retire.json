@@ -1,0 +1,385 @@
+{
+  "experiment": "Exp-M1: Real 4-Node 256 GiB C++17 Concurrent Dual-Node Scale-In (sp0-node1 + sp0-node2 retiring simultaneously)",
+  "cluster": "4\u00d7 Ascend 910B3 nodes (179.178.2.3/178.27.3.1, 179.178.2.4/178.27.3.2, 179.178.2.6/178.27.3.4, 179.180.3.3/178.27.3.28) \u00b7 256 GiB MemCache 1.5.0 Scheme 2 C++17",
+  "recorded_at_iso": "2026-12-15T15:55:42Z",
+  "arms": [
+    {
+      "arm": "orig_pr1622_concurrent_40g",
+      "mode": "orig_pr1622",
+      "r0_preload_gib": 38.0,
+      "src_gib_each": 20.0,
+      "auto_ratio_computed": null,
+      "total_concurrent_wall_s": 34.448,
+      "segments_before_gib": {
+        "rank-0-dram": 38.0,
+        "rank-1-dram": 20.0,
+        "rank-2-dram": 20.0,
+        "rank-3-dram": 0.0
+      },
+      "segments_after_gib": {
+        "rank-0-dram": 64.0,
+        "rank-1-dram": 0.141,
+        "rank-2-dram": 0.266,
+        "rank-3-dram": 13.594
+      },
+      "cross_superpod_r3_spill_gib": 13.594,
+      "retiring_residual_gib": {
+        "r1": 0.141,
+        "r2": 0.266
+      },
+      "jobs": {
+        "src_b_r2": {
+          "http": 200,
+          "drain_id": "19b66b6c-a65d-1bcc-0cad-08d918d64991",
+          "wall_s": 33.221,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 0,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.0,
+            "drain_id": "19b66b6c-a65d-1bcc-0cad-08d918d64991",
+            "failed_keys": 17,
+            "moved_blobs": 1263,
+            "moved_bytes": 21189623808,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": false,
+            "resolved_cold_evict_ratio": 0.0,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 1263,
+            "total_blobs": 1280,
+            "total_keys": 1280
+          },
+          "payload_sent": {
+            "node_label": "sp0-node2",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.0,
+            "preserve_prefix_affinity": false,
+            "target_node_labels": [
+              "sp0-node1",
+              "sp0-node0",
+              "sp1-node3"
+            ]
+          }
+        },
+        "src_a_r1": {
+          "http": 200,
+          "drain_id": "a446e089-fc57-9cd6-2613-9b14b12811f0",
+          "wall_s": 34.445,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 0,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.0,
+            "drain_id": "a446e089-fc57-9cd6-2613-9b14b12811f0",
+            "failed_keys": 9,
+            "moved_blobs": 1271,
+            "moved_bytes": 21323841536,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": false,
+            "resolved_cold_evict_ratio": 0.0,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 1271,
+            "total_blobs": 1280,
+            "total_keys": 1280
+          },
+          "payload_sent": {
+            "node_label": "sp0-node1",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.0,
+            "preserve_prefix_affinity": false,
+            "target_node_labels": [
+              "sp0-node2",
+              "sp0-node0",
+              "sp1-node3"
+            ]
+          }
+        }
+      },
+      "sample_verify": {
+        "checked": 16,
+        "found": 16,
+        "bit_exact": 16
+      }
+    },
+    {
+      "arm": "scheme2_concurrent_fixed40",
+      "mode": "scheme2_fixed40",
+      "r0_preload_gib": 38.0,
+      "src_gib_each": 20.0,
+      "auto_ratio_computed": null,
+      "total_concurrent_wall_s": 28.26,
+      "segments_before_gib": {
+        "rank-0-dram": 38.0,
+        "rank-1-dram": 20.0,
+        "rank-2-dram": 20.0,
+        "rank-3-dram": 0.0
+      },
+      "segments_after_gib": {
+        "rank-0-dram": 62.0,
+        "rank-1-dram": 0.0,
+        "rank-2-dram": 0.0,
+        "rank-3-dram": 0.0
+      },
+      "cross_superpod_r3_spill_gib": 0.0,
+      "retiring_residual_gib": {
+        "r1": 0.0,
+        "r2": 0.0
+      },
+      "jobs": {
+        "src_b_r2": {
+          "http": 200,
+          "drain_id": "a83b8073-11a5-4e45-3548-fa77e71ba6c8",
+          "wall_s": 25.494,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 512,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.4,
+            "drain_id": "a83b8073-11a5-4e45-3548-fa77e71ba6c8",
+            "failed_keys": 0,
+            "moved_blobs": 768,
+            "moved_bytes": 12884901888,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": true,
+            "resolved_cold_evict_ratio": 0.4,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 768,
+            "total_blobs": 768,
+            "total_keys": 768
+          },
+          "payload_sent": {
+            "node_label": "sp0-node2",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.4,
+            "preserve_prefix_affinity": true
+          }
+        },
+        "src_a_r1": {
+          "http": 200,
+          "drain_id": "0c549ac4-1bf5-c590-ac01-a1787ffa19cd",
+          "wall_s": 28.259,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 512,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.4,
+            "drain_id": "0c549ac4-1bf5-c590-ac01-a1787ffa19cd",
+            "failed_keys": 0,
+            "moved_blobs": 768,
+            "moved_bytes": 12884901888,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": true,
+            "resolved_cold_evict_ratio": 0.4,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 768,
+            "total_blobs": 768,
+            "total_keys": 768
+          },
+          "payload_sent": {
+            "node_label": "sp0-node1",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.4,
+            "preserve_prefix_affinity": true
+          }
+        }
+      },
+      "sample_verify": {
+        "checked": 16,
+        "found": 16,
+        "bit_exact": 16
+      }
+    },
+    {
+      "arm": "scheme2_concurrent_heavy_fixed40",
+      "mode": "scheme2_fixed40",
+      "r0_preload_gib": 48.0,
+      "src_gib_each": 20.0,
+      "auto_ratio_computed": null,
+      "total_concurrent_wall_s": 30.916,
+      "segments_before_gib": {
+        "rank-0-dram": 48.0,
+        "rank-1-dram": 20.0,
+        "rank-2-dram": 20.0,
+        "rank-3-dram": 0.0
+      },
+      "segments_after_gib": {
+        "rank-0-dram": 64.0,
+        "rank-1-dram": 0.0,
+        "rank-2-dram": 0.0,
+        "rank-3-dram": 8.0
+      },
+      "cross_superpod_r3_spill_gib": 8.0,
+      "retiring_residual_gib": {
+        "r1": 0.0,
+        "r2": 0.0
+      },
+      "jobs": {
+        "src_b_r2": {
+          "http": 200,
+          "drain_id": "62a28ccd-32a4-fba5-076d-adedef7fc3d6",
+          "wall_s": 28.569,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 512,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.4,
+            "drain_id": "62a28ccd-32a4-fba5-076d-adedef7fc3d6",
+            "failed_keys": 0,
+            "moved_blobs": 768,
+            "moved_bytes": 12884901888,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": true,
+            "resolved_cold_evict_ratio": 0.4,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 768,
+            "total_blobs": 768,
+            "total_keys": 768
+          },
+          "payload_sent": {
+            "node_label": "sp0-node2",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.4,
+            "preserve_prefix_affinity": true
+          }
+        },
+        "src_a_r1": {
+          "http": 200,
+          "drain_id": "e84ffceb-9c64-7713-bcd0-8149eba2865b",
+          "wall_s": 30.915,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 512,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.4,
+            "drain_id": "e84ffceb-9c64-7713-bcd0-8149eba2865b",
+            "failed_keys": 0,
+            "moved_blobs": 768,
+            "moved_bytes": 12884901888,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": true,
+            "resolved_cold_evict_ratio": 0.4,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 768,
+            "total_blobs": 768,
+            "total_keys": 768
+          },
+          "payload_sent": {
+            "node_label": "sp0-node1",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.4,
+            "preserve_prefix_affinity": true
+          }
+        }
+      },
+      "sample_verify": {
+        "checked": 16,
+        "found": 16,
+        "bit_exact": 16
+      }
+    },
+    {
+      "arm": "scheme2_concurrent_heavy_dn03_auto",
+      "mode": "scheme2_dn03_auto",
+      "r0_preload_gib": 48.0,
+      "src_gib_each": 20.0,
+      "auto_ratio_computed": 0.64,
+      "total_concurrent_wall_s": 20.622,
+      "segments_before_gib": {
+        "rank-0-dram": 48.0,
+        "rank-1-dram": 20.0,
+        "rank-2-dram": 20.0,
+        "rank-3-dram": 0.0
+      },
+      "segments_after_gib": {
+        "rank-0-dram": 62.438,
+        "rank-1-dram": 0.0,
+        "rank-2-dram": 0.0,
+        "rank-3-dram": 0.0
+      },
+      "cross_superpod_r3_spill_gib": 0.0,
+      "retiring_residual_gib": {
+        "r1": 0.0,
+        "r2": 0.0
+      },
+      "jobs": {
+        "src_b_r2": {
+          "http": 200,
+          "drain_id": "3fd2593b-2401-d82e-5dea-fbd1ef6e0cec",
+          "wall_s": 18.365,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 818,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.64,
+            "drain_id": "3fd2593b-2401-d82e-5dea-fbd1ef6e0cec",
+            "failed_keys": 0,
+            "moved_blobs": 462,
+            "moved_bytes": 7751073792,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": true,
+            "resolved_cold_evict_ratio": 0.64,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 462,
+            "total_blobs": 462,
+            "total_keys": 462
+          },
+          "payload_sent": {
+            "node_label": "sp0-node2",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.64,
+            "preserve_prefix_affinity": true
+          }
+        },
+        "src_a_r1": {
+          "http": 200,
+          "drain_id": "f0f1da34-6466-0a98-d0c3-1cbaecb745c9",
+          "wall_s": 20.621,
+          "final": {
+            "cancelled_keys": 0,
+            "cold_dropped_keys": 818,
+            "cold_evict_mode": "fixed",
+            "cold_evict_ratio": 0.64,
+            "drain_id": "f0f1da34-6466-0a98-d0c3-1cbaecb745c9",
+            "failed_keys": 0,
+            "moved_blobs": 462,
+            "moved_bytes": 7751073792,
+            "oom_keys": 0,
+            "preserve_prefix_affinity": true,
+            "resolved_cold_evict_ratio": 0.64,
+            "skipped_keys": 0,
+            "status": "done",
+            "success": true,
+            "successful_keys": 462,
+            "total_blobs": 462,
+            "total_keys": 462
+          },
+          "payload_sent": {
+            "node_label": "sp0-node1",
+            "max_concurrency": 32,
+            "cold_evict_ratio": 0.64,
+            "preserve_prefix_affinity": true
+          }
+        }
+      },
+      "sample_verify": {
+        "checked": 16,
+        "found": 16,
+        "bit_exact": 16
+      }
+    }
+  ]
+}

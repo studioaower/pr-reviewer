@@ -1,0 +1,175 @@
+{
+  "cluster": "179.178.2.3 / 179.180.3.3 / 179.180.3.2 (100GbE 178.27.3.1/28/27)",
+  "tag": "qwen3-32b-w8a8_arm_a_nodrain",
+  "model": "qwen3-32b-w8a8",
+  "prompt_tokens_target": 8000,
+  "cold_count": 10,
+  "hot_count": 14,
+  "conc": 4,
+  "retiring_endpoints": [
+    "http://179.180.3.3:18100/v1/chat/completions",
+    "http://179.180.3.3:18101/v1/chat/completions",
+    "http://179.180.3.3:18102/v1/chat/completions",
+    "http://179.180.3.3:18103/v1/chat/completions"
+  ],
+  "surviving_endpoints": [
+    "http://179.178.2.3:18100/v1/chat/completions",
+    "http://179.178.2.3:18101/v1/chat/completions",
+    "http://179.178.2.3:18102/v1/chat/completions",
+    "http://179.178.2.3:18103/v1/chat/completions"
+  ],
+  "seg_before_gib": {
+    "rank-0-dram": 38.0,
+    "rank-1-dram": 46.0,
+    "rank-2-dram": 0.0
+  },
+  "seg_after_gib": {
+    "rank-0-dram": 38.0,
+    "rank-2-dram": 0.0
+  },
+  "scalein_wall_s": 3.746,
+  "drain": {
+    "arm": "arm_a_nodrain",
+    "tag": "qwen3-32b-w8a8_arm_a_nodrain",
+    "cold_ratio_used": 1.0,
+    "drain_wall_sec": 0.0,
+    "moved_gib": 0.0,
+    "cold_dropped_keys": 0,
+    "successful_keys": 0,
+    "failed_keys": 0,
+    "oom_keys": 0,
+    "pre_gib": {
+      "r0": 38.0,
+      "r1": 46.0,
+      "r2": 0.0
+    },
+    "post_gib": {
+      "r0": 38.0,
+      "r1": 0.0,
+      "r2": 0.0
+    },
+    "delta_gib": {
+      "same_superpod_r0": 0.0,
+      "src_r1": -46.0,
+      "cross_superpod_r2": 0.0
+    },
+    "query_resp": {}
+  },
+  "phases": {
+    "cold_fill": {
+      "total": 10,
+      "ok": 10,
+      "errors": 0,
+      "wall_s": 30.98,
+      "qps": 0.323,
+      "prompt_tokens_total": 79236,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 1565.96,
+        "p50": 1554.15,
+        "p90": 1631.23,
+        "p95": 1631.23,
+        "p99": 1631.23,
+        "max": 1631.23
+      },
+      "e2e_ms": {
+        "mean": 10858.43,
+        "p50": 11859.89,
+        "p95": 12235.92
+      }
+    },
+    "hot_pre_r0": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 41.1,
+      "qps": 0.341,
+      "prompt_tokens_total": 111038,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 1589.06,
+        "p50": 1616.84,
+        "p90": 1633.41,
+        "p95": 1665.49,
+        "p99": 1665.49,
+        "max": 1665.49
+      },
+      "e2e_ms": {
+        "mean": 10663.93,
+        "p50": 11760.06,
+        "p95": 12355.54
+      }
+    },
+    "hot_pre_r1": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 10.64,
+      "qps": 1.315,
+      "prompt_tokens_total": 111038,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 219.93,
+        "p50": 222.67,
+        "p90": 228.96,
+        "p95": 234.54,
+        "p99": 234.54,
+        "max": 234.54
+      },
+      "e2e_ms": {
+        "mean": 2611.15,
+        "p50": 2677.2,
+        "p95": 2773.9
+      }
+    },
+    "post_recovery_w1": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 43.41,
+      "qps": 0.322,
+      "prompt_tokens_total": 111038,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 1607.17,
+        "p50": 1622.69,
+        "p90": 1667.49,
+        "p95": 1705.35,
+        "p99": 1705.35,
+        "max": 1705.35
+      },
+      "e2e_ms": {
+        "mean": 11495.56,
+        "p50": 12335.76,
+        "p95": 12872.43
+      }
+    },
+    "post_steady_w2": {
+      "total": 14,
+      "ok": 14,
+      "errors": 0,
+      "wall_s": 11.33,
+      "qps": 1.235,
+      "prompt_tokens_total": 111038,
+      "cached_tokens_total": 0,
+      "cached_ratio_pct": 0.0,
+      "ttft_ms": {
+        "mean": 321.59,
+        "p50": 252.78,
+        "p90": 556.87,
+        "p95": 621.86,
+        "p99": 621.86,
+        "max": 621.86
+      },
+      "e2e_ms": {
+        "mean": 2954.12,
+        "p50": 2850.87,
+        "p95": 3536.26
+      }
+    }
+  }
+}

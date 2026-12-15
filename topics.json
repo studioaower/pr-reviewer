@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-16",
   "site_title": "AI Infra KV 池化与调度 · 真机研报与交互演示总库",
   "topics": [
     {
@@ -11,33 +11,132 @@
       "hardware": "8–16× 昇腾 910B3 (179.178.2.3 & 179.180.3.3) · MLA / 稀疏 MoE / 64L 大稠密全测",
       "problem": "解决传统经验加权路由看不清“热卡排队等待”与“跨卡拉 L2 缓存/冷重算”真实毫秒代价的问题；一页 6 节零点击完整展示老算法、裸版 D11、双图独立分表对照、4 大异常排雷、模型基因差异与 §6 ★ 生产级完全体 (Arm C) 三大模型真机验收。",
       "pages": [
-        { "kind": "demo", "label": "🎬 交互演示页（6段零点击 · 含 §6 生产级完全体三模型真机验收）", "href": "./reports/motor-dual-clock-live-replay/" },
-        { "kind": "monograph", "label": "📖 D11 深度白皮书 v2（总-分-总 · 老算法/裸版翻车 → ★ Arm C 完全体 + 折叠配置）", "href": "./reports/req-d11-v2/" },
-        { "kind": "monograph", "label": "📖 D11 需求独立深度白皮书 v1（原版保留）", "href": "./reports/req-d11/" },
-        { "kind": "pdf", "label": "📄 D11 A4 矢量 PDF", "href": "./reports/req-d11/req_d11_complete_report.pdf" },
-        { "kind": "monograph", "label": "🚀 下一代校准与 14 项需求白皮书 v2（总-分-总 · 5 大盲区实证 + 折叠配置）", "href": "./reports/kv-pool-nextgen-optimizations-and-requirements-v2/" },
-        { "kind": "monograph", "label": "🚀 下一代校准与修复方案 v1（原版保留）", "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/" }
+        {
+          "kind": "demo",
+          "label": "🎬 交互演示页（6段零点击 · 含 §6 生产级完全体三模型真机验收）",
+          "href": "./reports/motor-dual-clock-live-replay/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 D11 深度白皮书 v2（总-分-总 · 老算法/裸版翻车 → ★ Arm C 完全体 + 折叠配置）",
+          "href": "./reports/req-d11-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 D11 v2 A4 矢量 PDF (3.8 MB)",
+          "href": "./reports/req-d11-v2/req_d11_v2_complete_report.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 D11 需求独立深度白皮书 v1（原版保留）",
+          "href": "./reports/req-d11/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 D11 v1 PDF",
+          "href": "./reports/req-d11/req_d11_complete_report.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "🚀 下一代校准与 14 项需求白皮书 v2（总-分-总 · 5 大盲区实证 + 折叠配置）",
+          "href": "./reports/kv-pool-nextgen-optimizations-and-requirements-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 下一代 v2 A4 PDF (2.8 MB)",
+          "href": "./reports/kv-pool-nextgen-optimizations-and-requirements-v2/kv_pool_nextgen_exploration_report_v2.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "🚀 下一代校准与修复方案 v1（原版保留）",
+          "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/"
+        }
       ]
     },
     {
       "id": "topic-pr1622-migration",
       "code": "TOPIC-02 · 核心 PR #1622 + #1847",
-      "title": "KV 缓存池在线缩容自治排空（原版 vs 方案二 DaemonSet 保热弃冷 vs 方案三）",
-      "verdict": "Approved · 方案二 14/14 零中断 · 5 模型 0.00 GiB 溢出 · 提速 2×",
+      "title": "KV 缓存池在线缩容自治排空（原版 PR #1622+#1847 vs 方案二++ 纵深根治 · 3 套独立视觉版）",
+      "verdict": "Approved · 52G 28/28 & 32B-W8A8 14/14 → 0 报错 · 6 大真机实测 · RoCE 88.9% 线速",
       "verdict_type": "approved",
-      "hardware": "16–24× 昇腾 910B3 + 192 GiB RoCE RDMA MemCache · 5 大模型全扫",
-      "problem": "彻底根治原版 PR #1622+#1847 缩容时冷热全搬撑爆同超节点（溢出 8~12 GiB）及引发 57.1% (8/14) -3106 在线断流的致命缺陷；通过 DaemonSet 解耦 + MetaService 自治排空 + D-N03 cold='auto' 实现零断流、零溢出。",
+      "hardware": "5 台物理昇腾 910B3 (最高 29 卡并发 · 256 GiB C++17 + 16 卡在线 E2E) · 5 大模型全扫",
+      "problem": "系统复现全部 18 项缺陷（含 52G 高压与 32B-W8A8 新发现的跨栈 Bug C5：跨 SP 溢流叠加热退服 31s HCOM 死链触发 -3106 雪崩）；以「方案二++」（D-N03 auto + recompute 护盾 + Layerwise）实现 5 模型全系 0.00 GiB 溢出、0 报错、52G/32B-W8A8 排空提速 61%~62%，并推出风格 A/B/C 三套独立精装版本供横向打分。",
       "pages": [
-        { "kind": "demo", "label": "🎬 物理 3 池内存罐动画 & 14 条 -3106 断流解剖", "href": "./reports/pr1622-migration-demo/" },
-        { "kind": "monograph", "label": "📖 方案二深度白皮书 v3（推荐 · 对标 L2 DRAM 按需即讲 × 6 条线性故障拆解 × 7 图实证）", "href": "./reports/mindie-motor-pr-1622-scheme2-v3/" },
-        { "kind": "monograph", "label": "📖 方案二深度白皮书 v2（总-分-总 · 历史保留）", "href": "./reports/mindie-motor-pr-1622-scheme2-v2/" },
-        { "kind": "monograph", "label": "📖 方案二完整白皮书 v1（原版保留）", "href": "./reports/mindie-motor-pr-1622-scheme2/" },
-        { "kind": "pdf", "label": "📄 方案二完整 PDF", "href": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf" },
-        { "kind": "monograph", "label": "📖 方案三 24卡 81分钟 + 9-Span 追踪白皮书 v2（总-分-总 · p4 假死实锤 + 折叠配置）", "href": "./reports/mindie-motor-pr-1622-v2/" },
-        { "kind": "monograph", "label": "📖 方案三 24卡 81分钟 + 9-Span 追踪白皮书 v1（原版保留）", "href": "./reports/mindie-motor-pr-1622/" },
-        { "kind": "pdf", "label": "📄 方案三 PDF", "href": "./reports/mindie-motor-pr-1622/pr1622_complete_report.pdf" },
-        { "kind": "monograph", "label": "📖 关联需求 D08 智能 Drain", "href": "./reports/req-d08/" },
-        { "kind": "monograph", "label": "📖 关联需求 E01 统一迁移", "href": "./reports/req-e01/" }
+        {
+          "kind": "monograph",
+          "label": "📖 【风格 A · 推荐】ACM 深度白皮书 v4（18 单 Bug 逐行 Diff · Exp-M1~M6 · Pareto/Roofline）",
+          "href": "./reports/mindie-motor-pr-1622-scheme2-v4/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 风格 A · v4 完整 A4 矢量 PDF (9.2 MB)",
+          "href": "./reports/mindie-motor-pr-1622-scheme2-v4/pr1622_scheme2_v4_complete_report.pdf"
+        },
+        {
+          "kind": "demo",
+          "label": "🎬 【风格 B · 推荐】暗夜指挥舱交互演播台 v2（0.5×~10× 6场景物理水箱 + D-N03/Roofline 沙箱）",
+          "href": "./reports/pr1622-migration-demo-v2/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📰 【风格 C · 推荐】暖白瑞士网格 & Tufte 边注架构志 v4（3幅全幅海报 + 下一代四维优化蓝图）",
+          "href": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 风格 C · 杂志精装 A4 PDF (2.6 MB)",
+          "href": "./reports/mindie-motor-pr-1622-scheme2-editorial-v4/pr1622_scheme2_editorial_a4.pdf"
+        },
+        {
+          "kind": "demo",
+          "label": "🎬 物理 3 池内存罐动画 v1（历史保留）",
+          "href": "./reports/pr1622-migration-demo/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 方案二深度白皮书 v3（历史保留）",
+          "href": "./reports/mindie-motor-pr-1622-scheme2-v3/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 方案二深度白皮书 v2（历史保留）",
+          "href": "./reports/mindie-motor-pr-1622-scheme2-v2/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 方案二完整白皮书 v1（原版保留）",
+          "href": "./reports/mindie-motor-pr-1622-scheme2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 方案二 v1 PDF",
+          "href": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 方案三 24卡 81分钟 + 9-Span 追踪白皮书 v2",
+          "href": "./reports/mindie-motor-pr-1622-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 方案三 v2 A4 PDF (3.5 MB)",
+          "href": "./reports/mindie-motor-pr-1622-v2/pr1622_v2_complete_report.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 方案三白皮书 v1（原版保留）",
+          "href": "./reports/mindie-motor-pr-1622/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 关联需求 D08 智能 Drain",
+          "href": "./reports/req-d08/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 关联需求 E01 统一迁移",
+          "href": "./reports/req-e01/"
+        }
       ]
     },
     {
@@ -49,16 +148,56 @@
       "hardware": "12 / 16 / 32 / 40× 昇腾 910B3 · DeepSeek-V4.1 / Qwen3-30B / Qwen2.5-72B",
       "problem": "手把手打通从零 K8s 多卡多模型部署、ZMQ 双源广播与 Radix Tree 源码剖析、三大高频模型（30B MoE / 72B Dense / DeepSeek-V4.1 Mooncake）40 卡实测战报，以及 2U 物理刀片机柜实时流监控。",
       "pages": [
-        { "kind": "demo", "label": "🎬 12–40 卡实测全景墙 & 2U 物理机柜监控台", "href": "./reports/kv-fleet-benchmarks-demo/" },
-        { "kind": "guide", "label": "🛠️ Page 1 · K8s 多卡多模型部署实战指南 v2（总-分-总 · 五大静默排坑 + 三合一折叠配置）", "href": "./reports/kv-conductor-k8s-deploy-v2/" },
-        { "kind": "guide", "label": "🛠️ Page 1 · K8s 多卡多模型部署实战指南 v1（原版保留）", "href": "./reports/kv-conductor-k8s-deploy/" },
-        { "kind": "pdf", "label": "📄 部署指南 PDF", "href": "./reports/kv-conductor-k8s-deploy/kv_conductor_k8s_deploy_guide.pdf" },
-        { "kind": "source", "label": "🧬 Page 2 · KV Conductor 源码与 Radix Tree 全景 v2（总-分-总 · CPU 1,699%→0.67% + 折叠配置）", "href": "./reports/kv-conductor-architecture-deep-dive-v2/" },
-        { "kind": "source", "label": "🧬 Page 2 · KV Conductor 源码与 Radix Tree 全景 v1（原版保留）", "href": "./reports/kv-conductor-architecture-deep-dive/" },
-        { "kind": "pdf", "label": "📄 源码剖析 PDF", "href": "./reports/kv-conductor-architecture-deep-dive/kv_conductor_architecture_deep_dive.pdf" },
-        { "kind": "monograph", "label": "📊 Page 3 · 三大模型战报与开源池横评 v2（总-分-总 · 72B 27× / Mooncake 双池配置）", "href": "./reports/kv-conductor-painpoints-optimizations-v2/" },
-        { "kind": "monograph", "label": "📊 Page 3 · 三大模型战报与痛点优化 v1（原版保留）", "href": "./reports/kv-conductor-painpoints-optimizations/" },
-        { "kind": "pdf", "label": "📄 战报优化 PDF", "href": "./reports/kv-conductor-painpoints-optimizations/kv_conductor_painpoints_optimizations.pdf" }
+        {
+          "kind": "demo",
+          "label": "🎬 12–40 卡实测全景墙 & 2U 物理机柜监控台",
+          "href": "./reports/kv-fleet-benchmarks-demo/"
+        },
+        {
+          "kind": "guide",
+          "label": "🛠️ Page 1 · K8s 多卡多模型部署实战指南 v2",
+          "href": "./reports/kv-conductor-k8s-deploy-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 部署指南 v2 A4 PDF (3.1 MB)",
+          "href": "./reports/kv-conductor-k8s-deploy-v2/kv_conductor_k8s_deploy_guide_v2.pdf"
+        },
+        {
+          "kind": "guide",
+          "label": "🛠️ Page 1 · 部署指南 v1（原版保留）",
+          "href": "./reports/kv-conductor-k8s-deploy/"
+        },
+        {
+          "kind": "source",
+          "label": "🧬 Page 2 · KV Conductor 源码与 Radix Tree 全景 v2",
+          "href": "./reports/kv-conductor-architecture-deep-dive-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 源码剖析 v2 A4 PDF (3.1 MB)",
+          "href": "./reports/kv-conductor-architecture-deep-dive-v2/kv_conductor_architecture_deep_dive_v2.pdf"
+        },
+        {
+          "kind": "source",
+          "label": "🧬 Page 2 · 源码全景 v1（原版保留）",
+          "href": "./reports/kv-conductor-architecture-deep-dive/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📊 Page 3 · 三大模型战报与开源池横评 v2",
+          "href": "./reports/kv-conductor-painpoints-optimizations-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 战报优化 v2 A4 PDF (3.1 MB)",
+          "href": "./reports/kv-conductor-painpoints-optimizations-v2/kv_conductor_painpoints_optimizations_v2.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "📊 Page 3 · 战报横评 v1（原版保留）",
+          "href": "./reports/kv-conductor-painpoints-optimizations/"
+        }
       ]
     },
     {
@@ -70,14 +209,51 @@
       "hardware": "16× 昇腾 910B3 + 128 GiB MemCache · 全链路抓包与实机复现",
       "problem": "聚焦线上最隐蔽的致命坑：-3106 缩容雪崩、128 帧 ZMQ 乱序幽灵缓存、256× 羊群效应、host_tcp 带宽倒挂 (η=-0.64)、CapacityPlanner 545% 震荡、Rust ZMQ 空转烧 1272% CPU 及 P/D/U 亲和断链。",
       "pages": [
-        { "kind": "demo", "label": "🎬 5 大生产事故黑匣子（零点击 5 案一页全览）", "href": "./reports/kv-incidents-forensics-demo/" },
-        { "kind": "monograph", "label": "📖 L2 DRAM 共享池统一 P/D/U × 10-Bug 根治", "href": "./reports/l2-dram-pdu-kv-affinity/" },
-        { "kind": "monograph", "label": "📖 14 项源码深度审计白皮书 v2（总-分-总 · Py/Rust/C++17 F01~F14 + 加固折叠配置）", "href": "./reports/repo-bug-optimization-audit-v2/" },
-        { "kind": "monograph", "label": "📖 14 项源码深度审计白皮书 v1（原版保留）", "href": "./reports/repo-bug-optimization-audit/" },
-        { "kind": "pdf", "label": "📄 源码审计 PDF", "href": "./reports/repo-bug-optimization-audit/repo_bug_optimization_audit.pdf" },
-        { "kind": "monograph", "label": "🚀 前沿优化与 14 项下一代需求白皮书 v2（总-分-总 · 5 大盲区实证 + 折叠配置）", "href": "./reports/kv-pool-nextgen-optimizations-and-requirements-v2/" },
-        { "kind": "monograph", "label": "🚀 前沿优化与 14 项下一代需求白皮书 v1（原版保留）", "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/" },
-        { "kind": "pdf", "label": "📄 前沿白皮书 PDF", "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/kv_pool_nextgen_exploration_report.pdf" }
+        {
+          "kind": "demo",
+          "label": "🎬 5 大生产事故黑匣子（零点击 5 案一页全览）",
+          "href": "./reports/kv-incidents-forensics-demo/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 L2 DRAM 共享池统一 P/D/U × 10-Bug 根治白皮书",
+          "href": "./reports/l2-dram-pdu-kv-affinity/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 L2 DRAM 白皮书 A4 PDF (6.5 MB)",
+          "href": "./reports/l2-dram-pdu-kv-affinity/l2_dram_pdu_kv_affinity_whitepaper.pdf"
+        },
+        {
+          "kind": "demo",
+          "label": "🎬 L2 DRAM 36卡机柜交互演播页",
+          "href": "./reports/l2-dram-pdu-kv-affinity-demo/"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 14 项源码深度审计白皮书 v2（F01~F14 + 加固折叠配置）",
+          "href": "./reports/repo-bug-optimization-audit-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 源码审计 v2 A4 PDF (2.9 MB)",
+          "href": "./reports/repo-bug-optimization-audit-v2/repo_bug_optimization_audit_v2.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 14 项源码深度审计白皮书 v1（原版保留）",
+          "href": "./reports/repo-bug-optimization-audit/"
+        },
+        {
+          "kind": "monograph",
+          "label": "🚀 前沿优化与 14 项下一代需求白皮书 v2",
+          "href": "./reports/kv-pool-nextgen-optimizations-and-requirements-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 前沿规划 v2 A4 PDF (2.8 MB)",
+          "href": "./reports/kv-pool-nextgen-optimizations-and-requirements-v2/kv_pool_nextgen_exploration_report_v2.pdf"
+        }
       ]
     },
     {
@@ -89,9 +265,26 @@
       "hardware": "24× 昇腾 910B3 (16P+8D) · 78.6 分钟 · 67,355 真实请求",
       "problem": "验证方向可行（锁定上限 TPOT 稳压 33.7ms、601 次断连 0 泄漏），同时实机抓出动态流控锯齿震荡、慢卡引爆 288 次假 503、热关漏出 126 个幽灵并发等 6 项 P0 并给出完整整改方案。",
       "pages": [
-        { "kind": "monograph", "label": "📖 PR #1861 深度评审与整改白皮书 v2（总-分-总 · 6×P0 时序复现 + 整改折叠配置）", "href": "./reports/mindie-motor-pr-1861-v2/" },
-        { "kind": "monograph", "label": "📖 PR #1861 深度评审与整改白皮书 v1（原版保留）", "href": "./reports/mindie-motor-pr-1861/" },
-        { "kind": "pdf", "label": "📄 18 页 A4 矢量 PDF", "href": "./reports/mindie-motor-pr-1861/pr1861_complete_report.pdf" }
+        {
+          "kind": "monograph",
+          "label": "📖 PR #1861 深度评审与整改白皮书 v2（6×P0 时序复现 + 整改折叠配置）",
+          "href": "./reports/mindie-motor-pr-1861-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 PR #1861 v2 A4 矢量 PDF (3.3 MB)",
+          "href": "./reports/mindie-motor-pr-1861-v2/pr1861_v2_complete_report.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 PR #1861 深度评审与整改白皮书 v1（原版保留）",
+          "href": "./reports/mindie-motor-pr-1861/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 v1 18 页 A4 PDF",
+          "href": "./reports/mindie-motor-pr-1861/pr1861_complete_report.pdf"
+        }
       ]
     },
     {
@@ -103,18 +296,53 @@
       "hardware": "16× 昇腾 (910B3+910B2) + 128 GiB MemCache · 80 分钟 · 29,851 请求",
       "problem": "系统评估全部 32 项 KV 池化需求（D01–D12 / E01–E08 / R01–R12）的真实收益与缺陷，避免纸上谈兵；下方 32 项需求矩阵可逐项检索并直达独立网页、PDF 与关联演示页。",
       "pages": [
-        { "kind": "monograph", "label": "📖 32 项需求全景汇总白皮书 v2（总-分-总 · D01 26.7× / R11 双活 / D02 证伪 + 折叠配置）", "href": "./reports/kv-pooling-requirements-eval-v2/" },
-        { "kind": "monograph", "label": "📖 32 项需求全景汇总白皮书 v1（原版保留）", "href": "./reports/kv-pooling-requirements-eval/" },
-        { "kind": "pdf", "label": "📄 10 页 A4 矢量 PDF", "href": "./reports/kv-pooling-requirements-eval/kv_requirements_complete_report.pdf" }
+        {
+          "kind": "monograph",
+          "label": "📖 32 项需求全景汇总白皮书 v2（D01 26.7× / R11 双活 / D02 证伪 + 折叠配置）",
+          "href": "./reports/kv-pooling-requirements-eval-v2/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 32 项需求 v2 A4 矢量 PDF (2.7 MB)",
+          "href": "./reports/kv-pooling-requirements-eval-v2/kv_requirements_v2_complete_report.pdf"
+        },
+        {
+          "kind": "monograph",
+          "label": "📖 32 项需求全景汇总白皮书 v1（原版保留）",
+          "href": "./reports/kv-pooling-requirements-eval/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📄 v1 10 页 A4 PDF",
+          "href": "./reports/kv-pooling-requirements-eval/kv_requirements_complete_report.pdf"
+        }
       ]
     }
   ],
   "req_demo_links": {
-    "req-d11": { "label": "🎬 双时钟演示", "href": "./reports/motor-dual-clock-live-replay/" },
-    "req-d08": { "label": "🎬 迁移演示", "href": "./reports/pr1622-migration-demo/" },
-    "req-e01": { "label": "🎬 迁移演示", "href": "./reports/pr1622-migration-demo/" },
-    "req-d02": { "label": "🎬 羊群取证", "href": "./reports/kv-incidents-forensics-demo/#case-03" },
-    "req-d10": { "label": "🎬 震荡取证", "href": "./reports/kv-incidents-forensics-demo/#case-05" },
-    "req-e07": { "label": "🎬 ZMQ取证", "href": "./reports/kv-incidents-forensics-demo/#case-02" }
+    "req-d11": {
+      "label": "🎬 双时钟演示",
+      "href": "./reports/motor-dual-clock-live-replay/"
+    },
+    "req-d08": {
+      "label": "🎬 迁移演示 v2",
+      "href": "./reports/pr1622-migration-demo-v2/"
+    },
+    "req-e01": {
+      "label": "🎬 迁移演示 v2",
+      "href": "./reports/pr1622-migration-demo-v2/"
+    },
+    "req-d02": {
+      "label": "🎬 羊群取证",
+      "href": "./reports/kv-incidents-forensics-demo/#case-03"
+    },
+    "req-d10": {
+      "label": "🎬 震荡取证",
+      "href": "./reports/kv-incidents-forensics-demo/#case-05"
+    },
+    "req-e07": {
+      "label": "🎬 ZMQ取证",
+      "href": "./reports/kv-incidents-forensics-demo/#case-02"
+    }
   }
 }

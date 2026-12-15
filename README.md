@@ -16,23 +16,22 @@
 | 🎬 **交互演示** | **一页到底 6 段零点击精讲演示**（§1 老算法 → §2 裸版 D11 → §3 双图独立分表 → §4 4大异常排雷 → §5 模型基因 → **★ §6 生产级完全体三模型真机验收** · 含 6 段视频旁白提词） | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/motor-dual-clock-live-replay/) |
 | 📖 **深度白皮书 v2** | **D11 总-分-总重构版 v2**：零门槛 Context → 老算法 4 卡饿死 & 裸版盲飞复现 → ★ Arm C 五大闭环与默认折叠零注释配置 | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/req-d11-v2/) |
 | 📖 **深度白皮书 v1** | D11 需求独立深度白皮书 v1（原版保留） | [在线阅读 v1](https://studioaower.github.io/pr-reviewer/reports/req-d11/) |
-| 📄 **A4 PDF** | D11 需求完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/req-d11/req_d11_complete_report.pdf) |
+| 📄 **A4 PDF** | D11 需求完整矢量 PDF（v2 精装 / v1 原版） | [下载 v2 PDF](https://studioaower.github.io/pr-reviewer/reports/req-d11-v2/req_d11_v2_complete_report.pdf) · [v1 PDF](https://studioaower.github.io/pr-reviewer/reports/req-d11/req_d11_complete_report.pdf) |
 | 🚀 **延伸修复 v2** | **下一代 5 大深水盲区实证与 14 项需求白皮书 v2**（总-分-总 · `C-N02/03/06` & `D-N02/03/05` + 折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) |
 
 ---
 
-### 🎯 TOPIC-02 · PR #1622 + #1847：KV 缓存池在线缩容自治排空（原版 vs 方案二 vs 方案三）
-> **核心问题**：根治原版 PR #1622+#1847 在线缩容时冷热全搬撑爆同超节点（溢出 8~12 GiB）及引发 **57.1% (8/14) `-3106` 断流**；方案二通过 DaemonSet 宿主机池 + MetaService 保热弃冷排空 + `D-N03 cold="auto"` 实现 **14/14 零中断、5 模型全系 0.00 GiB 溢出、提速 2×**。
+### 🎯 TOPIC-02 · PR #1622 + #1847：KV 缓存池在线缩容自治排空（原版 vs 方案二++ 纵深根治 · 三套独立视觉版）
+> **核心问题**：在 5 台物理昇腾 910B3（最高 29 卡并发、256 GiB 真 C++17 池 + 5 大 16 卡在线模型）上系统复现原 PR #1622+#1847 全部 18 项缺陷，并在 52 GiB 高压与 `Qwen3-32B-W8A8` 上首次抓获跨栈级联雪崩 **Bug C5**（跨 SP 溢流叠加热退服 31s HCOM 死链重试，撞穿 10s 租约引爆 `-3106` 与 `failure_policy=fail`，造成原 PR `28/28` & `14/14` 全盘瘫痪、连固定 40% 也报错 `24/28`）。以 **「方案二++」（D-N03 `cold="auto"` + `recompute` 护盾 + `use_layerwise=true`）** 根治后，5 大模型全系 `0.00 GiB` 溢出、报错清零、排空提速 `52%~62%`，RoCE RDMA 实测 **`10.35 GiB/s (=11.11 GB/s，物理线速 88.9%)`**。以下提供 **三套完全不同视觉风格** 供不同读者横向评测与打分：
 
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
-| 🎬 **交互演示** | **物理 3 池内存罐排空动画 & 14 条 `-3106` 断流解剖**（9 组真机场景 + 5 模型双面镜像图 + 三水位水尺） | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/pr1622-migration-demo/) |
-| 📖 **深度白皮书 v3（推荐）** | **对标 L2 DRAM 线性精讲版 v3**：零术语轰炸 · 16 卡 `-3106` 事故开篇 → 原 PR 6 跳 vs 方案二 2 跳与折叠配置 → 6 条按需即讲线性故事（每条现补概念→时间线→SVG→源码 Diff）→ 7 图实证与 40 文件清单 | [在线阅读 v3](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v3/) |
-| 📖 **深度白皮书 v2** | 总-分-总完整重构版 v2（历史版本保留） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v2/) |
-| 📖 **深度白皮书 v1** | 原版本（PR #1622 + #1847）vs 方案二完整白皮书 v1（原版保留，24卡 + 192 GiB RDMA + 5 模型） | [在线阅读 v1](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/) |
-| 📄 **A4 PDF** | 方案二完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf) |
-| 📖 **深度白皮书 v2** | **PR #1622 方案三 DaemonSet + Motor 9-Span 追踪白皮书 v2**（总-分-总 · 24卡 81分钟满载 + p4 Zombie 假死复现 + 折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/) |
-| 📄 **A4 PDF** | 方案三完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/pr1622_complete_report.pdf) |
+| 📖 **风格 A · 白皮书 v4（推荐）** | **ACM/O'Reilly 浅色工程白皮书 v4**：严格「总-分-总」· **18 个单 Bug 独立线性闭环 + 逐行源码 Diff** · Exp-M1~M6 全套真机（5 模型 + 6 点双轴 Pareto + 3 机极压 + Roofline 上界与五阶瀑布图）· 3 份默认折叠零注释配置 · 下一代 Opt-A/B/C/D 蓝图 | [在线阅读 v4](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v4/) · [📄 48 页 A4 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v4/pr1622_scheme2_v4_complete_report.pdf) |
+| 🎬 **风格 B · 演播台 v2（推荐）** | **暗夜指挥舱双轨交互演示台 v2**：`0.5×~10×` 6 组真机场景物理 DRAM 水箱回放（§1 先单讲旧 → §2 再单讲新 → §3 双轨回放 → §4 故障黑匣子 → **★ §5 实时 D-N03 & Roofline 交互探索沙箱**） | [打开演播台 v2](https://studioaower.github.io/pr-reviewer/reports/pr1622-migration-demo-v2/) |
+| 📰 **风格 C · 架构志 v4（推荐）** | **暖白瑞士网格 & Tufte 边注架构志 v4**：Stripe Press 杂志风 · 右栏 Tufte 现用到现讲边注 · 3 幅全幅矢量架构海报（Bug C5 解剖 / 6 点 Pareto 崖 / 357× 演进瀑布图）+ Opt-A/B/C/D 蓝图 | [在线阅读架构志](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-editorial-v4/) · [📄 6 页杂志 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-editorial-v4/pr1622_scheme2_editorial_a4.pdf) |
+| 🎬 **演播台 v1** | 物理 3 池内存罐排空动画 v1（历史保留） | [打开演示 v1](https://studioaower.github.io/pr-reviewer/reports/pr1622-migration-demo/) |
+| 📖 **历史版本保留** | 方案二白皮书 v3 / v2 / v1（均完整保留不覆盖） | [v3](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v3/) · [v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v2/) · [v1](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/) · [v1 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf) |
+| 📖 **方案三 v2** | **PR #1622 方案三 DaemonSet + Motor 9-Span 追踪白皮书 v2**（24卡 81分钟满载 + p4 Zombie 假死复现） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-v2/) · [📄 v2 A4 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-v2/pr1622_v2_complete_report.pdf) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/) |
 
 ---
 
@@ -54,7 +53,7 @@
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
 | 🎬 **交互演示** | **5 大真实生产事故黑匣子（零点击 5 案一页全览 · 每案一张专属证据图）** | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/kv-incidents-forensics-demo/) |
-| 📖 **深度白皮书** | L2 DRAM 共享池 KV 亲和性断链根治：统一 P/D/U 架构 × 10-Bug 实机复现 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/) |
+| 📖 **深度白皮书** | L2 DRAM 共享池 KV 亲和性断链根治：统一 P/D/U 架构 × 10-Bug 实机复现 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/) · [📄 28 页 A4 PDF](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/l2_dram_pdu_kv_affinity_whitepaper.pdf) |
 | 📖 **深度白皮书 v2** | **MindIE-Motor & MemCache 全仓 14 项实锤 Bug（F01~F14）审计白皮书 v2**（总-分-总 · Py/Rust/C++17 5×P0 + 加固折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/repo_bug_optimization_audit.pdf) |
 | 🚀 **前沿规划 v2** | **下一代 5 大深水盲区实证与 14 项核心需求白皮书 v2**（总-分-总 · 控制面+数据面全套折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/kv_pool_nextgen_exploration_report.pdf) |
 
