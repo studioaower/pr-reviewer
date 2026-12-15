@@ -1,0 +1,261 @@
+{
+  "python_baseline": {
+    "bug3_ids": {
+      "P": "vllm-prefill-0",
+      "D": "vllm-prefill-2",
+      "U": "vllm-union-5"
+    },
+    "bug1c_yuanrong_registered_workers": [
+      {
+        "instance_id": "vllm-prefill-0",
+        "dp_rank": 0,
+        "store_backend": "YuanRong",
+        "modelname": "qwen3-32b",
+        "medium_endpoints": {
+          "npu": "tcp://178.27.3.1:5600"
+        },
+        "endpoint": null
+      },
+      {
+        "instance_id": "yuanrong-pool-178.27.3.1-qwen3-32b",
+        "dp_rank": 0,
+        "store_backend": "YuanRong",
+        "modelname": "qwen3-32b",
+        "medium_endpoints": {
+          "cpu": "tcp://178.27.3.1:5557"
+        },
+        "endpoint": null
+      }
+    ],
+    "bug7_memcache_empty_model_path_workers": [
+      {
+        "instance_id": "memcache-pool",
+        "dp_rank": 0,
+        "store_backend": "Memcache",
+        "modelname": "default"
+      },
+      {
+        "instance_id": "vllm-prefill-0",
+        "dp_rank": 0,
+        "store_backend": "Memcache",
+        "modelname": "qwen3-32b"
+      }
+    ]
+  },
+  "python_fixed": {
+    "bug3_ids": {
+      "P": "vllm-prefill-0",
+      "D": "vllm-decode-2",
+      "U": "vllm-union-5"
+    },
+    "bug1c_yuanrong_registered_workers": [
+      {
+        "instance_id": "vllm-prefill-0",
+        "dp_rank": 0,
+        "store_backend": "YuanRong",
+        "modelname": "qwen3-32b",
+        "medium_endpoints": {
+          "npu": "tcp://178.27.3.1:5600"
+        },
+        "endpoint": null
+      },
+      {
+        "instance_id": "yuanrong-pool-178.27.3.1-qwen3-32b",
+        "dp_rank": 0,
+        "store_backend": "YuanRong",
+        "modelname": "qwen3-32b",
+        "medium_endpoints": {
+          "cpu": "tcp://178.27.3.1:5557"
+        },
+        "endpoint": null
+      },
+      {
+        "instance_id": "vllm-decode-2",
+        "dp_rank": 0,
+        "store_backend": "YuanRong",
+        "modelname": "qwen3-32b",
+        "medium_endpoints": {
+          "npu": "tcp://178.27.3.2:5616"
+        },
+        "endpoint": null
+      },
+      {
+        "instance_id": "yuanrong-pool-178.27.3.2-qwen3-32b",
+        "dp_rank": 0,
+        "store_backend": "YuanRong",
+        "modelname": "qwen3-32b",
+        "medium_endpoints": {
+          "cpu": "tcp://178.27.3.2:5557"
+        },
+        "endpoint": null
+      }
+    ],
+    "bug7_memcache_empty_model_path_workers": [
+      {
+        "instance_id": "memcache-pool",
+        "dp_rank": 0,
+        "store_backend": "Memcache",
+        "modelname": "qwen3-32b"
+      },
+      {
+        "instance_id": "vllm-prefill-0",
+        "dp_rank": 0,
+        "store_backend": "Memcache",
+        "modelname": "qwen3-32b"
+      },
+      {
+        "instance_id": "vllm-decode-2",
+        "dp_rank": 0,
+        "store_backend": "Memcache",
+        "modelname": "qwen3-32b"
+      }
+    ]
+  },
+  "rust_baseline": {
+    "bug5_hbm_ip_indexed_count": 6,
+    "bug5_confirmed_lines_total": 8,
+    "bug5_confirmed_tail": [
+      "2026-12-15T12:41:23.45690867+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[880001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:23.45692323+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[880001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:25.00878746+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:25.00879616+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:25.0088023+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:25.00880675+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:25.00881088+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:25.00881497+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0"
+    ],
+    "bug8b_query_after_cpu_evict": {
+      "default": {
+        "vllm-prefill-0": {
+          "DP": {
+            "0": {
+              "cpu_blocks": 0,
+              "cpu_end": 1,
+              "cpu_global_hit": 0,
+              "disk_blocks": 0,
+              "disk_end": 0,
+              "disk_global_hit": 0,
+              "matched_tokens": 128,
+              "npu_blocks": 1,
+              "npu_end": 1
+            },
+            "1": {
+              "cpu_blocks": 0,
+              "cpu_end": 0,
+              "cpu_global_hit": 0,
+              "disk_blocks": 0,
+              "disk_end": 0,
+              "disk_global_hit": 0,
+              "matched_tokens": 128,
+              "npu_blocks": 1,
+              "npu_end": 1
+            }
+          },
+          "cpu_global_hit": 1,
+          "disk_global_hit": 0,
+          "longest_matched": 128
+        }
+      }
+    },
+    "bug8c_query_after_hbm_evict_then_mmc_confirm": {
+      "default": {
+        "vllm-prefill-0": {
+          "DP": {
+            "0": {
+              "cpu_blocks": 0,
+              "cpu_end": 0,
+              "cpu_global_hit": 0,
+              "disk_blocks": 0,
+              "disk_end": 0,
+              "disk_global_hit": 0,
+              "matched_tokens": 128,
+              "npu_blocks": 1,
+              "npu_end": 1
+            }
+          },
+          "cpu_global_hit": 0,
+          "disk_global_hit": 0,
+          "longest_matched": 128
+        }
+      }
+    }
+  },
+  "rust_fixed": {
+    "bug5_hbm_ip_indexed_count": 6,
+    "bug5_confirmed_lines_total": 6,
+    "bug5_confirmed_tail": [
+      "2026-12-15T12:41:26.47759874+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[880001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:26.47763206+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[880001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:27.2325822+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[990001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:27.23259511+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[990001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:28.39921476+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0",
+      "2026-12-15T12:41:28.39924308+08:00  INFO kv_event confirmed model=edge-model tenant=default matched=1 total=1 medium=cpu preview=[550001] worker=vllm-prefill-0"
+    ],
+    "bug8b_query_after_cpu_evict": {
+      "default": {
+        "vllm-prefill-0": {
+          "DP": {
+            "0": {
+              "cpu_blocks": 0,
+              "cpu_end": 0,
+              "cpu_global_hit": 0,
+              "disk_blocks": 0,
+              "disk_end": 0,
+              "disk_global_hit": 0,
+              "matched_tokens": 128,
+              "npu_blocks": 1,
+              "npu_end": 1
+            },
+            "1": {
+              "cpu_blocks": 0,
+              "cpu_end": 0,
+              "cpu_global_hit": 0,
+              "disk_blocks": 0,
+              "disk_end": 0,
+              "disk_global_hit": 0,
+              "matched_tokens": 128,
+              "npu_blocks": 1,
+              "npu_end": 1
+            }
+          },
+          "cpu_global_hit": 0,
+          "disk_global_hit": 0,
+          "longest_matched": 128
+        }
+      }
+    },
+    "bug8c_query_after_hbm_evict_then_mmc_confirm": {
+      "default": {
+        "vllm-prefill-0": {
+          "DP": {
+            "0": {
+              "cpu_blocks": 1,
+              "cpu_end": 1,
+              "cpu_global_hit": 1,
+              "disk_blocks": 0,
+              "disk_end": 0,
+              "disk_global_hit": 0,
+              "matched_tokens": 128,
+              "npu_blocks": 0,
+              "npu_end": 0
+            },
+            "1": {
+              "cpu_blocks": 1,
+              "cpu_end": 1,
+              "cpu_global_hit": 1,
+              "disk_blocks": 0,
+              "disk_end": 0,
+              "disk_global_hit": 0,
+              "matched_tokens": 128,
+              "npu_blocks": 0,
+              "npu_end": 0
+            }
+          },
+          "cpu_global_hit": 1,
+          "disk_global_hit": 0,
+          "longest_matched": 128
+        }
+      }
+    }
+  }
+}

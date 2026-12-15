@@ -1,5 +1,60 @@
 [
   {
+    "id": "l2-dram-pdu-kv-affinity",
+    "repo": "Ascend/MindIE-Motor + Ascend/memcache + vllm-ascend",
+    "pr_number": "L2 P/D/U Fix",
+    "badge_text": "★ 旗舰根治专著 · 10-Bug 真机实证 · 阶段一 vs 主干 vs PR #1796 vs 导师全景对比 · 4模型 34~52卡 + 512-DP",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/tree/fix/l2-dram-pdu-kv-affinity",
+    "title": "MindIE-Motor L2 DRAM 共享池 KV 亲和性断链根治：统一 P/D/U 架构 × 10-Bug 实机复现 × 4 模型 34~52 卡与 512-DP 白皮书",
+    "date": "2026-12-15",
+    "verdict": "Fixed & Verified (4模型 0.9%~3.8% → 100.0% · 512-DP CPU -3,400× · 529/529 单测 · 实时动画回放)",
+    "verdict_type": "approved",
+    "p0_count": 5,
+    "p1_count": 5,
+    "ut_summary": "Rust 216/216 + Python 313/313 = 529/529 PASS · 4模型 34~52×910B3 真机 A/B + 64节点 512-DP 压测 + 6项真二进制抓包",
+    "hardware": "34~52×昇腾 910B3 (179.178.2.3/4/6, 179.180.3.2/3 + 52卡基线 179.180.4.2/4) + 320~448 GiB 100GbE MemCache",
+    "duration_min": 95.0,
+    "requests_total": 680,
+    "hbm_tb": 3.3,
+    "scale_summary": "DeepSeek-V2-Lite / Qwen3-8B / Qwen3-30B-A3B-w8a8 / Qwen3-32B 四模型全局 L2 全达 100.0%，Decode 多轮 0%→94%，512-DP CPU 255.3核→0.07核 (-3,400×)，P99 -67.1%",
+    "summary": "直击线上「HBM 命中 410 块，L2 DRAM 池化命中仅 0/1/4」故障：含零基础 4 进程 + ZeroMQ + Rust/Tokio 前置课、阶段一修复 (c33697e0) vs 库上主干 vs PR #1796 (index_only) vs 导师方向 14 维逐行对比、多级缓存倍速回放与 36 卡机柜实时热力监控、五大线上故障动态剧场、4 模型 34~52 卡实机 + 512-DP 扩展图库，并额外抓出 vllm-ascend 0.34.0 use_layerwise=true 漏发 CPU offload 事件的 Bonus Bug #11！",
+    "report_path": "./reports/l2-dram-pdu-kv-affinity/",
+    "pdf_path": "./reports/l2-dram-pdu-kv-affinity/",
+    "remediation_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch2",
+    "data_anchor": "./reports/l2-dram-pdu-kv-affinity/#ch7",
+    "quick_links": [
+      {
+        "label": "01 断链根因与数学推导",
+        "href": "./reports/l2-dram-pdu-kv-affinity/#ch1"
+      },
+      {
+        "label": "02 🔥 阶段一 vs 主干 vs PR#1796 vs 导师",
+        "href": "./reports/l2-dram-pdu-kv-affinity/#ch2"
+      },
+      {
+        "label": "03 🎬 多级缓存倍速回放 & 36卡机柜",
+        "href": "./reports/l2-dram-pdu-kv-affinity/#ch3"
+      },
+      {
+        "label": "04 🎬 五大故障剧场 & 10-Bug 实证",
+        "href": "./reports/l2-dram-pdu-kv-affinity/#ch4"
+      },
+      {
+        "label": "05 📊 四大模型 34~52 卡 & 512-DP 图库",
+        "href": "./reports/l2-dram-pdu-kv-affinity/#ch5"
+      }
+    ],
+    "tags": [
+      "L2 DRAM 100% 命中",
+      "统一 P/D/U 替代 #1796",
+      "4模型 34~52卡真机",
+      "512-DP CPU -3400×",
+      "多级缓存动画回放",
+      "529/529 单测"
+    ],
+    "category": "pr"
+  },
+  {
     "id": "motor-dual-clock-live-replay",
     "repo": "Ascend/MindIE-Motor (D11) + Ascend/memcache + vllm-ascend",
     "pr_number": "Live Studio",

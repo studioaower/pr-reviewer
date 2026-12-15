@@ -1,0 +1,6075 @@
+{
+  "tag": "deepseek-v2-lite_36npu_baseline_restart",
+  "topology": "5node36",
+  "arm": "baseline_restart",
+  "model": "deepseek-v2-lite",
+  "tp": 1,
+  "total_npus": 36,
+  "prefill_eps": 16,
+  "decode_eps": 20,
+  "is_fixed": false,
+  "global_hit": true,
+  "workers_registered": [
+    "memcache-pool",
+    "vllm-prefill-0"
+  ],
+  "idle_kvc_cpu": {
+    "cpu_pct": 1699.2,
+    "cpu_cores_burned": 16.99,
+    "threads": 308,
+    "rss_mb": 8.84
+  },
+  "kvc_log_stats": {
+    "hbm_ip_indexed": 16,
+    "no_target_worker_drops": 6,
+    "kv_event_confirmed": 0,
+    "kv_event_matched": 134
+  },
+  "metrics_summary": {
+    "avg_total_blocks": 62.6,
+    "avg_hbm_end": 62.6,
+    "avg_local_cpu_end": 0.2,
+    "max_local_cpu_end": 1,
+    "avg_global_cpu_hit": 0.4,
+    "avg_global_cpu_hit_pct": 0.65,
+    "median_seed_ttft_ms": 575.0,
+    "median_l2_pull_ttft_ms": 447.7,
+    "median_hbm_hit_ttft_ms": 225.4,
+    "median_seed_ms": 1030.5,
+    "median_l2_pull_ms": 901.8
+  },
+  "pure_l2_check": {
+    "total_blocks": 62,
+    "hbm_end_after_evict": 62,
+    "local_cpu_end_after_evict": 0,
+    "global_cpu_hit_after_evict": 0,
+    "global_cpu_hit_pct": 0.0,
+    "instances_present": [
+      "vllm-prefill-0"
+    ]
+  },
+  "restart_check": {
+    "worker_count_after_restart": 1,
+    "pool_present_after_restart": false,
+    "decode_present_after_restart": false,
+    "worker_ids_after_restart": [
+      "vllm-prefill-0"
+    ]
+  },
+  "memcache_segments": {
+    "data_source_ready": true,
+    "degraded": false,
+    "segments": [
+      {
+        "fragmentation_bytes": 0,
+        "medium": "DRAM",
+        "remaining_bytes": 64698351616,
+        "remaining_ratio": 0.9414849281311035,
+        "segment_name": "rank-0-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 4021125120
+      },
+      {
+        "fragmentation_bytes": 0,
+        "medium": "DRAM",
+        "remaining_bytes": 64638631936,
+        "remaining_ratio": 0.9406158924102783,
+        "segment_name": "rank-1-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 4080844800
+      },
+      {
+        "fragmentation_bytes": 0,
+        "medium": "DRAM",
+        "remaining_bytes": 64730202112,
+        "remaining_ratio": 0.941948413848877,
+        "segment_name": "rank-2-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 3989274624
+      },
+      {
+        "fragmentation_bytes": 0,
+        "medium": "DRAM",
+        "remaining_bytes": 64646594560,
+        "remaining_ratio": 0.9407317638397217,
+        "segment_name": "rank-3-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 4072882176
+      },
+      {
+        "fragmentation_bytes": 0,
+        "medium": "DRAM",
+        "remaining_bytes": 64777977856,
+        "remaining_ratio": 0.9426436424255371,
+        "segment_name": "rank-4-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 3941498880
+      }
+    ],
+    "timestamp": 1797310790
+  },
+  "npu_telemetry_summary": {
+    "frames": 27,
+    "cards_monitored": 36,
+    "peak_aicore_pct": 100.0,
+    "peak_hbm_pct": 66.8
+  },
+  "npu_telemetry_frames": [
+    {
+      "ts_ms": 1797310687478.3,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.3,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43783,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.0,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 100.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.7,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.5,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43723,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.72
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.4,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.4,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 91.1,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 109.6,
+            "temp_c": 43.0,
+            "aicore_pct": 8.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.5,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.2,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.1,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.1,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.3,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.5,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.4,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43099,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.1,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.1,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310693163.8,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.2,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.0,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.6,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 55.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.5,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.4,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.5,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 114.6,
+            "temp_c": 49.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43161,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.6,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.4,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.1,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.4,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.3,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.6,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.4,
+            "temp_c": 35.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.1,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.5,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 94.7,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310698782.8,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43783,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.9,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.7,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.7,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.7,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.4,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.2,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.7,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 113.7,
+            "temp_c": 49.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.3,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.2,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.3,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.6,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.2,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.1,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43099,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.2,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.4,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.2,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.1,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310704600.6,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 119.3,
+            "temp_c": 50.0,
+            "aicore_pct": 8.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.5,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 100.2,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.6,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.6,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 55.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.2,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.8,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.7,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.9,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 113.8,
+            "temp_c": 49.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43161,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.8,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.1,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.4,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.4,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.8,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.3,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.6,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.4,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.8,
+            "temp_c": 41.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.4,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.6,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.5,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43013,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 96.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 94.9,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.9,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310710290.7,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43783,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.9,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.6,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.2,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43718,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.5,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.8,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 91.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 112.3,
+            "temp_c": 48.0,
+            "aicore_pct": 6.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.6,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.5,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.9,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.8,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.1,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.2,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.7,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.6,
+            "temp_c": 35.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.1,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.4,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.1,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310715911.4,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.3,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.6,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43718,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.6,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.7,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 55.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.5,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.1,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 91.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.2,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 44.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.9,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.5,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 105.9,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43161,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.2,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.1,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.2,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.5,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 35.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 96.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.0,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310721550.4,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.3,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43783,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.9,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.7,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.3,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.5,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.7,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 55.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.3,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.3,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 91.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.1,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 44.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.7,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43723,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.72
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.4,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 113.9,
+            "temp_c": 50.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.1,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.3,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.6,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.2,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.2,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.6,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.8,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43099,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.1,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.5,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 94.7,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.9,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310727209.1,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.1,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.6,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.6,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.6,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.3,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.2,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 91.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.7,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 113.1,
+            "temp_c": 49.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.5,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.0,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.2,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.0,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.1,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.7,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.2,
+            "temp_c": 41.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.4,
+            "temp_c": 35.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.5,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.2,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.1,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.6,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310732865.5,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43783,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.0,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 100.2,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43718,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.5,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.1,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.2,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.5,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 101.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.4,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 98.0,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.1,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.2,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.1,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.2,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43103,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.7,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.4,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.6,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43099,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.7,
+            "temp_c": 35.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43013,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.1,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310738478.8,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.9,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.6,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 100.2,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43718,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.7,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.7,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.1,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 91.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.2,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.4,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 113.8,
+            "temp_c": 49.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.5,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.1,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.4,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.2,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.4,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.8,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.0,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 94.0,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43099,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.7,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.5,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43016,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.1,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.0,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310744082.0,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.1,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.0,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 100.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.6,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.8,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43715,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.7
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.2,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.0,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.6,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.3,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43699,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 113.9,
+            "temp_c": 49.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.6,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43038,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.3,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43042,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.4,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.2,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.5,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.4,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43013,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 94.4,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.7,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310749724.6,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 114.5,
+            "temp_c": 50.0,
+            "aicore_pct": 1.0,
+            "hbm_used_mb": 43783,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.9,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.8,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 100.2,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.7,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.0,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.5,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.2,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.5,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.7,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.5,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 113.6,
+            "temp_c": 50.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.3,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.0,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.3,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.3,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.6,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.8,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.6,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43099,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.8,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 96.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 94.8,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.6,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310755390.8,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.0,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.7,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 100.3,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43719,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.9,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.2,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.3,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.7,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43717,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.4,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 112.2,
+            "temp_c": 50.0,
+            "aicore_pct": 7.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.7,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.0,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.2,
+            "temp_c": 50.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.5,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.4,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.1,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43102,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.8,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.4,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.9,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.5,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 90.9,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.5,
+            "temp_c": 36.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.0,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    },
+    {
+      "ts_ms": 1797310761037.3,
+      "nodes": {
+        "179.178.2.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 108.2,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43784,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.81
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.7,
+            "temp_c": 48.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 93.7,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 100.0,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43718,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.5,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43700,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.8,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 99.4,
+            "temp_c": 51.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43720,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.2,
+            "temp_c": 53.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          }
+        ],
+        "179.180.3.3": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 96.2,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43760,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 88.3,
+            "temp_c": 38.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43721,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 90.9,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43701,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.4,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43696,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 94.8,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43716,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43697,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 92.6,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43722,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.71
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "OK",
+            "power_w": 95.2,
+            "temp_c": 43.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43698,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 66.68
+          }
+        ],
+        "179.178.2.4": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 105.8,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43160,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.86
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.6,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.3,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 96.2,
+            "temp_c": 49.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 4,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 97.2,
+            "temp_c": 57.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.9,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 95.3,
+            "temp_c": 54.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43039,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.180.3.2": [
+          {
+            "id": 0,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 93.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43103,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.77
+          },
+          {
+            "id": 1,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 99.7,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 2,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 90.6,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 3,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.8,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 5,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 91.3,
+            "temp_c": 42.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 6,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 94.0,
+            "temp_c": 41.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          },
+          {
+            "id": 7,
+            "name": "910B3",
+            "health": "Warning",
+            "power_w": 92.2,
+            "temp_c": 40.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43040,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ],
+        "179.178.2.6": [
+          {
+            "id": 0,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.7,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43098,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.76
+          },
+          {
+            "id": 1,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.2,
+            "temp_c": 35.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43014,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.63
+          },
+          {
+            "id": 2,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 97.0,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 3,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 94.6,
+            "temp_c": 37.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43015,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.64
+          },
+          {
+            "id": 4,
+            "name": "910B1",
+            "health": "Warning",
+            "power_w": 95.0,
+            "temp_c": 52.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43041,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.68
+          },
+          {
+            "id": 7,
+            "name": "910B4-1",
+            "health": "Warning",
+            "power_w": 91.7,
+            "temp_c": 39.0,
+            "aicore_pct": 0.0,
+            "hbm_used_mb": 43037,
+            "hbm_total_mb": 65536,
+            "hbm_pct": 65.67
+          }
+        ]
+      }
+    }
+  ],
+  "batch_wave": null,
+  "records": [
+    {
+      "idx": 0,
+      "seed": 94000,
+      "prompt_tokens": 8034,
+      "total_blocks": 62,
+      "seed_ttft_ms": 583.6,
+      "seed_p0_ms": 1043.6,
+      "cold_l2_ttft_ms": 440.3,
+      "cold_p1_l2_ms": 891.0,
+      "hbm_hit_ttft_ms": 225.4,
+      "query_configured": {
+        "max_npu_end": 62,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": [
+          "vllm-prefill-0"
+        ]
+      },
+      "query_global_probe": {
+        "max_npu_end": 62,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0
+      },
+      "decode_turn2": {
+        "turn2_blocks": 17,
+        "max_npu_end": 0,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": []
+      },
+      "raw_query_sample_0": {
+        "default": {
+          "vllm-prefill-0": {
+            "DP": {
+              "14": {
+                "cpu_blocks": 0,
+                "cpu_end": 0,
+                "cpu_global_hit": 0,
+                "disk_blocks": 0,
+                "disk_end": 0,
+                "disk_global_hit": 0,
+                "matched_tokens": 7936,
+                "npu_blocks": 62,
+                "npu_end": 62
+              }
+            },
+            "cpu_global_hit": 0,
+            "disk_global_hit": 0,
+            "longest_matched": 7936
+          }
+        }
+      },
+      "raw_query_global_sample_0": {
+        "default": {
+          "vllm-prefill-0": {
+            "DP": {
+              "14": {
+                "cpu_blocks": 0,
+                "cpu_end": 0,
+                "cpu_global_hit": 0,
+                "disk_blocks": 0,
+                "disk_end": 0,
+                "disk_global_hit": 0,
+                "matched_tokens": 7936,
+                "npu_blocks": 62,
+                "npu_end": 62
+              }
+            },
+            "cpu_global_hit": 0,
+            "disk_global_hit": 0,
+            "longest_matched": 7936
+          }
+        }
+      }
+    },
+    {
+      "idx": 1,
+      "seed": 94001,
+      "prompt_tokens": 8072,
+      "total_blocks": 63,
+      "seed_ttft_ms": 573.8,
+      "seed_p0_ms": 1030.5,
+      "cold_l2_ttft_ms": 452.9,
+      "cold_p1_l2_ms": 901.8,
+      "hbm_hit_ttft_ms": 225.1,
+      "query_configured": {
+        "max_npu_end": 63,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": [
+          "vllm-prefill-0"
+        ]
+      },
+      "query_global_probe": {
+        "max_npu_end": 63,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0
+      },
+      "decode_turn2": {
+        "turn2_blocks": 17,
+        "max_npu_end": 0,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": []
+      }
+    },
+    {
+      "idx": 2,
+      "seed": 94002,
+      "prompt_tokens": 8103,
+      "total_blocks": 63,
+      "seed_ttft_ms": 602.4,
+      "seed_p0_ms": 1063.7,
+      "cold_l2_ttft_ms": 447.7,
+      "cold_p1_l2_ms": 911.5,
+      "hbm_hit_ttft_ms": 227.7,
+      "query_configured": {
+        "max_npu_end": 63,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": [
+          "vllm-prefill-0"
+        ]
+      },
+      "query_global_probe": {
+        "max_npu_end": 63,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0
+      },
+      "decode_turn2": {
+        "turn2_blocks": 17,
+        "max_npu_end": 0,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": []
+      }
+    },
+    {
+      "idx": 3,
+      "seed": 94003,
+      "prompt_tokens": 8082,
+      "total_blocks": 63,
+      "seed_ttft_ms": 575.0,
+      "seed_p0_ms": 1028.8,
+      "cold_l2_ttft_ms": 462.6,
+      "cold_p1_l2_ms": 924.6,
+      "hbm_hit_ttft_ms": 231.0,
+      "query_configured": {
+        "max_npu_end": 63,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": [
+          "vllm-prefill-0"
+        ]
+      },
+      "query_global_probe": {
+        "max_npu_end": 63,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0
+      },
+      "decode_turn2": {
+        "turn2_blocks": 17,
+        "max_npu_end": 0,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": []
+      }
+    },
+    {
+      "idx": 4,
+      "seed": 94004,
+      "prompt_tokens": 8021,
+      "total_blocks": 62,
+      "seed_ttft_ms": 564.5,
+      "seed_p0_ms": 1022.6,
+      "cold_l2_ttft_ms": 436.1,
+      "cold_p1_l2_ms": 893.3,
+      "hbm_hit_ttft_ms": 225.2,
+      "query_configured": {
+        "max_npu_end": 62,
+        "max_cpu_end": 1,
+        "max_cpu_global_hit": 2,
+        "instances_present": [
+          "vllm-prefill-0"
+        ]
+      },
+      "query_global_probe": {
+        "max_npu_end": 62,
+        "max_cpu_end": 1,
+        "max_cpu_global_hit": 2
+      },
+      "decode_turn2": {
+        "turn2_blocks": 17,
+        "max_npu_end": 0,
+        "max_cpu_end": 0,
+        "max_cpu_global_hit": 0,
+        "instances_present": []
+      }
+    }
+  ]
+}
