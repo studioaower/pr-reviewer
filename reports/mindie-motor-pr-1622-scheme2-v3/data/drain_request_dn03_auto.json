@@ -1,0 +1,8 @@
+{
+  "node_label": "sp0-node1",
+  "cold_evict_ratio": "auto",
+  "preserve_prefix_affinity": true,
+  "max_concurrency": 32,
+  "make_before_break": true,
+  "drain_timeout_sec": 30
+}

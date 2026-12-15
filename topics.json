@@ -29,7 +29,8 @@
       "problem": "彻底根治原版 PR #1622+#1847 缩容时冷热全搬撑爆同超节点（溢出 8~12 GiB）及引发 57.1% (8/14) -3106 在线断流的致命缺陷；通过 DaemonSet 解耦 + MetaService 自治排空 + D-N03 cold='auto' 实现零断流、零溢出。",
       "pages": [
         { "kind": "demo", "label": "🎬 物理 3 池内存罐动画 & 14 条 -3106 断流解剖", "href": "./reports/pr1622-migration-demo/" },
-        { "kind": "monograph", "label": "📖 方案二深度白皮书 v2（总-分-总 · 源码级 Context · 4 PR 时序拆解）", "href": "./reports/mindie-motor-pr-1622-scheme2-v2/" },
+        { "kind": "monograph", "label": "📖 方案二深度白皮书 v3（推荐 · 对标 L2 DRAM 按需即讲 × 6 条线性故障拆解 × 7 图实证）", "href": "./reports/mindie-motor-pr-1622-scheme2-v3/" },
+        { "kind": "monograph", "label": "📖 方案二深度白皮书 v2（总-分-总 · 历史保留）", "href": "./reports/mindie-motor-pr-1622-scheme2-v2/" },
         { "kind": "monograph", "label": "📖 方案二完整白皮书 v1（原版保留）", "href": "./reports/mindie-motor-pr-1622-scheme2/" },
         { "kind": "pdf", "label": "📄 方案二完整 PDF", "href": "./reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf" },
         { "kind": "monograph", "label": "📖 方案三 24卡 81分钟 + 9-Span 追踪白皮书 v2（总-分-总 · p4 假死实锤 + 折叠配置）", "href": "./reports/mindie-motor-pr-1622-v2/" },
