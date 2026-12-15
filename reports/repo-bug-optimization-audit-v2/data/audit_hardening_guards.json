@@ -1,0 +1,9 @@
+{
+  "audit_baseline": "F01_to_F14_remediated",
+  "rust_zmq_poll_timeout_ms": 50,
+  "cpp_meta_lock_outside_rpc": true,
+  "cpp_stop_join_before_destroy": true,
+  "cpp_copy_blob_64bit_len": true,
+  "cpp_guard_zero_divisor": true,
+  "fleet_b_r02_batch_match": true
+}

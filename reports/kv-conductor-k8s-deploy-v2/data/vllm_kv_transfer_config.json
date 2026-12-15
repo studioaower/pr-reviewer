@@ -1,0 +1,16 @@
+{
+  "kv_connector": "AscendStoreConnector",
+  "kv_role": "kv_both",
+  "kv_connector_extra_config": {
+    "backend": "memcache",
+    "block_size": 128,
+    "use_layerwise": false,
+    "lookup_timeout_ms": 500
+  },
+  "kv_events_config": {
+    "enable_kv_cache_events": true,
+    "publisher": "zmq",
+    "endpoint": "tcp://*:5557",
+    "replay_endpoint": "tcp://*:6667"
+  }
+}

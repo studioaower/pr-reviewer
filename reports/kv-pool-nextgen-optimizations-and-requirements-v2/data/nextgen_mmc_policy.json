@@ -1,0 +1,13 @@
+{
+  "policy_pack": "nextgen_data_plane_v2",
+  "tp_atomic_cold_prune": {
+    "enable": true,
+    "bit_exact_verify": true
+  },
+  "drain_cold_quota_mode": "auto",
+  "bw_crit_bypass": {
+    "enable": true,
+    "min_net_gain_eta": 0.05
+  },
+  "zmq_strict_event_ordering": true
+}

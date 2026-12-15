@@ -1,0 +1,11 @@
+{
+  "policy": "slo_aware_v2_remediated",
+  "normalize_token_load": true,
+  "idle_node_default_tpot_ms": 0.0,
+  "filter_throttled_before_topk": true,
+  "topk": 3,
+  "lease_release_by_entry_channel": true,
+  "preserve_shm_tokens_on_hot_enable": true,
+  "decode_hbm_include_prefix_cached": true,
+  "max_background_tasks": 512
+}

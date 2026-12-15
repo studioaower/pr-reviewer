@@ -1,0 +1,16 @@
+{
+  "conductor_runtime": "rust_opt_v2",
+  "http_bind": "0.0.0.0:13333",
+  "query_encoding": "msgpack",
+  "radix_tree": {
+    "block_size": 128,
+    "sharding_buckets": 64,
+    "strict_evict_pending_sync": true
+  },
+  "zmq_subscriber": {
+    "mode": "poll_event_driven",
+    "poll_timeout_ms": 50,
+    "shared_context_pool_size": 4,
+    "dedicated_os_threads": true
+  }
+}

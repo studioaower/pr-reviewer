@@ -1,0 +1,16 @@
+{
+  "pipeline_order": ["D01_conditional_disagg", "D05_wspt_softmax", "D11_e08_fusion"],
+  "D01_conditional_disagg": {
+    "enable": true,
+    "local_decode_max_prompt_tokens": 512,
+    "fix_idle_worker_gate": true
+  },
+  "D05_wspt": {
+    "enable": true,
+    "softmax_temperature": 0.35,
+    "multi_worker_starvation_guard": true
+  },
+  "D02_legacy_prefetch": {
+    "enable": false
+  }
+}

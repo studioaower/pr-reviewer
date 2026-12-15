@@ -14,9 +14,10 @@
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
 | 🎬 **交互演示** | **一页到底 6 段零点击精讲演示**（§1 老算法 → §2 裸版 D11 → §3 双图独立分表 → §4 4大异常排雷 → §5 模型基因 → **★ §6 生产级完全体三模型真机验收** · 含 6 段视频旁白提词） | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/motor-dual-clock-live-replay/) |
-| 📖 **深度白皮书** | D11 需求独立深度白皮书（原理、单测与 16 卡实测） | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/req-d11/) |
+| 📖 **深度白皮书 v2** | **D11 总-分-总重构版 v2**：零门槛 Context → 老算法 4 卡饿死 & 裸版盲飞复现 → ★ Arm C 五大闭环与默认折叠零注释配置 | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/req-d11-v2/) |
+| 📖 **深度白皮书 v1** | D11 需求独立深度白皮书 v1（原版保留） | [在线阅读 v1](https://studioaower.github.io/pr-reviewer/reports/req-d11/) |
 | 📄 **A4 PDF** | D11 需求完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/req-d11/req_d11_complete_report.pdf) |
-| 🚀 **延伸修复** | 前沿优化实机验证与 14 项下一代需求（含 `C-N02` 在线校准 & `D-N05 BW_crit` 门控） | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) |
+| 🚀 **延伸修复 v2** | **下一代 5 大深水盲区实证与 14 项需求白皮书 v2**（总-分-总 · `C-N02/03/06` & `D-N02/03/05` + 折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) |
 
 ---
 
@@ -29,7 +30,7 @@
 | 📖 **深度白皮书 v2** | **总-分-总完整重构版 v2**：零基础补全 Context → 先讲透原 PR (#1622+#1847) 6 跳时序与 13 项复现 → 再拆解方案二双仓 4 PR (40 文件 `+4,217/-527` 行) 2 跳时序、源码与折叠零注释配置 | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v2/) |
 | 📖 **深度白皮书 v1** | 原版本（PR #1622 + #1847）vs 方案二完整白皮书 v1（原版保留，24卡 + 192 GiB RDMA + 5 模型） | [在线阅读 v1](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/) |
 | 📄 **A4 PDF** | 方案二完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2/pr1622_scheme2_complete_report.pdf) |
-| 📖 **深度白皮书** | PR #1622 方案三 DaemonSet + Motor 9-Span 追踪 24 卡 81 分钟实测 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/) |
+| 📖 **深度白皮书 v2** | **PR #1622 方案三 DaemonSet + Motor 9-Span 追踪白皮书 v2**（总-分-总 · 24卡 81分钟满载 + p4 Zombie 假死复现 + 折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/) |
 | 📄 **A4 PDF** | 方案三完整矢量 PDF | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622/pr1622_complete_report.pdf) |
 
 ---
@@ -40,9 +41,9 @@
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
 | 🎬 **交互演示** | **12–40 卡多模型实测全景墙 & 2U 物理刀片机柜监控台**（哑铃飞跃图 + 实测流驱动 + 本地 SSE 录制） | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/kv-fleet-benchmarks-demo/) |
-| 🛠️ **部署指南** | Page 1 · K8s 多卡多模型部署实战手册 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-k8s-deploy/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-k8s-deploy/kv_conductor_k8s_deploy_guide.pdf) |
-| 🧬 **源码剖析** | Page 2 · KV Conductor 核心原理、ZMQ 真帧与 Radix Tree 源码全景 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-architecture-deep-dive/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-architecture-deep-dive/kv_conductor_architecture_deep_dive.pdf) |
-| 📊 **压测战报** | Page 3 · 三大模型（30B / 72B / DeepSeek-V4.1）真机战报、痛点与优化 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-painpoints-optimizations/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-painpoints-optimizations/kv_conductor_painpoints_optimizations.pdf) |
+| 🛠️ **部署指南 v2** | **Page 1 · K8s 多卡多模型（12→40 卡）部署实战手册 v2**（总-分-总 · 五大静默排坑 · 10 步时序 · 三合一折叠纯配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-k8s-deploy-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-k8s-deploy/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-k8s-deploy/kv_conductor_k8s_deploy_guide.pdf) |
+| 🧬 **源码剖析 v2** | **Page 2 · KV Conductor 源码、ZMQ 双源广播与 Radix Tree 全景 v2**（总-分-总 · CPU 1,699%→0.67% · Opt-1/2/3 + 折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-architecture-deep-dive-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-architecture-deep-dive/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-architecture-deep-dive/kv_conductor_architecture_deep_dive.pdf) |
+| 📊 **压测战报 v2** | **Page 3 · 三大模型（30B / 72B / DeepSeek-V4.1）真机战报、开源池横评与四大优化 v2**（总-分-总 · MemCache/Mooncake 双池配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-painpoints-optimizations-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-painpoints-optimizations/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-conductor-painpoints-optimizations/kv_conductor_painpoints_optimizations.pdf) |
 
 ---
 
@@ -53,8 +54,8 @@
 | :---: | :--- | :---: |
 | 🎬 **交互演示** | **5 大真实生产事故黑匣子（零点击 5 案一页全览 · 每案一张专属证据图）** | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/kv-incidents-forensics-demo/) |
 | 📖 **深度白皮书** | L2 DRAM 共享池 KV 亲和性断链根治：统一 P/D/U 架构 × 10-Bug 实机复现 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/) |
-| 📖 **深度白皮书** | MindIE-Motor & MemCache 深度代码审计（14 项精准 Bug & 1272% CPU 抓证） | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/repo_bug_optimization_audit.pdf) |
-| 🚀 **前沿规划** | 前沿优化实机验证与 14 项下一代需求全景白皮书 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/kv_pool_nextgen_exploration_report.pdf) |
+| 📖 **深度白皮书 v2** | **MindIE-Motor & MemCache 全仓 14 项实锤 Bug（F01~F14）审计白皮书 v2**（总-分-总 · Py/Rust/C++17 5×P0 + 加固折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/repo_bug_optimization_audit.pdf) |
+| 🚀 **前沿规划 v2** | **下一代 5 大深水盲区实证与 14 项核心需求白皮书 v2**（总-分-总 · 控制面+数据面全套折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/kv_pool_nextgen_exploration_report.pdf) |
 
 ---
 
@@ -62,8 +63,8 @@
 
 | 专题 | 结论与规模 | 在线白皮书 | PDF 下载 |
 | :--- | :--- | :---: | :---: |
-| **PR #1861 · Coordinator SLO 感知调度与动态流控** | 🔴 Request Changes (6×P0) · 24卡 78.6分钟 67,355 请求 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1861/) | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1861/pr1861_complete_report.pdf) |
-| **KV-Product 32 项需求全景审计总览** | 🟢 Verified (32/32 补丁全检 · 16卡 80分钟 29,851 请求) | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/kv-pooling-requirements-eval/) | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/kv-pooling-requirements-eval/kv_requirements_complete_report.pdf) |
+| **PR #1861 · Coordinator SLO 感知调度与动态流控** | 🔴 Request Changes (6×P0) · 24卡 78.6分钟 67,355 请求 | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1861-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1861/) | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1861/pr1861_complete_report.pdf) |
+| **KV-Product 32 项需求全景审计总览** | 🟢 Verified (32/32 补丁全检 · 16卡 80分钟 29,851 请求) | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-pooling-requirements-eval-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-pooling-requirements-eval/) | [下载 PDF](https://studioaower.github.io/pr-reviewer/reports/kv-pooling-requirements-eval/kv_requirements_complete_report.pdf) |
 
 ---
 
@@ -119,7 +120,8 @@ pr-reviewer/
     ├── pr1622-migration-demo/                    # 🎬 TOPIC-02 · PR #1622 物理内存罐排空 & 断流演示页
     ├── kv-fleet-benchmarks-demo/                 # 🎬 TOPIC-03 · 12–40卡实测墙 & 2U物理机柜监控台
     ├── kv-incidents-forensics-demo/              # 🎬 TOPIC-04 · 5 大真实生产事故黑匣子全案取证页
-    ├── mindie-motor-pr-1622-scheme2/             # 📖 TOPIC-02 · 方案二完整白皮书 + A4 PDF
+    ├── *-v2/                                     # 📖 全部 10 篇「总-分-总」v2 重构白皮书（完整保留 v1 原版）
+    ├── mindie-motor-pr-1622-scheme2/             # 📖 TOPIC-02 · 方案二完整白皮书 v1 + A4 PDF
     ├── kv-conductor-{k8s-deploy,architecture-deep-dive,painpoints-optimizations}/  # 🛠️🧬📊 TOPIC-03 三部曲
     ├── l2-dram-pdu-kv-affinity/                  # 📖 TOPIC-04 · L2 DRAM 10-Bug 根治白皮书
     ├── kv-pool-nextgen-optimizations-and-requirements/ # 🚀 TOPIC-04 · 前沿优化与 14 项下一代需求

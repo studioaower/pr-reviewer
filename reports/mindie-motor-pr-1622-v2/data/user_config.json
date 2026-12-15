@@ -1,0 +1,105 @@
+{
+  "version": "v2.0",
+  "motor_deploy_config": {
+    "p_instances_num": 12,
+    "d_instances_num": 12,
+    "p_pod_npu_num": 1,
+    "d_pod_npu_num": 1,
+    "job_id": "motor-pr1622-scheme3-24npu",
+    "hardware_type": "800I_A2",
+    "weight_mount_path": "/mnt/models/Qwen3-8B"
+  },
+  "kv_conductor_config": {
+    "conductor_service": "kv-conductor",
+    "http_server_port": 13333,
+    "identity_mode": "legacy"
+  },
+  "kv_cache_store_config": {
+    "backend": "memcache",
+    "local_service_mode": "daemonset",
+    "port": 50088,
+    "global_segment_size": "64GB",
+    "alloc_strategy": "random",
+    "eviction_high_watermark_ratio": 0.9
+  },
+  "motor_controller_config": {},
+  "motor_coordinator_config": {
+    "api_config": {
+      "coordinator_api_host": "0.0.0.0",
+      "coordinator_api_infer_port": 1025,
+      "coordinator_api_mgmt_port": 1026,
+      "coordinator_obs_port": 1027
+    },
+    "inference_workers_config": {
+      "num_workers": 4,
+      "worker_metaserver_base_port": 12000
+    },
+    "telemetry_config": {
+      "enable_9span_trace": true,
+      "export_batch_size": 256,
+      "sample_rate": 0.1,
+      "otel_endpoint": "http://179.171.2.2:4317"
+    },
+    "scheduler_config": {
+      "scheduler_type": "kv_cache_affinity",
+      "prefill_scheduler_type": "kv_cache_affinity",
+      "decode_scheduler_type": "load_balance",
+      "kv_conductor_config": {
+        "conductor_service": "kv-conductor",
+        "http_server_port": 13333,
+        "query_encoding": "msgpack",
+        "store_backend": "Memcache",
+        "block_size": 128,
+        "engine_type": "vLLM",
+        "model_path": "/mnt/models/Qwen3-8B",
+        "pool_endpoint": "tcp://179.171.2.2:5599",
+        "npu_endpoint": "tcp://*:5557",
+        "replay_endpoint": "tcp://*:6667",
+        "re_register_interval_sec": 10,
+        "global_hit": true
+      },
+      "kv_affinity": {
+        "mode": "ttft_clock",
+        "w_npu": 1.0,
+        "w_cpu": 0.7,
+        "w_cpu_remote": 0.5,
+        "transfer_mode": "layerwise",
+        "block_bytes_mb": 18.0,
+        "tie_epsilon_ms": 12.0,
+        "enable_online_rls": true,
+        "enable_partial_cache_bypass": true,
+        "rls_forgetting_factor": 0.92,
+        "rls_min_samples": 4,
+        "rls_update_interval_sec": 0.5,
+        "rls_update_batch_size": 1,
+        "rls_profile_path": "/d11/conf/rls_profile_prod.json",
+        "hardware_type": "ascend_910b",
+        "max_node_inflight_soft_cap": 10,
+        "max_node_soft_cap_penalty_ms": 220.0
+      }
+    },
+    "render_config": { "enable": false }
+  },
+  "motor_engine_prefill_config": {
+    "engine_type": "vllm",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "VLLM_USE_V1": "1"
+    },
+    "engine_config": {
+      "model": "/mnt/models/Qwen3-8B",
+      "served-model-name": "Qwen3-8B",
+      "tensor-parallel-size": 1,
+      "block-size": 128,
+      "enable-prefix-caching": true,
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "memcache",
+          "use_layerwise": true
+        }
+      }
+    }
+  }
+}

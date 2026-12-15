@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>三大模型（12~40 卡）战报、开源 KV 池横评与四大优化 · v2 总-分-总白皮书</title>
+<style>
+  :root {
+    --desk: #ECEFF4; --paper: #FFFFFF; --paper-soft: #F8FAFC; --paper-tint: #F1F5F9;
+    --line: #E2E8F0; --line-strong: #CBD5E1; --ink: #0F172A; --ink-2: #334155; --ink-3: #64748B;
+    --accent: #1D4ED8; --accent-soft: #EFF6FF; --emerald: #047857; --emerald-soft: #ECFDF5;
+    --crimson: #BE123C; --crimson-soft: #FFF1F2; --amber: #B45309; --amber-soft: #FFFBEB;
+    --violet: #6D28D9; --violet-soft: #F5F3FF; --grid: #E2E8F0; --svg-bg: #FAFBFD;
+    --tip-bg: rgba(15, 23, 42, 0.95); --tip-ink: #F8FAFC;
+    --paper-shadow: 0 12px 48px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] .toolbar { background: rgba(17,24,39,0.92); }
+  [data-theme="dark"] {
+    --desk: #070B14; --paper: #0F172A; --paper-soft: #162033; --paper-tint: #1E293B;
+    --line: #23304A; --line-strong: #334155; --ink: #F1F5F9; --ink-2: #CBD5E1; --ink-3: #94A3B8;
+    --accent: #60A5FA; --accent-soft: rgba(59, 130, 246, 0.14); --emerald: #34D399; --emerald-soft: rgba(16, 185, 129, 0.13);
+    --crimson: #FB7185; --crimson-soft: rgba(244, 63, 94, 0.14); --amber: #FBBF24; --amber-soft: rgba(245, 158, 11, 0.13);
+    --violet: #A78BFA; --violet-soft: rgba(139, 92, 246, 0.14); --grid: #1E2D47; --svg-bg: #0B1221;
+    --tip-bg: rgba(248, 250, 252, 0.96); --tip-ink: #0F172A; --paper-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--desk); color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", -apple-system, sans-serif;
+    font-size: 14.3px; line-height: 1.75; -webkit-font-smoothing: antialiased;
+  }
+  code, .mono, pre { font-family: "SF Mono", Menlo, Consolas, monospace; }
+  code { font-size: 0.85em; background: var(--paper-tint); padding: 1px 5px; border-radius: 4px; color: var(--accent); }
+  .toolbar { position: sticky; top: 0; z-index: 60; background: rgba(255,255,255,0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .toolbar-in { max-width: 1120px; margin: 0 auto; padding: 0 24px; height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .doc-id { font-size: 13px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tool-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+  .tbtn { background: var(--paper); border: 1px solid var(--line-strong); color: var(--ink-2); padding: 4px 10px; border-radius: 7px; font-size: 11.8px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .tbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .sheet { max-width: 1120px; margin: 22px auto 64px; background: var(--paper); border-radius: 14px; box-shadow: var(--paper-shadow); padding: 36px 46px 54px; border: 1px solid var(--line); }
+  .hero { border-bottom: 1.5px solid var(--line); padding-bottom: 20px; margin-bottom: 22px; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 7px; font-size: 11.6px; font-weight: 800; padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(29,78,216,0.25); margin-bottom: 11px; }
+  .hero h1 { margin: 0 0 10px; font-size: 26px; line-height: 1.32; font-weight: 900; letter-spacing: -0.02em; color: var(--ink); }
+  .hero-sub { font-size: 13.7px; color: var(--ink-2); line-height: 1.78; margin: 0 0 14px; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--ink-3); font-weight: 600; }
+  .hero-meta a { color: var(--accent); text-decoration: none; font-weight: 800; }
+  .roadmap-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+  .roadmap-step { padding: 11px 13px; border-radius: 9px; background: var(--paper-soft); border: 1px solid var(--line-strong); border-left: 3.5px solid var(--accent); break-inside: avoid; }
+  .roadmap-step.is-s1 { border-left-color: var(--accent); }
+  .roadmap-step.is-s2 { border-left-color: var(--crimson); }
+  .roadmap-step.is-s3 { border-left-color: var(--emerald); }
+  .roadmap-step.is-s4 { border-left-color: var(--violet); }
+  .roadmap-num { font-size: 10.6px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .roadmap-title { font-size: 13px; font-weight: 900; color: var(--ink); margin: 3px 0 4px; }
+  .roadmap-desc { font-size: 11.6px; color: var(--ink-2); line-height: 1.54; }
+  .demo-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 13px 18px; border-radius: 11px; margin: 14px 0 12px; background: linear-gradient(90deg, #0F172A 0%, #1E293B 100%); color: #F8FAFC; border: 1px solid rgba(56,189,248,0.35); }
+  .demo-banner-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; background: #0EA5E9; color: #0B1019; font-weight: 800; font-size: 12.3px; text-decoration: none; white-space: nowrap; }
+  .demo-banner-btn.sec-btn { background: rgba(148,163,184,0.18); color: #E2E8F0; border: 1px solid rgba(148,163,184,0.35); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 18px; }
+  .kpi-card { padding: 13px 15px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--paper-soft); break-inside: avoid; }
+  .kpi-card.is-good { border-top: 3.5px solid var(--emerald); background: linear-gradient(180deg, var(--emerald-soft) 0%, var(--paper-soft) 48px); }
+  .kpi-card.is-blue { border-top: 3.5px solid var(--accent); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--paper-soft) 48px); }
+  .kpi-card.is-violet { border-top: 3.5px solid var(--violet); background: linear-gradient(180deg, var(--violet-soft) 0%, var(--paper-soft) 48px); }
+  .kpi-card.is-red { border-top: 3.5px solid var(--crimson); background: linear-gradient(180deg, var(--crimson-soft) 0%, var(--paper-soft) 48px); }
+  .kpi-lbl { font-size: 11.2px; font-weight: 800; color: var(--ink-3); }
+  .kpi-val { font-size: 21px; font-weight: 900; color: var(--ink); margin: 4px 0 3px; }
+  .kpi-sub { font-size: 11.6px; color: var(--ink-2); line-height: 1.5; }
+  .toc-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; padding: 10px 14px; background: var(--paper-soft); border: 1px solid var(--line); border-radius: 10px; }
+  .toc-nav a { font-size: 12px; font-weight: 700; color: var(--ink-2); text-decoration: none; padding: 4px 10px; border-radius: 6px; border: 1px solid transparent; }
+  .toc-nav a:hover { color: var(--accent); background: var(--accent-soft); border-color: rgba(29,78,216,0.22); }
+  .sec { margin-top: 34px; padding-top: 24px; border-top: 1.5px solid var(--line); scroll-margin-top: 64px; }
+  .sec-kicker { font-size: 11px; font-weight: 800; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+  .sec-h { font-size: 19.4px; font-weight: 900; color: var(--ink); margin: 0 0 12px; line-height: 1.35; }
+  .bridge { margin: 0 0 16px; padding: 11px 15px; border-radius: 9px; background: var(--accent-soft); border-left: 4px solid var(--accent); font-size: 13.1px; color: var(--ink-2); line-height: 1.74; }
+  .bridge.is-red { background: var(--crimson-soft); border-left-color: var(--crimson); }
+  .bridge.is-green { background: var(--emerald-soft); border-left-color: var(--emerald); }
+  .bridge strong { color: var(--ink); }
+  .prose { font-size: 13.5px; color: var(--ink-2); line-height: 1.82; margin: 10px 0 14px; }
+  .prose strong { color: var(--ink); }
+  .sub-h { font-size: 15.2px; font-weight: 800; color: var(--ink); margin: 22px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; scroll-margin-top: 64px; }
+  .sub-tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 5px; background: var(--paper-soft); border: 1px solid var(--line-strong); color: var(--ink-2); }
+  .sub-tag.is-hw { background: var(--emerald-soft); border-color: rgba(4,120,87,0.35); color: var(--emerald); }
+  .sub-tag.is-cpp { background: var(--accent-soft); border-color: rgba(29,78,216,0.32); color: var(--accent); }
+  .sub-tag.is-bad { background: var(--crimson-soft); border-color: rgba(190,18,60,0.35); color: var(--crimson); }
+  .sub-tag.is-amber { background: var(--amber-soft); border-color: rgba(180,83,9,0.35); color: var(--amber); }
+  .dual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 18px; }
+  .dual-card { border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line-strong); background: var(--paper-soft); font-size: 12.9px; color: var(--ink-2); line-height: 1.72; break-inside: avoid; }
+  .dual-card.is-plain { border-top: 3.5px solid var(--amber); }
+  .dual-card.is-bad { border-top: 3.5px solid var(--crimson); }
+  .dual-card.is-pro { border-top: 3.5px solid var(--emerald); }
+  .dual-card h4 { margin: 5px 0 8px; font-size: 14.1px; font-weight: 800; color: var(--ink); }
+  .dual-card p { margin: 0 0 8px; }
+  .dual-card p:last-child { margin-bottom: 0; }
+  .dual-tag { font-size: 11px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+  .gloss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 18px; }
+  .gloss-card { border: 1px solid var(--line-strong); border-radius: 10px; padding: 13px 15px; background: var(--paper-soft); break-inside: avoid; }
+  .gloss-term { font-size: 13.3px; font-weight: 800; color: var(--ink); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .gloss-en { font-size: 11px; font-family: "SF Mono", Menlo, Consolas, monospace; color: var(--accent); font-weight: 700; }
+  .gloss-body { font-size: 12.3px; color: var(--ink-2); line-height: 1.68; }
+  .math-box { margin: 14px 0 18px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--paper-soft); padding: 14px 18px; break-inside: avoid; }
+  .math-box.is-red { border-left: 4px solid var(--crimson); }
+  .math-box.is-green { border-left: 4px solid var(--emerald); }
+  .math-title { font-size: 14px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+  .math-steps { margin: 0; padding-left: 20px; font-size: 12.8px; color: var(--ink-2); line-height: 1.78; }
+  .math-steps li { margin-bottom: 5px; }
+  .diag-box { margin: 14px 0 18px; border: 1.4px solid var(--line-strong); border-radius: 11px; background: var(--paper); padding: 14px 16px; break-inside: avoid; }
+  .diag-box.is-blue { border-color: rgba(29,78,216,0.32); }
+  .diag-box.is-green { border-color: rgba(4,120,87,0.35); }
+  .diag-box.is-red { border-color: rgba(190,18,60,0.35); }
+  .diag-hdr { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px dashed var(--line-strong); }
+  .diag-title { font-size: 13.7px; font-weight: 800; color: var(--ink); }
+  .diag-sub { font-size: 11.4px; color: var(--ink-3); font-weight: 600; }
+  .chart-guide { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: var(--paper-soft); border: 1px solid var(--line); border-left: 3.5px solid var(--accent); font-size: 11.7px; color: var(--ink-2); line-height: 1.62; display: flex; flex-direction: column; gap: 3px; }
+  .chart-guide strong { color: var(--ink); }
+  .code-loc { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; background: #1E293B; color: #E2E8F0; border-radius: 9px 9px 0 0; padding: 7px 14px; font-size: 11.4px; font-weight: 700; margin: 12px 0 0; border-bottom: 1px solid rgba(148,163,184,0.22); }
+  .code-loc a { color: #38BDF8; text-decoration: none; font-weight: 800; }
+  .code-loc code { background: rgba(56,189,248,0.14); color: #7DD3FC; padding: 1px 6px; border-radius: 4px; font-size: 11.1px; }
+  .code-loc-branch { font-size: 10.6px; color: #94A3B8; font-family: "SF Mono", Menlo, Consolas, monospace; font-weight: 600; }
+  .code-loc + .code-blk { margin-top: 0; border-radius: 0 0 9px 9px; }
+  .code-blk { background: #0F172A; color: #E2E8F0; border-radius: 9px; padding: 12px 15px; font-size: 11.4px; line-height: 1.66; overflow-x: auto; margin: 10px 0 16px; white-space: pre; break-inside: avoid; }
+  .code-blk .cm { color: #94A3B8; font-style: italic; }
+  .code-blk .bad { color: #FDA4AF; font-weight: 700; }
+  .code-blk .good { color: #6EE7B7; font-weight: 700; }
+  .code-blk .warn { color: #FDE68A; font-weight: 700; }
+  .cfg-fold { margin: 14px 0 16px; border-radius: 10px; border: 1.4px solid #334155; background: #0F172A; overflow: hidden; box-shadow: 0 5px 18px rgba(15,23,42,0.14); }
+  .cfg-fold > summary { list-style: none; cursor: pointer; user-select: none; -webkit-user-select: none; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 15px; background: linear-gradient(90deg, #1E293B 0%, #0F172A 100%); color: #F8FAFC; font-size: 12.1px; font-weight: 800; border-bottom: 1px solid rgba(148,163,184,0.22); }
+  .cfg-fold > summary::-webkit-details-marker { display: none; }
+  .cfg-fold:not([open]) > summary { border-bottom: none; }
+  .cfg-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cfg-chev { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 5px; background: rgba(56,189,248,0.18); color: #38BDF8; font-size: 11px; transition: transform 0.16s ease; }
+  .cfg-fold[open] .cfg-chev { transform: rotate(90deg); }
+  .cfg-file { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 10.8px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: #7DD3FC; }
+  .cfg-sum-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .cfg-pill { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px; background: rgba(56,189,248,0.16); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.35); text-decoration: none; cursor: pointer; font-family: inherit; }
+  .cfg-pill:hover { background: rgba(56,189,248,0.30); color: #fff; }
+  .cfg-pill.is-green { background: rgba(16,185,129,0.20); color: #6EE7B7; border-color: rgba(16,185,129,0.45); }
+  .cfg-fold[open] .lbl-closed { display: none; }
+  .cfg-fold:not([open]) .lbl-open { display: none; }
+  .cfg-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 7px 15px; background: #162033; border-bottom: 1px solid rgba(148,163,184,0.16); font-size: 11.1px; color: #CBD5E1; }
+  .cfg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .cfg-scroll { overflow-x: auto; max-height: 540px; overflow-y: auto; padding: 8px 0; background: #050810; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.62; }
+  .cfg-line { display: flex; align-items: baseline; padding: 1px 14px 1px 0; border-left: 3px solid transparent; white-space: pre; }
+  .cfg-line:hover { background: rgba(148,163,184,0.06); }
+  .cfg-line.hl-sec  { border-left-color: #38BDF8; background: rgba(56,189,248,0.11); }
+  .cfg-line.hl-line { border-left-color: #10B981; background: rgba(16,185,129,0.12); }
+  .cfg-line.hl-warn { border-left-color: #F59E0B; background: rgba(245,158,11,0.12); }
+  .cfg-line.hl-bad  { border-left-color: #F43F5E; background: rgba(244,63,94,0.13); }
+  .cfg-ln { flex: 0 0 40px; text-align: right; padding-right: 12px; color: #475569; font-size: 10.4px; user-select: none; -webkit-user-select: none; }
+  .cfg-ln::before { content: attr(data-ln); }
+  .cfg-src { color: #E2E8F0; flex: 0 0 auto; }
+  .cfg-cmt { margin-left: 16px; font-style: italic; font-size: 11px; color: #94A3B8; user-select: none; -webkit-user-select: none; }
+  .cfg-cmt::after { content: attr(data-cmt); }
+  .cfg-line.hl-sec .cfg-cmt  { color: #7DD3FC; font-weight: 700; font-style: normal; }
+  .cfg-line.hl-line .cfg-cmt { color: #6EE7B7; font-weight: 700; font-style: normal; }
+  .cfg-line.hl-warn .cfg-cmt { color: #FDE68A; font-weight: 700; font-style: normal; }
+  .cfg-line.hl-bad .cfg-cmt  { color: #FDA4AF; font-weight: 700; font-style: normal; }
+  .jk { color: #7DD3FC; font-weight: 700; } .js { color: #A7F3D0; } .jn { color: #FBBF24; font-weight: 700; } .jb { color: #C4B5FD; font-weight: 800; } .jp { color: #64748B; }
+  .tbl-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--line-strong); border-radius: 10px; }
+  .data-tbl { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.60; }
+  .data-tbl th { background: var(--paper-tint); color: var(--ink); font-weight: 800; text-align: left; padding: 9px 10px; border-bottom: 1.5px solid var(--line-strong); border-right: 1px solid var(--line); }
+  .data-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+  .data-tbl tr:last-child td { border-bottom: none; }
+  .data-tbl tr.row-blue td { background: var(--accent-soft); color: var(--ink); }
+  .data-tbl td.c-bad { background: var(--crimson-soft); color: var(--ink); }
+  .data-tbl td.c-good { background: var(--emerald-soft); color: var(--ink); }
+  .data-tbl td.c-warn { background: var(--amber-soft); color: var(--ink); }
+  .data-tbl td.c-ok { background: var(--accent-soft); color: var(--ink); }
+  .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0 22px; }
+  .chart-card { border: 1.3px solid var(--line-strong); border-radius: 11px; background: var(--paper); padding: 14px 16px; break-inside: avoid; }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title { font-size: 13.5px; font-weight: 800; color: var(--ink); margin-bottom: 3px; }
+  .chart-sub { font-size: 11.3px; color: var(--ink-3); margin-bottom: 10px; }
+  .chart-canvas { width: 100%; height: 255px; display: block; }
+  .chart-canvas.tall { height: 300px; }
+  .tip-float { position: fixed; pointer-events: none; z-index: 999; background: var(--tip-bg); color: var(--tip-ink); padding: 7px 10px; border-radius: 7px; font-size: 11.5px; line-height: 1.5; max-width: 290px; box-shadow: 0 8px 24px rgba(0,0,0,0.28); display: none; }
+  .prov-card { margin: 14px 0 18px; border: 1.5px solid var(--line-strong); border-radius: 11px; overflow: hidden; break-inside: avoid; }
+  .prov-head { padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; background: var(--emerald-soft); border-bottom: 1px solid var(--line); }
+  .prov-title { font-size: 13.8px; font-weight: 800; color: var(--ink); }
+  .prov-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prov-cell { padding: 12px 15px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 12.1px; color: var(--ink-2); line-height: 1.68; }
+  .prov-cell:nth-child(2n) { border-right: none; }
+  .prov-lbl { display: block; font-size: 11.2px; font-weight: 800; color: var(--ink-3); margin-bottom: 4px; }
+  @keyframes flowRight { from { stroke-dashoffset: 36; } to { stroke-dashoffset: 0; } }
+  @keyframes flowDown  { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+  .anim-fast { stroke-dasharray: 6 6; animation: flowRight 1.1s linear infinite; }
+  .anim-down { stroke-dasharray: 5 5; animation: flowDown 1.2s linear infinite; }
+  @media print { .toolbar, .toc-nav, .demo-banner, .cfg-sum-actions { display: none !important; } body { background: #fff !important; } .sheet { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 12px 16px !important; } .cfg-scroll { max-height: none; } }
+  @media (max-width: 860px) { .sheet { padding: 20px 16px; } .kpi-grid, .dual-grid, .gloss-grid, .chart-grid, .prov-grid, .roadmap-strip { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="tip-float" id="hoverTip"></div>
+
+<header class="toolbar">
+  <div class="toolbar-in">
+    <div class="doc-id">
+      <a href="../../" style="color:var(--accent);text-decoration:none;font-weight:900;">← 返回专题门户</a>
+      <span style="opacity:.35">/</span>
+      <span>TOPIC-03 (3/3) · 三大模型战报与开源池横评 (v2)</span>
+    </div>
+    <div class="tool-acts">
+      <a class="tbtn" href="../kv-conductor-painpoints-optimizations/">📄 v1 原版保留</a>
+      <a class="tbtn" href="../kv-fleet-benchmarks-demo/" style="color:#0284C7;border-color:rgba(2,132,199,0.4);">🎬 交互演示页 ↗</a>
+      <button class="tbtn" onclick="toggleTheme()">🌓 亮/暗</button>
+      <button class="tbtn" onclick="window.print()">🖨️ 打印 PDF</button>
+    </div>
+  </div>
+</header>
+
+<main class="sheet">
+  <section class="hero" id="ch0">
+    <div class="hero-badge">TOPIC-03 三部曲 (3/3) · 跨模型战报与横评 · v2 总-分-总重构版</div>
+    <h1>三大旗舰模型（12~40 卡）实测战报、MemCache vs Mooncake 开源池横评与四大优化</h1>
+    <p class="hero-sub">单模型、小卡数极易得出片面结论。本文基于 12~40 张昇腾 910B3 上 Qwen3-30B-A3B、Qwen2.5-72B Dense 与 DeepSeek-V4.1-Flash（MemCache + Mooncake 双池）46 份真实落盘数据，先坦诚复盘 72B 死亡螺旋、热卡扎堆与慢网带宽倒挂三大痛点，再给出四大系统级优化组合拳与双池折叠配置。</p>
+    <div class="hero-meta"><span>系列：KV Conductor 成长三部曲 · 第 3 篇（战报与横评）</span><span>舰队：Qwen3-30B (12/40卡) · Qwen2.5-72B (40卡) · DeepSeek-V4.1-Flash (32卡)</span><span>开源池：Ascend MemCache · Mooncake Store · LMCache · Dynamo</span><span>原件：46 份真机 JSON 与日志直链</span></div>
+
+    <div class="roadmap-strip"><div class="roadmap-step is-s1"><div class="roadmap-num">STEP 01 · LANDSCAPE</div><div class="roadmap-title">开源池与舰队矩阵</div><div class="roadmap-desc">横评 4 大开源 KV 池，交代三大模型架构差异与实测布局。</div></div><div class="roadmap-step is-s2"><div class="roadmap-num">STEP 02 · PAINPOINTS</div><div class="roadmap-title">先揭三大真实痛点</div><div class="roadmap-desc">复盘 72B 30/63 超时、V4.1 贪心 15.2s 扎堆与慢网负优化反例。</div></div><div class="roadmap-step is-s3"><div class="roadmap-num">STEP 03 · OPTIMIZE</div><div class="roadmap-title">再给四大优化与配置</div><div class="roadmap-desc">亲和、抗羊群、BW_crit 门控与 Rust 瘦身 + 双池折叠纯配置。</div></div><div class="roadmap-step is-s4"><div class="roadmap-num">STEP 04 · VERDICT</div><div class="roadmap-title">全量图表与选型法则</div><div class="roadmap-desc">27×/9.1×/1.69× 实测对比，建立因模施策选型标准。</div></div></div>
+
+    <div class="demo-banner">
+      <div>
+        <div style="font-size:13.4px;font-weight:800;color:#F8FAFC;">🎯 KV Conductor 专题三部曲 · 收官篇（v2 总-分-总重构版，完整保留 v1 与 PDF）</div>
+        <div style="font-size:11.8px;color:#94A3B8;margin-top:2px;">想交互式切换查看三模型全谱系吞吐与延迟曲线？点击右侧进入大舰队演示页。</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="demo-banner-btn sec-btn" href="../kv-conductor-painpoints-optimizations/">📖 回看 v1 原版</a>
+        <a class="demo-banner-btn sec-btn" href="../kv-conductor-painpoints-optimizations/kv_conductor_painpoints_optimizations.pdf" target="_blank">📄 下载 v1 矢量 PDF</a>
+        <a class="demo-banner-btn" href="../kv-fleet-benchmarks-demo/">🎬 打开三大模型大舰队演示 →</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid"><div class="kpi-card is-good"><div class="kpi-lbl">72B Dense 40 卡首字提速</div><div class="kpi-val">27.0× (1,628ms)</div><div class="kpi-sub">由 Arm A 44,009ms 暴降，吞吐飙升 8.7×~8.9×</div></div><div class="kpi-card is-good"><div class="kpi-lbl">72B Dense 超时死亡螺旋清零</div><div class="kpi-val">30/63 → 0 错</div><div class="kpi-sub">KV 亲和把可用率从 52.4% 直接拉回 100%</div></div><div class="kpi-card is-blue"><div class="kpi-lbl">Qwen3-30B 12 / 40 卡加速</div><div class="kpi-val">2.49× / +52.5%</div><div class="kpi-sub">12 卡 TTFT -89%（1,099ms），40 卡达 2.28 rps</div></div><div class="kpi-card is-violet"><div class="kpi-lbl">V4.1-Flash 32 卡突发 P95</div><div class="kpi-val">-58.6% (6,325ms)</div><div class="kpi-sub">lw=0(15,270ms) → lw=1(6,325ms)，吞吐 +69.3%</div></div><div class="kpi-card is-red"><div class="kpi-lbl">跨模型带宽倒挂客观警示</div><div class="kpi-val">η < 0 必加门控</div><div class="kpi-sub">高频轻计算 + 慢速 TCP L2 需 D-N05 自动绕过</div></div><div class="kpi-card is-blue"><div class="kpi-lbl">双开源池真机双双打通</div><div class="kpi-val">MemCache + Mooncake</div><div class="kpi-sub">46 份真机 JSON 与日志全量归档可复核</div></div></div>
+    <nav class="toc-nav"><a href="#ch0">总览与核心结论</a><a href="#ch1">第 1 章 开源池与三模型矩阵</a><a href="#ch2">第 2 章 三大真实痛点</a><a href="#ch3">第 3 章 四大优化与双池配置</a><a href="#sec-cfg">⚙️ 双池配置</a><a href="#ch4">第 4 章 全量实测与图表</a><a href="#ch5">第 5 章 选型定案与溯源</a></nav>
+  </section>
+
+  
+<section class="sec" id="ch1">
+  <div class="sec-kicker">分部一 · MULTI-MODEL &amp; OPEN-SOURCE POOL LANDSCAPE</div>
+  <h2 class="sec-h">第 1 章 开源 KV 池化生态横评与三大旗舰模型实测矩阵</h2>
+  <div class="bridge"><strong>为什么只测一个小模型一定会得出错误结论？</strong>因为 Dense 72B、Sparse MoE 30B 和 MLA 高频模型（DeepSeek-V4.1-Flash）的<strong>“计算耗时 / KV 传输耗时”比值相差超过 30 倍</strong>！本章先横评 4 大主流开源 KV 池方案，再展开 12~40 卡跨模型全谱系对比。</div>
+  <h3 class="sub-h">1.1 主流开源 KV 共享池横向对比（MemCache vs Mooncake vs LMCache vs Dynamo）</h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:18%">开源方案</th><th style="width:27%">核心架构与通信底座</th><th style="width:22%">昇腾 910B3 实测适配度</th><th style="width:33%">核心优势与适用边界</th></tr></thead><tbody><tr><td><strong>Ascend/MemCache</strong></td><td>C++17 MetaService + LocalService + RoCE RDMA/TCP + ZMQ PUB</td><td class="c-good">原生深度适配（本项目 12~40 卡主力）</td><td>与 MindIE-Motor / vllm-ascend 零缝对接，支持宿主机 DaemonSet 解耦</td></tr><tr><td><strong>Mooncake Store</strong></td><td>Kimi 开源 Transfer Engine（RDMA / NVLink / TCP 多传输引擎）</td><td class="c-good">已完成 32 卡 DeepSeek-V4.1-Flash 实测</td><td>生态活跃、跨卡/跨机传输抽象极强，适合异构池与高频 MLA 场景</td></tr><tr><td><strong>LMCache</strong></td><td>Python/C++ 混合缓存层，支持 CPU DRAM / NVMe / 压缩量化</td><td class="c-ok">社区 vLLM 主流，昇腾需适配连接器</td><td>压缩/分层算法丰富，适合偏研究与 NVMe 超大容量二级扩展</td></tr><tr><td><strong>NVIDIA Dynamo / YuanRong</strong></td><td>全栈分布式推理控制面 + 独立 KV 路由与存储编排</td><td class="c-warn">生态绑定度高，偏一体化平台</td><td>架构理念前沿，适合参考其全局调度与多级感知事件模型</td></tr></tbody></table></div>
+  <h3 class="sub-h">1.2 三大旗舰模型 × 双开源池（12~40 卡）全景战果图</h3>
+  
+  <div class="diag-box is-blue">
+    <div class="diag-hdr">
+      <span class="diag-title">图 1-1：Qwen3-30B-A3B / Qwen2.5-72B Dense / DeepSeek-V4.1-Flash 跨模型大舰队全景战报</span>
+      <span class="diag-sub">12~40× Ascend 910B3 · MemCache &amp; Mooncake 双池真实数据</span>
+    </div>
+    
+<svg viewBox="0 0 920 318" width="100%" style="display:block;background:var(--svg-bg);border-radius:8px;border:1px solid var(--line);font-family:'PingFang SC',-apple-system,sans-serif;">
+  <text x="460" y="24" text-anchor="middle" font-size="11.6" font-weight="800" fill="#1E3A8A">三大旗舰模型（12~40 卡昇腾 910B3）× 双开源存储池（MemCache / Mooncake）实测矩阵</text>
+
+  <rect x="16" y="42" width="286" height="260" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+  <text x="159" y="65" text-anchor="middle" font-size="10.6" font-weight="800" fill="#1E3A8A">舰队 1：Qwen3-30B-A3B (MoE)</text>
+  <text x="159" y="84" text-anchor="middle" font-size="8.9" fill="#475569">12 卡 &amp; 40×910B3 · MemCache 池</text>
+  <rect x="30" y="98" width="258" height="90" rx="7" fill="#FFFFFF" stroke="#93C5FD"/>
+  <text x="159" y="119" text-anchor="middle" font-size="9.4" font-weight="800" fill="#047857">12 卡：TTFT 9,997 → 1,099ms (9.1×)</text>
+  <text x="159" y="139" text-anchor="middle" font-size="9.1" fill="#0F172A">吞吐 0.261 → 0.650 rps (2.49×)</text>
+  <text x="159" y="159" text-anchor="middle" font-size="9.1" fill="#0F172A">40 卡 c=28：1.495 → 2.280 rps (+52.5%)</text>
+  <text x="159" y="177" text-anchor="middle" font-size="8.6" fill="#475569">单块 6.0 MiB · 中等计算/KV 比</text>
+  <rect x="30" y="202" width="258" height="86" rx="7" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="159" y="222" text-anchor="middle" font-size="9.2" font-weight="800" fill="#065F46">核心洞察：</text>
+  <text x="159" y="242" text-anchor="middle" font-size="8.7" fill="#047857">RDMA / Layerwise 下 L2 正收益极佳；</text>
+  <text x="159" y="260" text-anchor="middle" font-size="8.7" fill="#047857">但若误走慢速 TCP Bulk 会带宽倒挂！</text>
+  <text x="159" y="278" text-anchor="middle" font-size="8.6" fill="#065F46">适合 MemCache + D-N05 门控</text>
+
+  <rect x="317" y="42" width="286" height="260" rx="10" fill="#ECFDF5" stroke="#047857" stroke-width="1.8"/>
+  <text x="460" y="65" text-anchor="middle" font-size="10.6" font-weight="800" fill="#065F46">舰队 2：Qwen2.5-72B (Dense)</text>
+  <text x="460" y="84" text-anchor="middle" font-size="8.9" fill="#475569">40×910B3 · MemCache 池（重算霸王）</text>
+  <rect x="331" y="98" width="258" height="90" rx="7" fill="#FFFFFF" stroke="#6EE7B7"/>
+  <text x="460" y="119" text-anchor="middle" font-size="9.4" font-weight="800" fill="#047857">TTFT：44,009 → 1,628ms (27.0×!)</text>
+  <text x="460" y="139" text-anchor="middle" font-size="9.1" fill="#0F172A">吞吐：0.041 → 0.366 rps (8.7×~8.9×)</text>
+  <text x="460" y="159" text-anchor="middle" font-size="9.1" fill="#BE123C" font-weight="700">Arm A 死亡螺旋 30/63 超时 → 0 错！</text>
+  <text x="460" y="177" text-anchor="middle" font-size="8.6" fill="#475569">重算极昂贵 · 缓存复用收益天花板</text>
+  <rect x="331" y="202" width="258" height="86" rx="7" fill="#ECFDF5" stroke="#047857"/>
+  <text x="460" y="222" text-anchor="middle" font-size="9.2" font-weight="800" fill="#065F46">核心洞察：</text>
+  <text x="460" y="242" text-anchor="middle" font-size="8.7" fill="#047857">72B Dense 是 KV 池化绝对黄金场景，</text>
+  <text x="460" y="260" text-anchor="middle" font-size="8.7" fill="#047857">哪怕千兆/普通网络搬运也远快于重算，</text>
+  <text x="460" y="278" text-anchor="middle" font-size="8.6" fill="#065F46">直接决定线上服务“生死线”！</text>
+
+  <rect x="618" y="42" width="286" height="260" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.6"/>
+  <text x="761" y="65" text-anchor="middle" font-size="10.6" font-weight="800" fill="#5B21B6">舰队 3：DeepSeek-V4.1-Flash</text>
+  <text x="761" y="84" text-anchor="middle" font-size="8.9" fill="#475569">32×910B3 · Mooncake 池（高频模型）</text>
+  <rect x="632" y="98" width="258" height="90" rx="7" fill="#FFFFFF" stroke="#C4B5FD"/>
+  <text x="761" y="119" text-anchor="middle" font-size="9.4" font-weight="800" fill="#5B21B6">热突发 P50：10,539 → 5,766ms (-45%)</text>
+  <text x="761" y="139" text-anchor="middle" font-size="9.1" fill="#0F172A">热突发 P95：15,270 → 6,325ms (-58.6%)</text>
+  <text x="761" y="159" text-anchor="middle" font-size="9.1" fill="#047857" font-weight="700">吞吐：0.649 → 1.099 rps (+69.3%)</text>
+  <text x="761" y="177" text-anchor="middle" font-size="8.6" fill="#475569">MLA 极小 KV · 高频热前缀冲突剧烈</text>
+  <rect x="632" y="202" width="258" height="86" rx="7" fill="#FFFBEB" stroke="#D97706"/>
+  <text x="761" y="222" text-anchor="middle" font-size="9.2" font-weight="800" fill="#92400E">客观警示（拒绝报喜不报忧）：</text>
+  <text x="761" y="242" text-anchor="middle" font-size="8.7" fill="#78350F">1) 禁止 lw=0 贪心扎堆，必开 lw=1/D11</text>
+  <text x="761" y="260" text-anchor="middle" font-size="8.7" fill="#78350F">2) 轻计算模型若走慢速 host_tcp L2，</text>
+  <text x="761" y="278" text-anchor="middle" font-size="8.6" fill="#BE123C">会带宽倒挂（η&lt;0），必须配 Bypass！</text>
+</svg>
+    <div class="chart-guide">
+      <div><strong>🎯 证明什么</strong>：一眼看透不同模型架构对 KV 池化的真实敏感度：72B Dense 提升 27×，30B MoE 提升 9.1×，V4.1-Flash 重点在抗突发扎堆。</div>
+      <div><strong>📊 图表含义</strong>：三列卡片分别汇总三大旗舰模型在真实大集群上的硬件配置、核心收益与最关键的工程提醒。</div>
+      <div><strong>👀 怎么看</strong>：重点对比中栏（72B Dense 44s→1.6s）与右栏（DeepSeek-V4.1-Flash 警示慢速 TCP 带宽倒挂），理解“因模施策”的重要性。</div>
+    </div>
+  </div>
+</section>
+  
+<section class="sec" id="ch2">
+  <div class="sec-kicker">分部二 · THREE REAL-WORLD PAINPOINTS（先讲真实集群痛点与反例）</div>
+  <h2 class="sec-h">第 2 章 真实压测暴露的三大痛点：72B 死亡螺旋、热卡扎堆与慢网带宽倒挂</h2>
+  <div class="bridge is-red"><strong>坚持实事求是，既报大胜也报反例：</strong>实测证明 KV 池化不是“无脑打开就一定快”——在 72B 上不开池会直接死亡螺旋（30/63 超时），而在 V4.1-Flash 上开了贪心亲和（<code>lw=0</code>）或走慢速 <code>host_tcp</code> L2 则会反向变慢！</div>
+  <h3 class="sub-h">2.1 三大真实痛点根因图</h3>
+  
+  <div class="diag-box is-red">
+    <div class="diag-hdr">
+      <span class="diag-title">图 2-1：72B 死亡螺旋（左）、DeepSeek-V4.1-Flash 贪心扎堆（中）与 host_tcp 带宽倒挂（右）</span>
+      <span class="diag-sub">源日志：armA_death_spiral_logs.txt · dsv41_burst_greedy_lw0.json</span>
+    </div>
+    
+<svg viewBox="0 0 920 248" width="100%" style="display:block;background:var(--svg-bg);border-radius:8px;border:1px solid var(--line);font-family:'PingFang SC',-apple-system,sans-serif;">
+  <text x="460" y="24" text-anchor="middle" font-size="11.6" font-weight="800" fill="#9F1239">❌ 仅靠单模型小集群看不出的三大真实痛点（为什么必须跨模型、跨池、大集群压测！）</text>
+  <rect x="16" y="42" width="286" height="190" rx="9" fill="#FFF1F2" stroke="#BE123C" stroke-width="1.5"/>
+  <text x="159" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#9F1239">痛点 1：72B Dense Arm A 死亡螺旋</text>
+  <text x="159" y="86" text-anchor="middle" font-size="8.8" fill="#334155">无前缀亲和 → 每轮长文全量重算</text>
+  <text x="159" y="106" text-anchor="middle" font-size="8.8" fill="#334155">40 卡算力迅速打穿、队列无限积压</text>
+  <rect x="30" y="124" width="258" height="94" rx="6" fill="#FFFFFF" stroke="#FDA4AF"/>
+  <text x="159" y="148" text-anchor="middle" font-size="10.2" font-weight="900" fill="#BE123C">30 / 63 请求直接超时失败！</text>
+  <text x="159" y="170" text-anchor="middle" font-size="8.9" fill="#7F1D1D">温热 P50 = 44,009 ms（44 秒！）</text>
+  <text x="159" y="192" text-anchor="middle" font-size="8.9" fill="#7F1D1D">吞吐跌成 0.041 rps（集群近乎瘫痪）</text>
+
+  <rect x="317" y="42" width="286" height="190" rx="9" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="460" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#92400E">痛点 2：贪心亲和 (lw=0) 热卡挤爆</text>
+  <text x="460" y="86" text-anchor="middle" font-size="8.8" fill="#334155">DeepSeek-V4.1-Flash 32 卡热点突发</text>
+  <text x="460" y="106" text-anchor="middle" font-size="8.8" fill="#334155">只看命中率不看排队，全砸向单节点</text>
+  <rect x="331" y="124" width="258" height="94" rx="6" fill="#FFFFFF" stroke="#FCD34D"/>
+  <text x="460" y="148" text-anchor="middle" font-size="10.2" font-weight="900" fill="#B45309">P95 飙升至 15,270 ms！</text>
+  <text x="460" y="170" text-anchor="middle" font-size="8.9" fill="#78350F">P50 = 10,539 ms，吞吐仅 0.649 rps</text>
+  <text x="460" y="192" text-anchor="middle" font-size="8.9" fill="#78350F">开负载平衡权重 lw=1 后直降 58.6%</text>
+
+  <rect x="618" y="42" width="286" height="190" rx="9" fill="#FFF1F2" stroke="#BE123C" stroke-width="1.5"/>
+  <text x="761" y="64" text-anchor="middle" font-size="10" font-weight="800" fill="#9F1239">痛点 3：host_tcp L2 带宽倒挂 (η&lt;0)</text>
+  <text x="761" y="86" text-anchor="middle" font-size="8.8" fill="#334155">高频小计算模型 + 普通 TCP 拉取外存</text>
+  <text x="761" y="106" text-anchor="middle" font-size="8.8" fill="#334155">跨机拉 KV 的耗时 &gt; 直接 NPU 重算</text>
+  <rect x="632" y="124" width="258" height="94" rx="6" fill="#FFFFFF" stroke="#FDA4AF"/>
+  <text x="761" y="148" text-anchor="middle" font-size="10.2" font-weight="900" fill="#BE123C">不开 Bypass 反而出现负加速！</text>
+  <text x="761" y="170" text-anchor="middle" font-size="8.9" fill="#7F1D1D">小模型不能盲目“逢 L2 必拉”</text>
+  <text x="761" y="192" text-anchor="middle" font-size="8.9" fill="#047857">解法：D-N05 BW_crit 动态判定绕过</text>
+</svg>
+    <div class="chart-guide">
+      <div><strong>🎯 证明什么</strong>：揭示三个只有把卡数拉到 32~40 张、切换三大不同架构模型才能浮出水面的真实工程瓶颈。</div>
+      <div><strong>📊 图表含义</strong>：三栏红/黄卡片展示每类痛点的触发条件、真实翻车数值与对应破局手段。</div>
+      <div><strong>👀 怎么看</strong>：看右栏：当搬运 L2 耗时大于 NPU 本地重算耗时（η &lt; 0）时，强行拉 L2 就是负优化——这也是为什么要引入 D-N05 BW_crit 门控的直接动因。</div>
+    </div>
+  </div>
+</section>
+  
+<section class="sec" id="ch3">
+  <div class="sec-kicker">分部三 · FOUR SYSTEM OPTIMIZATIONS &amp; DUAL-POOL CONFIGS（再讲优化组合拳）</div>
+  <h2 class="sec-h">第 3 章 四大系统优化方案与 MemCache / Mooncake 双池折叠配置</h2>
+  <div class="bridge is-green"><strong>一套架构，四重保障：</strong>把全球 L1+L2 亲和、抗羊群负载平衡（<code>lw=1</code> / D11 v2）、<code>D-N05</code> 带宽倒挂绕过与 Rust Opt-1/2/3 组合落地后，三大模型与双存储池全部稳定运行在最优甜点区。</div>
+  <h3 class="sub-h">3.1 四大优化方案协同架构图</h3>
+  
+  <div class="diag-box is-green">
+    <div class="diag-hdr">
+      <span class="diag-title">图 3-1：四大系统级优化组合拳（解决 72B 重算、V4.1 突发、慢网倒挂与百卡控制面瓶颈）</span>
+      <span class="diag-sub">与第 2 章三大痛点一一对应闭环</span>
+    </div>
+    
+<svg viewBox="0 0 920 226" width="100%" style="display:block;background:var(--svg-bg);border-radius:8px;border:1px solid var(--line);font-family:'PingFang SC',-apple-system,sans-serif;">
+  <text x="460" y="24" text-anchor="middle" font-size="11.6" font-weight="800" fill="#065F46">✅ 四大系统级优化方案组合拳（让不同模型与存储池全部跑在最优甜点区）</text>
+  <rect x="16" y="42" width="212" height="168" rx="8" fill="#ECFDF5" stroke="#047857" stroke-width="1.5"/>
+  <text x="122" y="65" text-anchor="middle" font-size="9.9" font-weight="800" fill="#065F46">优化 1：全量 L1+L2 亲和</text>
+  <text x="122" y="90" text-anchor="middle" font-size="8.7" fill="#0F172A">global_hit + w_cpu_remote</text>
+  <text x="122" y="110" text-anchor="middle" font-size="8.7" fill="#0F172A">72B Dense 27.0× 加速</text>
+  <text x="122" y="130" text-anchor="middle" font-size="8.7" fill="#0F172A">30B MoE 9.1× 加速</text>
+  <text x="122" y="160" text-anchor="middle" font-size="9" font-weight="800" fill="#047857">终结重计算死亡螺旋</text>
+
+  <rect x="242" y="42" width="212" height="168" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+  <text x="348" y="65" text-anchor="middle" font-size="9.9" font-weight="800" fill="#1E3A8A">优化 2：抗羊群与双时钟</text>
+  <text x="348" y="90" text-anchor="middle" font-size="8.7" fill="#0F172A">拒绝 lw=0 纯贪心亲和</text>
+  <text x="348" y="110" text-anchor="middle" font-size="8.7" fill="#0F172A">升级 lw=1 / D11 v2 + N06</text>
+  <text x="348" y="130" text-anchor="middle" font-size="8.7" fill="#0F172A">V4.1-Flash P95 -58.6%</text>
+  <text x="348" y="160" text-anchor="middle" font-size="9" font-weight="800" fill="#1D4ED8">热突发吞吐大涨 +69.3%</text>
+
+  <rect x="468" y="42" width="212" height="168" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+  <text x="574" y="65" text-anchor="middle" font-size="9.9" font-weight="800" fill="#92400E">优化 3：BW_crit 倒挂门控</text>
+  <text x="574" y="90" text-anchor="middle" font-size="8.7" fill="#0F172A">按模型块大小 × 实测带宽</text>
+  <text x="574" y="110" text-anchor="middle" font-size="8.7" fill="#0F172A">动态计算净收益率 η</text>
+  <text x="574" y="130" text-anchor="middle" font-size="8.7" fill="#0F172A">η &lt; 0 自动跳过慢速 L2</text>
+  <text x="574" y="160" text-anchor="middle" font-size="9" font-weight="800" fill="#B45309">彻底杜绝小模型负优化</text>
+
+  <rect x="694" y="42" width="210" height="168" rx="8" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
+  <text x="799" y="65" text-anchor="middle" font-size="9.9" font-weight="800" fill="#5B21B6">优化 4：Rust 控制面瘦身</text>
+  <text x="799" y="90" text-anchor="middle" font-size="8.7" fill="#0F172A">Opt-1 poll + Opt-2 4-Ctx</text>
+  <text x="799" y="110" text-anchor="middle" font-size="8.7" fill="#0F172A">Opt-3 零堆分配栈哈希</text>
+  <text x="799" y="130" text-anchor="middle" font-size="8.7" fill="#0F172A">CPU 1,699% → 0.67%</text>
+  <text x="799" y="160" text-anchor="middle" font-size="9" font-weight="800" fill="#6D28D9">支撑 515+ DP 无瓶颈横扩</text>
+</svg>
+    <div class="chart-guide">
+      <div><strong>🎯 证明什么</strong>：给出可直接落地的四条工程优化路径，每条均已由 12~40 卡实测闭环验证。</div>
+      <div><strong>📊 图表含义</strong>：四张卡片从左到右分别对应数据复用、负载均衡、带宽门控与控制面减负。</div>
+      <div><strong>👀 怎么看</strong>：部署 72B Dense 首重优化 1；部署高频 MoE/MLA 必配优化 2 + 优化 3；百卡集群必上优化 4。</div>
+    </div>
+  </div>
+  <h3 class="sub-h" id="sec-cfg">3.2 MemCache（72B）与 Mooncake（DeepSeek-V4.1-Flash）双池完整配置（默认折叠）</h3>
+  
+  <details class="cfg-fold" id="cfg-kp_mc_cfg">
+    <summary>
+      <div class="cfg-sum-left">
+        <span class="cfg-chev">▶</span>
+        <span>⚙️ Qwen2.5-72B Dense（40 卡）+ Ascend MemCache 生产配置</span>
+        <span class="cfg-file">user_config_memcache.json</span>
+      </div>
+      <div class="cfg-sum-actions">
+        <span class="cfg-pill lbl-open">收起折叠 ▲</span>
+        <span class="cfg-pill lbl-closed">点击展开完整配置 ▼</span>
+        <button type="button" class="cfg-pill is-green" onclick="event.preventDefault();event.stopPropagation();copyPureCfg('kp_mc_cfg',this);">📋 复制纯配置（无注释）</button>
+        <a class="cfg-pill" href="data/user_config_memcache.json" target="_blank" onclick="event.stopPropagation();">⬇️ 下载纯文件</a>
+      </div>
+    </summary>
+    <div class="cfg-legend">
+      <span><span class="cfg-dot" style="background:#38BDF8;"></span><strong>蓝底分区</strong>：核心模块入口</span>
+      <span><span class="cfg-dot" style="background:#10B981;"></span><strong>绿底高亮</strong>：核心修复 / 生产必配</span>
+      <span><span class="cfg-dot" style="background:#F59E0B;"></span><strong>黄底调优</strong>：按模型 / 集群调优</span>
+      <span><span class="cfg-dot" style="background:#F43F5E;"></span><strong>红底警示</strong>：旧版痛点 / 踩坑参数</span>
+      <span style="color:#6EE7B7;font-weight:700;">✓ 按钮复制、下载或鼠标拖选 Cmd/Ctrl+C 均 100% 零注释零行号</span>
+    </div>
+    <div class="cfg-scroll"><div class="cfg-line"><span class="cfg-ln" data-ln="1"></span><span class="cfg-src"><span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="2"></span><span class="cfg-src">  <span class="jk">"version"</span><span class="jp">:</span> <span class="js">"v2.0"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// MindIE-Motor Deployer v2.0 统一总控配置"></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="3"></span><span class="cfg-src">  <span class="jk">"motor_deploy_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 1】K8s 集群拓扑与硬件部署参数"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="4"></span><span class="cfg-src">    <span class="jk">"p_instances_num"</span><span class="jp">:</span> <span class="jn">10</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="5"></span><span class="cfg-src">    <span class="jk">"d_instances_num"</span><span class="jp">:</span> <span class="jn">0</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="6"></span><span class="cfg-src">    <span class="jk">"p_pod_npu_num"</span><span class="jp">:</span> <span class="jn">4</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="7"></span><span class="cfg-src">    <span class="jk">"d_pod_npu_num"</span><span class="jp">:</span> <span class="jn">4</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="8"></span><span class="cfg-src">    <span class="jk">"job_id"</span><span class="jp">:</span> <span class="js">"kvc-72b-40npu-memcache"</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="9"></span><span class="cfg-src">    <span class="jk">"hardware_type"</span><span class="jp">:</span> <span class="js">"800I_A2"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 昇腾 910B 系列（A3 填 800I_A3，A5 填 Ascend950 / Ascend950-Pod16）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="10"></span><span class="cfg-src">    <span class="jk">"weight_mount_path"</span><span class="jp">:</span> <span class="js">"/mnt/models/Qwen2.5-72B-Instruct"</span></span><span class="cfg-cmt" data-cmt="// 共享权重目录"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="11"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="12"></span><span class="cfg-src">  <span class="jk">"kv_conductor_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 2 · 顶层】kv-conductor K8s Service 渲染入口"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="13"></span><span class="cfg-src">    <span class="jk">"conductor_service"</span><span class="jp">:</span> <span class="js">"kv-conductor"</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="14"></span><span class="cfg-src">    <span class="jk">"http_server_port"</span><span class="jp">:</span> <span class="jn">13333</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// Rust kv-conductor 前缀索引查询端口"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="15"></span><span class="cfg-src">    <span class="jk">"identity_mode"</span><span class="jp">:</span> <span class="js">"legacy"</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="16"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="17"></span><span class="cfg-src">  <span class="jk">"kv_cache_store_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 3】共享 L2 DRAM 存储池配置"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="18"></span><span class="cfg-src">    <span class="jk">"backend"</span><span class="jp">:</span> <span class="js">"memcache"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 底层共享池引擎：Memcache"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="19"></span><span class="cfg-src">    <span class="jk">"local_service_mode"</span><span class="jp">:</span> <span class="js">"daemonset"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 宿主机 DaemonSet 独立池，与计算 Pod 生命周期彻底解耦"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="20"></span><span class="cfg-src">    <span class="jk">"port"</span><span class="jp">:</span> <span class="jn">50088</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="21"></span><span class="cfg-src">    <span class="jk">"global_segment_size"</span><span class="jp">:</span> <span class="js">"64GB"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 单机贡献 L2 DRAM 容量"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="22"></span><span class="cfg-src">    <span class="jk">"alloc_strategy"</span><span class="jp">:</span> <span class="js">"random"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="23"></span><span class="cfg-src">    <span class="jk">"eviction_high_watermark_ratio"</span><span class="jp">:</span> <span class="jn">0.9</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="24"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="25"></span><span class="cfg-src">  <span class="jk">"motor_controller_config"</span><span class="jp">:</span> <span class="jp">{</span><span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="26"></span><span class="cfg-src">  <span class="jk">"motor_coordinator_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 5】Coordinator 调度器、流控与 kv-conductor 运行时配置"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="27"></span><span class="cfg-src">    <span class="jk">"api_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="28"></span><span class="cfg-src">      <span class="jk">"coordinator_api_host"</span><span class="jp">:</span> <span class="js">"0.0.0.0"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="29"></span><span class="cfg-src">      <span class="jk">"coordinator_api_infer_port"</span><span class="jp">:</span> <span class="jn">1025</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// OpenAI 兼容推理入口"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="30"></span><span class="cfg-src">      <span class="jk">"coordinator_api_mgmt_port"</span><span class="jp">:</span> <span class="jn">1026</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="31"></span><span class="cfg-src">      <span class="jk">"coordinator_obs_port"</span><span class="jp">:</span> <span class="jn">1027</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="32"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="33"></span><span class="cfg-src">    <span class="jk">"inference_workers_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="34"></span><span class="cfg-src">      <span class="jk">"num_workers"</span><span class="jp">:</span> <span class="jn">4</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 4 Worker 进程共享 RLS 校准文件（防样本被 4 等分撕裂）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="35"></span><span class="cfg-src">      <span class="jk">"worker_metaserver_base_port"</span><span class="jp">:</span> <span class="jn">12000</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="36"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="37"></span><span class="cfg-src">    <span class="jk">"scheduler_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="38"></span><span class="cfg-src">      <span class="jk">"scheduler_type"</span><span class="jp">:</span> <span class="js">"kv_cache_affinity"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 启用 KV 前缀亲和调度"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="39"></span><span class="cfg-src">      <span class="jk">"prefill_scheduler_type"</span><span class="jp">:</span> <span class="js">"kv_cache_affinity"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="40"></span><span class="cfg-src">      <span class="jk">"decode_scheduler_type"</span><span class="jp">:</span> <span class="js">"load_balance"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="41"></span><span class="cfg-src">      <span class="jk">"kv_conductor_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="42"></span><span class="cfg-src">        <span class="jk">"conductor_service"</span><span class="jp">:</span> <span class="js">"kv-conductor"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="43"></span><span class="cfg-src">        <span class="jk">"http_server_port"</span><span class="jp">:</span> <span class="jn">13333</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="44"></span><span class="cfg-src">        <span class="jk">"query_encoding"</span><span class="jp">:</span> <span class="js">"msgpack"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 推荐 msgpack 减半长上下文序列化体积"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="45"></span><span class="cfg-src">        <span class="jk">"store_backend"</span><span class="jp">:</span> <span class="js">"Memcache"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 对齐底层 KV 共享池"></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="46"></span><span class="cfg-src">        <span class="jk">"block_size"</span><span class="jp">:</span> <span class="jn">128</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 三端强一致：Coordinator = vLLM = MetaService 同为 128"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="47"></span><span class="cfg-src">        <span class="jk">"engine_type"</span><span class="jp">:</span> <span class="js">"vLLM"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="48"></span><span class="cfg-src">        <span class="jk">"model_path"</span><span class="jp">:</span> <span class="js">"/mnt/models/Qwen2.5-72B-Instruct"</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="49"></span><span class="cfg-src">        <span class="jk">"pool_endpoint"</span><span class="jp">:</span> <span class="js">"tcp://178.27.3.1:5599"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 订阅共享池 ZMQ KV 事件广播"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="50"></span><span class="cfg-src">        <span class="jk">"npu_endpoint"</span><span class="jp">:</span> <span class="js">"tcp://*:5557"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="51"></span><span class="cfg-src">        <span class="jk">"replay_endpoint"</span><span class="jp">:</span> <span class="js">"tcp://*:6667"</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="52"></span><span class="cfg-src">        <span class="jk">"re_register_interval_sec"</span><span class="jp">:</span> <span class="jn">10</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 10s 周期对账自愈（Conductor 重启 5~10s 自动恢复）"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="53"></span><span class="cfg-src">        <span class="jk">"global_hit"</span><span class="jp">:</span> <span class="jb">true</span></span><span class="cfg-cmt" data-cmt="// 开启跨机共享 L2 全局命中"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="54"></span><span class="cfg-src">      <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="55"></span><span class="cfg-src">      <span class="jk">"kv_affinity"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="56"></span><span class="cfg-src">        <span class="jk">"mode"</span><span class="jp">:</span> <span class="js">"ttft_clock"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ D11 v2 连续批处理双虚拟时钟（算力时钟 + IO 时钟，统一毫秒）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="57"></span><span class="cfg-src">        <span class="jk">"w_npu"</span><span class="jp">:</span> <span class="jn">1.0</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// L1 本卡 HBM 权重"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="58"></span><span class="cfg-src">        <span class="jk">"w_cpu"</span><span class="jp">:</span> <span class="jn">0.7</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// L2 本机 DRAM 权重"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="59"></span><span class="cfg-src">        <span class="jk">"w_cpu_remote"</span><span class="jp">:</span> <span class="jn">0.5</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// L2 跨机共享池权重（与 global_hit=true 成对开启）"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="60"></span><span class="cfg-src">        <span class="jk">"transfer_mode"</span><span class="jp">:</span> <span class="js">"layerwise"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 逐层异步拉取与计算重叠"></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="61"></span><span class="cfg-src">        <span class="jk">"block_bytes_mb"</span><span class="jp">:</span> <span class="jn">20.0</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// Qwen2.5-72B Dense 80 层大 KV，跨机 L2 池化收益高达 27.0×"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="62"></span><span class="cfg-src">        <span class="jk">"tie_epsilon_ms"</span><span class="jp">:</span> <span class="jn">12.0</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="63"></span><span class="cfg-src">        <span class="jk">"enable_online_rls"</span><span class="jp">:</span> <span class="jb">true</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ 开启 C-N02 在线自校准"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="64"></span><span class="cfg-src">        <span class="jk">"enable_partial_cache_bypass"</span><span class="jp">:</span> <span class="jb">true</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ 开启 D-N05 BW_crit 门控（η &lt; 0 自动绕过慢速外存）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="65"></span><span class="cfg-src">        <span class="jk">"rls_forgetting_factor"</span><span class="jp">:</span> <span class="jn">0.92</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="66"></span><span class="cfg-src">        <span class="jk">"rls_min_samples"</span><span class="jp">:</span> <span class="jn">4</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 门槛从 50 降至 4，MAE 压降 5.3~8×"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="67"></span><span class="cfg-src">        <span class="jk">"rls_update_interval_sec"</span><span class="jp">:</span> <span class="jn">0.5</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="68"></span><span class="cfg-src">        <span class="jk">"rls_update_batch_size"</span><span class="jp">:</span> <span class="jn">1</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="69"></span><span class="cfg-src">        <span class="jk">"rls_profile_path"</span><span class="jp">:</span> <span class="js">"/d11/conf/rls_profile_prod.json"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// Boot 探针初值 + 4 Worker 跨进程原子共享"></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="70"></span><span class="cfg-src">        <span class="jk">"hardware_type"</span><span class="jp">:</span> <span class="js">"ascend_910b"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 真实芯片桶 ascend_910b"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="71"></span><span class="cfg-src">        <span class="jk">"max_node_inflight_soft_cap"</span><span class="jp">:</span> <span class="jn">10</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ N06 抗羊群单卡软上限"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="72"></span><span class="cfg-src">        <span class="jk">"max_node_soft_cap_penalty_ms"</span><span class="jp">:</span> <span class="jn">220.0</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="73"></span><span class="cfg-src">      <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="74"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="75"></span><span class="cfg-src">    <span class="jk">"render_config"</span><span class="jp">:</span> <span class="jp">{</span> <span class="jk">"enable"</span><span class="jp">:</span> <span class="jb">false</span> <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="76"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="77"></span><span class="cfg-src">  <span class="jk">"motor_engine_prefill_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 6】vLLM-Ascend 推理引擎配置"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="78"></span><span class="cfg-src">    <span class="jk">"engine_type"</span><span class="jp">:</span> <span class="js">"vllm"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="79"></span><span class="cfg-src">    <span class="jk">"env"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="80"></span><span class="cfg-src">      <span class="jk">"PYTHONHASHSEED"</span><span class="jp">:</span> <span class="js">"0"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ 必配：固定块哈希种子，避免跨机 L2 0 命中"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="81"></span><span class="cfg-src">      <span class="jk">"VLLM_USE_V1"</span><span class="jp">:</span> <span class="js">"1"</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="82"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="83"></span><span class="cfg-src">    <span class="jk">"engine_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="84"></span><span class="cfg-src">      <span class="jk">"model"</span><span class="jp">:</span> <span class="js">"/mnt/models/Qwen2.5-72B-Instruct"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="85"></span><span class="cfg-src">      <span class="jk">"served-model-name"</span><span class="jp">:</span> <span class="js">"Qwen2.5-72B-Instruct"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="86"></span><span class="cfg-src">      <span class="jk">"tensor-parallel-size"</span><span class="jp">:</span> <span class="jn">4</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="87"></span><span class="cfg-src">      <span class="jk">"block-size"</span><span class="jp">:</span> <span class="jn">128</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 与 Coordinator &amp; MetaService 严格对齐"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="88"></span><span class="cfg-src">      <span class="jk">"enable-prefix-caching"</span><span class="jp">:</span> <span class="jb">true</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="89"></span><span class="cfg-src">      <span class="jk">"kv-transfer-config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="90"></span><span class="cfg-src">        <span class="jk">"kv_connector"</span><span class="jp">:</span> <span class="js">"AscendStoreConnector"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="91"></span><span class="cfg-src">        <span class="jk">"kv_role"</span><span class="jp">:</span> <span class="js">"kv_both"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="92"></span><span class="cfg-src">        <span class="jk">"kv_connector_extra_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="93"></span><span class="cfg-src">          <span class="jk">"backend"</span><span class="jp">:</span> <span class="js">"memcache"</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="94"></span><span class="cfg-src">          <span class="jk">"use_layerwise"</span><span class="jp">:</span> <span class="jb">true</span></span><span class="cfg-cmt" data-cmt="// 异步加载 KV（注意 vllm-ascend 0.34.0 纯 L2 事件场景需核验 use_layerwise=false）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="95"></span><span class="cfg-src">        <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="96"></span><span class="cfg-src">      <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="97"></span><span class="cfg-src">    <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="98"></span><span class="cfg-src">  <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="99"></span><span class="cfg-src"><span class="jp">}</span></span></div></div>
+    <script type="text/plain" id="cfg-pure-kp_mc_cfg">{
+  "version": "v2.0",
+  "motor_deploy_config": {
+    "p_instances_num": 10,
+    "d_instances_num": 0,
+    "p_pod_npu_num": 4,
+    "d_pod_npu_num": 4,
+    "job_id": "kvc-72b-40npu-memcache",
+    "hardware_type": "800I_A2",
+    "weight_mount_path": "/mnt/models/Qwen2.5-72B-Instruct"
+  },
+  "kv_conductor_config": {
+    "conductor_service": "kv-conductor",
+    "http_server_port": 13333,
+    "identity_mode": "legacy"
+  },
+  "kv_cache_store_config": {
+    "backend": "memcache",
+    "local_service_mode": "daemonset",
+    "port": 50088,
+    "global_segment_size": "64GB",
+    "alloc_strategy": "random",
+    "eviction_high_watermark_ratio": 0.9
+  },
+  "motor_controller_config": {},
+  "motor_coordinator_config": {
+    "api_config": {
+      "coordinator_api_host": "0.0.0.0",
+      "coordinator_api_infer_port": 1025,
+      "coordinator_api_mgmt_port": 1026,
+      "coordinator_obs_port": 1027
+    },
+    "inference_workers_config": {
+      "num_workers": 4,
+      "worker_metaserver_base_port": 12000
+    },
+    "scheduler_config": {
+      "scheduler_type": "kv_cache_affinity",
+      "prefill_scheduler_type": "kv_cache_affinity",
+      "decode_scheduler_type": "load_balance",
+      "kv_conductor_config": {
+        "conductor_service": "kv-conductor",
+        "http_server_port": 13333,
+        "query_encoding": "msgpack",
+        "store_backend": "Memcache",
+        "block_size": 128,
+        "engine_type": "vLLM",
+        "model_path": "/mnt/models/Qwen2.5-72B-Instruct",
+        "pool_endpoint": "tcp://178.27.3.1:5599",
+        "npu_endpoint": "tcp://*:5557",
+        "replay_endpoint": "tcp://*:6667",
+        "re_register_interval_sec": 10,
+        "global_hit": true
+      },
+      "kv_affinity": {
+        "mode": "ttft_clock",
+        "w_npu": 1.0,
+        "w_cpu": 0.7,
+        "w_cpu_remote": 0.5,
+        "transfer_mode": "layerwise",
+        "block_bytes_mb": 20.0,
+        "tie_epsilon_ms": 12.0,
+        "enable_online_rls": true,
+        "enable_partial_cache_bypass": true,
+        "rls_forgetting_factor": 0.92,
+        "rls_min_samples": 4,
+        "rls_update_interval_sec": 0.5,
+        "rls_update_batch_size": 1,
+        "rls_profile_path": "/d11/conf/rls_profile_prod.json",
+        "hardware_type": "ascend_910b",
+        "max_node_inflight_soft_cap": 10,
+        "max_node_soft_cap_penalty_ms": 220.0
+      }
+    },
+    "render_config": { "enable": false }
+  },
+  "motor_engine_prefill_config": {
+    "engine_type": "vllm",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "VLLM_USE_V1": "1"
+    },
+    "engine_config": {
+      "model": "/mnt/models/Qwen2.5-72B-Instruct",
+      "served-model-name": "Qwen2.5-72B-Instruct",
+      "tensor-parallel-size": 4,
+      "block-size": 128,
+      "enable-prefix-caching": true,
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "memcache",
+          "use_layerwise": true
+        }
+      }
+    }
+  }
+}</script>
+  </details>
+
+  <details class="cfg-fold" id="cfg-kp_mk_cfg">
+    <summary>
+      <div class="cfg-sum-left">
+        <span class="cfg-chev">▶</span>
+        <span>🌙 DeepSeek-V4.1-Flash（32 卡）+ Mooncake Store 生产配置（含 Bypass 门控）</span>
+        <span class="cfg-file">user_config_mooncake.json</span>
+      </div>
+      <div class="cfg-sum-actions">
+        <span class="cfg-pill lbl-open">收起折叠 ▲</span>
+        <span class="cfg-pill lbl-closed">点击展开完整配置 ▼</span>
+        <button type="button" class="cfg-pill is-green" onclick="event.preventDefault();event.stopPropagation();copyPureCfg('kp_mk_cfg',this);">📋 复制纯配置（无注释）</button>
+        <a class="cfg-pill" href="data/user_config_mooncake.json" target="_blank" onclick="event.stopPropagation();">⬇️ 下载纯文件</a>
+      </div>
+    </summary>
+    <div class="cfg-legend">
+      <span><span class="cfg-dot" style="background:#38BDF8;"></span><strong>蓝底分区</strong>：核心模块入口</span>
+      <span><span class="cfg-dot" style="background:#10B981;"></span><strong>绿底高亮</strong>：核心修复 / 生产必配</span>
+      <span><span class="cfg-dot" style="background:#F59E0B;"></span><strong>黄底调优</strong>：按模型 / 集群调优</span>
+      <span><span class="cfg-dot" style="background:#F43F5E;"></span><strong>红底警示</strong>：旧版痛点 / 踩坑参数</span>
+      <span style="color:#6EE7B7;font-weight:700;">✓ 按钮复制、下载或鼠标拖选 Cmd/Ctrl+C 均 100% 零注释零行号</span>
+    </div>
+    <div class="cfg-scroll"><div class="cfg-line"><span class="cfg-ln" data-ln="1"></span><span class="cfg-src"><span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="2"></span><span class="cfg-src">  <span class="jk">"version"</span><span class="jp">:</span> <span class="js">"v2.0"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// MindIE-Motor Deployer v2.0 统一总控配置"></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="3"></span><span class="cfg-src">  <span class="jk">"motor_deploy_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 1】K8s 集群拓扑与硬件部署参数"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="4"></span><span class="cfg-src">    <span class="jk">"p_instances_num"</span><span class="jp">:</span> <span class="jn">16</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="5"></span><span class="cfg-src">    <span class="jk">"d_instances_num"</span><span class="jp">:</span> <span class="jn">0</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="6"></span><span class="cfg-src">    <span class="jk">"p_pod_npu_num"</span><span class="jp">:</span> <span class="jn">2</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="7"></span><span class="cfg-src">    <span class="jk">"d_pod_npu_num"</span><span class="jp">:</span> <span class="jn">2</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="8"></span><span class="cfg-src">    <span class="jk">"job_id"</span><span class="jp">:</span> <span class="js">"kvc-dsv41-32npu-mooncake"</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="9"></span><span class="cfg-src">    <span class="jk">"hardware_type"</span><span class="jp">:</span> <span class="js">"800I_A2"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 昇腾 910B 系列（A3 填 800I_A3，A5 填 Ascend950 / Ascend950-Pod16）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="10"></span><span class="cfg-src">    <span class="jk">"weight_mount_path"</span><span class="jp">:</span> <span class="js">"/mnt/models/DeepSeek-V4.1-Flash"</span></span><span class="cfg-cmt" data-cmt="// 共享权重目录"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="11"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="12"></span><span class="cfg-src">  <span class="jk">"kv_conductor_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 2 · 顶层】kv-conductor K8s Service 渲染入口"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="13"></span><span class="cfg-src">    <span class="jk">"conductor_service"</span><span class="jp">:</span> <span class="js">"kv-conductor"</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="14"></span><span class="cfg-src">    <span class="jk">"http_server_port"</span><span class="jp">:</span> <span class="jn">13333</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// Rust kv-conductor 前缀索引查询端口"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="15"></span><span class="cfg-src">    <span class="jk">"identity_mode"</span><span class="jp">:</span> <span class="js">"legacy"</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="16"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="17"></span><span class="cfg-src">  <span class="jk">"kv_cache_store_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 3】共享 L2 DRAM 存储池配置"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="18"></span><span class="cfg-src">    <span class="jk">"backend"</span><span class="jp">:</span> <span class="js">"mooncake"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 底层共享池引擎：Mooncake"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="19"></span><span class="cfg-src">    <span class="jk">"local_service_mode"</span><span class="jp">:</span> <span class="js">"daemonset"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 宿主机 DaemonSet 独立池，与计算 Pod 生命周期彻底解耦"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="20"></span><span class="cfg-src">    <span class="jk">"port"</span><span class="jp">:</span> <span class="jn">50088</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="21"></span><span class="cfg-src">    <span class="jk">"global_segment_size"</span><span class="jp">:</span> <span class="js">"64GB"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 单机贡献 L2 DRAM 容量"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="22"></span><span class="cfg-src">    <span class="jk">"alloc_strategy"</span><span class="jp">:</span> <span class="js">"random"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="23"></span><span class="cfg-src">    <span class="jk">"eviction_high_watermark_ratio"</span><span class="jp">:</span> <span class="jn">0.9</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="24"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="25"></span><span class="cfg-src">  <span class="jk">"motor_controller_config"</span><span class="jp">:</span> <span class="jp">{</span><span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="26"></span><span class="cfg-src">  <span class="jk">"motor_coordinator_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 5】Coordinator 调度器、流控与 kv-conductor 运行时配置"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="27"></span><span class="cfg-src">    <span class="jk">"api_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="28"></span><span class="cfg-src">      <span class="jk">"coordinator_api_host"</span><span class="jp">:</span> <span class="js">"0.0.0.0"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="29"></span><span class="cfg-src">      <span class="jk">"coordinator_api_infer_port"</span><span class="jp">:</span> <span class="jn">1025</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// OpenAI 兼容推理入口"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="30"></span><span class="cfg-src">      <span class="jk">"coordinator_api_mgmt_port"</span><span class="jp">:</span> <span class="jn">1026</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="31"></span><span class="cfg-src">      <span class="jk">"coordinator_obs_port"</span><span class="jp">:</span> <span class="jn">1027</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="32"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="33"></span><span class="cfg-src">    <span class="jk">"inference_workers_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="34"></span><span class="cfg-src">      <span class="jk">"num_workers"</span><span class="jp">:</span> <span class="jn">4</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 4 Worker 进程共享 RLS 校准文件（防样本被 4 等分撕裂）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="35"></span><span class="cfg-src">      <span class="jk">"worker_metaserver_base_port"</span><span class="jp">:</span> <span class="jn">12000</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="36"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="37"></span><span class="cfg-src">    <span class="jk">"scheduler_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="38"></span><span class="cfg-src">      <span class="jk">"scheduler_type"</span><span class="jp">:</span> <span class="js">"kv_cache_affinity"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 启用 KV 前缀亲和调度"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="39"></span><span class="cfg-src">      <span class="jk">"prefill_scheduler_type"</span><span class="jp">:</span> <span class="js">"kv_cache_affinity"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="40"></span><span class="cfg-src">      <span class="jk">"decode_scheduler_type"</span><span class="jp">:</span> <span class="js">"load_balance"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="41"></span><span class="cfg-src">      <span class="jk">"kv_conductor_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="42"></span><span class="cfg-src">        <span class="jk">"conductor_service"</span><span class="jp">:</span> <span class="js">"kv-conductor"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="43"></span><span class="cfg-src">        <span class="jk">"http_server_port"</span><span class="jp">:</span> <span class="jn">13333</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="44"></span><span class="cfg-src">        <span class="jk">"query_encoding"</span><span class="jp">:</span> <span class="js">"msgpack"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 推荐 msgpack 减半长上下文序列化体积"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="45"></span><span class="cfg-src">        <span class="jk">"store_backend"</span><span class="jp">:</span> <span class="js">"Mooncake"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 对齐底层 KV 共享池"></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="46"></span><span class="cfg-src">        <span class="jk">"block_size"</span><span class="jp">:</span> <span class="jn">128</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 三端强一致：Coordinator = vLLM = MetaService 同为 128"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="47"></span><span class="cfg-src">        <span class="jk">"engine_type"</span><span class="jp">:</span> <span class="js">"vLLM"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="48"></span><span class="cfg-src">        <span class="jk">"model_path"</span><span class="jp">:</span> <span class="js">"/mnt/models/DeepSeek-V4.1-Flash"</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="49"></span><span class="cfg-src">        <span class="jk">"pool_endpoint"</span><span class="jp">:</span> <span class="js">"tcp://178.27.3.1:5599"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 订阅共享池 ZMQ KV 事件广播"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="50"></span><span class="cfg-src">        <span class="jk">"npu_endpoint"</span><span class="jp">:</span> <span class="js">"tcp://*:5557"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="51"></span><span class="cfg-src">        <span class="jk">"replay_endpoint"</span><span class="jp">:</span> <span class="js">"tcp://*:6667"</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="52"></span><span class="cfg-src">        <span class="jk">"re_register_interval_sec"</span><span class="jp">:</span> <span class="jn">10</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 10s 周期对账自愈（Conductor 重启 5~10s 自动恢复）"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="53"></span><span class="cfg-src">        <span class="jk">"global_hit"</span><span class="jp">:</span> <span class="jb">true</span></span><span class="cfg-cmt" data-cmt="// 开启跨机共享 L2 全局命中"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="54"></span><span class="cfg-src">      <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="55"></span><span class="cfg-src">      <span class="jk">"kv_affinity"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="56"></span><span class="cfg-src">        <span class="jk">"mode"</span><span class="jp">:</span> <span class="js">"ttft_clock"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ D11 v2 连续批处理双虚拟时钟（算力时钟 + IO 时钟，统一毫秒）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="57"></span><span class="cfg-src">        <span class="jk">"w_npu"</span><span class="jp">:</span> <span class="jn">1.0</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// L1 本卡 HBM 权重"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="58"></span><span class="cfg-src">        <span class="jk">"w_cpu"</span><span class="jp">:</span> <span class="jn">0.7</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// L2 本机 DRAM 权重"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="59"></span><span class="cfg-src">        <span class="jk">"w_cpu_remote"</span><span class="jp">:</span> <span class="jn">0.5</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// L2 跨机共享池权重（与 global_hit=true 成对开启）"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="60"></span><span class="cfg-src">        <span class="jk">"transfer_mode"</span><span class="jp">:</span> <span class="js">"layerwise"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 逐层异步拉取与计算重叠"></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="61"></span><span class="cfg-src">        <span class="jk">"block_bytes_mb"</span><span class="jp">:</span> <span class="jn">1.2</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// MLA 极小 KV：必开 enable_partial_cache_bypass 防止慢速 TCP 倒挂"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="62"></span><span class="cfg-src">        <span class="jk">"tie_epsilon_ms"</span><span class="jp">:</span> <span class="jn">12.0</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="63"></span><span class="cfg-src">        <span class="jk">"enable_online_rls"</span><span class="jp">:</span> <span class="jb">true</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ 开启 C-N02 在线自校准"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="64"></span><span class="cfg-src">        <span class="jk">"enable_partial_cache_bypass"</span><span class="jp">:</span> <span class="jb">true</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ 开启 D-N05 BW_crit 门控（η &lt; 0 自动绕过慢速外存）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="65"></span><span class="cfg-src">        <span class="jk">"rls_forgetting_factor"</span><span class="jp">:</span> <span class="jn">0.92</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="66"></span><span class="cfg-src">        <span class="jk">"rls_min_samples"</span><span class="jp">:</span> <span class="jn">4</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 门槛从 50 降至 4，MAE 压降 5.3~8×"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="67"></span><span class="cfg-src">        <span class="jk">"rls_update_interval_sec"</span><span class="jp">:</span> <span class="jn">0.5</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="68"></span><span class="cfg-src">        <span class="jk">"rls_update_batch_size"</span><span class="jp">:</span> <span class="jn">1</span><span class="jp">,</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="69"></span><span class="cfg-src">        <span class="jk">"rls_profile_path"</span><span class="jp">:</span> <span class="js">"/d11/conf/rls_profile_prod.json"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// Boot 探针初值 + 4 Worker 跨进程原子共享"></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="70"></span><span class="cfg-src">        <span class="jk">"hardware_type"</span><span class="jp">:</span> <span class="js">"ascend_910b"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 真实芯片桶 ascend_910b"></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="71"></span><span class="cfg-src">        <span class="jk">"max_node_inflight_soft_cap"</span><span class="jp">:</span> <span class="jn">10</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ N06 抗羊群单卡软上限"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="72"></span><span class="cfg-src">        <span class="jk">"max_node_soft_cap_penalty_ms"</span><span class="jp">:</span> <span class="jn">220.0</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="73"></span><span class="cfg-src">      <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="74"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="75"></span><span class="cfg-src">    <span class="jk">"render_config"</span><span class="jp">:</span> <span class="jp">{</span> <span class="jk">"enable"</span><span class="jp">:</span> <span class="jb">false</span> <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="76"></span><span class="cfg-src">  <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line hl-sec"><span class="cfg-ln" data-ln="77"></span><span class="cfg-src">  <span class="jk">"motor_engine_prefill_config"</span><span class="jp">:</span> <span class="jp">{</span></span><span class="cfg-cmt" data-cmt="// 【模块 6】vLLM-Ascend 推理引擎配置"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="78"></span><span class="cfg-src">    <span class="jk">"engine_type"</span><span class="jp">:</span> <span class="js">"vllm"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="79"></span><span class="cfg-src">    <span class="jk">"env"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line hl-line"><span class="cfg-ln" data-ln="80"></span><span class="cfg-src">      <span class="jk">"PYTHONHASHSEED"</span><span class="jp">:</span> <span class="js">"0"</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// ★ 必配：固定块哈希种子，避免跨机 L2 0 命中"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="81"></span><span class="cfg-src">      <span class="jk">"VLLM_USE_V1"</span><span class="jp">:</span> <span class="js">"1"</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="82"></span><span class="cfg-src">    <span class="jp">}</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="83"></span><span class="cfg-src">    <span class="jk">"engine_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="84"></span><span class="cfg-src">      <span class="jk">"model"</span><span class="jp">:</span> <span class="js">"/mnt/models/DeepSeek-V4.1-Flash"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="85"></span><span class="cfg-src">      <span class="jk">"served-model-name"</span><span class="jp">:</span> <span class="js">"DeepSeek-V4.1-Flash"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="86"></span><span class="cfg-src">      <span class="jk">"tensor-parallel-size"</span><span class="jp">:</span> <span class="jn">2</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="87"></span><span class="cfg-src">      <span class="jk">"block-size"</span><span class="jp">:</span> <span class="jn">128</span><span class="jp">,</span></span><span class="cfg-cmt" data-cmt="// 与 Coordinator &amp; MetaService 严格对齐"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="88"></span><span class="cfg-src">      <span class="jk">"enable-prefix-caching"</span><span class="jp">:</span> <span class="jb">true</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="89"></span><span class="cfg-src">      <span class="jk">"kv-transfer-config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="90"></span><span class="cfg-src">        <span class="jk">"kv_connector"</span><span class="jp">:</span> <span class="js">"AscendStoreConnector"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="91"></span><span class="cfg-src">        <span class="jk">"kv_role"</span><span class="jp">:</span> <span class="js">"kv_both"</span><span class="jp">,</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="92"></span><span class="cfg-src">        <span class="jk">"kv_connector_extra_config"</span><span class="jp">:</span> <span class="jp">{</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="93"></span><span class="cfg-src">          <span class="jk">"backend"</span><span class="jp">:</span> <span class="js">"mooncake"</span><span class="jp">,</span></span></div><div class="cfg-line hl-warn"><span class="cfg-ln" data-ln="94"></span><span class="cfg-src">          <span class="jk">"use_layerwise"</span><span class="jp">:</span> <span class="jb">true</span></span><span class="cfg-cmt" data-cmt="// 异步加载 KV（注意 vllm-ascend 0.34.0 纯 L2 事件场景需核验 use_layerwise=false）"></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="95"></span><span class="cfg-src">        <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="96"></span><span class="cfg-src">      <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="97"></span><span class="cfg-src">    <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="98"></span><span class="cfg-src">  <span class="jp">}</span></span></div><div class="cfg-line"><span class="cfg-ln" data-ln="99"></span><span class="cfg-src"><span class="jp">}</span></span></div></div>
+    <script type="text/plain" id="cfg-pure-kp_mk_cfg">{
+  "version": "v2.0",
+  "motor_deploy_config": {
+    "p_instances_num": 16,
+    "d_instances_num": 0,
+    "p_pod_npu_num": 2,
+    "d_pod_npu_num": 2,
+    "job_id": "kvc-dsv41-32npu-mooncake",
+    "hardware_type": "800I_A2",
+    "weight_mount_path": "/mnt/models/DeepSeek-V4.1-Flash"
+  },
+  "kv_conductor_config": {
+    "conductor_service": "kv-conductor",
+    "http_server_port": 13333,
+    "identity_mode": "legacy"
+  },
+  "kv_cache_store_config": {
+    "backend": "mooncake",
+    "local_service_mode": "daemonset",
+    "port": 50088,
+    "global_segment_size": "64GB",
+    "alloc_strategy": "random",
+    "eviction_high_watermark_ratio": 0.9
+  },
+  "motor_controller_config": {},
+  "motor_coordinator_config": {
+    "api_config": {
+      "coordinator_api_host": "0.0.0.0",
+      "coordinator_api_infer_port": 1025,
+      "coordinator_api_mgmt_port": 1026,
+      "coordinator_obs_port": 1027
+    },
+    "inference_workers_config": {
+      "num_workers": 4,
+      "worker_metaserver_base_port": 12000
+    },
+    "scheduler_config": {
+      "scheduler_type": "kv_cache_affinity",
+      "prefill_scheduler_type": "kv_cache_affinity",
+      "decode_scheduler_type": "load_balance",
+      "kv_conductor_config": {
+        "conductor_service": "kv-conductor",
+        "http_server_port": 13333,
+        "query_encoding": "msgpack",
+        "store_backend": "Mooncake",
+        "block_size": 128,
+        "engine_type": "vLLM",
+        "model_path": "/mnt/models/DeepSeek-V4.1-Flash",
+        "pool_endpoint": "tcp://178.27.3.1:5599",
+        "npu_endpoint": "tcp://*:5557",
+        "replay_endpoint": "tcp://*:6667",
+        "re_register_interval_sec": 10,
+        "global_hit": true
+      },
+      "kv_affinity": {
+        "mode": "ttft_clock",
+        "w_npu": 1.0,
+        "w_cpu": 0.7,
+        "w_cpu_remote": 0.5,
+        "transfer_mode": "layerwise",
+        "block_bytes_mb": 1.2,
+        "tie_epsilon_ms": 12.0,
+        "enable_online_rls": true,
+        "enable_partial_cache_bypass": true,
+        "rls_forgetting_factor": 0.92,
+        "rls_min_samples": 4,
+        "rls_update_interval_sec": 0.5,
+        "rls_update_batch_size": 1,
+        "rls_profile_path": "/d11/conf/rls_profile_prod.json",
+        "hardware_type": "ascend_910b",
+        "max_node_inflight_soft_cap": 10,
+        "max_node_soft_cap_penalty_ms": 220.0
+      }
+    },
+    "render_config": { "enable": false }
+  },
+  "motor_engine_prefill_config": {
+    "engine_type": "vllm",
+    "env": {
+      "PYTHONHASHSEED": "0",
+      "VLLM_USE_V1": "1"
+    },
+    "engine_config": {
+      "model": "/mnt/models/DeepSeek-V4.1-Flash",
+      "served-model-name": "DeepSeek-V4.1-Flash",
+      "tensor-parallel-size": 2,
+      "block-size": 128,
+      "enable-prefix-caching": true,
+      "kv-transfer-config": {
+        "kv_connector": "AscendStoreConnector",
+        "kv_role": "kv_both",
+        "kv_connector_extra_config": {
+          "backend": "mooncake",
+          "use_layerwise": true
+        }
+      }
+    }
+  }
+}</script>
+  </details>
+</section>
+  
+<section class="sec" id="ch4">
+  <div class="sec-kicker">分部四 · 3-MODEL 12~40 NPU BENCHMARK SHOWDOWN</div>
+  <h2 class="sec-h">第 4 章 三大模型（12~40 卡）全量对比实测战报与图表</h2>
+  <div class="bridge"><strong>46 份真实落盘 JSON/日志撑腰：</strong>覆盖主实验、长度扫描（1.5K/2K/6K）、部分命中（50%）、0 命中开销检查与热点突发场景。</div>
+  <h3 class="sub-h">4.1 三大模型核心战果汇总表</h3>
+  <div class="tbl-wrap"><table class="data-tbl"><thead><tr><th style="width:19%">模型 / 规模 / 池</th><th style="width:20%">对比方案</th><th style="width:15%">温热 TTFT P50</th><th style="width:14%">温热 TTFT P95</th><th style="width:13%">吞吐 (rps)</th><th style="width:19%">报错 / 核心结论</th></tr></thead><tbody><tr><td><strong>Qwen2.5-72B Dense</strong><br>40 卡 · MemCache</td><td>Arm A（LB 基线）</td><td class="c-bad">44,009 ms</td><td class="c-bad">超时打穿</td><td>0.041 rps</td><td class="c-bad">30 / 63 超时死亡螺旋！</td></tr><tr><td>Qwen2.5-72B Dense</td><td>Arm B（L1 HBM）</td><td class="c-good">1,471 ms</td><td>2,180 ms</td><td>0.366 rps</td><td>0 错（8.9× 吞吐）</td></tr><tr class="row-blue"><td><strong>Qwen2.5-72B Dense</strong></td><td><strong>★ Arm C（L1+L2 池）</strong></td><td class="c-good"><strong>1,628 ms (27.0×)</strong></td><td class="c-good"><strong>2,310 ms</strong></td><td class="c-good"><strong>0.358 rps (8.7×)</strong></td><td class="c-good"><strong>0 错 · 生死级提升！</strong></td></tr><tr><td><strong>Qwen3-30B-A3B</strong><br>12 / 40 卡 · MemCache</td><td>Arm A → ★ Arm C (12卡)</td><td>9,997 → 1,099 ms</td><td>53,291 → 1,361 ms</td><td>0.261 → 0.650</td><td class="c-good">9.1× 首字 · 2.49× 吞吐</td></tr><tr><td>Qwen3-30B-A3B</td><td>Arm A → ★ Arm C (40卡)</td><td>7,334 → 5,040 ms</td><td>19,420 → 9,840 ms</td><td>1.495 → 2.280</td><td class="c-good">+52.5% 大规模高并发吞吐</td></tr><tr><td><strong>DeepSeek-V4.1-Flash</strong><br>32 卡 · Mooncake</td><td>热突发贪心 (<code>lw=0</code>)</td><td class="c-bad">10,539 ms</td><td class="c-bad">15,270 ms</td><td>0.649 rps</td><td class="c-bad">热点扎堆严重排队</td></tr><tr class="row-blue"><td><strong>DeepSeek-V4.1-Flash</strong></td><td><strong>★ 热突发均衡 (<code>lw=1</code>)</strong></td><td class="c-good"><strong>5,766 ms (-45.3%)</strong></td><td class="c-good"><strong>6,325 ms (-58.6%)</strong></td><td class="c-good"><strong>1.099 rps (+69.3%)</strong></td><td class="c-good"><strong>彻底化解热卡拥堵</strong></td></tr></tbody></table></div>
+  <h3 class="sub-h">4.2 四维跨模型实测图表</h3>
+  <div class="chart-grid">
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-1：Qwen2.5-72B Dense 40 卡温热 TTFT P50（ms，越低越好）</div>
+      <div class="chart-sub">Arm A（44,009ms + 30超时）vs Arm B（1,471ms）vs ★ Arm C（1,628ms）</div>
+      <canvas id="kp_c1" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：展示重计算大模型上 KV 亲和与共享池高达 27 倍的生死级提速。</div>
+        <div><strong>📊 图表含义</strong>：对比 40 卡 72B Dense 在三种配置下的温热 TTFT P50 毫秒数。</div>
+        <div><strong>👀 怎么看</strong>：左侧深红柱高达 44 秒且一半请求超时，右侧蓝绿两柱直接压到 1.5~1.6 秒且 0 超时。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-2：DeepSeek-V4.1-Flash 32 卡 Mooncake 热突发对比（ms，越低越好）</div>
+      <div class="chart-sub">贪心亲和 (lw=0) vs ★ 负载均衡亲和 (lw=1)：P50 -45.3% / P95 -58.6%</div>
+      <canvas id="kp_c2" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：证明高频 MLA 模型在热点突发期必须把负载权重（或 D11 物理时钟）打开，绝不可纯贪心。</div>
+        <div><strong>📊 图表含义</strong>：对比 lw=0 与 lw=1 的突发 TTFT P50 与 P95 毫秒数。</div>
+        <div><strong>👀 怎么看</strong>：P95 从 15,270ms 骤降到 6,325ms（砍掉近 9 秒），同时吞吐飙升 +69.3%。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-3：三大旗舰模型最优吞吐增益倍数对比（×，越高越好）</div>
+      <div class="chart-sub">72B Dense 8.7× · 30B-12卡 2.49× · V4.1-Flash 1.69× · 30B-40卡 1.53×</div>
+      <canvas id="kp_c3" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：横向量化不同架构与集群规模下的吞吐红利分布，为 ROI 评估提供硬数据。</div>
+        <div><strong>📊 图表含义</strong>：横向展示四个真实大集群实验相对各自基线的吞吐量提升倍数。</div>
+        <div><strong>👀 怎么看</strong>：计算越重（72B Dense），KV 复用释放的吞吐乘数越恐怖（8.7×）；即便是高并发 40 卡也稳定超 +52%。</div>
+      </div>
+    </div>
+    
+    <div class="chart-card">
+      <div class="chart-title">图 4-4：72B Dense 超时失败数清零对比（Arm A 30/63 → Arm B/C 0/63）</div>
+      <div class="chart-sub">KV 亲和不仅降延迟，更是重计算集群的高可用保命符</div>
+      <canvas id="kp_c4" class="chart-canvas"></canvas>
+      <div class="chart-guide">
+        <div><strong>🎯 证明什么</strong>：说明在 72B 级别，不启用 KV 亲和会导致服务可用率跌破 53%。</div>
+        <div><strong>📊 图表含义</strong>：对比 40 卡 72B 主实验中 Arm A、Arm B、Arm C 的请求超时失败数。</div>
+        <div><strong>👀 怎么看</strong>：Arm A 狂挂 30 条，Arm B 与 Arm C 均为完美 0 失败。</div>
+      </div>
+    </div>
+  </div>
+</section>
+  
+<section class="sec" id="ch5">
+  <div class="sec-kicker">总括 · MODEL × POOL DECISION MATRIX &amp; PROVENANCE</div>
+  <h2 class="sec-h">第 5 章 模型 × 开源存储池选型定案与 46 份真机数据溯源墙</h2>
+  <div class="bridge is-green"><strong>终极选型法则：</strong>① <strong>32B/72B Dense 重算模型</strong>必上全量 L1+L2 池（MemCache/Mooncake 均可，收益 9~27×）；② <strong>30B MoE / MLA 高频模型</strong>必配 <code>D11 v2</code> 抗羊群 + <code>D-N05 BW_crit</code> 倒挂门控 + RDMA/Layerwise，绝不盲走慢速 TCP！</div>
+  <div class="prov-card">
+    <div class="prov-head"><span class="prov-title">✅ 三大旗舰模型 46 份真机原始 JSON &amp; 日志直链</span><span style="font-size:11.5px;font-weight:800;color:var(--emerald);">12~40× 910B3 全量落盘</span></div>
+    <div class="prov-grid">
+      <div class="prov-cell"><span class="prov-lbl">Qwen2.5-72B Dense（40 卡）</span><a href="../kv-conductor-painpoints-optimizations/data/72b_main_armA.json" target="_blank">72b_main_armA.json</a> · <a href="../kv-conductor-painpoints-optimizations/data/72b_main_armB.json" target="_blank">72b_main_armB.json</a> · <a href="../kv-conductor-painpoints-optimizations/data/72b_main_armC.json" target="_blank">72b_main_armC.json</a> · <a href="../kv-conductor-painpoints-optimizations/data/armA_death_spiral_logs.txt" target="_blank">死亡螺旋日志</a></div>
+      <div class="prov-cell"><span class="prov-lbl">DeepSeek-V4.1-Flash（32 卡 Mooncake）</span><a href="../kv-conductor-painpoints-optimizations/data/dsv41_burst_greedy_lw0.json" target="_blank">dsv41_burst_greedy_lw0.json</a> · <a href="../kv-conductor-painpoints-optimizations/data/dsv41_burst_unified_lw1.json" target="_blank">dsv41_burst_unified_lw1.json</a> · <a href="../kv-conductor-painpoints-optimizations/data/dsv41_main_armC.json" target="_blank">dsv41_main_armC.json</a></div>
+      <div class="prov-cell"><span class="prov-lbl">三部曲前两篇与配套交互页</span><a href="../kv-conductor-k8s-deploy-v2/">第 1 篇：K8s 部署指南 v2</a> · <a href="../kv-conductor-architecture-deep-dive-v2/">第 2 篇：源码深度剖析 v2</a> · <a href="../kv-fleet-benchmarks-demo/">大舰队交互演示 →</a></div>
+      <div class="prov-cell"><span class="prov-lbl">本页双池纯配置下载（零注释）</span><a href="data/user_config_memcache.json" target="_blank">user_config_memcache.json</a> · <a href="data/user_config_mooncake.json" target="_blank">user_config_mooncake.json</a></div>
+    </div>
+  </div>
+</section>
+
+  <div class="demo-banner" style="margin-top:26px;">
+    <div>
+      <div style="font-size:13.4px;font-weight:800;color:#F8FAFC;">📖 完整版本对照与专题索引</div>
+      <div style="font-size:11.8px;color:#94A3B8;margin-top:2px;">本页为 v2 总-分-总完整重构版，原 v1 版本与配套交互演示页均完整保留</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a class="demo-banner-btn sec-btn" href="../../">← 返回专题门户</a>
+      <a class="demo-banner-btn" href="../kv-fleet-benchmarks-demo/">🎬 打开三大模型大舰队演示 →</a>
+    </div>
+  </div>
+</main>
+
+<script>
+const V2_CHARTS = [{"id": "kp_c1", "type": "bars", "unit": "ms", "labels": ["Arm A\n(LB 死亡螺旋)", "Arm B\n(L1 HBM)", "★ Arm C\n(L1+L2 池)"], "series": [{"name": "72B 温热 TTFT P50", "col": "#047857", "vals": [44009, 1471, 1628]}]}, {"id": "kp_c2", "type": "bars", "unit": "ms", "labels": ["突发 TTFT P50\n(V4.1-Flash)", "突发 TTFT P95\n(V4.1-Flash)"], "series": [{"name": "贪心亲和 lw=0", "col": "#BE123C", "vals": [10539, 15270]}, {"name": "★ 均衡亲和 lw=1", "col": "#1D4ED8", "vals": [5766, 6325]}]}, {"id": "kp_c3", "type": "horiz", "labelW": 152, "unit": "×", "items": [{"name": "72B Dense (40卡)", "v": 8.73, "col": "#047857", "txt": "8.73× (0.041→0.358)"}, {"name": "30B MoE (12卡)", "v": 2.49, "col": "#1D4ED8", "txt": "2.49× (0.261→0.650)"}, {"name": "V4.1-Flash (32卡)", "v": 1.69, "col": "#6D28D9", "txt": "1.69× (+69.3%)"}, {"name": "30B MoE (40卡 c28)", "v": 1.53, "col": "#0EA5E9", "txt": "1.53× (+52.5%)"}]}, {"id": "kp_c4", "type": "bars", "labels": ["Arm A (LB)", "Arm B (L1)", "★ Arm C (L1+L2)"], "series": [{"name": "72B 请求超时失败数 (共63条)", "col": "#BE123C", "vals": [30, 0, 0]}]}];
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+  renderAllV2Charts();
+}
+function copyPureCfg(id, btn) {
+  const el = document.getElementById('cfg-pure-' + id);
+  if (!el) return;
+  const text = el.textContent;
+  const done = () => {
+    if (!btn) return;
+    const orig = btn.dataset.orig || btn.textContent;
+    btn.dataset.orig = orig;
+    btn.textContent = '✅ 已复制纯配置（不含注释）';
+    setTimeout(() => { btn.textContent = orig; }, 1800);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => { fbCopy(text); done(); });
+  } else { fbCopy(text); done(); }
+}
+function fbCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+}
+if (location.search.indexOf('open_cfg=1') !== -1) {
+  document.querySelectorAll('details.cfg-fold').forEach(d => { d.open = true; });
+}
+
+const tipEl = document.getElementById('hoverTip');
+function showTip(e, h) {
+  tipEl.innerHTML = h; tipEl.style.display = 'block';
+  tipEl.style.left = Math.min(window.innerWidth - 310, e.clientX + 14) + 'px';
+  tipEl.style.top = Math.min(window.innerHeight - 130, e.clientY + 14) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+
+function prepCanvas(id, hPx) {
+  const c = document.getElementById(id);
+  if (!c) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth || 480;
+  c.width = Math.round(w * dpr); c.height = Math.round(hPx * dpr);
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = isDark() ? '#0B1221' : '#FAFBFD';
+  ctx.fillRect(0, 0, w, hPx);
+  return { c, ctx, w, h: hPx };
+}
+
+function fmtNum(v, unit) {
+  if (v === 0) return '0';
+  if (Math.abs(v) >= 10000) return (v / 1000).toFixed(1) + 'k' + (unit || '');
+  if (Math.abs(v) >= 100) return v.toFixed(0) + (unit || '');
+  if (Math.abs(v) >= 10) return v.toFixed(1) + (unit || '');
+  return v.toFixed(2) + (unit || '');
+}
+
+function drawBarsChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
+  const pad = { l: 52, r: 16, t: 34, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const series = cfg.series, labels = cfg.labels;
+  const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.18;
+
+  let lx = pad.l;
+  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
+  series.forEach(s => {
+    ctx.fillStyle = s.col; ctx.fillRect(lx, 10, 10, 10);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 14, 19);
+    lx += ctx.measureText(s.name).width + 24;
+  });
+
+  ctx.font = '10px Menlo, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const v = maxY * i / 4, y = pad.t + ph - (v / maxY) * ph;
+    ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = 'right';
+    ctx.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : (maxY <= 12 ? v.toFixed(1) : v.toFixed(0)), pad.l - 6, y + 3);
+  }
+
+  const gw = pw / labels.length, gap = series.length === 2 ? 9 : 4;
+  const bw = Math.min(34, Math.max(10, (gw - 18 - (series.length - 1) * gap) / series.length));
+  const hits = [];
+  labels.forEach((lbl, gi) => {
+    const gx = pad.l + gi * gw + (gw - bw * series.length - (series.length - 1) * gap) / 2;
+    series.forEach((s, si) => {
+      const v = s.vals[gi] || 0;
+      const x = gx + si * (bw + gap);
+      const bh = v === 0 ? 3 : Math.max(4, (v / maxY) * ph);
+      const y = pad.t + ph - bh;
+      ctx.fillStyle = s.col; ctx.fillRect(x, y, bw, bh);
+      ctx.fillStyle = s.col; ctx.font = '700 9.3px Menlo, monospace'; ctx.textAlign = 'center';
+      const txt = (s.labels && s.labels[gi]) ? s.labels[gi] : fmtNum(v, cfg.unit || '');
+      ctx.fillText(txt, x + bw / 2, Math.max(pad.t + 9, y - 4));
+      hits.push({ x, y: pad.t, w: bw, h: ph, tip: `<strong>${lbl.replace(/\n/g, ' ')}</strong><br>${s.name}: <b>${txt}</b>` });
+    });
+    ctx.fillStyle = ink; ctx.font = '700 9.8px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'center';
+    lbl.split('\n').forEach((p, pi) => ctx.fillText(p, pad.l + gi * gw + gw / 2, h - 24 + pi * 13));
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = hits.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
+function drawLineChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
+  const pad = { l: 52, r: 22, t: 34, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const labels = cfg.labels, series = cfg.series;
+  const maxY = cfg.maxY || Math.max(1, ...series.flatMap(s => s.vals)) * 1.15;
+
+  let lx = pad.l;
+  ctx.font = '700 10.3px -apple-system, PingFang SC, sans-serif';
+  series.forEach(s => {
+    ctx.fillStyle = s.col; ctx.fillRect(lx, 13, 14, 3);
+    ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(s.name, lx + 18, 18);
+    lx += ctx.measureText(s.name).width + 30;
+  });
+
+  ctx.font = '10px Menlo, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const v = maxY * i / 4, y = pad.t + ph - (v / maxY) * ph;
+    ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillStyle = muted; ctx.textAlign = 'right';
+    ctx.fillText(v >= 1000 ? (v / 1000).toFixed(1) + 'k' : (maxY <= 15 ? v.toFixed(1) : v.toFixed(0)), pad.l - 6, y + 3);
+  }
+  const xAt = i => pad.l + (i / Math.max(1, labels.length - 1)) * pw;
+  const yAt = v => pad.t + ph - (Math.min(maxY, v) / maxY) * ph;
+
+  series.forEach(s => {
+    ctx.strokeStyle = s.col; ctx.lineWidth = 2.4;
+    if (s.dashed) ctx.setLineDash([5, 4]); else ctx.setLineDash([]);
+    ctx.beginPath();
+    s.vals.forEach((v, i) => i === 0 ? ctx.moveTo(xAt(i), yAt(v)) : ctx.lineTo(xAt(i), yAt(v)));
+    ctx.stroke(); ctx.setLineDash([]);
+    s.vals.forEach((v, i) => {
+      const x = xAt(i), y = yAt(v);
+      ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      if (!cfg.hidePointLabels) {
+        ctx.font = '700 9.3px Menlo, monospace'; ctx.textAlign = 'center';
+        ctx.fillText(fmtNum(v, cfg.unit || ''), x, Math.max(pad.t + 9, y - 8));
+      }
+    });
+  });
+  labels.forEach((l, i) => {
+    ctx.fillStyle = ink; ctx.font = '700 9.6px Menlo, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(l, xAt(i), h - 10);
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left;
+    let best = 0, bd = 1e9;
+    labels.forEach((_, i) => { const d = Math.abs(xAt(i) - mx); if (d < bd) { bd = d; best = i; } });
+    const rows = series.map(s => `<span style="color:${s.col}">●</span> ${s.name}: <b>${fmtNum(s.vals[best], cfg.unit || '')}</b>`).join('<br>');
+    showTip(e, `<strong>${labels[best]}</strong><br>${rows}`);
+  };
+  c.onmouseleave = hideTip;
+}
+
+function drawHorizChart(cfg) {
+  const st = prepCanvas(cfg.id, cfg.tall ? 300 : 255);
+  if (!st) return;
+  const { c, ctx, w, h } = st;
+  const dark = isDark(), ink = dark ? '#CBD5E1' : '#334155', grid = dark ? '#1E2D47' : '#E2E8F0', muted = dark ? '#94A3B8' : '#64748B';
+  const items = cfg.items;
+  const pad = { l: cfg.labelW || 138, r: 78, t: 24, b: 18 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+  const maxV = cfg.maxV || Math.max(1, ...items.map(it => it.v)) * 1.12;
+  const rowH = ph / Math.max(1, items.length);
+  const hits = [];
+  items.forEach((it, i) => {
+    const y = pad.t + i * rowH;
+    const bh = Math.min(20, rowH * 0.56);
+    const by = y + (rowH - bh) / 2;
+    const bw = Math.max(4, (it.v / maxV) * pw);
+    ctx.fillStyle = ink; ctx.font = '700 10px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(it.name, pad.l - 8, by + bh * 0.72);
+    ctx.fillStyle = dark ? '#162033' : '#EEF2F7'; ctx.fillRect(pad.l, by, pw, bh);
+    ctx.fillStyle = it.col; ctx.fillRect(pad.l, by, bw, bh);
+    ctx.fillStyle = it.col; ctx.font = '700 9.6px Menlo, monospace'; ctx.textAlign = 'left';
+    const txt = it.txt || fmtNum(it.v, cfg.unit || '');
+    ctx.fillText(txt, pad.l + bw + 6, by + bh * 0.75);
+    hits.push({ y, h: rowH, tip: `<strong>${it.name}</strong><br>实测值: <b>${txt}</b>` });
+  });
+  c.onmousemove = (e) => {
+    const r = c.getBoundingClientRect(), my = e.clientY - r.top;
+    const f = hits.find(b => my >= b.y && my <= b.y + b.h);
+    if (f) showTip(e, f.tip); else hideTip();
+  };
+  c.onmouseleave = hideTip;
+}
+
+function renderAllV2Charts() {
+  (V2_CHARTS || []).forEach(cfg => {
+    if (cfg.type === 'bars') drawBarsChart(cfg);
+    else if (cfg.type === 'line') drawLineChart(cfg);
+    else if (cfg.type === 'horiz') drawHorizChart(cfg);
+  });
+}
+window.addEventListener('DOMContentLoaded', renderAllV2Charts);
+window.addEventListener('resize', renderAllV2Charts);
+
+</script>
+</body>
+</html>
