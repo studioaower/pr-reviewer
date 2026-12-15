@@ -42,6 +42,7 @@
       <a class="toc-pill" href="#m-sec1">§1 物理 3 池内存罐排空动画</a>
       <a class="toc-pill" href="#m-sec2">§2 14 条在线缩容真实请求断流解剖</a>
       <a class="toc-pill" href="#m-sec3">§3 5 模型双面镜像图 &amp; 并发/水位水尺</a>
+      <a class="toc-pill" href="#m-sec4" style="border-color:rgba(16,185,129,0.55);color:#34d399;font-weight:700;">★ §4 生产级完全体全栈缩容验收</a>
     </div>
 
     <!-- §1 · PHYSICAL 3-POOL DRAM TANK CUTAWAY -->
@@ -133,6 +134,46 @@
             <canvas id="mig-conc-auto" height="260" style="width:100%;display:block;"></canvas>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- §4 · ★ PRODUCTION-GRADE COMPLETE SCALE-IN STACK VERIFICATION -->
+    <section id="m-sec4" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--emerald)">SECTION 04 · ★ PRODUCTION-GRADE COMPLETE SCALE-IN STACK</div>
+          <h2 class="sec-title">§4 · ★ 生产级完全体在线缩容实机验收（方案二 DaemonSet + D-N03 auto + Make-Before-Break + Layerwise + D11 Arm C）</h2>
+          <p class="sec-sub">把 PR #1622 方案二与 Layerwise 逐层异步恢复、D-N03 自适应冷块淘汰、TP 原子共置、ZMQ 先存后删与 D11 完全体路由合体上 16 卡昇腾 910B3 真机实测。</p>
+        </div>
+        <span class="tag em">★ 全栈合体 · 0 断流 · 0 溢出 · 恢复再快 -29.0%</span>
+      </div>
+
+      <div class="bench-grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">📊 四代缩容架构恢复首字对比（原版 -3106 断流 → ★ 方案二 + Layerwise 完全体）</div>
+            <span class="tag em">16×910B3 真机实测</span>
+          </div>
+          <div class="panel-body">
+            <canvas id="mig-prod-bar" height="255" style="width:100%;display:block;border-radius:8px;background:#060910;border:1px solid var(--border-subtle);"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">🛡️ 生产级完全体缩容防线实机验收清单（5 项核心能力全部真机闭环）</div>
+            <span class="tag cy">100% 实测达标</span>
+          </div>
+          <div class="panel-body" id="mig-prod-checklist" style="overflow-x:auto;"></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:14px;">
+        <div class="panel-head">
+          <div class="panel-title">🧬 ★ 生产级完全体 (方案二 + Layerwise) 16 卡缩容恢复波次逐条真实请求胶囊（点击任意胶囊查原文 JSON）</div>
+          <span class="tag em">Qwen3-30B 28/28 全绿 (-29.0%) · Qwen3-32B 14/14 全绿 (-10.5%)</span>
+        </div>
+        <div class="panel-body" id="mig-prod-capsules"></div>
       </div>
     </section>
   </main>

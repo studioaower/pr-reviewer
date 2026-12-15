@@ -5,13 +5,13 @@
     {
       "id": "topic-d11-dual-clock",
       "code": "TOPIC-01 · 调度算法",
-      "title": "D11 双虚拟时钟物理 TTFT 预测路由（老算法 vs 双时钟全流程对比）",
-      "verdict": "DeepSeek 突发 P95 -31.9% · Qwen3-30B 全卡唤醒 + 3步校准方案",
+      "title": "D11 双虚拟时钟物理 TTFT 预测路由（老算法 vs 裸版 D11 vs ★ 生产级完全体 Arm C 三架构实测）",
+      "verdict": "DeepSeek -31.9% · 完全体 30B 突发 -66.4% (902.5ms) · 32B -40.8% (1,266ms) · MAE 降 5.3~8×",
       "verdict_type": "approved",
-      "hardware": "8–16× 昇腾 910B3 (179.178.2.3 & 179.180.3.3) + 128 GiB MemCache",
-      "problem": "解决传统经验加权路由看不清“热卡排队等待”与“跨卡拉 L2 缓存/冷重算”真实毫秒代价的问题；一页到底零点击展示先看老算法、再看新算法、双图独立分表对照、4大异常排雷与 MLA vs 稀疏 MoE 物理基因差异。",
+      "hardware": "8–16× 昇腾 910B3 (179.178.2.3 & 179.180.3.3) · MLA / 稀疏 MoE / 64L 大稠密全测",
+      "problem": "解决传统经验加权路由看不清“热卡排队等待”与“跨卡拉 L2 缓存/冷重算”真实毫秒代价的问题；一页 6 节零点击完整展示老算法、裸版 D11、双图独立分表对照、4 大异常排雷、模型基因差异与 §6 ★ 生产级完全体 (Arm C) 三大模型真机验收。",
       "pages": [
-        { "kind": "demo", "label": "🎬 交互演示页（5段零点击 · 独立分表 · 视频旁白提词）", "href": "./reports/motor-dual-clock-live-replay/" },
+        { "kind": "demo", "label": "🎬 交互演示页（6段零点击 · 含 §6 生产级完全体三模型真机验收）", "href": "./reports/motor-dual-clock-live-replay/" },
         { "kind": "monograph", "label": "📖 D11 需求独立深度白皮书", "href": "./reports/req-d11/" },
         { "kind": "pdf", "label": "📄 D11 A4 矢量 PDF", "href": "./reports/req-d11/req_d11_complete_report.pdf" },
         { "kind": "monograph", "label": "🚀 下一代校准与修复方案 (C-N02 / D-N05)", "href": "./reports/kv-pool-nextgen-optimizations-and-requirements/" }

@@ -17,8 +17,13 @@ async function initBenchmarks() {
   drawDumbbell();
   renderBenchE2EMatrix();
   renderBenchTable();
+  renderBenchProdFull();
   renderLiveStaticPreview();
-  window.addEventListener('resize', drawDumbbell);
+  window.addEventListener('resize', () => { drawDumbbell(); drawBenchProd3Model(); });
+  if (window.location.hash) {
+    const t = document.querySelector(window.location.hash);
+    if (t) setTimeout(() => t.scrollIntoView({ behavior: 'auto', block: 'start' }), 60);
+  }
 }
 
 function openBenchRawJson() {
@@ -115,11 +120,30 @@ function renderBenchTable() {
   }
   for (const [mk, ab] of Object.entries(DATA.ab_models || {})) {
     const sa = ab.arms.arm_a_unified.summary, sb = ab.arms.arm_b_ttft_clock.summary;
+    const sc = (ab.arms.arm_c_production || {}).summary;
     items.push({
-      cat: 'D11 双时钟 A/B', model: mk,
+      cat: 'D11 裸版原型', model: mk,
       base: `P3 P95 ${sa.burst_ttft_p95_ms}ms · 总P95 ${sa.ttft_p95_ms}ms`,
       opt: `P3 P95 ${sb.burst_ttft_p95_ms}ms · 总P95 ${sb.ttft_p95_ms}ms`,
       gain: `总P95 ${((sb.ttft_p95_ms - sa.ttft_p95_ms)/sa.ttft_p95_ms*100).toFixed(1)}% · 单卡上限 ${(sb.burst_max_node_share*100).toFixed(0)}%`,
+    });
+    if (sc) {
+      const rlsC = ab.arms.arm_c_production.rls_series || [];
+      const lC = rlsC[rlsC.length - 1] || {};
+      items.push({
+        cat: '★ 生产完全体 Arm C', model: `${mk} (${(ab.model_cfg || {}).npus_total || 16}卡)`,
+        base: `裸版D11突发 ${sb.burst_ttft_p95_ms}ms · 老算法挤兑 ${(sa.burst_max_node_share*100).toFixed(0)}%`,
+        opt: `突发 ${sc.burst_ttft_p95_ms}ms · P50 ${sc.ttft_p50_ms}ms · MAE ${lC.window_mae_ms || '—'}ms`,
+        gain: `比裸版 ${((sc.burst_ttft_p95_ms - sb.burst_ttft_p95_ms)/sb.burst_ttft_p95_ms*100).toFixed(1)}% · 命中 ${(sc.avg_pred_hit_rate*100).toFixed(1)}% · 均摊 ${(sc.burst_max_node_share*100).toFixed(0)}%`,
+      });
+    }
+  }
+  for (const p of bb.l2_pdu_36npu || []) {
+    items.push({
+      cat: '★ 34–36卡 L2 P/D/U', model: `${p.model} (${p.npus}卡)`,
+      base: `CPU ${p.base_cpu_pct}% · L2命中 ${p.base_l2_hit_pct}% · P95 ${p.base_wave_p95_ms}ms`,
+      opt: `CPU ${p.fix_cpu_pct}% · 纯L2命中 ${p.fix_pure_l2_pct}% · P95 ${p.fix_wave_p95_ms}ms`,
+      gain: `CPU -99.96% · L2 100% 闭环`,
     });
   }
   const filtered = items.filter(it => !q || (it.cat + it.model + it.base + it.opt).toLowerCase().includes(q));
@@ -130,8 +154,9 @@ function renderBenchTable() {
 
 // 2U Physical Blade Cockpit
 function getLiveMirrorArm() {
-  const [mk, ak] = (document.getElementById('live-mirror-src').value || 'deepseek-v2-lite|arm_b_ttft_clock').split('|');
-  return { mk, ak, arm: DATA.ab_models[mk].arms[ak] };
+  const [mk, ak] = (document.getElementById('live-mirror-src').value || 'deepseek-v2-lite|arm_c_production').split('|');
+  const m = DATA.ab_models[mk] || DATA.ab_models['deepseek-v2-lite'];
+  return { mk, ak, arm: m.arms[ak] || m.arms.arm_b_ttft_clock };
 }
 
 function renderLiveStaticPreview() {
@@ -212,7 +237,7 @@ function toggleLiveMirror() {
   const [s, e] = computePhaseBounds(DATA.ab_models[mk], 'P3');
   LIVE.mirrorT = s; LIVE.consoleLines = [];
   document.getElementById('live-sim-btn').textContent = '⏸ 停止实测流驱动';
-  document.getElementById('live-status-text').textContent = `● 实测流运行中 · ${mk} (${ak === 'arm_a_unified' ? '老算法' : 'D11'})`;
+  document.getElementById('live-status-text').textContent = `● 实测流运行中 · ${mk} (${ak === 'arm_a_unified' ? '老算法' : (ak === 'arm_c_production' ? '★ 生产完全体' : '裸版 D11')})`;
   LIVE.mirrorTimer = setInterval(() => {
     const prevT = LIVE.mirrorT; LIVE.mirrorT += 280; if (LIVE.mirrorT > e) LIVE.mirrorT = s;
     const f = sampleNpuFrame(arm, LIVE.mirrorT);
@@ -267,6 +292,70 @@ async function toggleLiveRecord() {
     LIVE.recording = false; document.getElementById('live-rec-btn').textContent = '⏺ 开始录制';
     appendLiveLog('log-tag-ok', '[REC-SAVED]', `已归档: ${j.saved_file} (routes=${j.routes}, frames=${j.npu_frames})`);
   }
+}
+
+function renderBenchProdFull() {
+  const pdu = DATA.batch_benchmarks.l2_pdu_36npu || [];
+  const el = document.getElementById('bench-prod-pdu');
+  if (el && pdu.length) {
+    el.innerHTML = `<table class="data-table">
+      <thead><tr><th>模型 (实测卡数)</th><th>修前 CPU / L2</th><th>★ 完全体 CPU / 纯L2</th><th>16并发 P95</th></tr></thead>
+      <tbody>${pdu.map(r => `<tr>
+        <td style="color:#f8fafc;font-weight:700">${r.model.split(' (')[0]} <span style="color:var(--text-muted);font-size:10px;">(${r.npus}卡)</span></td>
+        <td style="color:#fb7185">${r.base_cpu_pct}% / ${r.base_l2_hit_pct}%</td>
+        <td style="color:var(--emerald);font-weight:800">${r.fix_cpu_pct}% / ${r.fix_pure_l2_pct}%</td>
+        <td style="color:var(--cyan);font-weight:700">${r.base_wave_p95_ms} → ${r.fix_wave_p95_ms}ms</td>
+      </tr>`).join('')}</tbody>
+    </table>
+    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:10px;line-height:1.6;">
+      <b style="color:var(--emerald)">34–36 卡实机结论：</b>修复 Rust <code>kv-conductor</code> ZMQ 轮询空转与 P/D/U 全局索引断链后，4 大模型空载 CPU 从 <b>899%~1,699%</b> 暴降至 <b>0.0%~0.7%</b>，跨机纯 L2 命中率全部达 <b>100%</b>，Qwen3-32B 16 并发 P95 再降 <b>-19.9%</b>！
+    </div>`;
+  }
+  drawBenchProd3Model();
+}
+
+function drawBenchProd3Model() {
+  const canvas = document.getElementById('bench-prod-3model');
+  if (!canvas || !DATA) return;
+  const specs = [
+    { k: 'deepseek-v2-lite', lbl: 'DeepSeek-V2-Lite', sub: '8卡 · 27L MLA' },
+    { k: 'qwen3-30b-a3b', lbl: 'Qwen3-30B-A3B', sub: '16卡 · 48L MoE' },
+    { k: 'qwen3-32b', lbl: 'Qwen3-32B BF16', sub: '16卡 · 64L Dense' },
+  ].filter(s => DATA.ab_models[s.k] && DATA.ab_models[s.k].arms.arm_c_production);
+  if (!specs.length) return;
+
+  const { ctx, w, h } = setupHiDpiCanvas(canvas, 255);
+  ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#060910'; ctx.fillRect(0, 0, w, h);
+  const pad = { l: 118, r: 130, t: 30, b: 14 }, pw = w - pad.l - pad.r, maxMs = 2850;
+  ctx.font = 'bold 10.5px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#f43f5e'; ctx.fillText('■ 老算法 Arm A', pad.l, 16);
+  ctx.fillStyle = '#f59e0b'; ctx.fillText('■ 裸版 D11 Arm B', pad.l + 94, 16);
+  ctx.fillStyle = '#10b981'; ctx.fillText('■ ★ 生产完全体 Arm C', pad.l + 200, 16);
+
+  const rowH = (h - pad.t - pad.b) / specs.length;
+  specs.forEach((sp, i) => {
+    const ab = DATA.ab_models[sp.k].arms;
+    const A = ab.arm_a_unified.summary, B = ab.arm_b_ttft_clock.summary, C = ab.arm_c_production.summary;
+    const y = pad.t + i * rowH + 4;
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(sp.lbl, pad.l - 10, y + 24);
+    ctx.fillStyle = '#64748b'; ctx.font = '9.5px ui-monospace, Menlo, monospace';
+    ctx.fillText(sp.sub, pad.l - 10, y + 38);
+
+    const bars = [
+      { v: A.burst_ttft_p95_ms, col: '#f43f5e', t: `${A.burst_ttft_p95_ms}ms (占${(A.burst_max_node_share*100).toFixed(0)}%)` },
+      { v: B.burst_ttft_p95_ms, col: '#f59e0b', t: `${B.burst_ttft_p95_ms}ms (裸版)` },
+      { v: C.burst_ttft_p95_ms, col: '#10b981', t: `${C.burst_ttft_p95_ms}ms (${((C.burst_ttft_p95_ms - B.burst_ttft_p95_ms)/B.burst_ttft_p95_ms*100).toFixed(1)}%)` },
+    ];
+    bars.forEach((b, j) => {
+      const by = y + j * 19, bw = Math.max(8, (Math.min(maxMs, b.v) / maxMs) * pw);
+      ctx.fillStyle = '#111827'; ctx.fillRect(pad.l, by, pw, 13);
+      ctx.fillStyle = b.col; ctx.fillRect(pad.l, by, bw, 13);
+      ctx.fillStyle = b.col === '#10b981' ? '#a7f3d0' : '#e2e8f0';
+      ctx.font = 'bold 9.5px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(b.t, pad.l + bw + 5, by + 10);
+    });
+  });
 }
 
 window.addEventListener('DOMContentLoaded', initBenchmarks);

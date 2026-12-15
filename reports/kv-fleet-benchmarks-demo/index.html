@@ -41,6 +41,7 @@
       <a class="toc-pill" href="#b-sec1">§1 12–40 卡哑铃飞跃图 &amp; 16 卡四臂矩阵</a>
       <a class="toc-pill" href="#b-sec2">§2 2U 昇腾 910B3 物理机柜实时流 &amp; SSE 录制</a>
       <a class="toc-pill" href="#b-sec3">§3 全量可筛选实测审计台账</a>
+      <a class="toc-pill" href="#b-sec4" style="border-color:rgba(16,185,129,0.55);color:#34d399;font-weight:700;">★ §4 生产级完全体跨架构实测总榜</a>
     </div>
 
     <!-- §1 · DUMBBELL + 16-NPU E2E MATRIX -->
@@ -100,10 +101,14 @@
         <input id="cfg-head-ip" class="live-input" value="179.178.2.3" style="width:120px" />
         <input id="cfg-agents" class="live-input" value="http://179.178.2.3:19101/npu,http://179.180.3.3:19101/npu" style="width:340px" />
         <select id="live-mirror-src" class="live-input" onchange="restartLiveMirrorIfRunning()">
-          <option value="deepseek-v2-lite|arm_b_ttft_clock">实测录屏源: DeepSeek-V2-Lite · D11 双时钟</option>
-          <option value="deepseek-v2-lite|arm_a_unified">实测录屏源: DeepSeek-V2-Lite · 老算法 unified</option>
-          <option value="qwen3-30b-a3b|arm_b_ttft_clock">实测录屏源: Qwen3-30B-A3B · D11 双时钟</option>
-          <option value="qwen3-30b-a3b|arm_a_unified">实测录屏源: Qwen3-30B-A3B · 老算法 unified</option>
+          <option value="deepseek-v2-lite|arm_c_production">★ 完全体 Arm C: DeepSeek-V2-Lite (8卡)</option>
+          <option value="qwen3-30b-a3b|arm_c_production">★ 完全体 Arm C: Qwen3-30B-A3B (16卡)</option>
+          <option value="qwen3-32b|arm_c_production">★ 完全体 Arm C: Qwen3-32B BF16 (16卡)</option>
+          <option value="deepseek-v2-lite|arm_b_ttft_clock">裸版 D11: DeepSeek-V2-Lite</option>
+          <option value="deepseek-v2-lite|arm_a_unified">老算法 unified: DeepSeek-V2-Lite</option>
+          <option value="qwen3-30b-a3b|arm_b_ttft_clock">裸版 D11: Qwen3-30B-A3B</option>
+          <option value="qwen3-30b-a3b|arm_a_unified">老算法 unified: Qwen3-30B-A3B</option>
+          <option value="qwen3-32b|arm_a_unified">老算法 unified: Qwen3-32B BF16</option>
         </select>
         <span id="live-status-text" class="mono" style="color:var(--cyan);margin-left:auto;font-size:11.5px;">待机 · 展示实测高负载帧</span>
       </div>
@@ -133,6 +138,38 @@
       <div class="panel">
         <div class="panel-body" style="overflow-x:auto;">
           <table class="data-table" id="bench-audit-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- §4 · ★ PRODUCTION-GRADE COMPLETE CROSS-ARCHITECTURE LEADERBOARD -->
+    <section id="b-sec4" class="story-section">
+      <div class="sec-header">
+        <div>
+          <div class="sec-num" style="color:var(--emerald)">SECTION 04 · ★ PRODUCTION-GRADE COMPLETE CROSS-ARCHITECTURE LEADERBOARD</div>
+          <h2 class="sec-title">§4 · ★ 生产级完全体跨架构实测总榜（MLA / 稀疏 MoE / 64L 大稠密 × 8–36 卡全栈验收）</h2>
+          <p class="sec-sub">汇总最新实测的 3 大架构 Arm C 完全体路由（D11 v2 连续批处理时钟 + 启动探针 + C-N02 跨进程快收敛 RLS + D-N05 + Layerwise）及 34–36 卡 L2 P/D/U 10-Bug 根治战报。</p>
+        </div>
+        <span class="tag em">★ 全架构正收益 · 100% 真机闭环</span>
+      </div>
+
+      <div class="bench-grid-2">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">🏆 三大架构 × 三代算法 P3 突发 P95 对比（完全体全系稳压）</div>
+            <span class="tag em">30B -66.4% · 32B -40.8%</span>
+          </div>
+          <div class="panel-body">
+            <canvas id="bench-prod-3model" height="255" style="width:100%;display:block;border-radius:8px;background:#060910;border:1px solid var(--border-subtle);"></canvas>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">🚀 34–36 卡 L2 DRAM P/D/U 全栈修复实测（空载 CPU 狂降 -99.96% · 纯 L2 100% 命中）</div>
+            <span class="tag cy">4 大模型 34–36×910B3</span>
+          </div>
+          <div class="panel-body" id="bench-prod-pdu" style="overflow-x:auto;"></div>
         </div>
       </div>
     </section>
