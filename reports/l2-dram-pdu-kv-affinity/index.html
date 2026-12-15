@@ -557,7 +557,7 @@
       <span>MindIE-Motor · L2 DRAM 统一 P/D/U 亲和性根治专著</span>
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
-      <a href="https://gitcode.com/aower/MindIE-Motor/tree/fix/l2-dram-pdu-kv-affinity" target="_blank" style="font-size:12px;font-weight:800;color:var(--emerald);text-decoration:none;">GitCode 分支 c33697e0 ↗</a>
+      <a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank" style="font-size:12px;font-weight:800;color:var(--emerald);text-decoration:none;">GitCode PR #9 (7fec035a) ↗</a>
       <button class="ctrl-btn" id="themeToggle" type="button">切换暗色 / 亮色</button>
     </div>
   </div>
@@ -571,7 +571,7 @@
       针对线上 <strong>「HBM 命中 410 块，L2 DRAM 共享池命中却只有 0、1、4」</strong> 的核心故障，本文循导师「废弃临时 <code>index_only</code>、统一注册 P/D/U」的正确架构方向，在 <strong>34~52 张 64GB 昇腾 910B3 真机 + 320~448 GiB 100GbE MemCache 池 + 64 节点 512-DP 真二进制压测</strong>中，完整挖出并根治了从注册缺口、CPU 空转 255 核、Tokio 512 线程死锁到重启永死、幽灵块与在途 offload 误杀在内的 <strong>10 项全链路缺陷</strong>，并逐行对比「阶段一修复 vs 库上主干 vs PR #1796 vs 导师方向」。
     </p>
     <div class="hero-meta">
-      <span>修复分支：<a href="https://gitcode.com/aower/MindIE-Motor/tree/fix/l2-dram-pdu-kv-affinity" target="_blank">aower/MindIE-Motor :: fix/l2-dram-pdu-kv-affinity (c33697e0)</a></span>
+      <span>修复分支：<a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank">aower/MindIE-Motor :: fix/l2-dram-pdu-kv-affinity (7fec035a)</a></span>
       <span>基线：<code>upstream/master (e6e3713c)</code></span>
       <span>实测硬件：<code>179.178.2.3/4/6</code> + <code>179.180.3.2/3</code> (+ 52卡基线 <code>179.180.4.2/4</code>)</span>
       <span>单测：<strong>Rust 216/216 + Python 313/313 = 529/529 PASS</strong></span>
@@ -764,10 +764,10 @@ conductor query response: {
   <div class="sec-kicker">CHAPTER 02 · CODE DIFF &amp; ARCHITECTURAL COMPARISON (CORE FOCUS)</div>
   <h2 class="sec-h">二、🔥 核心重点：阶段一修复代码 vs 库上主干 vs PR #1796 vs 导师思路全景差异拆解</h2>
   <div class="bridge">
-    <strong>为什么这一章最关键？</strong>导师已经给出了正确的大方向（「把 P、D、U 统一视为一致的注册对象，不要沿用 PR #1796 的 <code>index_only</code> 临时方案，让 Decode 既补齐池化事件又能走向未来 Decode HBM 亲和性」）。但我们在真实 52 卡硬件与 64 节点 / 512-DP 压测中发现：<strong>如果只按最小思路把 <code>_KVA_ROLES</code> 加上 <code>ROLE_D</code>，在大集群里会立刻连环引爆 5 颗线上炸弹</strong>！下面我们逐维度、逐文件、逐行代码，把「库上现状 (<code>upstream/master @ e6e3713c</code>)」、「PR #1796 临时方案」、「导师核心思路」以及「我们阶段一提交 <code>c33697e0</code> 额外补齐的全部 10 项修复」彻底摊开讲明。
+    <strong>为什么这一章最关键？</strong>导师已经给出了正确的大方向（「把 P、D、U 统一视为一致的注册对象，不要沿用 PR #1796 的 <code>index_only</code> 临时方案，让 Decode 既补齐池化事件又能走向未来 Decode HBM 亲和性」）。但我们在真实 52 卡硬件与 64 节点 / 512-DP 压测中发现：<strong>如果只按最小思路把 <code>_KVA_ROLES</code> 加上 <code>ROLE_D</code>，在大集群里会立刻连环引爆 5 颗线上炸弹</strong>！下面我们逐维度、逐文件、逐行代码，把「库上现状 (<code>upstream/master @ e6e3713c</code>)」、「PR #1796 临时方案」、「导师核心思路」以及「我们阶段一提交 <code>7fec035a</code> 额外补齐的全部 10 项修复」彻底摊开讲明。
   </div>
 
-  <div class="sub-h">2.1 四方全景对比矩阵（14 个维度一目了然） <span class="sub-tag is-hw">已合入 vs 挂起 PR vs 导师思路 vs 阶段一 c33697e0</span></div>
+  <div class="sub-h">2.1 四方全景对比矩阵（14 个维度一目了然） <span class="sub-tag is-hw">已合入 vs 挂起 PR vs 导师思路 vs 阶段一 7fec035a</span></div>
   <div class="tbl-wrap">
     <table class="data-tbl">
       <thead>
@@ -776,7 +776,7 @@ conductor query response: {
           <th style="width:20%">库上主干<br><code>upstream/master (e6e3713c)</code></th>
           <th style="width:21%">参考 PR #1796<br><code>index_only 临时方案 (Open)</code></th>
           <th style="width:20%">导师初步核心思路<br><code>统一 P/D/U 方向</code></th>
-          <th style="width:24%">阶段一完整修复<br><code>c33697e0 (11文件 +518/-60)</code></th>
+          <th style="width:24%">阶段一完整修复<br><code>7fec035a (11文件 +518/-60)</code></th>
         </tr>
       </thead>
       <tbody>
@@ -991,7 +991,7 @@ conductor query response: {
     </ol>
   </div>
 
-  <div class="sub-h">2.4 阶段一全量改动清单（逐文件精确行号 · Commit <code>c33697e0</code>） <span class="sub-tag is-cpp">6 源码文件 + 5 单测文件 · 529/529 PASS</span></div>
+  <div class="sub-h">2.4 阶段一全量改动清单（逐文件精确行号 · Commit <code>7fec035a</code>） <span class="sub-tag is-cpp">6 源码文件 + 5 单测文件 · 529/529 PASS</span></div>
   <div class="gloss-grid">
     <div class="gloss-card">
       <div class="gloss-term"><span>1. 统一 P/D/U 注册 + 重启自愈 + 命名 + Model 回落</span><span class="gloss-en">conductor_api_client.py</span></div>
@@ -1081,7 +1081,7 @@ conductor query response: {
 
         <div class="ab-pane is-fix">
           <div class="ab-title">
-            <span style="color:var(--emerald)">AFTER · 阶段一统一 P/D/U (c33697e0)</span>
+            <span style="color:var(--emerald)">AFTER · 阶段一统一 P/D/U (7fec035a)</span>
             <span id="fixBadge" class="sub-tag is-hw">100.0% 满链</span>
           </div>
           <div style="font-size:11.6px;color:var(--ink-3);margin-bottom:4px;">60~63 块前缀边链走查（蓝=P节点命中，绿=D节点命中，0 丢弃，100% 贯通）：</div>
@@ -1140,7 +1140,7 @@ conductor query response: {
       </div>
     </div>
 
-    <div class="sub-h">4.1 全部 10 项 Bug 真二进制抓包与真机实证总表 <span class="sub-tag is-hw">Baseline vs Fixed (c33697e0) · 10/10 PASS</span></div>
+    <div class="sub-h">4.1 全部 10 项 Bug 真二进制抓包与真机实证总表 <span class="sub-tag is-hw">Baseline vs Fixed (7fec035a) · 10/10 PASS</span></div>
     
     <div class="tbl-wrap">
       <table class="data-tbl">
@@ -1149,7 +1149,7 @@ conductor query response: {
             <th style="width:14%">Bug 编号</th>
             <th style="width:24%">缺陷根因与触发路径</th>
             <th style="width:27%">Baseline 真实抓包 / 真机实证</th>
-            <th style="width:27%">Fixed (<code>c33697e0</code>) 真实实证</th>
+            <th style="width:27%">Fixed (<code>7fec035a</code>) 真实实证</th>
             <th style="width:8%">结论</th>
           </tr>
         </thead>
@@ -1289,7 +1289,7 @@ conductor query response: {
           <td class="mono">Cold 579.6ms<br>L2 437.1ms / HBM 227.5ms</td>
         </tr>
         <tr>
-          <td><strong>Fixed P/D/U</strong><br><code>c33697e0</code></td>
+          <td><strong>Fixed P/D/U</strong><br><code>7fec035a</code></td>
           <td class="mono">62.7/62.7 (100%)</td>
           <td class="mono c-good"><strong>62.7/62.7 (100.0%)</strong><br>drops=<strong>0</strong></td>
           <td class="mono c-good"><strong>100.0%</strong><br>QPS=7.52 P50=1831.8ms</td>
@@ -1308,7 +1308,7 @@ conductor query response: {
           <td class="mono">Cold 1287.3ms<br>L2 1005.1ms / HBM 178.4ms</td>
         </tr>
         <tr>
-          <td><strong>Fixed P/D/U</strong><br><code>c33697e0</code></td>
+          <td><strong>Fixed P/D/U</strong><br><code>7fec035a</code></td>
           <td class="mono">60.05/60.05 (100%)</td>
           <td class="mono c-good"><strong>60.05/60.05 (100.0%)</strong><br>drops=<strong>0</strong></td>
           <td class="mono c-good"><strong>100.0%</strong><br>QPS=2.68 P50=5747.3ms</td>
@@ -1327,7 +1327,7 @@ conductor query response: {
           <td class="mono">Cold 496.2ms<br>L2 859.0ms / HBM 219.6ms</td>
         </tr>
         <tr>
-          <td><strong>Fixed P/D/U</strong><br><code>c33697e0</code></td>
+          <td><strong>Fixed P/D/U</strong><br><code>7fec035a</code></td>
           <td class="mono">60.05/60.05 (100%)</td>
           <td class="mono c-good"><strong>60.05/60.05 (100.0%)</strong><br>drops=<strong>0</strong></td>
           <td class="mono c-good"><strong>100.0%</strong><br>QPS=1.25 P50=9523.8ms</td>
@@ -1346,7 +1346,7 @@ conductor query response: {
           <td class="mono">Cold 1908.0ms<br>L2 1850.9ms / HBM 181.6ms</td>
         </tr>
         <tr>
-          <td><strong>Fixed P/D/U</strong><br><code>c33697e0</code></td>
+          <td><strong>Fixed P/D/U</strong><br><code>7fec035a</code></td>
           <td class="mono">60/60 (100%)</td>
           <td class="mono c-good"><strong>60/60 (100.0%)</strong><br>drops=<strong>0</strong></td>
           <td class="mono c-good"><strong>100.0%</strong><br>QPS=0.47 P50=5588.9ms</td>
@@ -1442,7 +1442,7 @@ conductor query response: {
       <div class="prov-cell">
         <span class="prov-lbl">软件版本、Commit SHA 与 Rust Release 二进制 MD5</span>
         • <strong>Baseline 代码</strong>：<code>upstream/master @ e6e3713c</code>（未修改主干）<br>
-        • <strong>Fixed 分支</strong>：<a href="https://gitcode.com/aower/MindIE-Motor/tree/fix/l2-dram-pdu-kv-affinity" target="_blank"><code>aower/MindIE-Motor :: fix/l2-dram-pdu-kv-affinity @ c33697e0</code></a><br>
+        • <strong>Fixed 分支</strong>：<a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank"><code>aower/MindIE-Motor :: fix/l2-dram-pdu-kv-affinity @ 7fec035a</code></a><br>
         • <strong><code>kv-conductor-baseline</code> MD5</strong>：<code>a92b68f8e84ed55ad94e3c474a658e30</code><br>
         • <strong><code>kv-conductor-fixed</code> MD5</strong>：<code>14acda68e91d0425ea89e90e659dab27</code><br>
         • <strong>引擎与共享池</strong>：<code>vllm-ascend 0.34.0</code> (CANN 9.3.0) + <code>MemCache 1.5.0</code>（64 GiB/节点，<code>alloc_strategy=random</code>）
