@@ -122,8 +122,43 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
 .chart-canvas { width: 100%; height: 240px; display: block; }
 .tip-float { position: fixed; pointer-events: none; z-index: 999; background: rgba(15,23,42,0.96); color: #f8fafc; border: 1px solid rgba(56,189,248,0.4); padding: 7px 10px; border-radius: 7px; font-size: 11.6px; line-height: 1.5; max-width: 280px; display: none; }
 
+.overview-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+.ov-step { padding: 10px 12px; border-radius: 10px; background: rgba(8,12,20,0.88); border: 1px solid var(--border-subtle); border-top: 2.5px solid var(--cyan); text-decoration: none; color: inherit; transition: border-color 0.16s, transform 0.16s; display: block; }
+.ov-step:hover { border-color: var(--cyan); transform: translateY(-1px); }
+.ov-step.is-bad { border-top-color: var(--crimson); }
+.ov-step.is-good { border-top-color: var(--emerald); }
+.ov-step.is-amber { border-top-color: var(--amber); }
+.ov-step.is-violet { border-top-color: var(--violet); }
+.ov-kicker { font-size: 10px; font-weight: 800; font-family: var(--mono); color: var(--text-muted); }
+.ov-title { font-size: 12.4px; font-weight: 800; color: #f8fafc; margin: 3px 0; }
+.ov-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.48; }
+
+.guide-box {
+  margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
+  border-left: 3px solid var(--cyan); font-size: 11.7px; color: var(--text-secondary);
+  line-height: 1.58; display: flex; flex-direction: column; gap: 3px;
+}
+.guide-box.is-bad { border-left-color: var(--crimson); }
+.guide-box.is-good { border-left-color: var(--emerald); }
+.guide-box.is-amber { border-left-color: var(--amber); }
+.guide-box strong { color: #f8fafc; }
+
+.synth-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 16px; }
+.synth-card { padding: 13px 15px; border-radius: 11px; background: var(--bg-inset); border: 1px solid var(--border-strong); border-left: 3.5px solid var(--emerald); }
+.synth-card.is-cyan { border-left-color: var(--cyan); }
+.synth-card.is-amber { border-left-color: var(--amber); }
+.synth-card.is-violet { border-left-color: var(--violet); }
+.synth-title { font-size: 13.4px; font-weight: 900; color: #fff; margin-bottom: 5px; }
+.synth-body { font-size: 12.2px; color: var(--text-secondary); line-height: 1.62; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.cta-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 9px; font-weight: 800; font-size: 12.8px; text-decoration: none; }
+.cta-btn.primary { background: var(--cyan); color: #06090f; }
+.cta-btn.secondary { background: var(--bg-elevated); color: #f8fafc; border: 1px solid var(--border-strong); }
+.cta-btn:hover { filter: brightness(1.1); }
+
 @media (max-width: 960px) {
-  .solo-grid, .ab-split, .inc-grid, .chart-grid, .metric-ribbon { grid-template-columns: 1fr; }
+  .solo-grid, .ab-split, .inc-grid, .chart-grid, .metric-ribbon, .overview-flow, .synth-grid { grid-template-columns: 1fr; }
   .rack-grid { grid-template-columns: repeat(2, 1fr); }
 }
 </style>
@@ -152,32 +187,63 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
 </header>
 
 <main class="obs-main">
-  <section class="story-hero">
+  <!-- 【总】开篇总览与五步演播导览 -->
+  <section class="story-hero" id="sec-overview">
     <div class="story-top">
       <div>
-        <div class="story-kicker">INTERACTIVE OBSERVATORY · L2 DRAM SHARED-POOL AFFINITY (PR #9 vs BASELINE &amp; PR #1796)</div>
+        <div class="story-kicker">【总】OVERVIEW · INTERACTIVE OBSERVATORY (PR #9 vs BASELINE &amp; PR #1796)</div>
         <h1 class="story-headline" id="heroTitle">正在加载四大模型真机录屏数据...</h1>
         <p class="story-lead">
-          本页专注<strong>动态可视化演播</strong>（完整原理、Rust/ZMQ/状态机图示与逐行代码对比请看 <a href="../l2-dram-pdu-kv-affinity/" style="color:var(--cyan);font-weight:800;">📖 类 PDF 深度白皮书</a>）。顺着页面往下看，先单独看旧方案为何在 0/1/4 块断链，再单独看新方案如何 100% 贯通，再进行双轨同轴倍速回放与 36 卡机柜实时监控。
+          <strong>【总 · 全页看什么】</strong>本页严格按 <strong>「总 — 分 — 总」</strong> 编排全部真机动态证据（如需逐行源码路径、零基础 Rust/ZMQ 图解与 14 维对照请读 <a href="../l2-dram-pdu-kv-affinity/" style="color:var(--cyan);font-weight:800;">📖 类 PDF 深度白皮书</a>）。点击右上角可随时切换 <strong>4 大模型架构（34~36 卡实机）</strong>，页面中<strong>每一个动态面板与图表下方都标明了「🎯 证明什么 · 📊 图表含义 · 👀 怎么看」</strong>。
         </p>
       </div>
       <div class="pill-switch" id="modelSwitch"></div>
     </div>
     <div class="metric-ribbon" id="metricRibbon"></div>
+
+    <div class="overview-flow">
+      <a class="ov-step is-bad" href="#sec-old">
+        <div class="ov-kicker">【分 1】§1 · 复现断链</div>
+        <div class="ov-title">单独看旧方案为何归零</div>
+        <div class="ov-desc">亲眼看 60~63 块前缀如何在第 0/1/4 块撞红 <code>✕</code> 当场截断。</div>
+      </a>
+      <a class="ov-step is-good" href="#sec-new">
+        <div class="ov-kicker">【分 2】§2 · 验证新方案</div>
+        <div class="ov-title">单独看 PR #9 全链贯通</div>
+        <div class="ov-desc">统一 P/D/U 后 D 节点全绿、20/20 满链 100%，解锁 Decode 多轮。</div>
+      </a>
+      <a class="ov-step" href="#sec-dual">
+        <div class="ov-kicker">【分 3】§3 · 真机实录</div>
+        <div class="ov-title">双轨倍速 × 36 卡机柜</div>
+        <div class="ov-desc">0.5×~10× 拖动时间轴，同步看 5 节点 36 张 910B3 真实算力/显存波形。</div>
+      </a>
+      <a class="ov-step is-amber" href="#sec-incidents">
+        <div class="ov-kicker">【分 4】§4 · 故障剧场</div>
+        <div class="ov-title">五大线上故障黑匣子</div>
+        <div class="ov-desc">动图复现 255 核空转、Tokio 512 死锁、重启永死与幽灵块前后对比。</div>
+      </a>
+      <a class="ov-step is-violet" href="#sec-batch">
+        <div class="ov-kicker">【分 5 &amp; 总】§5~§6</div>
+        <div class="ov-title">高并发、512-DP 与总结</div>
+        <div class="ov-desc">批量并发散点、MemCache 60% 落 D 实证、512-DP 压测与全页结论收口。</div>
+      </a>
+    </div>
   </section>
 
   <div class="anchor-toc">
-    <span class="toc-lbl">本页顺着往下看（所有视角全部展开，无需隐藏切换）：</span>
-    <a class="toc-pill" href="#sec-old">§1 单独看旧方案断链</a>
-    <a class="toc-pill" href="#sec-new">§2 单独看新方案贯通</a>
-    <a class="toc-pill" href="#sec-dual">§3 双轨同轴倍速回放 &amp; 36 卡机柜</a>
-    <a class="toc-pill" href="#sec-incidents">§4 五大线上故障动态剧场</a>
-    <a class="toc-pill" href="#sec-batch">§5 批量并发散点 &amp; 512-DP 压测</a>
+    <span class="toc-lbl">总—分—总导航（全部视角默认展开，顺着往下看即可）：</span>
+    <a class="toc-pill" href="#sec-overview">【总】开篇总览</a>
+    <a class="toc-pill" href="#sec-old">【分 1】§1 旧方案断链</a>
+    <a class="toc-pill" href="#sec-new">【分 2】§2 新方案贯通</a>
+    <a class="toc-pill" href="#sec-dual">【分 3】§3 双轨回放 &amp; 36 卡机柜</a>
+    <a class="toc-pill" href="#sec-incidents">【分 4】§4 五大故障黑匣子</a>
+    <a class="toc-pill" href="#sec-batch">【分 5】§5 并发散点 &amp; 512-DP</a>
+    <a class="toc-pill" href="#sec-summary">【总】§6 全页演播总结</a>
   </div>
 
-  <!-- §1 ONLY OLD SCHEME -->
+  <!-- 【分 1】§1 ONLY OLD SCHEME -->
   <section id="sec-old" class="story-section">
-    <div class="sec-num" style="color:var(--crimson)">SECTION 01 · BASELINE (upstream/master &amp; 原 PR #1796 断链视图)</div>
+    <div class="sec-num" style="color:var(--crimson)">PART 01 · BASELINE REPRODUCTION (upstream/master &amp; 原 PR #1796 断链视图)</div>
     <h2 class="sec-title">§1 先单独看旧方案：为什么 60~63 块前缀几乎每次都死在第 0 / 1 / 4 块？</h2>
     <p class="sec-lead">MemCache 随机池把 60% 的 KV 块存进 3 台 Decode 节点（D0/D1/D2）。因为旧主干 <code>_KVA_ROLES</code> 漏注 Decode，只要从第 0 块往后走查撞到任意一块在 D 节点（红格 <code>✕</code>），<code>no_target_worker</code> 导致链条当场截断，后面灰格全部不可达。</p>
     <div class="solo-grid">
@@ -191,6 +257,11 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
         <div class="meter-row"><span class="meter-lbl">L2 本地 CPU</span><div class="meter-track"><div id="s1LcpuBar" class="meter-fill" style="background:#F59E0B"></div></div><span id="s1LcpuVal" class="meter-val">-</span></div>
         <div class="meter-row"><span class="meter-lbl">L2 全局共享池</span><div class="meter-track"><div id="s1GcpuBar" class="meter-fill" style="background:#F43F5E"></div></div><span id="s1GcpuVal" class="meter-val">-</span></div>
         <div class="meter-row"><span class="meter-lbl">Decode 多轮</span><div class="meter-track"><div id="s1DturnBar" class="meter-fill" style="background:#F43F5E"></div></div><span id="s1DturnVal" class="meter-val">-</span></div>
+        <div class="guide-box is-bad">
+          <div><strong>🎯 证明什么</strong>：在真机数据上 1:1 复现「L1 HBM 100% 满命中，但 L2 共享池只有 0/1/4 块」的断链现场。</div>
+          <div><strong>📊 图表含义</strong>：上方 60+ 个小方块代表一条 8K Prompt 的连续 KV 块（蓝=落在 P 节点命中，红 <code>✕</code>=落在未注册的 D 节点丢弃，灰=断链后不可达）；下方 4 条进度条为真实 <code>/query</code> 命中率。</div>
+          <div><strong>👀 怎么看</strong>：看最上面蓝色 <code>L1 HBM 命中</code> 拉满 100%，紧接着下方红色 <code>L2 全局共享池</code> 却在遇到第一颗红 <code>✕</code> 后瞬间截死在 0~6 块，且 <code>Decode 多轮</code> 永远 0%。</div>
+        </div>
       </div>
       <div class="panel is-bad">
         <div class="panel-hdr">
@@ -198,13 +269,18 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
           <span id="s1AvgTag" class="tag-bad">-</span>
         </div>
         <canvas id="oldBarCanvas" class="chart-canvas" style="height:210px;"></canvas>
+        <div class="guide-box is-bad">
+          <div><strong>🎯 证明什么</strong>：证明断链不是偶发抖动，而是所有 20 条独立 8K Prompt 全部受几何分布 <code>E[L] = p/(1-p)</code> 支配而惨败。</div>
+          <div><strong>📊 图表含义</strong>：横轴为第 <code>#0 ~ #19</code> 条独立 Prompt，纵轴为全局 L2 连续命中块数（满值 60~63 块）；青色高亮柱为当前正在播放的那一条，鼠标悬停可看精确三层命中数。</div>
+          <div><strong>👀 怎么看</strong>：整张图 20 根红柱全部死贴在底部 <code>0 ~ 6 块</code>（均值仅 0.9%~3.8%），上方大片空白就是被 <code>no_target_worker</code> 白白浪费掉的共享池缓存。</div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- §2 ONLY NEW SCHEME -->
+  <!-- 【分 2】§2 ONLY NEW SCHEME -->
   <section id="sec-new" class="story-section">
-    <div class="sec-num" style="color:var(--emerald)">SECTION 02 · PR #9 UNIFIED P/D/U (全链贯通视图)</div>
+    <div class="sec-num" style="color:var(--emerald)">PART 02 · PR #9 UNIFIED P/D/U (全链贯通视图)</div>
     <h2 class="sec-title">§2 再单独看新方案（PR #9）：P/D/U 统一注册如何让全部 60~63 块与 Decode 多轮 100% 贯通？</h2>
     <p class="sec-lead">将 <code>_KVA_ROLES</code> 统一为 <code>{P, D, U}</code> 并同步根治 Bug #3~#10 后，D0/D1/D2 节点全部入索引（绿格），共享池全局链 0 丢弃 100% 贯通，Decode 多轮新生成的 assistant 块也实时被捕获（90.6%~93.8%）。</p>
     <div class="solo-grid">
@@ -218,6 +294,11 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
         <div class="meter-row"><span class="meter-lbl">L2 本地 CPU</span><div class="meter-track"><div id="s2LcpuBar" class="meter-fill" style="background:#F59E0B"></div></div><span id="s2LcpuVal" class="meter-val">-</span></div>
         <div class="meter-row"><span class="meter-lbl">L2 全局共享池</span><div class="meter-track"><div id="s2GcpuBar" class="meter-fill" style="background:#10B981"></div></div><span id="s2GcpuVal" class="meter-val">-</span></div>
         <div class="meter-row"><span class="meter-lbl">Decode 多轮</span><div class="meter-track"><div id="s2DturnBar" class="meter-fill" style="background:#10B981"></div></div><span id="s2DturnVal" class="meter-val">-</span></div>
+        <div class="guide-box is-good">
+          <div><strong>🎯 证明什么</strong>：证明把 Decode 统一纳入完整 P/D/U 注册后，不但全局 L2 恢复 100%，还顺带打通了原 PR #1796（<code>index_only</code>）拿不到的 Decode 多轮 offload。</div>
+          <div><strong>📊 图表含义</strong>：与 §1 同一条 Prompt、同一份物理落盘分布；现在落在 D0/D1/D2 的块全部从红 <code>✕</code> 变为亮绿方格，进度条实时展示修复后 4 项指标。</div>
+          <div><strong>👀 怎么看</strong>：上方全部 60~63 格蓝绿无缝接力、0 颗红叉 0 颗灰格；下方 <code>L2 全局共享池</code> 顶满 <strong>100%</strong>，<code>Decode 多轮</code> 从 0% 跃升至 <strong>90.6%~93.8%</strong>。</div>
+        </div>
       </div>
       <div class="panel is-good">
         <div class="panel-hdr">
@@ -225,13 +306,18 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
           <span id="s2AvgTag" class="tag-good">100.0%</span>
         </div>
         <canvas id="newBarCanvas" class="chart-canvas" style="height:210px;"></canvas>
+        <div class="guide-box is-good">
+          <div><strong>🎯 证明什么</strong>：证明 PR #9 在全部 20 条独立 8K 长 Prompt 上 100% 稳定满链，且切换顶部任意 4 个模型均如此。</div>
+          <div><strong>📊 图表含义</strong>：横轴为第 <code>#0 ~ #19</code> 条 Prompt，纵轴为全局 L2 命中块数；与 §1 右图坐标完全对齐，方便直接对照高度差。</div>
+          <div><strong>👀 怎么看</strong>：20 根绿柱全部齐刷刷顶在 <code>60~63 块</code> 的天花板（均值 <strong>100.0%</strong>），对比 §1 贴地红柱胜负一目了然。</div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- §3 DUAL REPLAY + 36-NPU RACK HEATMAP -->
+  <!-- 【分 3】§3 DUAL REPLAY + 36-NPU RACK HEATMAP -->
   <section id="sec-dual" class="story-section">
-    <div class="sec-num" style="color:var(--cyan)">SECTION 03 · SYNCHRONIZED PLAYBACK &amp; 36-NPU PHYSICAL RACK MONITOR</div>
+    <div class="sec-num" style="color:var(--cyan)">PART 03 · SYNCHRONIZED PLAYBACK &amp; 36-NPU PHYSICAL RACK MONITOR</div>
     <h2 class="sec-title">§3 双轨同轴倍速回放（0.5× ~ 10×）× 5 节点 36 卡昇腾 910B3 机柜实时热力监控</h2>
     <p class="sec-lead">拖动下方时间轴或调整播放速度，上方 §1 / §2 与本节 36 卡物理机柜及 500ms 算力/显存示波器全页同步联动。</p>
 
@@ -261,73 +347,153 @@ code { font-family: var(--mono); font-size: 0.88em; background: rgba(56,189,248,
         <span id="rackStats" class="tag-cyan">-</span>
       </div>
       <div id="rackGrid" class="rack-grid"></div>
+      <div class="guide-box">
+        <div><strong>🎯 证明什么</strong>：证明本实验全程跑在 5 台物理机、34~36 张真实昇腾 910B3 满载集群上（非模拟脚本），每一帧均由 <code>npu-smi</code> 每 500ms 实采归档。</div>
+        <div><strong>📊 图表含义</strong>：5 列对应 5 台物理机真实 IP（左 2 台 Prefill <code>P0/P1</code>，右 3 台 Decode <code>D0/D1/D2</code>），每格 <code>C0..C7</code> 代表一张物理 NPU 的实时 AICore 利用率（绿=&lt;20%，青=20%~69%，红=≥70% 高算力爆发）；悬停看单卡 HBM% 与功耗。</div>
+        <div><strong>👀 怎么看</strong>：拖动上方进度条或开 2×~5× 倍速，观察左右机柜刀片随 Prompt 推演实时亮红/降载，核对右上角实时总功耗（千瓦级真实算力负载）。</div>
+      </div>
     </div>
 
     <div class="panel">
       <div class="panel-hdr">
         <span>同轴 500ms 全集群算力（AICore%）与显存（HBM%）波形示波器</span>
-        <span class="tag-cyan">实时红线追踪当前播放帧</span>
+        <span class="tag-cyan">实时黄线追踪当前播放帧</span>
       </div>
       <canvas id="waveCanvas" class="chart-canvas" style="height:210px;"></canvas>
+      <div class="guide-box">
+        <div><strong>🎯 证明什么</strong>：展示整段实测窗口内全集群算力爆发波峰与稳态 HBM 显存水位，验证推理负载与 KV Cache 驻留的真实连续性。</div>
+        <div><strong>📊 图表含义</strong>：横轴为 500ms 采样时间帧，纵轴为利用率（0%~100%）；红实线=全集群峰值单卡 AICore%、青实线=全集群平均 AICore%、绿虚线=全集群平均 HBM 显存占用%、竖黄线=当前播放位置。</div>
+        <div><strong>👀 怎么看</strong>：看绿虚线持续稳在模型权重 + KV Cache 的高显存水位，红实线随每次 Prefill / 并发波次脉冲冲高至 80%~98%，黄线与上方机柜卡片逐帧严格同步。</div>
+      </div>
     </div>
   </section>
 
-  <!-- §4 FIVE INCIDENTS ANIMATED THEATER -->
+  <!-- 【分 4】§4 FIVE INCIDENTS ANIMATED THEATER -->
   <section id="sec-incidents" class="story-section">
-    <div class="sec-num" style="color:var(--amber)">SECTION 04 · 5 FAILURE SCENARIOS ANIMATED BLACK-BOX</div>
+    <div class="sec-num" style="color:var(--amber)">PART 04 · 5 FAILURE SCENARIOS ANIMATED BLACK-BOX</div>
     <h2 class="sec-title">§4 五大线上故障动态复现黑匣子（全部展开、实时循环演播）</h2>
-    <p class="sec-lead">直观演示本次排查与 512-DP 大集群压测中捕获的 5 大代表性线上故障与修复对比，每个数值均来自真机/真二进制归档。</p>
+    <p class="sec-lead">将白皮书第 1~3 章拆解出的 5 组典型故障全部浓缩为动态实证卡片——每张卡片下方都标注了证明目标与读图重点。</p>
     <div class="inc-grid">
       <div class="inc-card">
         <div class="panel-hdr"><span>故障 1 · 跨机本地走查断链（Bug #2）</span><span class="tag-bad">global_hit=False → 0.96%</span></div>
         <canvas id="inc1Canvas" class="inc-canvas"></canvas>
-        <div class="inc-desc">随机分配下本机仅占 20%，不开启 <code>global_hit=True</code> 时连续走查在第 1 块即截断（36 卡均值 0.60 块）。</div>
+        <div class="guide-box is-bad">
+          <div><strong>🎯 证明什么</strong>：证明即使所有节点都注册，只要不开启 <code>global_hit=True</code>，跨机随机共享池依然会断链归零。</div>
+          <div><strong>📊 图表含义</strong>：上方 10 格为连续前缀块 <code>B0..B9</code> 及其真实所在机器，上方游标模拟 <code>LowerTierIndexer</code> 仅查本机 P0 的扫描路径。</div>
+          <div><strong>👀 怎么看</strong>：游标在 <code>B0(P0)</code> 命中后，遇到 <code>B1(D1)</code> 立刻变红停住，导致 <code>B2..B9</code> 全灰（36 卡实测仅 0.60 块）。</div>
+        </div>
       </div>
       <div class="inc-card">
         <div class="panel-hdr"><span>故障 2 · PD 池漏注 Decode 节点（Bug #1A）</span><span class="tag-bad">no_target_worker → 1.12%</span></div>
         <canvas id="inc2Canvas" class="inc-canvas"></canvas>
-        <div class="inc-desc">60% 位于 D0/D1/D2 的 KV 块被 <code>MatchMode::IpOnly</code> 丢弃，36 卡全局均值仅 0.70 块；PR #9 恢复至 100.0%。</div>
+        <div class="guide-box is-bad">
+          <div><strong>🎯 证明什么</strong>：直观对比 P 节点与 D 节点的共享池事件命运——为什么开着 <code>global_hit=True</code> 依然只剩 1.12%。</div>
+          <div><strong>📊 图表含义</strong>：上轨绿点代表来自 P 节点（40%）的事件正常入树；下轨红点代表来自 D 节点（60%）的事件在半路撞墙丢失。</div>
+          <div><strong>👀 怎么看</strong>：盯住下轨红点反复撞死在 <code>✕ no_target_worker</code>，这正是 3 台 Decode 节点事件全部被静默丢弃的根因。</div>
+        </div>
       </div>
       <div class="inc-card">
         <div class="panel-hdr"><span>故障 3 · 原 PR #1796 <code>index_only</code> 丢失多轮（Bug #1B）</span><span class="tag-bad">0/32 → 32/32 (100%)</span></div>
         <canvas id="inc3Canvas" class="inc-canvas"></canvas>
-        <div class="inc-desc"><code>index_only</code> 跳过 Decode ZMQ 订阅，多轮对话 Decode 新生成块永远 0% 命中；统一 P/D/U 达 91%~100%。</div>
+        <div class="guide-box is-amber">
+          <div><strong>🎯 证明什么</strong>：证明为什么不能采用原 PR #1796 的 <code>index_only</code>，而必须改为统一 P/D/U 完整订阅。</div>
+          <div><strong>📊 图表含义</strong>：上槽为原 PR #1796（不订阅 D 的 ZMQ，进度条死在 0%），下槽为 PR #9 统一 P/D/U（绿条实时填满）。</div>
+          <div><strong>👀 怎么看</strong>：直接比上下两条进度槽——原方案多轮对话 Decode 新块永远 <code>0/32</code>，PR #9 在 34~36 卡实机达 91%~94%、512-DP 达 <code>32/32 (100%)</code>。</div>
+        </div>
       </div>
       <div class="inc-card">
         <div class="panel-hdr"><span>故障 4 · DONTWAIT 255 核 + Tokio 512 死锁（Bug #4/#9/#10）</span><span class="tag-bad">255.3核 → 0.07核</span></div>
         <canvas id="inc4Canvas" class="inc-canvas"></canvas>
-        <div class="inc-desc">512-DP 下旧版烧穿 255.3/256 核、触发 Tokio 512 死锁并飙出 1,793 线程；PR #9 降至 0.07 核、780 线程、515/515 全通。</div>
+        <div class="guide-box is-bad">
+          <div><strong>🎯 证明什么</strong>：证明「直接给 Decode 加完整订阅」之前必须先根治 Rust 底层 3 项大集群并发缺陷，否则 512-DP 当场烧核死锁。</div>
+          <div><strong>📊 图表含义</strong>：上槽闪烁满格红条代表旧代码在 512-DP 下的资源过载，下槽极短绿条代表 PR #9 修复后的空载水位。</div>
+          <div><strong>👀 怎么看</strong>：对比三组硬数字：CPU <code>255.3 核 → 0.07 核（-3,400×）</code>、线程 <code>1,793 → 780（-1,013）</code>、连通度 <code>512/515 死锁 → 515/515 全通</code>。</div>
+        </div>
       </div>
       <div class="inc-card full">
         <div class="panel-hdr"><span>故障 5 · Conductor 重启池永死（Bug #6）+ HBM 淘汰误杀（Bug #8C）+ 多 DP 幽灵块（Bug #8B）</span><span class="tag-good">全部真二进制实证 PASS</span></div>
         <canvas id="inc5Canvas" class="inc-canvas" style="height:142px;"></canvas>
-        <div class="inc-desc">PR #9 同时根治三大隐蔽状态机与高可用缺陷：重启 5 秒自动重注册 <code>memcache-pool</code>；严格隔离 HBM 淘汰与在途 L2 offload；消除多 DP 重 offload 淘汰后的 DP 0 幽灵块。</div>
+        <div class="guide-box is-good">
+          <div><strong>🎯 证明什么</strong>：证明 PR #9 不仅修通了正向查询，还把「控制面重启自愈」与「高频淘汰并发一致性」两大隐蔽深坑一并封死。</div>
+          <div><strong>📊 图表含义</strong>：3 张高亮轮巡卡分别展示 Bug #6、Bug #8C、Bug #8B 的真二进制抓包前后对照（红字 <code>✕</code>=旧代码实测故障，绿字 <code>✓</code>=PR #9 实测结果）。</div>
+          <div><strong>👀 怎么看</strong>：逐卡核对红绿转换——重启后 5s 自动补注 <code>memcache-pool</code>；HBM 淘汰后 <code>npu_end=0</code> 且在途 L2=1 存活；多 DP 淘汰后 DP0/DP1 全部清零 <code>cpu_end=0</code>。</div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- §5 BATCH WAVE SCATTER & 512-DP SCALE -->
+  <!-- 【分 5】§5 BATCH WAVE SCATTER & 512-DP SCALE -->
   <section id="sec-batch" class="story-section">
-    <div class="sec-num" style="color:var(--violet)">SECTION 05 · CONCURRENT BATCH WAVE &amp; 512-DP SCALE TELEMETRY</div>
+    <div class="sec-num" style="color:var(--violet)">PART 05 · CONCURRENT BATCH WAVE &amp; 512-DP SCALE TELEMETRY</div>
     <h2 class="sec-title">§5 大批量并发波次散点示波器 × 5 节点 MemCache 内存分布 × 512-DP 扩展看板</h2>
-    <p class="sec-lead">悬停任意散点可查看该请求的真实目标节点 IP、角色、耗时与全局 L2 命中块数。</p>
+    <p class="sec-lead">本节把单条串行测试推向「全卡高并发波次」与「64 节点 512-DP 极限规模」——悬停任意散点或柱子可查看真实节点 IP 与毫秒数。</p>
     <div class="chart-grid">
       <div class="panel">
         <div class="panel-hdr"><span>批量并发请求延迟散点（32~64 并发 × 全卡齐发）</span><span id="bwTag" class="tag-good">-</span></div>
         <canvas id="scatterCanvas" class="chart-canvas"></canvas>
+        <div class="guide-box is-good">
+          <div><strong>🎯 证明什么</strong>：证明在 32~64 路高并发同时压向全集群的真实线上波次下，PR #9 依然 100% 满命中，且对算力密集大模型（如 Qwen3-32B）显著压低端到端延迟。</div>
+          <div><strong>📊 图表含义</strong>：横轴为并发波次内的请求序号，纵轴为单请求端到端延迟（ms，越低越好）；<strong>红点 = 旧基线 Baseline</strong>，<strong>绿点 = PR #9 修复后</strong>（悬停看目标节点与 L2 命中块数）。</div>
+          <div><strong>👀 怎么看</strong>：切到顶部 <code>Qwen3-32B</code> 最明显——绿点整体下沉在红点下方（P50 从 <code>7,056ms</code> 降至 <code>5,589ms</code>，-20.8%），且任意悬停绿点均显示全局 L2 <code>100%</code>，红点几乎全在 0~4 块！</div>
+        </div>
       </div>
       <div class="panel">
         <div class="panel-hdr"><span>5 节点 320 GiB MemCache 实际 DRAM 占用（60% 在 D 节点）</span><span class="tag-cyan">实机 /capacity</span></div>
         <canvas id="segCanvas" class="chart-canvas"></canvas>
+        <div class="guide-box">
+          <div><strong>🎯 证明什么</strong>：用 MemCache 自身汇报的 <code>/capacity</code> 实测容量，铁证「3 台 Decode 节点实际存了全池 60% 的 KV 缓存」这一物理事实。</div>
+          <div><strong>📊 图表含义</strong>：横轴为 5 台物理机（左 2 柱为 Prefill <code>P0/P1</code>，右 3 柱为 Decode <code>D0/D1/D2</code>），纵轴为各节点已占 DRAM 大小（GiB）。</div>
+          <div><strong>👀 怎么看</strong>：5 根紫柱高度基本齐平，说明 <code>alloc_strategy=random</code> 均匀打散；把右 3 根加起来正好占总容量的 60%，直接解释了旧代码丢弃 D 节点必然导致 0/1/4 断链。</div>
+        </div>
       </div>
       <div class="panel">
-        <div class="panel-hdr"><span>64→512 DP 空载 CPU 核数对比（降幅 3,400×）</span><span class="tag-good">255.3 → 0.07 核</span></div>
+        <div class="panel-hdr"><span>64→512 DP 空载 CPU 核数对比（Bug #4 · 降幅 3,400×）</span><span class="tag-good">255.3 → 0.07 核</span></div>
         <canvas id="scaleCpuCanvas" class="chart-canvas"></canvas>
+        <div class="guide-box is-good">
+          <div><strong>🎯 证明什么</strong>：证明 PR #9 修复 <code>DONTWAIT</code> 后，哪怕集群扩到 64 节点 512-DP 全量开启 P+D 订阅，<code>kv-conductor</code> 空载 CPU 也几乎为零。</div>
+          <div><strong>📊 图表含义</strong>：横轴为 4 档集群规模（64 / 128 / 256 / 512 DP），纵轴为空载消耗 CPU 核数（越低越好）；红柱=Baseline / 原 PR #1796，绿柱=PR #9。</div>
+          <div><strong>👀 怎么看</strong>：红柱随规模阶梯暴涨到 <code>255.3 核</code>（烧满整机 256 核），而旁边绿柱在所有规模下都压在 <code>0.01~0.07 核</code> 贴地几乎不可见（降幅 3,400×）。</div>
+        </div>
       </div>
       <div class="panel">
         <div class="panel-hdr"><span>64 节点 512-DP 下 200 并发 16K /query 延迟（P99 -67.1%）</span><span class="tag-good">562 → 185 ms</span></div>
         <canvas id="scaleLatCanvas" class="chart-canvas"></canvas>
+        <div class="guide-box is-good">
+          <div><strong>🎯 证明什么</strong>：打消「全量注册 Decode 会不会让 <code>/query</code> 变慢」的顾虑——由于消除了 CPU 空转抢占与 Tokio 池拥堵，512-DP 查询反而快了 3 倍！</div>
+          <div><strong>📊 图表含义</strong>：横轴为 200 并发 16K 查询的 4 项延迟分位（P50 / P95 / P99 / Max），纵轴为毫秒（越低越好）；黄柱=Baseline(仅256DP缺D)，红柱=原 PR #1796(512DP未修#4/#9)，绿柱=PR #9(512DP全通)。</div>
+          <div><strong>👀 怎么看</strong>：盯住 P99 这一组——红柱高达 <code>562.4ms</code>，绿柱仅 <code>184.8ms</code>（<strong>直降 67.1%</strong>），在功能覆盖翻倍的同时实现延迟全面领先。</div>
+        </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 【总】§6 全页演播核心结论总结 -->
+  <section id="sec-summary" class="story-section" style="border-color:rgba(16,185,129,0.45);background:linear-gradient(180deg, rgba(16,185,129,0.08), rgba(17,24,39,0.96));">
+    <div class="sec-num" style="color:var(--emerald)">【总】SYNTHESIS · EXECUTIVE CONCLUSIONS</div>
+    <h2 class="sec-title">§6 全页演播收口总结：四条经 34~52 卡真机与 512-DP 压测锁死的工程结论</h2>
+    <p class="sec-lead">回顾 §1 → §5 全部实时动画、36 卡物理机柜遥测与 512-DP 压测图表，本次专项工作已形成完整闭环：</p>
+    <div class="synth-grid">
+      <div class="synth-card">
+        <div class="synth-title">1. 真机 1:1 复现成立（§1 + §5 MemCache 容量实证）</div>
+        <div class="synth-body">3 台 Decode 节点承载了共享池 <strong>60%</strong> 的真实 KV 块；旧主干因 <code>_KVA_ROLES</code> 漏注 <code>ROLE_D</code>，在 52 卡与 36 卡真机稳定复现 <strong>HBM 100% 但 L2 仅 0.9%~3.8%（0/1/4 块）</strong> 的几何首断。</div>
+      </div>
+      <div class="synth-card is-cyan">
+        <div class="synth-title">2. 统一 P/D/U 全面优于原 PR #1796 <code>index_only</code>（§2 + §4 故障 3）</div>
+        <div class="synth-body">零新增临时协议字段，4 大模型全局 L2 全部拉满至 <strong>100.00%</strong>，且 Decode 多轮对话 offload 从原 PR #1796 的 <strong>0%</strong> 跃升至 <strong>90.6%~93.8%</strong>（512-DP 达 <strong>100%</strong>），并同步支撑未来 Decode HBM 亲和性。</div>
+      </div>
+      <div class="synth-card is-amber">
+        <div class="synth-title">3. 8 项深层大集群与状态机 Bug 一并排爆（§4 故障 4/5 + §5 压测）</div>
+        <div class="synth-body">512-DP 空载 CPU 从 <strong>255.3 核 → 0.07 核 (-3,400×)</strong>、线程 <strong>1,793 → 780 (-1,013)</strong>、根治 Tokio 512 死锁（<code>515/515</code> 全通）、P99 查询降 <strong>67.1%</strong>，且重启自愈与淘汰状态机幽灵块全部真二进制 PASS。</div>
+      </div>
+      <div class="synth-card is-violet">
+        <div class="synth-title">4. 代码与原始数据 100% 可复查（PR #9 · 529/529 单测 PASS）</div>
+        <div class="synth-body">全部改动已整理为干净单 Commit PR #9（<code>7fec035a</code>，11 文件 <code>+518/-60</code>），17 份真机与压测原始 JSON 全量归档在白皮书末尾，并额外定位了 <code>vllm-ascend 0.34.0</code> 的 <code>use_layerwise</code> 跨栈 Bug #11。</div>
+      </div>
+    </div>
+    <div class="cta-row">
+      <a class="cta-btn primary" href="../l2-dram-pdu-kv-affinity/">📖 返回类 PDF 深度白皮书（源码行号 + Rust/ZMQ 图解 + 14 维对照）</a>
+      <a class="cta-btn secondary" href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank">🔗 查看 GitCode PR #9 (7fec035a) ↗</a>
+      <a class="cta-btn secondary" href="../../">← 返回全部专题门户</a>
     </div>
   </section>
 </main>
@@ -555,6 +721,11 @@ function drawBottomCharts() {
     const yMax = Math.ceil(Math.max(...bS.map(x=>x.lat), ...fS.map(x=>x.lat), 500) / 500) * 500;
     const xMax = Math.max(bS.length, fS.length, 1);
     document.getElementById('bwTag').textContent = `Fixed QPS=${m.fix.bw.qps} · P50=${m.fix.bw.p50}ms · L2=100%`;
+    ctx.font = '700 10.5px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(pad.l + 5, 11, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e2e8f0'; ctx.fillText('Baseline (L2≈0~3%)', pad.l + 14, 15);
+    ctx.fillStyle = '#10b981'; ctx.beginPath(); ctx.arc(pad.l + 150, 11, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e2e8f0'; ctx.fillText('PR #9 Fixed (L2=100%)', pad.l + 159, 15);
     for (let i = 0; i <= 4; i++) {
       const v = (yMax/4)*i, y = pad.t + ph - (v/yMax)*ph;
       ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
