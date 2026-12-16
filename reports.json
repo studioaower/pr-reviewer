@@ -3,7 +3,7 @@
     "id": "pr1622-scheme2-summary",
     "repo": "Ascend/MindIE-Motor (PR #1622+#1847) + Ascend/memcache",
     "pr_number": "PR #1622 · 执行总结页",
-    "badge_text": "📋 【执行总结页 · L1→L4 架构图谱】9 幅矢量原理/压测图 · 左红右绿分层镜像对照 · 双仓 4 PR · 全量实测",
+    "badge_text": "📋 【执行总结页 · L1→L4 架构图谱】3,000 字真实组件全景导读 · 9 幅矢量原理/压测图 · 左红右绿分层镜像对照 · 双仓 4 PR",
     "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
     "title": "PR #1622 方案二全栈分层总结：L1 → L4 原方案 Bug 拆解、双仓 4 PR 自治改造与全量真机实测",
     "date": "2026-12-16",
@@ -16,13 +16,17 @@
     "duration_min": 145.0,
     "requests_total": 1240,
     "hbm_tb": 1.9,
-    "scale_summary": "按 L1 控制面 → L2 路由同步 → L3 存储排空 → L4 硬件插件四层镜像拆解，配 9 幅矢量图与 13 页精装 A4 PDF",
-    "summary": "作为 PR #1622+#1847 vs 方案二专题的顶层执行总结入口页：严格按 L1 → L4 四个架构层级左右镜像对比原方案 13 代码 Bug + 4 架构硬伤与双仓 4 PR（40 文件 +4217/-527）自治改造，内置 9 幅定制矢量原理/压测图、Stage 2 16卡在线、Stage 1 五大模型 192G、D-N03 三水位自适应与 64/128-Pod & 100K 压测完整账本及默认折叠零注释生产配置。",
+    "scale_summary": "首屏 3,000 字全真实组件因果导读（一键复制）+ L1→L4 四层镜像拆解 + 9 幅矢量图 + 16 页精装 A4 PDF",
+    "summary": "作为 PR #1622+#1847 vs 方案二专题的顶层执行总结入口页：开篇内置 3,000 字纯真实业务组件（零比喻、5 段完整因果链、支持一键复制）全景导读，随后严格按 L1 → L4 四个架构层级左右镜像对比原方案 13 代码 Bug + 4 架构硬伤与双仓 4 PR（40 文件 +4217/-527）自治改造，配有 9 幅定制矢量原理/压测图、Stage 2 16卡在线、Stage 1 五大模型 192G、D-N03 三水位自适应与 64/128-Pod & 100K 压测完整账本及默认折叠零注释生产配置。",
     "report_path": "./reports/pr1622-scheme2-summary/",
     "pdf_path": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf",
     "remediation_anchor": "./reports/pr1622-scheme2-summary/#sec-layers",
     "data_anchor": "./reports/pr1622-scheme2-summary/#sec-bench",
     "quick_links": [
+      {
+        "label": "★ 3,000 字全景导读",
+        "href": "./reports/pr1622-scheme2-summary/#sec-narrative"
+      },
       {
         "label": "全景图 L1→L4",
         "href": "./reports/pr1622-scheme2-summary/#sec-panorama"
@@ -36,11 +40,7 @@
         "href": "./reports/pr1622-scheme2-summary/#sec-bench"
       },
       {
-        "label": "4-PR 交付与专题导航",
-        "href": "./reports/pr1622-scheme2-summary/#sec-patches"
-      },
-      {
-        "label": "📄 13 页总结 PDF",
+        "label": "📄 16 页总结 PDF",
         "href": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf"
       }
     ],

@@ -64,12 +64,12 @@
       "pages": [
         {
           "kind": "summary",
-          "label": "📋 【执行总结页 · 首读入口】L1 → L4 全栈分层总结图谱（9 幅矢量图 · 原方案 Bug ↔ 4 PR 优化 · 全量实测）",
+          "label": "📋 【执行总结页 · 首读入口】L1 → L4 全栈分层总结图谱（3,000 字真实组件全景导读 · 9 幅矢量图 · 原方案 Bug ↔ 4 PR 优化 · 全量实测）",
           "href": "./reports/pr1622-scheme2-summary/"
         },
         {
           "kind": "pdf",
-          "label": "📄 执行总结 13 页 A4 PDF (7.0 MB)",
+          "label": "📄 执行总结 16 页 A4 PDF (7.8 MB)",
           "href": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf"
         },
         {

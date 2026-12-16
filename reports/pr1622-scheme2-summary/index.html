@@ -164,6 +164,56 @@ code {
   padding: 6px 9px; border-radius: 8px; transition: all 0.14s;
 }
 .rail-list a:hover { background: #F1F5F9; color: var(--ink); }
+.rail-list a.is-active { background: #EFF6FF; color: var(--l1); box-shadow: inset 3px 0 0 var(--l1); }
+
+/* 3,000-Word Real-Component Executive Narrative Module */
+.narr-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
+  border: 1.4px solid #CBD5E1; border-top: 4px solid var(--l1);
+  border-radius: 16px; padding: 24px 28px;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.055);
+}
+.narr-top {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+  padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line);
+}
+.narr-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.narr-pill {
+  font-family: var(--mono); font-size: 10.8px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+  background: var(--l1-bg); color: var(--l1); border: 1px solid var(--l1-bd);
+}
+.narr-pill.is-green { background: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-bd); }
+.narr-copy-btn {
+  appearance: none; cursor: pointer; font-family: var(--sans); font-size: 12px; font-weight: 800;
+  padding: 7px 14px; border-radius: 9px; border: 1.2px solid var(--l1);
+  background: var(--l1); color: #FFFFFF; transition: all 0.14s; white-space: nowrap;
+}
+.narr-copy-btn:hover { background: #1D4ED8; transform: translateY(-1px); }
+.narr-body { display: flex; flex-direction: column; gap: 16px; }
+.narr-part {
+  padding: 14px 18px; border-radius: 12px; background: #FFFFFF;
+  border: 1px solid var(--line); border-left: 3.5px solid #94A3B8;
+}
+.narr-part.p-prob { border-left-color: var(--l1); }
+.narr-part.p-bug { border-left-color: var(--rose); background: #FFFDFD; }
+.narr-part.p-fix { border-left-color: var(--emerald); background: #FCFFFE; }
+.narr-part.p-data { border-left-color: var(--l2); }
+.narr-part.p-end { border-left-color: var(--l4); background: #FFFEFA; }
+.narr-h3 {
+  margin: 0 0 8px; font-size: 14.8px; font-weight: 900; color: var(--ink);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.narr-p { margin: 0 0 9px; font-size: 13.8px; line-height: 1.86; color: #1E293B; }
+.narr-p:last-child { margin-bottom: 0; }
+.narr-ul { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.82; color: #1E293B; }
+.narr-ul li strong { color: var(--ink); }
+@media print {
+  .narr-copy-btn { display: none !important; }
+  .narr-card { break-before: page; box-shadow: none; padding: 14px 16px; }
+  .narr-head { break-after: avoid; }
+  .narr-part { break-inside: avoid; padding: 10px 12px; }
+  .narr-p, .narr-ul { font-size: 10.3px; line-height: 1.58; }
+}
 .r-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .rail-sep { height: 1px; background: var(--line); margin: 10px 0; }
 .rail-mini { font-size: 11px; color: var(--ink-3); line-height: 1.55; }
@@ -430,7 +480,8 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
   table.atlas-tbl th, table.atlas-tbl td { white-space: normal !important; word-break: break-word; padding: 5px 6px !important; }
   .fig-box, .tbl-box, .why-box, .pr-card, .bonus-card { break-inside: avoid; }
   .layer-block { break-inside: auto; }
-  .lb-hdr { break-after: avoid; }
+  .lb-hdr, .sec-eyebrow, .sec-h2 { break-after: avoid; }
+  #sec-panorama { break-before: page; }
 }
 @media screen and (max-width: 1060px) {
   .layout { grid-template-columns: 1fr; }
@@ -454,6 +505,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
       <span>PR #1622 + #1847 vs 方案二 · 分层总结总览</span>
     </div>
     <nav class="tb-nav">
+      <a href="#sec-narrative">3000字导读</a>
       <a href="#sec-panorama">全景图</a>
       <a href="#layer-l1">L1 控制面</a>
       <a href="#layer-l2">L2 路由同步</a>
@@ -542,7 +594,8 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
   <aside class="rail">
     <div class="rail-head">总结目录 · L1 → L4</div>
     <ul class="rail-list">
-      <li><a href="#sec-panorama"><span class="r-dot" style="background:#0F172A"></span>0. 全栈四层全景对照</a></li>
+      <li><a href="#sec-narrative" class="is-active"><span class="r-dot" style="background:var(--l1)"></span>★ 3,000 字全景导读</a></li>
+      <li><a href="#sec-panorama"><span class="r-dot" style="background:#0F172A"></span>一、全栈四层全景对照</a></li>
       <li><a href="#layer-l1"><span class="r-dot" style="background:var(--l1)"></span>L1 · 控制面与退服 (7 Bug)</a></li>
       <li><a href="#layer-l2"><span class="r-dot" style="background:var(--l2)"></span>L2 · 生命周期与路由同步</a></li>
       <li><a href="#layer-l3"><span class="r-dot" style="background:var(--l3)"></span>L3 · C++17 存储排空引擎</a></li>
@@ -564,6 +617,88 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
   </aside>
 
   <main class="content">
+    <!-- ★ 3,000 字全景通读导论（全真实业务组件 · 零比喻） -->
+    <section class="narr-card" id="sec-narrative">
+      <div class="narr-top">
+        <div>
+          <div class="sec-eyebrow">EXECUTIVE BRIEF · FULL REAL-COMPONENT CAUSAL WALKTHROUGH</div>
+          <h2 class="sec-h2" style="margin-bottom:4px;">📖 全景导读：3 分钟读懂 PR #1622 方案二（3,000 字真实组件精讲）</h2>
+          <div class="narr-meta">
+            <span class="narr-pill">约 3,000 字 · 5 段完整因果链</span>
+            <span class="narr-pill is-green">100% 真实业务组件 · 无比喻 · 现用到现讲</span>
+          </div>
+        </div>
+        <button type="button" class="narr-copy-btn" onclick="copyNarrative(this)">📋 一键复制 3,000 字全文</button>
+      </div>
+
+      <div class="narr-body" id="narrativeText">
+        <div class="narr-part p-prob">
+          <h3 class="narr-h3">1. 业务背景与架构根因：为什么要做在线缩容 KV 迁移？原方案为何“越迁移越崩”？</h3>
+          <p class="narr-p">
+            在大模型在线推理架构中，<strong>KV Cache</strong> 将已计算的上下文历史前缀缓存在 MemCache 分布式共享 DRAM 池中，后续命中相同前缀的推理请求可直接从池中读取而跳过 Prefill 重复计算。业务进入低峰期、Kubernetes（K8s）执行弹性缩容回收空闲推理节点时，若直接强杀 Pod（No-Drain），该节点本地 DRAM 段内数十 GB 的热前缀缓存会瞬间清零，后续流量切向幸存节点后全部被迫重新计算 Prefill——16 卡真机实测显示，<code>DeepSeek-V2-Lite</code> 的首字延迟会因此从 <strong>988 ms 飙升至 2,491 ms（恶化 +152%）</strong>。因此，节点下线前必须将热 KV Cache 安全排空至幸存节点。
+          </p>
+          <p class="narr-p">
+            然而原方案（上游 <code>PR #1622</code> 及后续 A5 适配补丁 <code>PR #1847</code>）存在根本性的架构职责错配：它将“缓存应迁往哪些目标节点”的选宿决策权交给了上层控制面 <code>Motor Controller</code>。由于 <code>Motor Controller</code> 并不维护 <code>MemCache</code> 各节点的实时剩余 DRAM 容量、Key 访问热度及并发退服状态，只能依赖跨网络串行盘点拼凑出的过期静态名单进行编排，致使控制面被迫绕行 <strong>6 跳</strong>，底层数据面则按静态名单执行冷热不分的随机搬运，最终在 <strong>L1 至 L4 四个架构层级</strong>集中暴露了 <strong>13 项确定性代码 Bug</strong> 与 <strong>4 项底层架构硬伤</strong>。
+          </p>
+          <p class="narr-p">
+            我们的<strong>方案二（覆盖 <code>Ascend/memcache</code> 与 <code>MindIE-Motor</code> 双仓、共 4 份 PR、40 个文件、<code>+4,217 / -527</code> 行）</strong>的核心重构原则只有一条：<strong>把“选目标节点、裁冷比例、分片落盘与索引切换”的决策权，彻底归还给全集群唯一掌握实时全局内存账本的 C++ 存储控制大脑 <code>MetaService</code></strong>。上层节点退服时仅向本机提交无目标名单的退服声明（<code>POST /migration/decommission</code>），故意省略 <code>target_node_labels</code>，将 6 跳链路压为 <strong>2 跳</strong>，实现存储层自治闭环与双仓硬件插件化。
+          </p>
+        </div>
+
+        <div class="narr-part p-bug">
+          <h3 class="narr-h3">2. 原方案（PR #1622 + PR #1847）故障链条拆解（L1 → L4）</h3>
+          <p class="narr-p">
+            <strong>L1 · K8s 退服与控制面调度层（PR #1622 全部 7 个 Bug）：</strong>节点触发缩容时，原方案的调用路径长达 6 跳：<code>K8s prestop.py → 本机 NodeManager → Motor Controller → 查询 K8s API → 串行请求全集群各 Peer NodeManager 的 GET /inventory → 回传静态 target_node_labels 给 MetaService</code>。在 128-Pod 集群中，单次缩容选宿需发出 <strong>129 次 RPC、耗时 655.0 ms</strong>，且名单回传时已与真实内存状态脱节，直接触发 7 个确定性故障：
+          </p>
+          <ul class="narr-ul">
+            <li><strong>选宿三连缺陷</strong>：选宿仅过滤 <code>ACTIVE</code> 状态而遗漏 <code>FaultManager</code> 中的 L3 硬件故障与隔离标记，将热缓存搬入待重启的故障节点（<code>#1</code>）；多 Pod 并发缩容时缺乏全局互斥封禁锁，节点 A 拿到含 B 的目标名单、1 ms 后节点 B 又拿到含 A 的目标名单，两台即将销毁的节点互相倒腾 30 秒后同时被 K8s 回收，搬迁数据全部丢失（<code>#2</code>）；PD 分离架构下缩容 Decode 节点时未隔离 Prefill 候选且命中即提前 <code>return</code>，导致 Prefill 截胡而漏掉健康 Decode 节点（<code>#4</code>）。</li>
+            <li><strong>四项 30 秒关机宽限期死锁与误判</strong>（超出 K8s <code>preStop</code> 30s 上限即被 <code>SIGKILL</code>，0 字节迁出）：多机实例单删从容器（Pod-1）时误判健康主容器（Pod-0）也会退出，阻塞等待满 <strong>30,000 ms</strong>（<code>#3</code>）；外层宽泛 <code>except Exception</code> 吞掉程序自身抛出的 <code>different drain UUID</code> 确定性协议错，继续无效轮询 <strong>30,000 ms</strong> 后误报超时（<code>#5</code>）；目标节点已存在同块触发正常去重省流（<code>skipped_keys &gt; 0</code>），却与恶性 <code>failed_keys</code> 绑定误报 <code>migration_failed</code>（<code>#6</code>）；A2 <code>inprocess</code> 模式明确返回 <code>HTTP 503</code> 表示无需排空，旧脚本仍阻塞等待满 <strong>30,000 ms</strong> 后异常退出告警（<code>#7</code>）。</li>
+          </ul>
+          <p class="narr-p" style="margin-top:10px;">
+            <strong>L2 · 生命周期耦合与路由同步层：</strong>原方案将 <code>LocalService</code> 存储段与计算 Pod 生命周期强绑定（<code>inprocess</code> 或随容器同步撤除），缩容退出瞬间直接销毁仍在被在线推理请求读取的 DRAM 存储段。16 卡 <code>Qwen3-32B</code> 实测中，<strong>57.1%（8/14）的在途请求直接触发 <code>-3106</code> 读失败</strong>，阻塞 13.1~16.3 秒后返回 0 token。同时，数据落盘后向 <code>kv-conductor</code> 广播 ZMQ 路由事件时未约束顺序，若 <code>REMOVED</code> 先于 <code>STORED</code> 到达会造成 Radix 路由树瞬间双空窗；在多模型共享池下，<code>config_.modelName</code> 为空导致迁移事件缺失模型名，被 <code>kv-conductor</code> 直接拒收，已完成搬迁的热 KV 沦为不可路由的“暗缓存”。
+          </p>
+          <p class="narr-p">
+            <strong>L3 · 存储引擎与数据面排空层（C++17 MetaService）：</strong>底层排空执行存在 4 项数据面硬伤：① <strong>冷热 100% 硬搬</strong>——<code>CollectDrainTasks()</code> 不区分访问热度，将占池内 35%~60% 的 LRU 尾部一次性冷块全量跨网搬运，耗费 2× 网络带宽并瞬间撑爆同超节点（超节点内为 HCCS/UB 高速直连，跨超节点为慢网）邻居的 64G DRAM，被迫向跨超节点溢流 8~12 GiB；② <strong>随机分发打碎 TP 分片</strong>——对多卡并行分片键 <code>&lt;Model&gt;@0@&lt;hash&gt;@&lt;tp_rank&gt;</code> 使用 <code>uniform_int_distribution</code> 按单 Key 随机分发，将同一逻辑块的 <code>@0/@1/@2/@3</code> 拆散至不同宿主机（TP 共址率 <strong>0%</strong>），多卡恢复时无法拼齐整段前缀；③ <strong>写死 <code>kDrainDstMaxAttempts = 10</code> 触发假 OOM</strong>——85% 高水位集群下每块随机探测撞满 10 次即放弃，集群仍有 15% 空闲空间却丢弃 <strong>37.02%（37,020 块）</strong>缓存；④ <strong>缺乏超节点拓扑分层</strong>，同域高速节点与跨域慢网节点混排选宿。
+          </p>
+          <p class="narr-p">
+            <strong>L4 · 硬件代际与 K8s 部署适配层（PR #1847 全部 6 个 Bug）：</strong><code>PR #1622</code> 硬编码仅放行 A3 <code>standalone</code>、拦截 A5；后续补丁 <code>PR #1847</code> 将 <code>if is_a5:</code> 散落硬编码进 6 个文件，引入 6 项阻断性缺陷：一刀切禁止 <code>ASCEND_GLOBAL_RESOURCE_CONFIG</code>（而 Motor K8s 部署器启用 A5 UBG 必须注入 <code>ub_rtp:device</code>）且未剥离 <code>#</code> 注释、不识别 <code>64GiB</code>，导致 K8s 上线 <strong>100% 启动崩溃</strong>（<code>#1</code>）；<code>_restart_pending = True</code> 置于首次 <code>pull()</code> 成功之后，开机若 <code>MetaService</code> 晚就绪 2 秒则存储池永久失去自愈能力（<code>#2</code>）；重构 <code>_stop_process()</code> 时遗漏 <code>try/except TimeoutExpired/finally</code>，子进程内核态阻塞 5 秒即击穿 <code>NodeManager</code> 并泄漏 <code>/tmp</code>（<code>#3</code>）；未做 <code>deepcopy</code> 直接 <code>connector.pop('engine_id')</code> 污染多实例共享配置原件（<code>#4</code>）；触犯 Python <code>False == 0</code> 与 <code>True == 1</code> 类型陷阱，初始化返回 <code>False</code> 被误放行为僵尸空壳，返回 <code>True</code> 被写入 rank 文件为 <code>"835 True"</code> 致缩容解析崩溃（<code>#5/#6</code>）；C++ 侧复合协议 <code>host_shm:device_ub_rtp</code> 校验退化回 2MB 对齐报错。
+          </p>
+        </div>
+
+        <div class="narr-part p-fix">
+          <h3 class="narr-h3">3. 方案二（双仓 4 PR）分层架构重构与根治闭环</h3>
+          <p class="narr-p">
+            方案二将全部改动解耦为 <strong>2 份基础自治 PR（<code>memcache !1</code> + <code>Motor !3</code>）</strong> 与 <strong>2 份零侵入 A5 插件增量 PR（<code>memcache !2</code> + <code>Motor !4</code>）</strong>，与 L1 → L4 逐层一一对应：
+          </p>
+          <ul class="narr-ul">
+            <li><strong>L1 控制面瘦身（<code>MindIE-Motor PR !3</code> · 20 文件 <code>+2,879/-409</code>）</strong>：缩容与恢复统一走本机 <code>POST /migration/decommission → StorageDecommissionClient</code> 直达 <code>MetaService</code>，提交 <code>POST /api/v1/drain_jobs</code> 时故意省略 <code>target_node_labels</code>，整条移除 K8s API 查询与全集群串行 <code>GET /inventory</code>（128-Pod 选宿由 129 RPC / 655ms 压至 <strong>1 RPC / 6.5ms，提速 100×</strong>）；排空前先查 <code>/capacity/segment_remaining</code>，0 字节空池 <strong>5.98 ms 短路返回</strong>；全部 4 处 30 秒死锁压至 <strong>0.6~2.1 ms</strong>，良性 <code>skipped_keys</code> 与恶性失败彻底解耦。</li>
+            <li><strong>L2 存算解耦、有序同步与逐层流水</strong>：采用宿主机常驻 <code>DaemonSet</code>（或 <code>standalone</code>）独立存储池，计算 Pod 缩容不再撤毁在途读取的 DRAM 存储段，保住业务零断流；ZMQ 路由广播严格执行 <strong><code>Make-Before-Break</code></strong>（目标落盘 ACK 后先发新址 <code>STORED</code>、再发旧址 <code>REMOVED</code>），并通过 <code>ResolveDynamicEventModelName()</code> 从 Key 自动解析模型名补齐主题、由部署器注入 <code>MMC_KV_EVENTS_ENABLE</code>，彻底消灭空窗与暗缓存；面向 32~40 MiB 大块模型叠加 <strong><code>Layerwise</code></strong> 逐层异步恢复，将网络传输与 Transformer 逐层计算流水重叠。</li>
+            <li><strong>L3 C++17 存储自治引擎（<code>Ascend/memcache PR !1 @ a37553e7</code>）</strong>：源节点进入排空即在中心互斥锁写入全局黑名单 <code>drainingRanks_</code> 并剔除故障 Rank，并发缩容节点互不可见，彻底根除 A↔B 互搬与坏卡接盘；裁冷前经 <code>HasLiveDestinationForAllMedia()</code> 校验存在健康目标防孤岛误删，通过 <code>evictCheck_</code> 有界单飞 CAS 锁执行 <code>PruneColdSourceKeysBeforeDrain()</code> 以 <strong>0 字节跨网流量</strong>原地释放 LRU 冷尾，进阶 <strong><code>D-N03 cold="auto"</code></strong> 按实时同域剩余容量动态反算比例（轻载全保、重压零溢出）；新增 354 行 <code>mmc_drain_affinity.h</code>，经 <code>ExtractDrainAffinityGroup()</code> 剥离末尾 <code>@&lt;tp_rank&gt;</code> 做 FNV-1a 哈希保 TP0~TP7 <strong>100% 原子共址</strong>，以 <code>[同超节点高速区 | 跨域兜底区]</code> 双层候选数组 + <code>RemoveDrainingCandidatePreservingLocality()</code> O(1) 保序摘除 + <code>max(10, N)</code> 全环探测彻底消除假 OOM。</li>
+            <li><strong>L4 双仓 OCP 硬件插件化（<code>memcache PR !2 @ 3d23082a</code> + <code>Motor PR !4</code>）</strong>：C++ 侧新增 51 行自注册优先级插件 <code>mmc_ub_topology_plugins.h</code>（<code>a5_ub[100] → a3_hccs[50] → a2_ipv4[10]</code>，严格拒识 <code>ubuntu/uboe/spot</code> 假阳性）并以协议位掩码判定 1GB 大页对齐，<strong>核心调度文件 <code>mmc_meta_manager.cpp</code> 0 行修改</strong>；Python 侧构建 <code>HardwareProfileRegistry</code> 与 64 行声明式 <code>a5_ub_profile.py</code>，清零 PR #1847 全部 6 项缺陷，实现 A2/A3/A5 无缝共存与未来 A6/A7/A8 核心代码零改动扩展。</li>
+          </ul>
+        </div>
+
+        <div class="narr-part p-data">
+          <h3 class="narr-h3">4. 全量真机与大集群压测实证结果</h3>
+          <p class="narr-p">
+            全部改造已在 16× 昇腾 910B3 真机在线推理、192~256 GiB C++17 MemCache 池与 64~128 Pod / 100,000 Key 压测环境下完成定量闭环验证：
+          </p>
+          <ul class="narr-ul">
+            <li><strong>Stage 2（16 卡在线缩容业务连续性）</strong>：<code>Qwen3-32B BF16</code> 由原 PR 仅 6/14 成功（57.1% 撞 <code>-3106</code> 断流、溢出 +12.08 GiB）跃升为 <strong>14/14 零中断、0.00 GiB 溢出</strong>，排空由 57.14s 压缩至 <strong>27.36s（快 2.09×）</strong>；叠加 <code>Layerwise</code> 后 <code>Qwen3-32B</code> 与 <code>Qwen3-30B-A3B</code> Wave 1 均值再降 <strong>10.5% 与 29.0%</strong>；<code>DeepSeek-V2-Lite</code> 排空提速 <strong>3.1×（14.12s → 4.60s）</strong> 并避免 No-Drain 引发的 +152% 冷重算尖刺。</li>
+            <li><strong>Stage 1（5 大模型 192 GiB 全谱系 + D-N03 三水位）</strong>：覆盖 3.8 MiB ~ 40.0 MiB（MLA / MoE / Dense）五种模型，原 PR 每次均因容量硬约束向跨超节点慢网挤出 7.94~8.00 GiB，方案二五模型全系实现 <strong>0.00 GiB 跨域溢出</strong>、最高提速 <strong>2.09×</strong>、TP=2/TP=4 <strong>100% 原子共址</strong>且 SHA-256 比特校验全通过；在 r0=54G 仅余 10G 的重压水位下，固定 40% 仍溢流 +6.80 GiB（12.62s），<code>D-N03 cold="auto"</code> 自动抬升至 <code>r=0.6782</code> 实现 <strong>0.00 GiB 溢出且排空压至 8.76s（再快 30.6%）</strong>。</li>
+            <li><strong>大集群扩展性与回归门禁</strong>：64-Pod 32 机并发缩容事故率由 <strong>58.69%（互搬 48.62% + 坏卡 10.06%）降至 0.00%</strong>；128-Pod 控制面选宿由 655.0 ms 降至 <strong>6.5 ms（快 100×）</strong>；100,000 Key / 128 Rank 85% 满载下 <strong>37,020 块假 OOM 归零</strong>、同域与 TP 共址率双 <strong>100.0%</strong>、排空最高快 <strong>4.04×</strong>；ZMQ 广播 <strong>64/64（100%）</strong>严格先 <code>STORED</code> 后 <code>REMOVED</code>；原 PR 13/13 缺陷确定性复现后，方案二 <strong>Python 103/103 + C++ 8/8 自动化单测全绿</strong>。</li>
+          </ul>
+        </div>
+
+        <div class="narr-part p-end">
+          <h3 class="narr-h3">5. 最终合入结论与演进路线</h3>
+          <p class="narr-p">
+            方案二以双仓 40 个文件的聚焦改造，在不破坏存算合设兼容性的前提下，系统性解决了弹性缩容的<strong>在线连续性（0 断流、0 并发碰撞）、排空效率（快 2~4×、0 跨超节点溢出、控面快 100×）与硬件演进（A2/A3/A5 插件化共存）</strong>三大工程难题。结合最新 52 GiB 极压与 <code>Qwen3-32B-W8A8</code> 追测验证的<strong>「方案二++」（<code>D-N03 auto + kv_load_failure_policy="recompute" + use_layerwise=true</code>）</strong>可进一步免疫跨栈 <code>-3106</code> 级联雪崩，同时与中长期<strong>方案三（纯存算分离 DaemonSet）</strong>平滑互补（常规计算 Pod 缩容 0s 免搬迁，宿主机物理维护无缝复用本自治排空引擎），已完全具备合入主干的条件。
+          </p>
+        </div>
+      </div>
+    </section>
+
     <!-- 0. 全栈四层全景对照 -->
     <section class="card-sec" id="sec-panorama">
       <div class="sec-eyebrow">PART 00 · ARCHITECTURAL PANORAMA</div>
@@ -1198,5 +1333,49 @@ document.addEventListener('copy', function(e) {
 });
 </script>
 
+<script>
+function copyNarrative(btn) {
+  const el = document.getElementById('narrativeText');
+  if (!el) return;
+  const txt = Array.from(el.querySelectorAll('.narr-part')).map(part => {
+    const h = part.querySelector('.narr-h3');
+    const items = Array.from(part.querySelectorAll('.narr-p, .narr-ul li')).map(n => n.textContent.replace(/\s+/g, ' ').trim());
+    return (h ? h.textContent.trim() + '\n' : '') + items.join('\n');
+  }).join('\n\n');
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = '✓ 已复制全文导读（约 3,000 字）';
+    btn.style.background = '#059669'; btn.style.borderColor = '#059669';
+    setTimeout(() => { btn.textContent = old; btn.style.background = ''; btn.style.borderColor = ''; }, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done);
+  } else {
+    const ta = document.createElement('textarea'); ta.value = txt;
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
+  }
+}
+
+// Sticky left-rail active section scroll-spy
+(function() {
+  const links = Array.from(document.querySelectorAll('.rail-list a[href^="#"]'));
+  const map = new Map();
+  links.forEach(a => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) map.set(target, a);
+  });
+  if (!('IntersectionObserver' in window) || map.size === 0) return;
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(ent => {
+      if (ent.isIntersecting) {
+        links.forEach(l => l.classList.remove('is-active'));
+        const lnk = map.get(ent.target);
+        if (lnk) lnk.classList.add('is-active');
+      }
+    });
+  }, { rootMargin: '-18% 0px -68% 0px', threshold: 0.01 });
+  map.forEach((_, sec) => io.observe(sec));
+})();
+</script>
 </body>
 </html>
