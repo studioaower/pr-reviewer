@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PR #1622 方案二全栈架构总结（L1 → L4 分层拆解 · 优化闭环 · 全量实测）</title>
+<style>
+:root {
+  --canvas: #F5F7FB;
+  --surface: #FFFFFF;
+  --surface-soft: #F8FAFC;
+  --ink: #0F172A;
+  --ink-2: #334155;
+  --ink-3: #64748B;
+  --line: #E2E8F0;
+  --line-strong: #CBD5E1;
+  --l1: #2563EB; --l1-bg: #EFF6FF; --l1-bd: #BFDBFE;
+  --l2: #7C3AED; --l2-bg: #F5F3FF; --l2-bd: #DDD6FE;
+  --l3: #059669; --l3-bg: #ECFDF5; --l3-bd: #A7F3D0;
+  --l4: #D97706; --l4-bg: #FFFBEB; --l4-bd: #FDE68A;
+  --rose: #E11D48; --rose-bg: #FFF1F2; --rose-bd: #FECDD3;
+  --emerald: #047857; --emerald-bg: #ECFDF5; --emerald-bd: #A7F3D0;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Inter", "Segoe UI", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--canvas); color: var(--ink);
+  font-family: var(--sans); font-size: 14px; line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+code {
+  font-family: var(--mono); font-size: 0.87em;
+  background: #EEF2FF; color: #1E3A8A;
+  padding: 1px 5px; border-radius: 4px;
+}
+
+/* Top Glass Navbar */
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(11, 17, 32, 0.90);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.topbar-in {
+  max-width: 1320px; margin: 0 auto; padding: 10px 22px;
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.tb-left { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; color: #CBD5E1; }
+.tb-home {
+  color: #38BDF8; text-decoration: none; padding: 4px 10px; border-radius: 7px;
+  background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.30);
+}
+.tb-home:hover { background: rgba(56, 189, 248, 0.22); color: #fff; }
+.tb-badge {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em;
+  padding: 3px 8px; border-radius: 99px;
+  background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.22));
+  color: #6EE7B7; border: 1px solid rgba(16,185,129,0.40);
+}
+.tb-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tb-nav a {
+  text-decoration: none; font-size: 11.8px; font-weight: 700; color: #CBD5E1;
+  padding: 5px 10px; border-radius: 7px; border: 1px solid transparent; transition: all 0.14s;
+}
+.tb-nav a:hover { color: #fff; background: rgba(255,255,255,0.08); border-color: rgba(148,163,184,0.25); }
+.tb-nav a.is-pdf {
+  background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.42); color: #FDE68A;
+}
+.tb-nav a.is-pdf:hover { background: rgba(245, 158, 11, 0.28); color: #fff; }
+
+/* Signature Executive Hero */
+.hero-wrap {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(37, 99, 235, 0.26), transparent 42%),
+    radial-gradient(circle at 86% 24%, rgba(16, 185, 129, 0.20), transparent 44%),
+    radial-gradient(circle at 55% 95%, rgba(124, 58, 237, 0.16), transparent 45%),
+    linear-gradient(135deg, #090F1E 0%, #101B34 55%, #0D233B 100%);
+  color: #F8FAFC;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  position: relative;
+}
+.hero-wrap::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px; opacity: 0.5;
+}
+.hero-in {
+  position: relative; max-width: 1320px; margin: 0 auto; padding: 38px 24px 34px;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+  color: #7DD3FC; background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.30); border-radius: 99px; padding: 4px 13px;
+  margin-bottom: 14px;
+}
+.hero-in h1 {
+  margin: 0 0 14px; font-size: 31px; font-weight: 900; line-height: 1.24; letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+.hero-thesis {
+  background: rgba(15, 23, 42, 0.62); border: 1px solid rgba(56, 189, 248, 0.30);
+  border-left: 4px solid #10B981; border-radius: 12px; padding: 15px 18px;
+  font-size: 14.3px; color: #E2E8F0; line-height: 1.76; margin-bottom: 22px;
+}
+.hero-thesis strong { color: #FFFFFF; }
+.hero-thesis code { background: rgba(56,189,248,0.16); color: #7DD3FC; }
+
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; margin-bottom: 22px;
+}
+.kpi {
+  background: rgba(15, 23, 42, 0.64); border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px; padding: 13px 13px 12px;
+  border-top: 3px solid #38BDF8;
+}
+.kpi.is-emerald { border-top-color: #10B981; }
+.kpi.is-violet { border-top-color: #A78BFA; }
+.kpi.is-amber { border-top-color: #F59E0B; }
+.kpi.is-rose { border-top-color: #FB7185; }
+.kpi-l { font-size: 11px; font-weight: 700; color: #94A3B8; margin-bottom: 4px; }
+.kpi-v { font-family: var(--mono); font-size: 17.5px; font-weight: 900; color: #FFFFFF; line-height: 1.2; }
+.kpi-s { font-size: 10.6px; color: #CBD5E1; margin-top: 5px; line-height: 1.45; }
+
+/* 4-Layer Quick Atlas Switcher Strip (scroll anchors, never hides content!) */
+.layer-ribbon {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px;
+}
+.lr-card {
+  text-decoration: none; display: block;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 11px; padding: 11px 14px; transition: all 0.16s ease;
+}
+.lr-card:hover { transform: translateY(-2px); background: rgba(255,255,255,0.11); border-color: #7DD3FC; }
+.lr-tag { font-family: var(--mono); font-size: 10.6px; font-weight: 900; letter-spacing: 0.04em; }
+.lr-card.c-l1 .lr-tag { color: #60A5FA; }
+.lr-card.c-l2 .lr-tag { color: #C4B5FD; }
+.lr-card.c-l3 .lr-tag { color: #34D399; }
+.lr-card.c-l4 .lr-tag { color: #FCD34D; }
+.lr-title { font-size: 13.2px; font-weight: 800; color: #F8FAFC; margin: 3px 0 3px; }
+.lr-desc { font-size: 11.2px; color: #CBD5E1; line-height: 1.45; }
+
+/* Main Layout: Left Sticky Rail + Content Canvas */
+.layout {
+  max-width: 1320px; margin: 26px auto 52px; padding: 0 22px;
+  display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 24px; align-items: start;
+}
+.rail {
+  position: sticky; top: 64px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 15px 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+.rail-head {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em;
+  color: var(--ink-3); text-transform: uppercase; margin: 0 0 9px; padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.rail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.rail-list a {
+  display: flex; align-items: center; gap: 7px; text-decoration: none;
+  font-size: 12.2px; font-weight: 700; color: var(--ink-2);
+  padding: 6px 9px; border-radius: 8px; transition: all 0.14s;
+}
+.rail-list a:hover { background: #F1F5F9; color: var(--ink); }
+.r-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.rail-sep { height: 1px; background: var(--line); margin: 10px 0; }
+.rail-mini { font-size: 11px; color: var(--ink-3); line-height: 1.55; }
+.rail-mini strong { color: var(--ink); }
+
+.content { min-width: 0; display: flex; flex-direction: column; gap: 26px; }
+
+/* Section Container */
+.card-sec {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 26px; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
+}
+.sec-eyebrow {
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.07em;
+  color: var(--l1); text-transform: uppercase; margin-bottom: 4px;
+}
+.sec-h2 {
+  margin: 0 0 10px; font-size: 21px; font-weight: 900; color: var(--ink); letter-spacing: -0.015em;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.sec-lead { margin: 0 0 18px; font-size: 13.8px; color: var(--ink-2); line-height: 1.72; }
+
+/* Layer Mirror Blocks (L1 -> L4) */
+.layer-block {
+  border: 1.4px solid var(--line-strong); border-radius: 15px; overflow: hidden;
+  background: var(--surface); margin-bottom: 20px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+.layer-block:last-child { margin-bottom: 0; }
+.lb-hdr {
+  padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line);
+}
+.layer-block.is-l1 .lb-hdr { background: linear-gradient(90deg, var(--l1-bg), #FFFFFF); border-left: 5px solid var(--l1); }
+.layer-block.is-l2 .lb-hdr { background: linear-gradient(90deg, var(--l2-bg), #FFFFFF); border-left: 5px solid var(--l2); }
+.layer-block.is-l3 .lb-hdr { background: linear-gradient(90deg, var(--l3-bg), #FFFFFF); border-left: 5px solid var(--l3); }
+.layer-block.is-l4 .lb-hdr { background: linear-gradient(90deg, var(--l4-bg), #FFFFFF); border-left: 5px solid var(--l4); }
+.lb-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lb-pill {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 900; color: #FFFFFF;
+  padding: 3px 10px; border-radius: 7px; letter-spacing: 0.04em;
+}
+.is-l1 .lb-pill { background: var(--l1); }
+.is-l2 .lb-pill { background: var(--l2); }
+.is-l3 .lb-pill { background: var(--l3); }
+.is-l4 .lb-pill { background: var(--l4); }
+.lb-name { font-size: 16.5px; font-weight: 900; color: var(--ink); }
+.lb-pr {
+  font-family: var(--mono); font-size: 11.2px; font-weight: 700; color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 99px; padding: 3px 11px;
+}
+
+.mirror-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.m-col { padding: 16px 18px; }
+.m-col.is-old { background: #FFFBFB; border-right: 1px solid var(--line); }
+.m-col.is-new { background: #FAFFFD; }
+.m-col-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12.6px; font-weight: 900; padding-bottom: 9px; margin-bottom: 11px;
+  border-bottom: 1.5px solid var(--line);
+}
+.m-col.is-old .m-col-head { color: var(--rose); border-bottom-color: var(--rose-bd); }
+.m-col.is-new .m-col-head { color: var(--emerald); border-bottom-color: var(--emerald-bd); }
+
+.item-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.item-card {
+  border-radius: 10px; padding: 10px 12px; font-size: 12.7px; line-height: 1.65; color: var(--ink-2);
+  border: 1px solid var(--line); background: var(--surface);
+}
+.m-col.is-old .item-card { border-left: 3px solid var(--rose); }
+.m-col.is-new .item-card { border-left: 3px solid var(--emerald); }
+.ic-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 3px; }
+.ic-title { font-weight: 800; color: var(--ink); font-size: 13px; }
+.ic-tag {
+  font-family: var(--mono); font-size: 10.3px; font-weight: 800; padding: 1px 7px; border-radius: 5px;
+}
+.m-col.is-old .ic-tag { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-bd); }
+.m-col.is-new .ic-tag { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-bd); }
+
+.lb-extra { padding: 14px 18px 18px; border-top: 1px solid var(--line); background: var(--surface-soft); }
+
+/* Vector Figure Box + Mandatory 3-Line Guide */
+.fig-box {
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface);
+  padding: 14px 16px; margin: 14px 0; break-inside: avoid;
+}
+.fig-box:first-child { margin-top: 0; }
+.fig-box:last-child { margin-bottom: 0; }
+.fig-hdr {
+  display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 10px;
+}
+.fig-title { font-size: 13.8px; font-weight: 900; color: var(--ink); }
+.fig-sub { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.fig-box svg { width: 100%; height: auto; display: block; }
+
+.atlas-guide {
+  margin-top: 11px; padding: 10px 13px; border-radius: 9px;
+  background: #F8FAFC; border: 1px solid var(--line); border-left: 3.5px solid var(--l1);
+  font-size: 12.2px; color: var(--ink-2); line-height: 1.66;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.ag-lbl { font-weight: 800; }
+.ag-lbl.is-blue { color: var(--l1); }
+.ag-lbl.is-violet { color: var(--l2); }
+.ag-lbl.is-emerald { color: var(--emerald); }
+
+/* Data Tables & Physical Attribution Callouts */
+.sub-h3 {
+  margin: 22px 0 10px; font-size: 16px; font-weight: 900; color: var(--ink);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.sub-h3:first-of-type { margin-top: 4px; }
+.sub-chip {
+  font-family: var(--mono); font-size: 10.6px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: var(--l1-bg); color: var(--l1); border: 1px solid var(--l1-bd);
+}
+.tbl-box {
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface);
+  padding: 12px 14px; margin: 10px 0 14px; break-inside: avoid;
+}
+.tbl-scroll { overflow-x: auto; }
+table.atlas-tbl { width: 100%; border-collapse: collapse; font-size: 12.4px; }
+table.atlas-tbl th {
+  text-align: left; padding: 8px 10px; background: #F1F5F9; color: var(--ink);
+  font-weight: 800; border-bottom: 1.8px solid var(--line-strong); white-space: nowrap;
+}
+table.atlas-tbl td {
+  padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top;
+}
+table.atlas-tbl tr:last-child td { border-bottom: none; }
+table.atlas-tbl tr:hover td { background: #F8FAFC; }
+.c-bad { color: var(--rose) !important; font-weight: 800; background: rgba(255, 241, 242, 0.7); }
+.c-good { color: var(--emerald) !important; font-weight: 800; background: rgba(236, 253, 245, 0.72); }
+.c-blue { color: var(--l1) !important; font-weight: 800; }
+.mono { font-family: var(--mono); font-size: 11.8px; }
+
+.why-box {
+  margin: 10px 0 18px; padding: 12px 15px; border-radius: 10px;
+  background: linear-gradient(90deg, #EFF6FF, #F8FAFC);
+  border: 1px solid var(--l1-bd); border-left: 4px solid var(--l1);
+  font-size: 13px; color: var(--ink-2); line-height: 1.7;
+}
+.why-box strong { color: var(--ink); }
+.why-box.is-emerald { background: linear-gradient(90deg, #ECFDF5, #F8FAFC); border-color: var(--emerald-bd); border-left-color: var(--emerald); }
+
+/* Bonus Latest Exp-M1..M6 Highlight Banner */
+.bonus-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px;
+}
+.bonus-card {
+  border: 1px solid var(--line-strong); border-radius: 11px; padding: 13px 14px;
+  background: linear-gradient(180deg, #FFFFFF, #F8FAFC);
+  border-top: 3px solid var(--l3);
+}
+.bonus-card.is-rose { border-top-color: var(--rose); }
+.bonus-card.is-blue { border-top-color: var(--l1); }
+.bonus-k { font-family: var(--mono); font-size: 10.6px; font-weight: 800; color: var(--ink-3); }
+.bonus-t { font-size: 13.8px; font-weight: 900; color: var(--ink); margin: 3px 0 6px; }
+.bonus-b { font-size: 12.2px; color: var(--ink-2); line-height: 1.6; }
+
+/* Default-Collapsed Config Block (Rule 3 Zero-Comment Copy) */
+.cfg-fold {
+  margin: 12px 0 16px; border-radius: 11px; border: 1.4px solid #334155;
+  background: #0F172A; overflow: hidden; box-shadow: 0 4px 14px rgba(15,23,42,0.12);
+}
+.cfg-fold > summary {
+  list-style: none; cursor: pointer; user-select: none;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 10px 15px; background: linear-gradient(90deg, #1E293B 0%, #0F172A 100%);
+  color: #F8FAFC; font-size: 12.2px; font-weight: 800;
+  border-bottom: 1px solid rgba(148,163,184,0.22);
+}
+.cfg-fold > summary::-webkit-details-marker { display: none; }
+.cfg-fold:not([open]) > summary { border-bottom: none; }
+.cfg-sum-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cfg-chev {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 5px;
+  background: rgba(56,189,248,0.18); color: #38BDF8; font-size: 11px;
+  transition: transform 0.18s ease;
+}
+.cfg-fold[open] .cfg-chev { transform: rotate(90deg); }
+.cfg-sum-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cfg-pill {
+  font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px;
+  background: rgba(56,189,248,0.16); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.35);
+  text-decoration: none; cursor: pointer; font-family: inherit;
+}
+.cfg-pill.is-green { background: rgba(16,185,129,0.18); color: #6EE7B7; border-color: rgba(16,185,129,0.4); }
+.cfg-fold[open] .lbl-closed { display: none; }
+.cfg-fold:not([open]) .lbl-open { display: none; }
+.cfg-legend {
+  display: flex; flex-wrap: wrap; gap: 10px 16px; padding: 7px 15px;
+  background: #162033; border-bottom: 1px solid rgba(148,163,184,0.16);
+  font-size: 11.2px; color: #CBD5E1;
+}
+.cfg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.code-blk {
+  margin: 0; padding: 12px 15px; background: #0F172A; color: #E2E8F0;
+  font-family: var(--mono); font-size: 11.4px; line-height: 1.62; overflow-x: auto; white-space: pre;
+}
+.code-blk .jk { color: #7DD3FC; font-weight: 700; }
+.code-blk .js { color: #FDE68A; }
+.code-blk .jn { color: #C4B5FD; font-weight: 700; }
+.code-blk .jb { color: #F472B6; font-weight: 800; }
+.code-blk .jp { color: #94A3B8; }
+.code-blk .cm { color: #94A3B8; font-style: italic; }
+.code-blk .cm-hi { color: #6EE7B7; font-weight: 700; }
+.code-blk .cm-warn { color: #FCD34D; font-weight: 700; }
+.cfg-cm-wrap { user-select: none; -webkit-user-select: none; }
+.code-blk .hl-line { display: inline-block; min-width: 100%; margin: 0 -15px; padding: 1px 15px 1px 12px; background: rgba(16,185,129,0.15); border-left: 3px solid #10B981; }
+.code-blk .hl-warn { display: inline-block; min-width: 100%; margin: 0 -15px; padding: 1px 15px 1px 12px; background: rgba(245,158,11,0.15); border-left: 3px solid #F59E0B; }
+
+/* 4-PR Patch Manifest & Topic Classification Hub */
+.pr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.pr-card {
+  border: 1px solid var(--line-strong); border-radius: 12px; padding: 14px 16px;
+  background: var(--surface-soft); display: flex; flex-direction: column; gap: 5px;
+}
+.pr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pr-repo { font-family: var(--mono); font-size: 11.8px; font-weight: 900; color: var(--l1); }
+.pr-stat { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--emerald); background: var(--emerald-bg); padding: 2px 8px; border-radius: 5px; }
+.pr-title { font-size: 13.6px; font-weight: 800; color: var(--ink); }
+.pr-desc { font-size: 12.2px; color: var(--ink-2); line-height: 1.58; }
+
+.hub-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.hub-card {
+  text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  border: 1.3px solid var(--line-strong); border-radius: 12px; padding: 13px 14px;
+  background: var(--surface); transition: all 0.15s;
+}
+.hub-card:hover { transform: translateY(-2px); border-color: var(--l1); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.10); }
+.hub-card.is-cur { background: #EFF6FF; border-color: var(--l1); }
+.hub-k { font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: var(--l1); }
+.hub-t { font-size: 13.4px; font-weight: 900; color: var(--ink); }
+.hub-d { font-size: 11.6px; color: var(--ink-3); line-height: 1.5; }
+
+.atlas-foot {
+  margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+}
+
+@page { size: A4 portrait; margin: 10mm 11mm; }
+@media print {
+  .topbar, .rail, .cfg-sum-actions { display: none !important; }
+  body { background: #fff !important; font-size: 10.5px; line-height: 1.54; }
+  .hero-wrap { border-radius: 10px; margin-bottom: 12px; }
+  .hero-in { padding: 18px 18px 16px; }
+  .hero-in h1 { font-size: 21px; }
+  .kpi-strip { grid-template-columns: repeat(3, 1fr) !important; gap: 8px; }
+  .layer-ribbon { grid-template-columns: repeat(4, 1fr) !important; gap: 8px; }
+  .layout { display: block !important; margin: 0 !important; padding: 0 !important; max-width: 100%; }
+  .card-sec { box-shadow: none; padding: 14px 16px; margin-bottom: 12px; }
+  .mirror-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .bonus-grid { grid-template-columns: repeat(3, 1fr) !important; }
+  .pr-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .hub-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .tbl-scroll { overflow: visible !important; }
+  table.atlas-tbl { font-size: 9.2px !important; width: 100% !important; table-layout: auto; }
+  table.atlas-tbl th, table.atlas-tbl td { white-space: normal !important; word-break: break-word; padding: 5px 6px !important; }
+  .fig-box, .tbl-box, .why-box, .pr-card, .bonus-card { break-inside: avoid; }
+  .layer-block { break-inside: auto; }
+  .lb-hdr { break-after: avoid; }
+}
+@media screen and (max-width: 1060px) {
+  .layout { grid-template-columns: 1fr; }
+  .rail { display: none; }
+  .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .layer-ribbon, .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 760px) {
+  .mirror-grid, .bonus-grid, .pr-grid, .kpi-strip, .layer-ribbon, .hub-grid { grid-template-columns: 1fr; }
+  .m-col.is-old { border-right: none; border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="tb-left">
+      <a class="tb-home" href="../../">← 返回专题总库</a>
+      <span class="tb-badge">EXECUTIVE SUMMARY · L1→L4 ATLAS</span>
+      <span>PR #1622 + #1847 vs 方案二 · 分层总结总览</span>
+    </div>
+    <nav class="tb-nav">
+      <a href="#sec-panorama">全景图</a>
+      <a href="#layer-l1">L1 控制面</a>
+      <a href="#layer-l2">L2 路由同步</a>
+      <a href="#layer-l3">L3 存储排空</a>
+      <a href="#layer-l4">L4 硬件插件</a>
+      <a href="#sec-bench">全量实测</a>
+      <a href="#sec-patches">4-PR 清单</a>
+      <a class="is-pdf" href="./pr1622_scheme2_executive_summary.pdf" target="_blank">⬇ A4 总结 PDF</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 【总】深空靛蓝执行总结封面 -->
+<section class="hero-wrap" id="sec-top">
+  <div class="hero-in">
+    <div class="hero-eyebrow">
+      <span>TOPIC-02 · EXECUTIVE ARCHITECTURE SUMMARY</span>
+      <span>•</span>
+      <span>MINDIE-MOTOR PR #1622 + #1847 vs SCHEME 2 (4 PRS · 40 FILES · +4217 / -527)</span>
+    </div>
+    <h1>PR #1622 方案二全栈分层总结：<br>L1 → L4 原方案 Bug 拆解、双仓自治改造与全量真机实测</h1>
+    <div class="hero-thesis">
+      <strong>【总 · 核心一句话】</strong>大模型在线缩容时，原 PR（<code>#1622 + #1847</code>）把“选谁接盘”交给了<strong>手里没有内存账本</strong>的上层 <code>Motor Controller</code>，强行绕出 <strong>6 跳</strong>、再让底层冷热不分地随机硬搬；<strong>方案二（双仓 4 PR · 40 文件 · <code>+4217/-527</code> 行）</strong>把决策权彻底还给全集群唯一掌握实时账本的 C++ <code>MetaService</code>，上层缩容故意省略静态目标名单，把 6 跳砍成 <strong>2 跳</strong> 并实现存储层自治闭环与双仓硬件插件化。
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-l">L1 控制面跳数 &amp; 128-Pod RPC</div>
+        <div class="kpi-v">6 跳 → 2 跳</div>
+        <div class="kpi-s">129 RPC (655ms) → 1 RPC (6.5ms · <strong>快 100×</strong>)，空池 5.98ms 秒退</div>
+      </div>
+      <div class="kpi is-emerald">
+        <div class="kpi-l">16 卡 32B 在线业务连续性</div>
+        <div class="kpi-v">57.1% → 0%</div>
+        <div class="kpi-s">原 PR 8/14 撞 -3106 挂死 → 方案二 <strong>14/14 零断流</strong> · 排空快 2.09×</div>
+      </div>
+      <div class="kpi is-emerald">
+        <div class="kpi-l">5 大模型跨超节点溢出</div>
+        <div class="kpi-v">~8~12G → 0G</div>
+        <div class="kpi-s">5 架构全系 <strong>0.00 GiB</strong> 溢出 · TP0~TP7 共址 0% → <strong>100%</strong></div>
+      </div>
+      <div class="kpi is-rose">
+        <div class="kpi-l">64-Pod 32 机并发事故率</div>
+        <div class="kpi-v">58.69% → 0%</div>
+        <div class="kpi-s">原子封禁锁清零 48.62% A↔B 互搬 + 10.06% L3 坏卡接盘</div>
+      </div>
+      <div class="kpi is-violet">
+        <div class="kpi-l">100K-Key 85% 高水位假 OOM</div>
+        <div class="kpi-v">37,020 → 0</div>
+        <div class="kpi-s">双层全环探测彻底消除 37% 假 OOM · 同域率 16.6% → <strong>100%</strong></div>
+      </div>
+      <div class="kpi is-amber">
+        <div class="kpi-l">双仓 4 PR &amp; 13 缺陷复现门禁</div>
+        <div class="kpi-v">13/13 → 全绿</div>
+        <div class="kpi-s">Python 103/103 + C++ 8/8 PASS · A2/A3/A5 硬件插件零核心改动</div>
+      </div>
+    </div>
+
+    <div class="layer-ribbon">
+      <a class="lr-card c-l1" href="#layer-l1">
+        <div class="lr-tag">LAYER 01 · 控制面调度</div>
+        <div class="lr-title">K8s 退服与控制面（7 Bug）</div>
+        <div class="lr-desc">6 跳砍 2 跳 · 清零选宿三连坑与四项 30s 死锁 · Motor PR !3</div>
+      </a>
+      <a class="lr-card c-l2" href="#layer-l2">
+        <div class="lr-tag">LAYER 02 · 生命周期与路由</div>
+        <div class="lr-title">计算↔存储解耦与 ZMQ 同步</div>
+        <div class="lr-desc">DaemonSet 消灭 -3106 · Make-Before-Break · Layerwise 提速</div>
+      </a>
+      <a class="lr-card c-l3" href="#layer-l3">
+        <div class="lr-tag">LAYER 03 · 存储数据面</div>
+        <div class="lr-title">C++17 MetaService 自治引擎</div>
+        <div class="lr-desc">原子锁 + 原地裁冷 / D-N03 auto + TP 100% 共址 + 全环探测 · PR !1</div>
+      </a>
+      <a class="lr-card c-l4" href="#layer-l4">
+        <div class="lr-tag">LAYER 04 · 硬件代际适配</div>
+        <div class="lr-title">A2/A3/A5 插件化（6 Bug）</div>
+        <div class="lr-desc">双仓 OCP 增量 · 根治 PR #1847 六颗雷 · PR !2 + PR !4</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 主体布局：左栏固定大纲 + 右栏四层镜像拆解与全量实测 -->
+<div class="layout">
+  <aside class="rail">
+    <div class="rail-head">总结目录 · L1 → L4</div>
+    <ul class="rail-list">
+      <li><a href="#sec-panorama"><span class="r-dot" style="background:#0F172A"></span>0. 全栈四层全景对照</a></li>
+      <li><a href="#layer-l1"><span class="r-dot" style="background:var(--l1)"></span>L1 · 控制面与退服 (7 Bug)</a></li>
+      <li><a href="#layer-l2"><span class="r-dot" style="background:var(--l2)"></span>L2 · 生命周期与路由同步</a></li>
+      <li><a href="#layer-l3"><span class="r-dot" style="background:var(--l3)"></span>L3 · C++17 存储排空引擎</a></li>
+      <li><a href="#layer-l4"><span class="r-dot" style="background:var(--l4)"></span>L4 · A2/A3/A5 硬件插件 (6 Bug)</a></li>
+      <li class="rail-sep"></li>
+      <li><a href="#sec-bench"><span class="r-dot" style="background:#0284C7"></span>三、全量真机与大集群压测</a></li>
+      <li><a href="#bench-s2" style="padding-left:20px;font-weight:600;">3.1 Stage 2 · 16 卡在线缩容</a></li>
+      <li><a href="#bench-s1" style="padding-left:20px;font-weight:600;">3.2 Stage 1 · 五大模型 192G</a></li>
+      <li><a href="#bench-dn03" style="padding-left:20px;font-weight:600;">3.3 D-N03 三水位自适应</a></li>
+      <li><a href="#bench-scale" style="padding-left:20px;font-weight:600;">3.4 64/128-Pod &amp; 100K 压测</a></li>
+      <li><a href="#bench-bonus" style="padding-left:20px;font-weight:600;">3.5 最新 Exp-M1~M6 延伸</a></li>
+      <li class="rail-sep"></li>
+      <li><a href="#sec-patches"><span class="r-dot" style="background:var(--emerald)"></span>四、配置、4-PR 与专题导航</a></li>
+    </ul>
+    <div class="rail-sep"></div>
+    <div class="rail-mini">
+      <strong>页面定位：</strong>本页为 PR #1622 专题的<strong>顶层执行总结页</strong>（按 L1→L4 架构层级一页全景收口）。如需逐行源码 Diff 或交互动画，底部可一键直达风格 A/B/C。
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- 0. 全栈四层全景对照 -->
+    <section class="card-sec" id="sec-panorama">
+      <div class="sec-eyebrow">PART 00 · ARCHITECTURAL PANORAMA</div>
+      <h2 class="sec-h2">一、全栈四层全景映射：13 项代码 Bug + 4 项架构硬伤如何被双仓 4 PR 一一根治</h2>
+      <p class="sec-lead">
+        原方案（<code>PR #1622 + PR #1847</code>）的问题并非局部补丁失误，而是<strong>跨 L1 → L4 四个架构层级的职责错配</strong>。下面先用一张全景架构图建立四层对应关系，随后在第二部分按 <strong>L1 → L4 逐层左右镜像对照</strong>展开每一个精确 <code>file:line</code> 缺陷与方案二根治设计。
+      </p>
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 1 · PR #1622+#1847 原方案（左） vs 方案二双仓 4 PR（右）L1 → L4 全栈分层架构图</span>
+          <span class="fig-sub">双仓 4 PR · 40 文件 · +4,217 / -527 行 · 职责彻底解耦</span>
+        </div>
+        <svg viewBox="0 0 1000 398" xmlns="http://www.w3.org/2000/svg"><rect width="1000" height="398" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/><text x="20" y="27" font-size="13" font-weight="900" fill="#0F172A">L1 → L4 全栈架构全景对照：原方案控制面 6 跳失控（左） vs 方案二双仓 4 PR 自治闭环（右）</text><rect x="20" y="42" width="465" height="28" rx="6" fill="#FFE4E6" stroke="#FDA4AF"/><text x="252" y="60" text-anchor="middle" font-size="11.5" font-weight="900" fill="#BE123C">✗ 原方案（PR #1622 + PR #1847）· 13 代码 Bug + 4 架构硬伤</text><rect x="515" y="42" width="465" height="28" rx="6" fill="#D1FAE5" stroke="#6EE7B7"/><text x="747" y="60" text-anchor="middle" font-size="11.5" font-weight="900" fill="#047857">✓ 方案二（双仓 4 PR · 40 文件 +4217/-527）· 存储层自治闭环</text><rect x="20" y="80" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/><rect x="20" y="80" width="54" height="68" rx="8" fill="#2563EB"/><text x="47" y="110" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L1</text><text x="47" y="127" text-anchor="middle" font-size="9" font-weight="700" fill="#DBEAFE">控制面</text><text x="86" y="100" font-size="11" font-weight="800" fill="#0F172A">Controller 6 跳静态选宿（128-Pod 129 RPC / 655ms）</text><text x="86" y="118" font-size="9.8" fill="#BE123C">• 选宿三连：漏查 L3 坏卡(#1) + A↔B 互搬(#2) + 跨角色截胡(#4)</text><text x="86" y="135" font-size="9.8" fill="#BE123C">• 四项 30s 死锁误判：Headless(#3) / 吞协议错(#5) / skipped(#6) / 503(#7)</text><line x1="485" y1="114" x2="508" y2="114" stroke="#2563EB" stroke-width="2.2"/><polygon points="507,109 515,114 507,119" fill="#2563EB"/><rect x="515" y="80" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/><text x="530" y="100" font-size="11" font-weight="800" fill="#1D4ED8">Motor PR !3 · 6 跳砍 2 跳（1 RPC / 6.5ms · 快 100×）</text><text x="530" y="118" font-size="9.8" fill="#047857">• 统一 POST /migration/decommission，故意省略 target_node_labels</text><text x="530" y="135" font-size="9.8" fill="#047857">• 空池 5.98ms 秒退；4 项 30s 死锁全压至 0.6~2.1ms，skipped 判成功</text><rect x="20" y="158" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.3"/><rect x="20" y="158" width="54" height="68" rx="8" fill="#7C3AED"/><text x="47" y="188" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L2</text><text x="47" y="205" text-anchor="middle" font-size="9" font-weight="700" fill="#EDE9FE">路由同步</text><text x="86" y="178" font-size="11" font-weight="800" fill="#0F172A">Pod 与存储段强绑 + ZMQ 无序/多模型丢名</text><text x="86" y="196" font-size="9.8" fill="#BE123C">• 缩容撤段导致在途请求 57.1% (8/14) 撞 -3106 挂死 13~16s</text><text x="86" y="213" font-size="9.8" fill="#BE123C">• 先删后存形成路由空窗；modelName 为空沦为不可查“暗缓存”</text><line x1="485" y1="192" x2="508" y2="192" stroke="#7C3AED" stroke-width="2.2"/><polygon points="507,187 515,192 507,197" fill="#7C3AED"/><rect x="515" y="158" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.4"/><text x="530" y="178" font-size="11" font-weight="800" fill="#6D28D9">DaemonSet 解耦 + Make-Before-Break + Layerwise</text><text x="530" y="196" font-size="9.8" fill="#047857">• 宿主机独立池保住 14/14 零断流；Layerwise 恢复延迟再降 10.5%~29.0%</text><text x="530" y="213" font-size="9.8" fill="#047857">• 64/64 严格先 STORED 后 REMOVED + ResolveDynamicEventModelName</text><rect x="20" y="236" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.3"/><rect x="20" y="236" width="54" height="68" rx="8" fill="#059669"/><text x="47" y="266" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L3</text><text x="47" y="283" text-anchor="middle" font-size="9" font-weight="700" fill="#D1FAE5">数据排空</text><text x="86" y="256" font-size="11" font-weight="800" fill="#0F172A">100% 冷热硬搬 + 随机打碎 TP + 试 10 次假 OOM</text><text x="86" y="274" font-size="9.8" fill="#BE123C">• 搬运 35%~60% 冷尾撑爆 64G 溢流 +8~12G；TP 成团率 0%</text><text x="86" y="291" font-size="9.8" fill="#BE123C">• 85% 水位 kDrainDstMaxAttempts=10 造成 37,020 块假 OOM (37%)</text><line x1="485" y1="270" x2="508" y2="270" stroke="#059669" stroke-width="2.2"/><polygon points="507,265 515,270 507,275" fill="#059669"/><rect x="515" y="236" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/><text x="530" y="256" font-size="11" font-weight="800" fill="#047857">memcache PR !1 · MetaService C++17 自治引擎</text><text x="530" y="274" font-size="9.8" fill="#047857">• drainingRanks_ 原子锁(0%碰撞) + 原地裁冷 &amp; D-N03 cold=auto(0溢出)</text><text x="530" y="291" font-size="9.8" fill="#047857">• 剥尾 FNV-1a TP100%共址 + 双层拓扑 O(1)保序 + 全环探测 0 假 OOM</text><rect x="20" y="314" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.3"/><rect x="20" y="314" width="54" height="68" rx="8" fill="#D97706"/><text x="47" y="344" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L4</text><text x="47" y="361" text-anchor="middle" font-size="9" font-weight="700" fill="#FEF3C7">硬件适配</text><text x="86" y="334" font-size="11" font-weight="800" fill="#0F172A">PR #1847 六文件散落 if is_a5 硬编码 · 6/6 全炸</text><text x="86" y="352" font-size="9.8" fill="#BE123C">• 封杀自家 UBG AGRC(#1) / 复活开关滞后(#2) / 删超时保护(#3)</text><text x="86" y="369" font-size="9.8" fill="#BE123C">• 原地 pop 改配置(#4) / False==0 与 True==1 写坏 rank(#5,#6)</text><line x1="485" y1="348" x2="508" y2="348" stroke="#D97706" stroke-width="2.2"/><polygon points="507,343 515,348 507,353" fill="#D97706"/><rect x="515" y="314" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/><text x="530" y="334" font-size="11" font-weight="800" fill="#B45309">memcache PR !2 + Motor PR !4 · 双仓 OCP 硬件插件</text><text x="530" y="352" font-size="9.8" fill="#047857">• 51 行自注册插件链 (a5_ub→a3_hccs→a2_ipv4) + 协议位掩码 1GB 对齐</text><text x="530" y="369" font-size="9.8" fill="#047857">• HardwareProfileRegistry + 64 行 a5_ub_profile · 扩 A6/A7 核心 0 改动</text></svg>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>一图建立全文四层架构心智模型：控制面（L1）只发声明、路由同步层（L2）保在线不断流、存储引擎（L3）凭实时账本自治排空、硬件层（L4）用 OCP 插件零侵入扩展。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左侧红框逐层列出原 PR 的 13 项代码 Bug 与 4 项底层硬伤；右侧绿框一一映射方案二对应的 4 份 PR 改造模块与实测结果。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>自上而下按颜色带（蓝 L1 → 紫 L2 → 绿 L3 → 橙 L4）对照阅读，箭头右侧即是该层所有缺陷的直接根治手段。</div></div>
+      </div>
+    </section>
+
+    <!-- 二、L1 -> L4 逐层镜像对照拆解 -->
+    <section class="card-sec" id="sec-layers">
+      <div class="sec-eyebrow">PART 01 &amp; 02 · LAYER-BY-LAYER MIRROR DISSECTION (L1 → L4)</div>
+      <h2 class="sec-h2">二、L1 → L4 逐层拆解：原方案 Bug（左） ↔ 方案二优化根治（右）</h2>
+      <p class="sec-lead">
+        每一层均采用<strong>左红（原方案精确故障与源码行号）↔ 右绿（方案二对应架构优化与实测收益）</strong>同层镜像布局，避免来回翻找上下文。
+      </p>
+
+      <!-- LAYER 1 -->
+      <article class="layer-block is-l1" id="layer-l1">
+        <div class="lb-hdr">
+          <div class="lb-title">
+            <span class="lb-pill">L1 · 控制面</span>
+            <span class="lb-name">K8s 退服与控制面调度层（PR #1622 全部 7 个 Bug）</span>
+          </div>
+          <span class="lb-pr">MindIE-Motor PR !3 · 20 文件 +2,879 / -409</span>
+        </div>
+        <div class="mirror-grid">
+          <div class="m-col is-old">
+            <div class="m-col-head"><span>✗ 原 PR #1622 缺陷（7/7 复现挂死）</span><span>6 跳 · 129 RPC / 655ms</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">选宿三连（#1 坏卡 · #2 互搬 · #4 跨角色截胡）</span><span class="ic-tag">P0 并发与容错</span></div>
+                • <code>#1</code>（<code>kv_migration_service.py:230-242</code>）：只筛 <code>ACTIVE</code>，漏查 <code>FaultManager</code> L3 坏卡与隔离表，热缓存搬进故障机。<br>
+                • <code>#2</code>（<code>kv_migration_service.py:245-294</code>）：无并发封禁锁，A/B 同时缩容互相拿到对方名单（<code>[B,C]</code> 与 <code>[A,C]</code>），A↔B 互倒 30s 双双销毁。<br>
+                • <code>#4</code>（<code>scale_in_migration.py:270</code>）：PD 分离缩容 Decode 时混入 Prefill，且 <code>if targets: return</code> 首轮挑到 Prefill 直接截胡返回，漏掉健康 <code>Decode-1</code>。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">四项 30 秒生死线死锁与误判（#3 · #5 · #6 · #7）</span><span class="ic-tag">K8s SIGKILL 红线</span></div>
+                • <code>#3</code>（<code>scale_in_migration.py:106</code>）：多机实例单删从 Pod-1 时误等健康主 Pod-0 退出，硬卡 <strong>30,000 ms</strong>。<br>
+                • <code>#5</code>（<code>utils/kv_migration.py:56-59</code>）：万能 <code>except Exception</code> 吞掉自己抛出的 <code>different drain UUID</code> 协议错，白轮询 <strong>30,000 ms</strong> 谎报超时。<br>
+                • <code>#6</code>（<code>memcache/migration.py:330</code>）：正常去重省流（<code>skipped_keys &gt; 0</code>）与恶性 <code>failed_keys</code> 混绑，误报 <code>migration_failed</code>。<br>
+                • <code>#7</code>（<code>prestop/prestop.py:420-427</code>）：A2 <code>inprocess</code> 明确回 <code>HTTP 503</code> 无需排空，旧脚本死睡满 <strong>30,000 ms</strong> 后 <code>exit(1)</code> 告警。
+              </li>
+            </ul>
+          </div>
+          <div class="m-col is-new">
+            <div class="m-col-head"><span>✓ 方案二优化（Motor PR !3）</span><span>2 跳 · 1 RPC / 6.5ms</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">6 跳砍成 2 跳单入口自治退役（快 100×）</span><span class="ic-tag">零静态选宿</span></div>
+                缩容（<code>prestop.py</code>）与恢复统一走本机 <code>POST /migration/decommission</code> → <code>StorageDecommissionClient</code> 直达 <code>MetaService</code>；提交 <code>POST /api/v1/drain_jobs</code> 时<strong>故意省略 <code>target_node_labels</code></strong>，彻底砍掉 K8s API 查询与全集群串行 <code>GET /inventory</code>（128-Pod 开销从 <strong>129 RPC / 655 ms</strong> 压至 <strong>1 RPC / 6.5 ms</strong>）。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">空池 0 字节前置短路 + 四项 30s 死锁全清零</span><span class="ic-tag">5.98ms 秒退</span></div>
+                • 排空前先查 <code>/capacity/segment_remaining</code>，0 字节空池跳过提交 <strong>5.98 ms 秒退</strong>。<br>
+                • 废弃 Headless 主从互等（<strong>30,000 → 2.1 ms</strong>）；区分可重试抖动与确定性协议错（<strong>30,000 → 0.6 ms</strong>）；良性 <code>skipped_keys</code> 与 <code>failed_keys</code> 彻底解耦；识别 A2 <code>HTTP 503</code> 后 <strong>0.9 ms</strong> 正常退出。
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="lb-extra">
+          <div class="fig-box">
+            <div class="fig-hdr">
+              <span class="fig-title">图 2 · L1 控制面链路瘦身对比：原 PR 6 跳静态编排 vs 方案二 2 跳存储自治</span>
+              <span class="fig-sub">128-Pod 实测：129 RPC / 655.0 ms → 1 RPC / 6.5 ms（100× 提速）</span>
+            </div>
+            <svg viewBox="0 0 960 218" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="218" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="11.5" font-weight="900" fill="#BE123C">✗ 原 PR #1622 · 6 跳控制面绕路（128-Pod 单次 129 RPC / 655.0 ms · 并发互搬 + 30s 死锁）</text><g font-family="sans-serif"><rect x="18" y="36" width="118" height="44" rx="7" fill="#FFF1F2" stroke="#FDA4AF"/><text x="77" y="54" text-anchor="middle" font-size="10" font-weight="800" fill="#BE123C">1. prestop.py</text><text x="77" y="69" text-anchor="middle" font-size="8.8" fill="#64748B">遇 503 死睡 30s</text><line x1="136" y1="58" x2="152" y2="58" stroke="#BE123C" stroke-width="1.6"/><polygon points="151,54 158,58 151,62" fill="#BE123C"/><rect x="158" y="36" width="126" height="44" rx="7" fill="#FFF1F2" stroke="#FDA4AF"/><text x="221" y="54" text-anchor="middle" font-size="10" font-weight="800" fill="#BE123C">2. 源 NodeMgr</text><text x="221" y="69" text-anchor="middle" font-size="8.8" fill="#64748B">向无账本上层求助</text><line x1="284" y1="58" x2="300" y2="58" stroke="#BE123C" stroke-width="1.6"/><polygon points="299,54 306,58 299,62" fill="#BE123C"/><rect x="306" y="36" width="142" height="44" rx="7" fill="#FFF1F2" stroke="#FDA4AF"/><text x="377" y="54" text-anchor="middle" font-size="10" font-weight="800" fill="#BE123C">3. Controller+K8s</text><text x="377" y="69" text-anchor="middle" font-size="8.8" fill="#64748B">漏 L3/无锁/跨角色</text><line x1="448" y1="58" x2="464" y2="58" stroke="#BE123C" stroke-width="1.6"/><polygon points="463,54 470,58 463,62" fill="#BE123C"/><rect x="470" y="36" width="150" height="44" rx="7" fill="#FFF1F2" stroke="#FDA4AF"/><text x="545" y="54" text-anchor="middle" font-size="10" font-weight="800" fill="#BE123C">4. 串行问 Peer NM</text><text x="545" y="69" text-anchor="middle" font-size="8.8" fill="#64748B">128 次 GET /inventory</text><line x1="620" y1="58" x2="636" y2="58" stroke="#BE123C" stroke-width="1.6"/><polygon points="635,54 642,58 635,62" fill="#BE123C"/><rect x="642" y="36" width="146" height="44" rx="7" fill="#FFF1F2" stroke="#FDA4AF"/><text x="715" y="54" text-anchor="middle" font-size="10" font-weight="800" fill="#BE123C">5. 下发过期名单</text><text x="715" y="69" text-anchor="middle" font-size="8.8" fill="#64748B">写死 target_labels</text><line x1="788" y1="58" x2="804" y2="58" stroke="#BE123C" stroke-width="1.6"/><polygon points="803,54 810,58 803,62" fill="#BE123C"/><rect x="810" y="36" width="132" height="44" rx="7" fill="#BE123C"/><text x="876" y="54" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF">6. MetaService</text><text x="876" y="69" text-anchor="middle" font-size="8.8" fill="#FFE4E6">盲搬 100% 冷热块</text><line x1="18" y1="100" x2="942" y2="100" stroke="#E2E8F0" stroke-dasharray="4,4"/><text x="18" y="122" font-size="11.5" font-weight="900" fill="#047857">✓ 方案二 · 极简 2 跳自治（128-Pod 仅 1 RPC / 6.5 ms · 提速 100× · 空池 5.98 ms 秒退）</text><rect x="18" y="134" width="246" height="62" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/><text x="141" y="154" text-anchor="middle" font-size="10.8" font-weight="900" fill="#1D4ED8">Hop 1 · 统一退服声明（无目标名单）</text><text x="141" y="170" text-anchor="middle" font-size="9.5" fill="#334155">prestop / 恢复 → POST /migration/decommission</text><text x="141" y="185" text-anchor="middle" font-size="9.2" fill="#047857">不查 K8s API · 不问 Peer · 503 即刻 0.9ms 退出</text><line x1="264" y1="165" x2="310" y2="165" stroke="#059669" stroke-width="2.6"/><polygon points="309,159 321,165 309,171" fill="#059669"/><text x="290" y="155" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">0B 短路</text><rect x="321" y="134" width="256" height="62" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/><text x="449" y="154" text-anchor="middle" font-size="10.8" font-weight="900" fill="#047857">Hop 2 · StorageDecommissionClient</text><text x="449" y="170" text-anchor="middle" font-size="9.5" fill="#334155">先查 /segment_remaining (空池 5.98ms 直返)</text><text x="449" y="185" text-anchor="middle" font-size="9.2" fill="#047857">提交 POST /api/v1/drain_jobs（省略 targets）</text><line x1="577" y1="165" x2="623" y2="165" stroke="#059669" stroke-width="2.6"/><polygon points="622,159 634,165 622,171" fill="#059669"/><text x="603" y="155" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">1 RPC</text><rect x="634" y="134" width="308" height="62" rx="8" fill="#047857"/><text x="788" y="154" text-anchor="middle" font-size="10.8" font-weight="900" fill="#FFFFFF">C++17 MetaService 实时账本自治闭环</text><text x="788" y="170" text-anchor="middle" font-size="9.4" fill="#D1FAE5">drainingRanks_ 锁 + 原地裁冷/auto + TP 原子共址</text><text x="788" y="185" text-anchor="middle" font-size="9.2" fill="#A7F3D0">双层全环探测 0 假 OOM + Make-Before-Break ZMQ</text></g></svg>
+            <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>解释为何“省略静态 target_node_labels”一举砍掉 4 跳网络 RPC 并从结构上消灭 7 项控制面缺陷。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>上行红框还原原 PR 从 prestop 到 Controller 再到串行盘点 Peer NM 的 6 跳长链；下行蓝绿框展示方案二 2 跳直达路径与空池 0B 短路。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>重点看中段：方案二把最脆弱的“无账本 Controller 查 K8s + 128 次串行 inventory”整段移除，决策权一次收口给 C++ MetaService。</div></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LAYER 2 -->
+      <article class="layer-block is-l2" id="layer-l2">
+        <div class="lb-hdr">
+          <div class="lb-title">
+            <span class="lb-pill">L2 · 路由同步</span>
+            <span class="lb-name">生命周期耦合与路由同步层（计算 Pod ↔ 存储池 ↔ kv-conductor）</span>
+          </div>
+          <span class="lb-pr">memcache PR !1 + MindIE-Motor PR !3</span>
+        </div>
+        <div class="mirror-grid">
+          <div class="m-col is-old">
+            <div class="m-col-head"><span>✗ 原方案断流与暗缓存缺陷</span><span>57.1% 撞 -3106</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">存储池与计算 Pod 强绑引爆 <code>-3106</code> 断流</span><span class="ic-tag">P0 线上中断</span></div>
+                <code>inprocess</code> 或与计算容器强绑的退出流程会在缩容瞬间撤掉仍在途读取的存储段，导致 16 卡 <code>Qwen3-32B</code> 线上推理 <strong>8/14（57.1%）请求半路断腿撞 <code>-3106</code></strong>，干等 13.1~16.3s 后返回 0 token。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">ZMQ 同步无序 + 多模型丢模型名（暗缓存）</span><span class="ic-tag">P0 路由失真</span></div>
+                缺乏严格 <code>STORED → REMOVED</code> 顺序导致路由树出现双空窗；多模型共享池下 <code>config_.modelName</code> 为空时，ZMQ 迁移事件不带模型名被 <code>kv-conductor</code> 直接拒收，新落盘热 KV 沦为查不到的“暗缓存”。
+              </li>
+            </ul>
+          </div>
+          <div class="m-col is-new">
+            <div class="m-col-head"><span>✓ 方案二解耦、有序同步与流水加速</span><span>14/14 零中断</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">宿主机解耦（<code>daemonset</code> / <code>standalone</code>）+ Layerwise</span><span class="ic-tag">恢复 -10.5%~29%</span></div>
+                推荐 <code>local_service_mode=daemonset</code> 使宿主机独立存储池与计算 Pod 生命周期解耦，缩容不再撕毁在途读取段（<code>Qwen3-32B</code> <strong>14/14 零断流</strong>）；对 32~40 MiB 大块叠加 <code>Layerwise</code> 逐层异步恢复，计算-传输流水重叠再降尾延迟 <strong>10.5%~29.0%</strong>。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">ZMQ <code>Make-Before-Break</code> + 动态模型名提取</span><span class="ic-tag">64/64 零空窗</span></div>
+                搬运落盘 ACK 后严格<strong>先发新址 <code>STORED</code>、再发旧址 <code>REMOVED</code></strong>（实测 64/64 严格保序）；<code>ResolveDynamicEventModelName()</code>（<code>mmc_kv_event_publisher.cpp</code>）从 Key 自动提取模型名补齐 ZMQ topic，并由部署器注入 <code>MMC_KV_EVENTS_ENABLE</code>，彻底消灭暗缓存。
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="lb-extra">
+          <div class="fig-box">
+            <div class="fig-hdr">
+              <span class="fig-title">图 3 · L2 生命周期解耦与 ZMQ Make-Before-Break 时序对照</span>
+              <span class="fig-sub">消灭 57.1% -3106 断流 · 64/64 先 STORED 后 REMOVED · 消除暗缓存</span>
+            </div>
+            <svg viewBox="0 0 960 258" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="258" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="12" font-weight="900" fill="#0F172A">L2 生命周期与 ZMQ 路由同步时序：原方案强绑撤段 + 无序/丢模型名（上） vs 方案二 DaemonSet 解耦 + Make-Before-Break（下）</text><rect x="18" y="36" width="924" height="96" rx="8" fill="#FFFBFB" stroke="#FDA4AF"/><text x="30" y="54" font-size="10.8" font-weight="900" fill="#BE123C">✗ 原方案：inprocess/强绑 Pod 退出撕毁存储段 + ZMQ 乱序与空 modelName 暗缓存</text><g font-family="sans-serif"><rect x="30" y="64" width="196" height="56" rx="6" fill="#FFFFFF" stroke="#FDA4AF"/><text x="128" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#0F172A">T1 · 缩容触发撤段</text><text x="128" y="97" text-anchor="middle" font-size="9" fill="#BE123C">计算 Pod 与 LocalService 强绑</text><text x="128" y="111" text-anchor="middle" font-size="8.8" fill="#64748B">正在被读的 DRAM 段被直接释放</text><line x1="226" y1="92" x2="248" y2="92" stroke="#E11D48" stroke-width="1.8"/><polygon points="247,88 254,92 247,96" fill="#E11D48"/><rect x="254" y="64" width="214" height="56" rx="6" fill="#FFE4E6" stroke="#E11D48"/><text x="361" y="82" text-anchor="middle" font-size="10" font-weight="900" fill="#BE123C">T2 · 在途请求半路撞 -3106</text><text x="361" y="97" text-anchor="middle" font-size="9" fill="#9F1239">Qwen3-32B 8/14 (57.1%) 断流</text><text x="361" y="111" text-anchor="middle" font-size="8.8" fill="#9F1239">干等 13.1~16.3s 后返回 0 token</text><line x1="468" y1="92" x2="490" y2="92" stroke="#E11D48" stroke-width="1.8"/><polygon points="489,88 496,92 489,96" fill="#E11D48"/><rect x="496" y="64" width="206" height="56" rx="6" fill="#FFFFFF" stroke="#FDA4AF"/><text x="599" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#0F172A">T3 · ZMQ 先删后存 / 乱序</text><text x="599" y="97" text-anchor="middle" font-size="9" fill="#BE123C">REMOVED 先于 STORED 到达</text><text x="599" y="111" text-anchor="middle" font-size="8.8" fill="#64748B">kv-conductor Radix 树出现双空窗</text><line x1="702" y1="92" x2="724" y2="92" stroke="#E11D48" stroke-width="1.8"/><polygon points="723,88 730,92 723,96" fill="#E11D48"/><rect x="730" y="64" width="200" height="56" rx="6" fill="#BE123C"/><text x="830" y="82" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">T4 · 丢模型名沦为暗缓存</text><text x="830" y="97" text-anchor="middle" font-size="9" fill="#FFE4E6">modelName="" 被路由拒收</text><text x="830" y="111" text-anchor="middle" font-size="8.8" fill="#FECDD3">搬过去的热 KV 查不到白搬</text><rect x="18" y="144" width="924" height="100" rx="8" fill="#F5F3FF" stroke="#C4B5FD"/><text x="30" y="162" font-size="10.8" font-weight="900" fill="#6D28D9">✓ 方案二：DaemonSet 宿主机常驻解耦 + 64/64 严格 Make-Before-Break + 动态提取模型名 + Layerwise</text><rect x="30" y="172" width="196" height="60" rx="6" fill="#FFFFFF" stroke="#8B5CF6"/><text x="128" y="190" text-anchor="middle" font-size="10" font-weight="800" fill="#6D28D9">T1 · DaemonSet 存算解耦</text><text x="128" y="205" text-anchor="middle" font-size="9" fill="#334155">宿主机独立池不随计算 Pod 销毁</text><text x="128" y="220" text-anchor="middle" font-size="8.8" font-weight="700" fill="#047857">在途读 0 撕毁 · 14/14 零断流</text><line x1="226" y1="202" x2="248" y2="202" stroke="#7C3AED" stroke-width="2"/><polygon points="247,197 255,202 247,207" fill="#7C3AED"/><rect x="255" y="172" width="214" height="60" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="1.3"/><text x="362" y="190" text-anchor="middle" font-size="10" font-weight="900" fill="#047857">T2 · 先发新址 STORED</text><text x="362" y="205" text-anchor="middle" font-size="9" fill="#334155">目标盘 ACK 后先广播新位置</text><text x="362" y="220" text-anchor="middle" font-size="8.8" font-weight="700" fill="#047857">ResolveDynamicEventModelName</text><line x1="469" y1="202" x2="491" y2="202" stroke="#059669" stroke-width="2"/><polygon points="490,197 498,202 490,207" fill="#059669"/><rect x="498" y="172" width="204" height="60" rx="6" fill="#FFFFFF" stroke="#059669"/><text x="600" y="190" text-anchor="middle" font-size="10" font-weight="800" fill="#047857">T3 · 再发旧址 REMOVED</text><text x="600" y="205" text-anchor="middle" font-size="9" fill="#334155">实测 64/64 (100%) 严格保序</text><text x="600" y="220" text-anchor="middle" font-size="8.8" font-weight="700" fill="#047857">Radix 路由树零空窗零暗缓存</text><line x1="702" y1="202" x2="724" y2="202" stroke="#059669" stroke-width="2"/><polygon points="723,197 731,202 723,207" fill="#059669"/><rect x="731" y="172" width="199" height="60" rx="6" fill="#047857"/><text x="830" y="190" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">T4 · Layerwise 逐层流水</text><text x="830" y="205" text-anchor="middle" font-size="9" fill="#D1FAE5">大块 32~40M 计算-传输重叠</text><text x="830" y="220" text-anchor="middle" font-size="8.8" font-weight="700" fill="#A7F3D0">恢复尾延迟再降 10.5%~29.0%</text></g></svg>
+            <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>直观讲清为何必须把存储池从计算 Pod 生命周期中解耦，并在 ZMQ 同步层强约束先存后删与动态模型名。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>上行红区还原计算缩容撤段撞 -3106、先删后存双空窗与空 modelName 变暗缓存；下行紫绿区对应展示 DaemonSet + Make-Before-Break + Layerwise 闭环。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>重点看 T1→T2：只有存储池常驻宿主机不随计算 Pod 销毁，在途读才能 14/14 零中断；再看 T2→T3 保证路由树零空窗。</div></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LAYER 3 -->
+      <article class="layer-block is-l3" id="layer-l3">
+        <div class="lb-hdr">
+          <div class="lb-title">
+            <span class="lb-pill">L3 · 存储排空</span>
+            <span class="lb-name">存储引擎与数据面排空层（<code>Ascend/memcache</code> C++17 MetaService）</span>
+          </div>
+          <span class="lb-pr">memcache PR !1 @ a37553e7 · 12 文件</span>
+        </div>
+        <div class="mirror-grid">
+          <div class="m-col is-old">
+            <div class="m-col-head"><span>✗ 原 C++ 引擎 4 项数据面硬伤</span><span>溢 8~12G · 37% 假 OOM</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">冷热 100% 硬搬撑爆 64G 红线 + 无超节点分层</span><span class="ic-tag">跨 SP 溢流</span></div>
+                <code>CollectDrainTasks()</code> 不分冷热，把占池内 <strong>35%~60%</strong> 的 LRU 尾部一次性冷块全量跨网搬运，白耗 2× 带宽并立刻撑爆同超节点邻居 64G 内存；同超节点高速域（HCCS/UB）与跨域慢网混选，被迫溢流 <strong>+8~12 GiB</strong>。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">随机打碎 TP 分片 + 写死 <code>kDrainDstMaxAttempts=10</code></span><span class="ic-tag">TP 0% · 假 OOM</span></div>
+                对 <code>&lt;Model&gt;@0@&lt;hash&gt;@&lt;tp_rank&gt;</code> 用 <code>uniform_int_distribution</code> 随机分发，把同一逻辑块 <code>@0/@1/@2/@3</code> 拆散到不同机器（TP 成团率 <strong>0%</strong>）；85% 水位下随机抽节点撞满 10 次即放弃，集群仍有 15% 空位却报错丢掉 <strong>37,020 块（37.02%）</strong>。
+              </li>
+            </ul>
+          </div>
+          <div class="m-col is-new">
+            <div class="m-col-head"><span>✓ 方案二 C++17 自治排空三大引擎</span><span>0 溢出 · 100% 共址</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title"><code>drainingRanks_</code> 原子封禁 + 安全原地裁冷 / D-N03 <code>auto</code></span><span class="ic-tag">0 碰撞 · 0 溢出</span></div>
+                • 源节点入排空即在中心互斥锁写入 <code>drainingRanks_</code> 并剔除故障 Rank，并发缩容互不可见（64-Pod 事故 <strong>58.69% → 0.00%</strong>）。<br>
+                • 先经 <code>HasLiveDestinationForAllMedia()</code> 确认有健康目标防孤岛误删，再以 <code>evictCheck_</code> CAS 单飞锁执行 <code>PruneColdSourceKeysBeforeDrain()</code> <strong>0 字节跨网流量</strong>原地裁冷；<code>cold="auto"</code> 动态按同域余量反算比例，轻载全保、重压 0 溢出。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">TP 原子共址 + 双层拓扑保序 + 全环探测（<code>mmc_drain_affinity.h</code>）</span><span class="ic-tag">354 行 · 0 假 OOM</span></div>
+                • <code>ExtractDrainAffinityGroup()</code> 剥离末尾 <code>@&lt;tp_rank&gt;</code> 取前 8 位十六进制做 FNV-1a 哈希 → TP0~TP7 <strong>100% 落同机</strong>。<br>
+                • 候选数组按 <code>[同超节点高速区 | 跨域兜底区]</code> 分层，邻居突发退服时 <code>RemoveDrainingCandidatePreservingLocality()</code> <strong>O(1) 两步交换</strong>不破局域性。<br>
+                • 探测上限扩至全环 <code>max(10, N)</code> 先扫全同域再扫全跨域，85% 高水位假 OOM <strong>37,020 → 0</strong>。
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="lb-extra">
+          <div class="fig-box">
+            <div class="fig-hdr">
+              <span class="fig-title">图 4 · L3 内核机制：TP 分片撕裂 &amp; 假 OOM（左） vs 剥尾 FNV-1a TP 共址 &amp; 双层全环探测（右）</span>
+              <span class="fig-sub">mmc_drain_affinity.h (354 行) · TP 成团率 0% → 100% · 假 OOM 37,020 → 0</span>
+            </div>
+            <svg viewBox="0 0 960 274" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="274" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="12" font-weight="900" fill="#0F172A">L3 存储内核剖析：随机打碎 TP + 试 10 次假 OOM（左） vs 剥尾 FNV-1a TP 原子共址 + 双层拓扑全环探测（右）</text><rect x="18" y="38" width="448" height="222" rx="9" fill="#FFFBFB" stroke="#FDA4AF"/><text x="32" y="58" font-size="11" font-weight="900" fill="#BE123C">✗ 原 PR：uniform_int_distribution 随机抽签（TP 0% 成团 · 假 OOM）</text><rect x="32" y="70" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="86" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@0 (TP0)</text><rect x="32" y="100" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="116" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@1 (TP1)</text><rect x="32" y="130" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="146" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@2 (TP2)</text><rect x="32" y="160" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="176" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@3 (TP3)</text><line x1="216" y1="82" x2="288" y2="82" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,78 294,82 287,86" fill="#E11D48"/><line x1="216" y1="112" x2="288" y2="116" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,112 294,116 287,120" fill="#E11D48"/><line x1="216" y1="142" x2="288" y2="150" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,146 294,150 287,154" fill="#E11D48"/><line x1="216" y1="172" x2="288" y2="184" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="3,2"/><polygon points="287,180 294,184 287,188" fill="#E11D48"/><rect x="296" y="70" width="154" height="24" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="373" y="86" text-anchor="middle" font-size="9.2" font-weight="700" fill="#334155">sp0-node2 (仅得 TP0)</text><rect x="296" y="104" width="154" height="24" rx="5" fill="#FEF3C7" stroke="#F59E0B"/><text x="373" y="120" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">sp1-node9 跨域慢网 (TP1)</text><rect x="296" y="138" width="154" height="24" rx="5" fill="#FEF3C7" stroke="#F59E0B"/><text x="373" y="154" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">sp2-node4 跨域慢网 (TP2)</text><rect x="296" y="172" width="154" height="24" rx="5" fill="#BE123C"/><text x="373" y="188" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FFFFFF">试 10 次撞满 → 假 OOM!</text><rect x="32" y="206" width="418" height="42" rx="6" fill="#FFE4E6"/><text x="44" y="223" font-size="9.6" font-weight="800" fill="#BE123C">后果：同一逻辑块 TP0~TP3 散落 4 台机，多卡恢复拼不齐整段报废；</text><text x="44" y="238" font-size="9.4" fill="#9F1239">85% 高水位下 kDrainDstMaxAttempts=10 丢弃 37,020 块 (37.02%)！</text><rect x="484" y="38" width="458" height="222" rx="9" fill="#F0FDF4" stroke="#6EE7B7" stroke-width="1.3"/><text x="498" y="58" font-size="11" font-weight="900" fill="#047857">✓ 方案二 mmc_drain_affinity.h (354 行)：TP 100% 共址 + 全环探测</text><rect x="498" y="70" width="176" height="62" rx="6" fill="#FFFFFF" stroke="#059669"/><text x="586" y="88" text-anchor="middle" font-size="9.6" font-weight="900" fill="#047857">1. 剥尾 @tp + FNV-1a</text><text x="586" y="103" text-anchor="middle" font-size="8.8" fill="#334155" font-family="monospace">Qwen3@0@9a7f3c1b</text><text x="586" y="119" text-anchor="middle" font-size="8.8" font-weight="700" fill="#059669">TP0/1/2/3 算出同一哈希槽</text><line x1="674" y1="101" x2="696" y2="101" stroke="#059669" stroke-width="2"/><polygon points="695,96 703,101 695,106" fill="#059669"/><rect x="703" y="70" width="225" height="62" rx="6" fill="#047857"/><text x="815" y="88" text-anchor="middle" font-size="9.8" font-weight="900" fill="#FFFFFF">2. 原子落入同一同域高速机</text><text x="815" y="104" text-anchor="middle" font-size="9" fill="#D1FAE5">sp0-node2 整组收齐 TP0+TP1+TP2+TP3</text><text x="815" y="120" text-anchor="middle" font-size="8.8" font-weight="800" fill="#A7F3D0">TP 共址 100% · 不同请求均匀分散</text><rect x="498" y="144" width="430" height="52" rx="6" fill="#FFFFFF" stroke="#059669"/><text x="510" y="161" font-size="9.6" font-weight="900" fill="#0F172A">3. 双层拓扑候选数组 + O(1) 保序摘除 + max(10, N) 全环探测：</text><rect x="510" y="168" width="212" height="20" rx="4" fill="#D1FAE5" stroke="#059669"/><text x="616" y="181.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">[ 同超节点高速区 HCCS/UB · 优先全环扫 ]</text><rect x="726" y="168" width="190" height="20" rx="4" fill="#EFF6FF" stroke="#2563EB"/><text x="821" y="181.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#1D4ED8">[ 跨域兜底区 · 同域满再扫 ]</text><rect x="498" y="206" width="430" height="42" rx="6" fill="#D1FAE5"/><text x="510" y="223" font-size="9.6" font-weight="800" fill="#047857">结果：邻居突发退服时 O(1) 两步交换绝不把跨域慢机混入同域区；</text><text x="510" y="238" font-size="9.4" fill="#065F46">85% 水位 100,000 Key 全环探测实现 0 假 OOM · 同域/TP 均 100.0%！</text></svg>
+            <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>一图穿透 C++17 MetaService 排空内核的两大核心算法：剥尾哈希保 TP 原子共址，以及双层拓扑数组 + 全环探测根治 85% 水位假 OOM。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左半展示原 PR 随机抽签把同一逻辑块的 TP0~TP3 散落到 4 台机并因试 10 次上限报假 OOM；右半展示剥尾 FNV-1a 原子聚拢与 O(1) 保序双层探测。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>对比左右落点：方案二让 TP0~TP3 100% 落入同一台同域高速机，并先扫全同域环再扫跨域环，彻底消灭假 OOM。</div></div>
+          </div>
+          <div class="fig-box">
+            <div class="fig-hdr">
+              <span class="fig-title">图 5 · L3 D-N03 <code>cold="auto"</code> 三水位自适应水尺实测（源 28G 退服）</span>
+              <span class="fig-sub">轻载 0% 全保 · 中载 35.64% · 重压 67.82%（对比固定 40% 仍溢 +6.80G）</span>
+            </div>
+            <svg viewBox="0 0 960 270" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="270" rx="10" fill="#F8FAFC" stroke="#CBD5E1"/><text x="22" y="25" font-size="12.2" font-weight="900" fill="#0F172A">D-N03 cold="auto" 三水位自适应水尺实测（源 28G 退服 · formula: ratio = clamp(1 - 同域可用×安全系数 / 源池占用, 0, 0.95)）</text><rect x="22" y="38" width="296" height="218" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="36" y="58" font-size="11.4" font-weight="900" fill="#0F172A">轻载 · r0 已占 10G (余 54G)</text><rect x="40" y="72" width="76" height="136" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.3"/><line x1="36" y1="72" x2="120" y2="72" stroke="#E11D48" stroke-width="1.4" stroke-dasharray="3,2"/><text x="123" y="76" font-size="8.6" font-weight="800" fill="#E11D48">64G 红线</text><rect x="42" y="186.8" width="72" height="21.2" rx="3" fill="#64748B"/><text x="78" y="200.4" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">10G</text><rect x="42" y="127.3" width="72" height="59.4" rx="2" fill="#10B981"/><text x="78" y="160.0" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FFFFFF">+28.0G</text><text x="128" y="100" font-size="10.2" font-weight="800" fill="#047857">生效比例 r = 0.0000</text><text x="128" y="120" font-size="9.8" fill="#334155">热搬运量：27.97 GiB</text><text x="128" y="138" font-size="9.8" fill="#334155">终态水位：37.97 / 64G</text><text x="128" y="156" font-size="9.8" font-weight="800" fill="#047857">跨 SP 溢出：0.00 GiB</text><rect x="126" y="168" width="182" height="22" rx="5" fill="#ECFDF5" stroke="#A7F3D0"/><text x="217" y="182.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">同域 100% 接纳 · 预留安全缓冲</text><rect x="34" y="220" width="272" height="26" rx="6" fill="#0F172A"/><text x="170" y="236.5" text-anchor="middle" font-size="9.6" font-weight="800" fill="#6EE7B7">auto 算出 r=0.00 · 0 丢块全保</text><rect x="336" y="38" width="296" height="218" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="350" y="58" font-size="11.4" font-weight="900" fill="#0F172A">中载 · r0 已占 44G (余 20G)</text><rect x="354" y="72" width="76" height="136" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.3"/><line x1="350" y1="72" x2="434" y2="72" stroke="#E11D48" stroke-width="1.4" stroke-dasharray="3,2"/><text x="437" y="76" font-size="8.6" font-weight="800" fill="#E11D48">64G 红线</text><rect x="356" y="114.5" width="72" height="93.5" rx="3" fill="#64748B"/><text x="392" y="164.2" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">44G</text><rect x="356" y="76.2" width="72" height="38.3" rx="2" fill="#10B981"/><text x="392" y="98.4" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FFFFFF">+18.0G</text><text x="442" y="100" font-size="10.2" font-weight="800" fill="#047857">生效比例 r = 0.3564</text><text x="442" y="120" font-size="9.8" fill="#334155">热搬运量：18.01 GiB</text><text x="442" y="138" font-size="9.8" fill="#334155">终态水位：62.01 / 64G</text><text x="442" y="156" font-size="9.8" font-weight="800" fill="#047857">跨 SP 溢出：0.00 GiB</text><rect x="440" y="168" width="182" height="22" rx="5" fill="#ECFDF5" stroke="#A7F3D0"/><text x="531" y="182.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">同域 100% 接纳 · 预留安全缓冲</text><rect x="348" y="220" width="272" height="26" rx="6" fill="#0F172A"/><text x="484" y="236.5" text-anchor="middle" font-size="9.6" font-weight="800" fill="#6EE7B7">auto 算出 r=0.3564 · 仅裁 1,020 块</text><rect x="650" y="38" width="296" height="218" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="664" y="58" font-size="11.4" font-weight="900" fill="#0F172A">重压 · r0 已占 54G (仅余 10G)</text><rect x="668" y="72" width="76" height="136" rx="6" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.3"/><line x1="664" y1="72" x2="748" y2="72" stroke="#E11D48" stroke-width="1.4" stroke-dasharray="3,2"/><text x="751" y="76" font-size="8.6" font-weight="800" fill="#E11D48">64G 红线</text><rect x="670" y="93.2" width="72" height="114.8" rx="3" fill="#64748B"/><text x="706" y="153.6" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">54G</text><rect x="670" y="74.1" width="72" height="19.2" rx="2" fill="#10B981"/><text x="706" y="86.7" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FFFFFF">+9.0G</text><text x="756" y="100" font-size="10.2" font-weight="800" fill="#047857">生效比例 r = 0.6782</text><text x="756" y="120" font-size="9.8" fill="#334155">热搬运量：9.02 GiB</text><text x="756" y="138" font-size="9.8" fill="#334155">终态水位：63.02 / 64G</text><text x="756" y="156" font-size="9.8" font-weight="800" fill="#047857">跨 SP 溢出：0.00 GiB</text><rect x="754" y="168" width="182" height="22" rx="5" fill="#FFF1F2" stroke="#FDA4AF"/><text x="845" y="182.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#BE123C">固定 40% 仍溢 +6.80G (12.62s)!</text><rect x="662" y="220" width="272" height="26" rx="6" fill="#0F172A"/><text x="798" y="236.5" text-anchor="middle" font-size="9.6" font-weight="800" fill="#6EE7B7">auto 抬至 r=0.6782 · 0 溢出 8.76s (-30.6%)</text></svg>
+            <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明任何静态固定比例都无法通吃所有水位：固定 0.40 在轻载会白丢 40% 热缓存、在重压 54G 仍溢流 +6.80G；而 D-N03 auto 在三水位均自动收敛至最优。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>三个 64G 物理内存罐分别对应 r0 初始 10G / 44G / 54G 水位，灰块为既有热数据、绿块为自动反算后迁入的热前缀，顶虚线为 64G 容量红线。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>重点看最右重压罐：固定 40% 耗时 12.62s 仍溢 6.80G，D-N03 auto 自动抬升至 r=0.6782，仅搬 9.02G、溢出清零 0.00G 且耗时缩至 8.76s（-30.6%）。</div></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- LAYER 4 -->
+      <article class="layer-block is-l4" id="layer-l4">
+        <div class="lb-hdr">
+          <div class="lb-title">
+            <span class="lb-pill">L4 · 硬件插件</span>
+            <span class="lb-name">硬件代际与 K8s 部署适配层（A2 / A3 / A5 · PR #1847 全部 6 个 Bug）</span>
+          </div>
+          <span class="lb-pr">memcache PR !2 (4 文件 +209/-6) + Motor PR !4 (4 文件)</span>
+        </div>
+        <div class="mirror-grid">
+          <div class="m-col is-old">
+            <div class="m-col-head"><span>✗ PR #1847 六文件散落硬编码（6/6 全炸）</span><span>上 K8s 100% 崩溃</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title"><code>1847 #1/#2/#3</code>（封杀 UBG · 复活失灵 · 删超时保护）</span><span class="ic-tag">K8s 必现崩溃</span></div>
+                • <code>#1</code>（<code>standalone.py:25,35,47</code>）：一刀切禁 <code>ASCEND_GLOBAL_RESOURCE_CONFIG</code>（封杀 Motor 自家为 A5 UBG 注入的 <code>ub_rtp:device</code>），且不剥 <code>#</code> 注释、不认 <code>64GiB</code> → 上 K8s <strong>100% 启动崩溃</strong>。<br>
+                • <code>#2</code>（<code>lifecycle.py:262-266</code>）：<code>_restart_pending = True</code> 写在首次 <code>pull()</code> 成功之后，MetaService 晚起 2 秒则独立池永久瘫痪。<br>
+                • <code>#3</code>（<code>lifecycle.py:276-282</code>）：重构 <code>_stop_process()</code> 误删 <code>try/except TimeoutExpired/finally</code>，卡内核 5s 直接击穿 <code>NodeManager</code> 并漏 <code>/tmp</code>。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title"><code>1847 #4/#5/#6</code>（原地篡改 + Python 布尔陷阱 + 复合协议退化）</span><span class="ic-tag">隐蔽僵尸壳</span></div>
+                • <code>#4</code>（<code>vllm/config.py:152-153</code>）：未 <code>deepcopy</code> 直接 <code>connector.pop('engine_id')</code> 篡改多实例共享原件。<br>
+                • <code>#5 &amp; #6</code>（<code>worker.py:37,41-45</code>）：初始化失败返回 <code>False</code> 因 <code>False == 0</code> 被误放行成僵尸空壳；返回 <code>True</code> 被写成 <code>"835 True"</code>，缩容读 <code>int("True")</code> 当场崩溃。<br>
+                • C++ 复合协议 <code>host_shm:device_ub_rtp</code> 校验退化回 2MB 大页对齐报错。
+              </li>
+            </ul>
+          </div>
+          <div class="m-col is-new">
+            <div class="m-col-head"><span>✓ 双仓 OCP 零侵入硬件插件化</span><span>扩 A6/A7 0 核心改动</span></div>
+            <ul class="item-list">
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">C++ <code>memcache PR !2 @ 3d23082a</code>（核心 0 行修改）</span><span class="ic-tag">4 文件 +209/-6</span></div>
+                新增 51 行自注册插件头文件 <code>mmc_ub_topology_plugins.h</code>（优先级链 <code>a5_ub[100] → a3_hccs[50] → a2_ipv4[10]</code>，严格拒识 <code>ubuntu/uboe/spot</code> 假阳性）；<code>CanonicalSmemLayerToken</code> 归一化 UB 协议；<code>ValidateLocalServiceConfig</code> 改用协议位掩码判定 1GB 大页对齐——<strong><code>mmc_meta_manager.cpp</code> 0 行修改</strong>。
+              </li>
+              <li class="item-card">
+                <div class="ic-head"><span class="ic-title">Python <code>MindIE-Motor PR !4</code>（声明式 Profile + 6 雷全清）</span><span class="ic-tag">4 文件 OCP</span></div>
+                建立 <code>HardwareProfileRegistry</code> + 64 行声明式 <code>a5_ub_profile.py</code>（精准仅禁冲突 <code>roce</code>、放行合法 <code>ub_rtp:device</code>，<code>common.sh --startup-sync</code> 自动同步 <code>dram.size=0GB</code>）；用 <code>isinstance(status, bool)</code> 封堵 <code>False==0/True==1</code>、前置自愈开关、恢复 <code>TimeoutExpired</code> 与 <code>finally</code> 清理、<code>deepcopy</code> 隔离共享配置。
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="lb-extra">
+          <div class="fig-box">
+            <div class="fig-hdr">
+              <span class="fig-title">图 6 · L4 双仓 OCP 硬件插件架构（C++ 自注册优先级链 + Python HardwareProfileRegistry）</span>
+              <span class="fig-sub">memcache PR !2 (核心 0 行修改) + Motor PR !4 (清零 PR #1847 全部 6 颗雷)</span>
+            </div>
+            <svg viewBox="0 0 960 228" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="228" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="12" font-weight="900" fill="#0F172A">L4 双仓 OCP 硬件插件架构：终结 PR #1847 散落硬编码，实现 A2 / A3 / A5 共存与未来 A6/A7 零核心改动</text><rect x="18" y="38" width="454" height="176" rx="9" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/><text x="32" y="58" font-size="10.8" font-weight="900" fill="#B45309">C++ · Ascend/memcache PR !2 @ 3d23082a (4 文件 +209/-6)</text><rect x="32" y="68" width="426" height="48" rx="6" fill="#FFFFFF" stroke="#FCD34D"/><text x="44" y="85" font-size="9.8" font-weight="800" fill="#0F172A">mmc_ub_topology_plugins.h (51 行自注册优先级插件链)</text><rect x="44" y="92" width="110" height="18" rx="4" fill="#D97706"/><text x="99" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a5_ub [prio=100]</text><text x="161" y="104.5" font-size="10" font-weight="900" fill="#92400E">→</text><rect x="174" y="92" width="118" height="18" rx="4" fill="#059669"/><text x="233" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a3_hccs [prio=50]</text><text x="299" y="104.5" font-size="10" font-weight="900" fill="#92400E">→</text><rect x="312" y="92" width="128" height="18" rx="4" fill="#2563EB"/><text x="376" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a2_ipv4 [prio=10]</text><rect x="32" y="124" width="426" height="36" rx="6" fill="#FFFFFF" stroke="#FCD34D"/><text x="44" y="140" font-size="9.5" font-weight="800" fill="#0F172A">精确匹配 + 协议位掩码校验：拒识 ubuntu / uboe / spot 假阳性</text><text x="44" y="154" font-size="8.9" fill="#64748B">CanonicalSmemLayerToken 归一化 UB + 位掩码判 1GB 大页对齐</text><rect x="32" y="168" width="426" height="34" rx="6" fill="#047857"/><text x="245" y="189" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">核心调度文件 mmc_meta_manager.cpp 0 行修改！</text><rect x="488" y="38" width="454" height="176" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3"/><text x="502" y="58" font-size="10.8" font-weight="900" fill="#1D4ED8">Python · Ascend/MindIE-Motor PR !4 (4 文件 OCP 注册表)</text><rect x="502" y="68" width="426" height="48" rx="6" fill="#FFFFFF" stroke="#93C5FD"/><text x="514" y="85" font-size="9.8" font-weight="800" fill="#0F172A">HardwareProfileRegistry + 64 行声明式 a5_ub_profile.py</text><text x="514" y="104" font-size="9" fill="#047857">精准仅禁冲突 roce · 放行 K8s UBG ub_rtp:device · 支持 64GiB 与 # 注释</text><rect x="502" y="124" width="426" height="36" rx="6" fill="#FFFFFF" stroke="#93C5FD"/><text x="514" y="140" font-size="9.5" font-weight="800" fill="#0F172A">清零 PR #1847 全部 6 颗雷（6/6 复现 → 全绿通过）：</text><text x="514" y="154" font-size="8.9" fill="#334155">isinstance(bool) 堵 False==0/True==1 · 前置自愈 · 恢复超时 · deepcopy</text><rect x="502" y="168" width="426" height="34" rx="6" fill="#1D4ED8"/><text x="715" y="189" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">未来扩展 A6 / A7 / A8 只需新增 1 份 Profile，核心代码 0 改动！</text></svg>
+            <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明方案二如何在不侵入核心调度代码的前提下，以 OCP 插件机制优雅兼容 A2/A3/A5 三代硬件并为未来 A6/A7/A8 留出零改动扩展口。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左框为 C++ 侧 51 行自注册优先级插件链与协议位掩码校验；右框为 Python 侧声明式 Profile 注册表与 PR #1847 6 项缺陷根治清单。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>关注两框底部绿色/蓝色横幅：核心 mmc_meta_manager.cpp 0 行修改，未来接入新一代硬件只需新增 1 份声明式 Profile。</div></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 三、全量真机与大集群压测数据（附物理归因） -->
+    <section class="card-sec" id="sec-bench">
+      <div class="sec-eyebrow">PART 03 · EMPIRICAL BENCHMARKS &amp; PHYSICAL ATTRIBUTION</div>
+      <h2 class="sec-h2">三、全量真机与大集群压测数据（附物理归因）</h2>
+      <p class="sec-lead">
+        全部指标源自 3~4 节点 192~256 GiB 真实 C++17 MemCache（<code>179.178.2.3 / 179.180.3.3 / 179.180.3.2</code> 及 <code>179.178.2.4 / 179.178.2.6</code>）、16× 昇腾 910B3 在线推理与 Linux C++17 规模压测原始 JSON。
+      </p>
+
+      <!-- 3.1 Stage 2 -->
+      <h3 class="sub-h3" id="bench-s2">3.1 Stage 2 · 16× 昇腾 910B3 在线缩容实测 <span class="sub-chip">业务连续性 &amp; 首字恢复</span></h3>
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 7 · Stage 2 16×910B3 在线缩容排空耗时与 Wave 1 首字恢复对比</span>
+          <span class="fig-sub">Qwen3-32B (14/14 零断流) · Qwen3-30B-A3B (LW -29.0%) · DS-V2-Lite (冷算 +152%)</span>
+        </div>
+        <svg viewBox="0 0 960 250" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="250" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="20" y="24" font-size="12.2" font-weight="900" fill="#0F172A">Stage 2 · 16×910B3 在线缩容双维度实测：排空耗时压缩（左）与 Wave 1 首字恢复均值（右，含 Layerwise）</text><rect x="18" y="38" width="444" height="198" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="32" y="56" font-size="10.6" font-weight="800" fill="#0F172A">A. 16 卡在线缩容排空耗时（秒，越短越好）</text><rect x="275" y="46" width="10" height="9" rx="2" fill="#E11D48"/><text x="289" y="54" font-size="9" font-weight="700" fill="#334155">原 PR</text><rect x="335" y="46" width="10" height="9" rx="2" fill="#059669"/><text x="349" y="54" font-size="9" font-weight="700" fill="#334155">方案二 (0 溢出)</text><text x="32" y="89" font-size="9.8" font-weight="800" fill="#0F172A">Qwen3-32B BF16</text><rect x="148" y="78" width="221.2" height="14" rx="3" fill="#E11D48"/><text x="375.2" y="88.5" font-size="9" font-weight="800" fill="#BE123C" font-family="monospace">57.14s</text><rect x="148" y="96" width="105.9" height="14" rx="3" fill="#059669"/><text x="259.9" y="106.5" font-size="9" font-weight="800" fill="#047857" font-family="monospace">27.36s (快 2.09× · 14/14 零断流)</text><text x="32" y="139" font-size="9.8" font-weight="800" fill="#0F172A">Qwen3-30B-A3B</text><rect x="148" y="128" width="133.0" height="14" rx="3" fill="#E11D48"/><text x="287.0" y="138.5" font-size="9" font-weight="800" fill="#BE123C" font-family="monospace">34.35s</text><rect x="148" y="146" width="83.7" height="14" rx="3" fill="#059669"/><text x="237.7" y="156.5" font-size="9" font-weight="800" fill="#047857" font-family="monospace">21.61s (快 1.59× · 0.00G 溢出)</text><text x="32" y="189" font-size="9.8" font-weight="800" fill="#0F172A">DeepSeek-V2-Lite</text><rect x="148" y="178" width="54.7" height="14" rx="3" fill="#E11D48"/><text x="208.7" y="188.5" font-size="9" font-weight="800" fill="#BE123C" font-family="monospace">14.12s</text><rect x="148" y="196" width="17.8" height="14" rx="3" fill="#059669"/><text x="171.8" y="206.5" font-size="9" font-weight="800" fill="#047857" font-family="monospace">4.60s (快 3.07× · 0.00G 溢出)</text><rect x="478" y="38" width="464" height="198" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="492" y="56" font-size="10.6" font-weight="800" fill="#0F172A">B. 恢复波次首字均值（ms · 对比冷算 / 同步 / Layerwise）</text><text x="492" y="89" font-size="9.6" font-weight="800" fill="#0F172A">Qwen3-32B</text><rect x="588" y="78" width="144.1" height="14" rx="3" fill="#2563EB"/><text x="738.1" y="88.5" font-size="8.6" font-weight="800" fill="#2563EB" font-family="monospace">方案二同步 6810ms</text><rect x="588" y="96" width="128.9" height="14" rx="3" fill="#059669"/><text x="722.9" y="106.5" font-size="8.5" font-weight="800" fill="#059669" font-family="monospace">方案二+LW 6095ms (-10.5% · 14/14零断流)</text><text x="492" y="139" font-size="9.6" font-weight="800" fill="#0F172A">Qwen3-30B-MoE</text><rect x="588" y="128" width="104.7" height="14" rx="3" fill="#E11D48"/><text x="698.7" y="138.5" font-size="8.6" font-weight="800" fill="#E11D48" font-family="monospace">原PR / 同步 4948ms</text><rect x="588" y="146" width="65.9" height="14" rx="3" fill="#059669"/><text x="659.9" y="156.5" font-size="8.5" font-weight="800" fill="#059669" font-family="monospace">方案二+LW 3114ms (-29.0% vs 同步)</text><text x="492" y="189" font-size="9.6" font-weight="800" fill="#0F172A">DS-V2-Lite</text><rect x="588" y="178" width="52.7" height="14" rx="3" fill="#64748B"/><text x="646.7" y="188.5" font-size="8.6" font-weight="800" fill="#64748B" font-family="monospace">No-Drain冷算 2491ms</text><rect x="588" y="196" width="20.9" height="14" rx="3" fill="#059669"/><text x="614.9" y="206.5" font-size="8.5" font-weight="800" fill="#059669" font-family="monospace">热缓存命中 988ms (冷算暴涨 +152%)</text></svg>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>直观呈现真实 16 卡在线推理下方案二在“缩容排空速度”与“缩容后首波恢复延迟”双维度上的实测收益。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左面板对比原 PR（红）与方案二（绿）在线排空耗时；右面板对比各模型冷重算 / 原 PR / 方案二同步 / 方案二+Layerwise 首字均值（ms）。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>先看左面板 3 大模型全线提速 1.59×~3.07×，再看右面板 Layerwise 将 30B-MoE 延迟再砍 29.0%，而 No-Drain 令 DS-V2-Lite 暴涨 +152%。</div></div>
+      </div>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th>模型（16×910B3）</th>
+                <th>Arm A（不迁移 No-Drain）</th>
+                <th>Arm B（原 PR #1622+#1847）</th>
+                <th>方案二（Arm C 自治排空）</th>
+                <th>方案二 + Layerwise</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Qwen3-32B BF16</strong><br><span class="mono">TP=2 · 46.09G 源</span></td>
+                <td>14/14，丢 46G 缓存</td>
+                <td class="c-bad">仅 6/14（8 条 57.1% 撞 -3106 挂死 13.1~16.3s 返回 0 tok）；排空 57.14s，溢流 +12.08 GiB</td>
+                <td class="c-good">14/14 零断流；排空 27.36s（快 2.09×）；溢出 0.00 GiB；均值 6,810.5 ms</td>
+                <td class="c-good">14/14；均值 6,095.1 ms（再降 -10.5%）；P50 8,014 → 6,572 ms</td>
+              </tr>
+              <tr>
+                <td><strong>Qwen3-30B-A3B</strong><br><span class="mono">MoE · TP=2</span></td>
+                <td>28/28（冷重算）</td>
+                <td class="c-bad">28/28；排空 34.35s，溢流 +8.59 GiB，均值 4,947.8 ms</td>
+                <td class="c-good">28/28；排空 21.61s（快 1.6×），溢出 0.00 GiB，均值 4,388.5 ms</td>
+                <td class="c-good">28/28；均值 3,113.8 ms（再降 -29.0%）；P50 3,882 → 2,858 ms</td>
+              </tr>
+              <tr>
+                <td><strong>DeepSeek-V2-Lite</strong><br><span class="mono">MLA · 3.8M</span></td>
+                <td class="c-bad">32/32，均值 2,491.3 ms（冷重算暴涨 +152%）</td>
+                <td class="c-bad">32/32；排空 14.12s，溢流 +3.29 GiB</td>
+                <td class="c-good">32/32；排空 4.60s（快 3.1×），溢出 0.00 GiB</td>
+                <td>MLA 仅 3.8M，Bulk 模式已极快</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明在线推理缩容场景下，不迁移会引发冷重算尖刺（+152%）、原 PR 会引发 57.1% 线上断流，唯有方案二 + Layerwise 同时保住零中断、零溢出与最优首字恢复。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>四列横向对照同一 16 卡真机集群上四种策略的请求成功率、排空耗时、跨 SP 溢出与 Wave 1 恢复延迟。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>先看 Qwen3-32B 红底单元格（仅 6/14 成功），再看右侧两列绿底：不仅 14/14 零断流且排空腰斩，叠加 Layerwise 后 30B-MoE 均值再砍 29.0%。</div></div>
+      </div>
+      <div class="why-box">
+        <strong>物理归因：</strong>不迁移直接杀 Pod 会丢失全部缓存，触发下一波请求全量 Prefill 冷重算（如 <code>DeepSeek-V2-Lite</code> 首字从 <code>988 ms</code> 飙至 <code>2,491 ms</code>，<code>+152%</code>）；原 PR 强绑容器撤段引发在途请求 57.1% 撞 <code>-3106</code>，且冷热全搬撑爆 64G；方案二通过宿主机解耦保住 <code>14/14</code> 零中断，大块模型叠开 Layerwise 把网络拉取和计算流水重叠，进一步削平尾延迟。
+      </div>
+
+      <!-- 3.2 Stage 1 -->
+      <h3 class="sub-h3" id="bench-s1">3.2 Stage 1 · 五大模型 192 GiB 全谱系排空对照 <span class="sub-chip">r0 已占 44G 余 20G · 源 r1 占 28G</span></h3>
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 8 · 五大模型 192 GiB 真机排空耗时与跨超节点溢出双面板对照</span>
+          <span class="fig-sub">MLA (3.8M) · Sparse MoE (12M) · Dense (18M / 32M / 40M) 全谱系实测</span>
+        </div>
+        <svg viewBox="0 0 960 264" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="264" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="20" y="24" font-size="12.2" font-weight="900" fill="#0F172A">Stage 1 · 五大模型 192 GiB 真机实测（r0=44G 仅余 20G · 源 r1=28G）：排空耗时（左）与跨超节点溢出（右）</text><rect x="650" y="13" width="12" height="10" rx="2" fill="#E11D48"/><text x="667" y="22" font-size="10" font-weight="700" fill="#334155">原 PR #1622 (0%裁冷)</text><rect x="795" y="13" width="12" height="10" rx="2" fill="#059669"/><text x="812" y="22" font-size="10" font-weight="700" fill="#334155">方案二 (裁冷 40%)</text><rect x="18" y="38" width="454" height="212" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="32" y="56" font-size="10.8" font-weight="800" fill="#0F172A">A. 排空耗时对比（秒，越短越好 · 最高提速 2.09×）</text><rect x="488" y="38" width="454" height="212" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="502" y="56" font-size="10.8" font-weight="800" fill="#0F172A">B. 跨超节点慢网溢出量（GiB · 方案二全系 0.00G）</text><line x1="54" y1="216.0" x2="458" y2="216.0" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="48" y="219.5" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">0s</text><line x1="54" y1="170.7" x2="458" y2="170.7" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="48" y="174.2" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">12s</text><line x1="54" y1="125.3" x2="458" y2="125.3" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="48" y="128.8" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">24s</text><line x1="54" y1="80.0" x2="458" y2="80.0" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="48" y="83.5" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">36s</text><rect x="68" y="115.5" width="24" height="100.5" rx="3" fill="#E11D48"/><text x="80" y="111.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">26.6</text><rect x="96" y="167.9" width="24" height="48.1" rx="3" fill="#059669"/><text x="108" y="163.9" text-anchor="middle" font-size="8.6" font-weight="800" fill="#047857" font-family="monospace">12.7</text><text x="94" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">DS-V2-Lite</text><text x="94" y="243" text-anchor="middle" font-size="8" fill="#64748B">3.8M MLA</text><rect x="146" y="97.2" width="24" height="118.8" rx="3" fill="#E11D48"/><text x="158" y="93.2" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">31.4</text><rect x="174" y="146.8" width="24" height="69.2" rx="3" fill="#059669"/><text x="186" y="142.8" text-anchor="middle" font-size="8.6" font-weight="800" fill="#047857" font-family="monospace">18.3</text><text x="172" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">Qwen3-8B</text><text x="172" y="243" text-anchor="middle" font-size="8" fill="#64748B">18M Dense</text><rect x="224" y="131.9" width="24" height="84.1" rx="3" fill="#E11D48"/><text x="236" y="127.9" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">22.3</text><rect x="252" y="137.1" width="24" height="78.9" rx="3" fill="#059669"/><text x="264" y="133.1" text-anchor="middle" font-size="8.6" font-weight="800" fill="#047857" font-family="monospace">20.9</text><text x="250" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">30B-A3B</text><text x="250" y="243" text-anchor="middle" font-size="8" fill="#64748B">12M MoE</text><rect x="302" y="115.5" width="24" height="100.5" rx="3" fill="#E11D48"/><text x="314" y="111.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">26.6</text><rect x="330" y="136.7" width="24" height="79.3" rx="3" fill="#059669"/><text x="342" y="132.7" text-anchor="middle" font-size="8.6" font-weight="800" fill="#047857" font-family="monospace">21.0</text><text x="328" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">Qwen3-32B</text><text x="328" y="243" text-anchor="middle" font-size="8" fill="#64748B">32M Dense</text><rect x="380" y="110.0" width="24" height="106.0" rx="3" fill="#E11D48"/><text x="392" y="106.0" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">28.1</text><rect x="408" y="160.1" width="24" height="55.9" rx="3" fill="#059669"/><text x="420" y="156.1" text-anchor="middle" font-size="8.6" font-weight="800" fill="#047857" font-family="monospace">14.8</text><text x="406" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">Qwen2.5-72B</text><text x="406" y="243" text-anchor="middle" font-size="8" fill="#64748B">40M Dense</text><line x1="524" y1="216.0" x2="928" y2="216.0" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="518" y="219.5" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">0G</text><line x1="524" y1="148.0" x2="928" y2="148.0" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="518" y="151.5" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">5G</text><line x1="524" y1="80.0" x2="928" y2="80.0" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="518" y="83.5" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">10G</text><rect x="538" y="107.3" width="24" height="108.7" rx="3" fill="#E11D48"/><text x="550" y="103.3" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">7.99</text><rect x="566" y="213.0" width="24" height="3" rx="1.5" fill="#059669"/><text x="578" y="208.0" text-anchor="middle" font-size="8.8" font-weight="900" fill="#047857" font-family="monospace">0.00</text><text x="564" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">DS-V2-Lite</text><text x="564" y="243" text-anchor="middle" font-size="8" fill="#64748B">3.8M MLA</text><rect x="616" y="107.2" width="24" height="108.8" rx="3" fill="#E11D48"/><text x="628" y="103.2" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">8.00</text><rect x="644" y="213.0" width="24" height="3" rx="1.5" fill="#059669"/><text x="656" y="208.0" text-anchor="middle" font-size="8.8" font-weight="900" fill="#047857" font-family="monospace">0.00</text><text x="642" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">Qwen3-8B</text><text x="642" y="243" text-anchor="middle" font-size="8" fill="#64748B">18M Dense</text><rect x="694" y="107.5" width="24" height="108.5" rx="3" fill="#E11D48"/><text x="706" y="103.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">7.98</text><rect x="722" y="213.0" width="24" height="3" rx="1.5" fill="#059669"/><text x="734" y="208.0" text-anchor="middle" font-size="8.8" font-weight="900" fill="#047857" font-family="monospace">0.00</text><text x="720" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">30B-A3B</text><text x="720" y="243" text-anchor="middle" font-size="8" fill="#64748B">12M MoE</text><rect x="772" y="107.6" width="24" height="108.4" rx="3" fill="#E11D48"/><text x="784" y="103.6" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">7.97</text><rect x="800" y="213.0" width="24" height="3" rx="1.5" fill="#059669"/><text x="812" y="208.0" text-anchor="middle" font-size="8.8" font-weight="900" fill="#047857" font-family="monospace">0.00</text><text x="798" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">Qwen3-32B</text><text x="798" y="243" text-anchor="middle" font-size="8" fill="#64748B">32M Dense</text><rect x="850" y="108.0" width="24" height="108.0" rx="3" fill="#E11D48"/><text x="862" y="104.0" text-anchor="middle" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">7.94</text><rect x="878" y="213.0" width="24" height="3" rx="1.5" fill="#059669"/><text x="890" y="208.0" text-anchor="middle" font-size="8.8" font-weight="900" fill="#047857" font-family="monospace">0.00</text><text x="876" y="232" text-anchor="middle" font-size="9.2" font-weight="800" fill="#0F172A">Qwen2.5-72B</text><text x="876" y="243" text-anchor="middle" font-size="8" fill="#64748B">40M Dense</text></svg>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>验证方案二跨越 10× 单块尺寸差异（3.8 MiB ~ 40.0 MiB）均能稳定缩短排空耗时并把跨超节点溢出严格归零。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左面板对比原 PR（红）与方案二（绿）排空墙钟时间（秒）；右面板对比跨超节点慢网溢出量（GiB）。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>看右面板：原 PR 五大模型齐刷刷溢流 7.94~8.00 GiB，方案二五根绿柱全部贴底为 0.00 GiB。</div></div>
+      </div>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr><th>模型架构 &amp; 单片体积</th><th>原 PR 耗时 &amp; 搬运量</th><th>原 PR 跨域溢出</th><th>方案二耗时 &amp; 搬运量（裁冷 40%）</th><th>方案二跨域溢出</th><th>TP 共址 &amp; 校验</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>DeepSeek-V2-Lite</strong> (3.8 MiB · TP=1)</td><td class="mono">26.59 s / 28.00 GiB</td><td class="c-bad mono">+7.99 GiB</td><td class="c-good mono">12.74 s (2.09×) / 16.80 GiB</td><td class="c-good mono">0.00 GiB</td><td class="c-good">16/16 比特一致</td></tr>
+              <tr><td><strong>Qwen3-8B</strong> (18.0 MiB · TP=1)</td><td class="mono">31.44 s / 27.98 GiB</td><td class="c-bad mono">+8.00 GiB</td><td class="c-good mono">18.33 s (1.71×) / 16.80 GiB</td><td class="c-good mono">0.00 GiB</td><td class="c-good">16/16 比特一致</td></tr>
+              <tr><td><strong>Qwen3-30B-A3B</strong> (12.0 MiB · TP=2)</td><td class="mono">22.27 s / 28.00 GiB</td><td class="c-bad mono">+7.98 GiB</td><td class="c-good mono">20.88 s (1.07×) / 16.80 GiB</td><td class="c-good mono">0.00 GiB</td><td class="c-good">2,389 组 100% 成团</td></tr>
+              <tr><td><strong>Qwen3-32B</strong> (32.0 MiB · TP=2)</td><td class="mono">26.61 s / 28.00 GiB</td><td class="c-bad mono">+7.97 GiB</td><td class="c-good mono">20.99 s (1.27×) / 16.81 GiB</td><td class="c-good mono">0.00 GiB</td><td class="c-good">896 组 100% 成团</td></tr>
+              <tr><td><strong>Qwen2.5-72B</strong> (40.0 MiB · TP=4)</td><td class="mono">28.05 s / 27.97 GiB</td><td class="c-bad mono">+7.94 GiB</td><td class="c-good mono">14.80 s (1.90×) / 16.79 GiB</td><td class="c-good mono">0.00 GiB</td><td class="c-good">TP4 100% 成团</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>逐行给出五大主流模型在 192 GiB 真机池上的完整定量实测账本与 TP 成团率/比特校验结果。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>列明架构规格、原 PR 与方案二排空耗时、搬运量、跨域溢出及最右列 TP 共址/SHA-256 核验。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>竖扫第 5 与第 6 列：全部 5 模型 0.00 GiB 溢出，TP=2/TP=4 分片 100% 成团落入同一宿主机。</div></div>
+      </div>
+      <div class="why-box is-emerald">
+        <strong>物理归因：</strong><code>28G &gt; 20G</code> 是硬容量算术题，不裁冷必然向跨超节点慢网挤出 <code>~8 GiB</code>；原地裁掉 40% LRU 冷尾后仅需搬 <code>16.8G &lt; 20G</code>，100% 稳落同超节点，传输字节直砍 40%，排空时间随之最高腰斩（2.09×）。
+      </div>
+
+      <!-- 3.3 D-N03 3 Watermarks -->
+      <h3 class="sub-h3" id="bench-dn03">3.3 D-N03 <code>cold="auto"</code> 三水位自适应实测矩阵 <span class="sub-chip">源 28G · 轻/中/重三档水位</span></h3>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr><th>集群水位场景（源 28G 退服）</th><th>自动反算比例 <code>ratio</code></th><th>实际搬运量</th><th>跨 SP 溢出</th><th>对比固定 40% 优势</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>轻载 · r0=10G（余 54G）</strong></td><td class="c-blue mono">0.0000</td><td class="mono">27.97 GiB</td><td class="c-good mono">0.00 GiB</td><td><strong>0 丢块全保</strong>（固定 40% 会白白丢掉 11.2G 热缓存）</td></tr>
+              <tr><td><strong>中载 · r0=44G（余 20G）</strong></td><td class="c-blue mono">0.3564</td><td class="mono">18.01 GiB</td><td class="c-good mono">0.00 GiB</td><td>仅裁 1,020 冷块，比固定 40% 多保 1.2G 高热前缀</td></tr>
+              <tr><td><strong>重压 · r0=54G（仅余 10G）</strong></td><td class="c-blue mono">0.6782</td><td class="mono">9.02 GiB</td><td class="c-good mono">0.00 GiB</td><td class="c-good">固定 40% 仍溢 +6.80G (12.62s)；auto 压至 <strong>8.76s (-30.6%)</strong> 且 0 溢出</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>量化验证 D-N03 cold='auto' 既不会在轻载时误删热块，又能在重压水位下自动拔高淘汰比例守住零溢出红线。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>三行对应 r0=10G/44G/54G 三档水位下的自动反算比例、搬运量、溢出量与对固定 40% 的实测优势。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>重点看第 1 行（0.0000 全保）与第 3 行（0.6782 零溢出且提速 30.6%），两端边界一举兼得。</div></div>
+      </div>
+
+      <!-- 3.4 Large Cluster Scale & 100K -->
+      <h3 class="sub-h3" id="bench-scale">3.4 大集群并发（64-Pod / 128-Pod）与 100,000 Key C++17 压测 <span class="sub-chip">规模化拐点实证</span></h3>
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 9 · 64-Pod 并发缩容隐患率曲线与 100K-Key 85% 满载假 OOM 双联实测</span>
+          <span class="fig-sub">64-Pod 事故率 58.69% → 0.00% · 100K 假 OOM 37,020 → 0</span>
+        </div>
+        <svg viewBox="0 0 960 250" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="250" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="20" y="24" font-size="12.2" font-weight="900" fill="#0F172A">大集群规模压测双联图：64-Pod 并发缩容事故率曲线（左）与 100,000 Key 85% 高水位假 OOM 对照（右）</text><rect x="18" y="38" width="454" height="198" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="32" y="56" font-size="10.6" font-weight="800" fill="#0F172A">A. 64-Pod 并发缩容隐患率（互搬 48.62% + 坏卡 10.06%）</text><line x1="56" y1="202.0" x2="452" y2="202.0" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="50" y="205.5" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">0%</text><line x1="56" y1="164.5" x2="452" y2="164.5" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="50" y="168.0" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">20%</text><line x1="56" y1="126.9" x2="452" y2="126.9" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="50" y="130.4" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">40%</text><line x1="56" y1="89.4" x2="452" y2="89.4" stroke="#E2E8F0" stroke-dasharray="3,3"/><text x="50" y="92.9" text-anchor="end" font-size="9" fill="#64748B" font-family="monospace">60%</text><polyline points="92,180.9 198,163.4 304,138.2 412,91.8" fill="none" stroke="#E11D48" stroke-width="2.8"/><polyline points="92,202.0 198,202.0 304,202.0 412,202.0" fill="none" stroke="#059669" stroke-width="2.8"/><circle cx="92" cy="180.9" r="4.8" fill="#E11D48" stroke="#fff" stroke-width="1.5"/><text x="92" y="171.9" text-anchor="middle" font-size="9.5" font-weight="900" fill="#BE123C" font-family="monospace">11.25%</text><circle cx="92" cy="202" r="4.2" fill="#059669" stroke="#fff" stroke-width="1.4"/><text x="92" y="220" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">2 Pod</text><circle cx="198" cy="163.4" r="4.8" fill="#E11D48" stroke="#fff" stroke-width="1.5"/><text x="198" y="154.4" text-anchor="middle" font-size="9.5" font-weight="900" fill="#BE123C" font-family="monospace">20.56%</text><circle cx="198" cy="202" r="4.2" fill="#059669" stroke="#fff" stroke-width="1.4"/><text x="198" y="220" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">8 Pod</text><circle cx="304" cy="138.2" r="4.8" fill="#E11D48" stroke="#fff" stroke-width="1.5"/><text x="304" y="129.2" text-anchor="middle" font-size="9.5" font-weight="900" fill="#BE123C" font-family="monospace">34.00%</text><circle cx="304" cy="202" r="4.2" fill="#059669" stroke="#fff" stroke-width="1.4"/><text x="304" y="220" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">16 Pod</text><circle cx="412" cy="91.8" r="4.8" fill="#E11D48" stroke="#fff" stroke-width="1.5"/><text x="412" y="82.8" text-anchor="middle" font-size="9.5" font-weight="900" fill="#BE123C" font-family="monospace">58.69%</text><circle cx="412" cy="202" r="4.2" fill="#059669" stroke="#fff" stroke-width="1.4"/><text x="412" y="220" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">32 Pod</text><text x="456" y="191" text-anchor="end" font-size="9.4" font-weight="900" fill="#047857">方案二全程 0.00% (原子 Cordon)</text><rect x="488" y="38" width="454" height="198" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="502" y="56" font-size="10.6" font-weight="800" fill="#0F172A">B. 100K Key / 128 Rank · 85% 高水位核心指标对照</text><text x="504" y="86" font-size="10" font-weight="800" fill="#0F172A">假 OOM 失败块数</text><rect x="615" y="76" width="194.4" height="14" rx="3" fill="#E11D48"/><text x="815.4" y="86.5" font-size="9" font-weight="800" fill="#BE123C" font-family="monospace">37,020 块 (37.02%)</text><rect x="615" y="94" width="4.0" height="14" rx="3" fill="#059669"/><text x="625.0" y="104.5" font-size="9" font-weight="800" fill="#047857" font-family="monospace">0 块 (0.00%)</text><text x="504" y="136" font-size="10" font-weight="800" fill="#0F172A">同超节点留存率</text><rect x="615" y="126" width="34.9" height="14" rx="3" fill="#E11D48"/><text x="655.9" y="136.5" font-size="9" font-weight="800" fill="#BE123C" font-family="monospace">16.63%</text><rect x="615" y="144" width="210.0" height="14" rx="3" fill="#059669"/><text x="831.0" y="154.5" font-size="9" font-weight="800" fill="#047857" font-family="monospace">100.0%</text><text x="504" y="186" font-size="10" font-weight="800" fill="#0F172A">TP 分片原子共址率</text><rect x="615" y="176" width="34.3" height="14" rx="3" fill="#E11D48"/><text x="655.3" y="186.5" font-size="9" font-weight="800" fill="#BE123C" font-family="monospace">16.33%</text><rect x="615" y="194" width="210.0" height="14" rx="3" fill="#059669"/><text x="831.0" y="204.5" font-size="9" font-weight="800" fill="#047857" font-family="monospace">100.0%</text></svg>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明集群扩大至 64~128 Pod 及 85% 高满载水位后，原 PR 隐患呈非线性爆炸，而方案二全程锁死 0% 事故与 0 假 OOM。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左图红线为原 PR 随并发退服 Pod 数上升的总隐患率，绿线为方案二；右图横向对比 10 万 Key 85% 水位三项核心指标。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>看 32 Pod 节点处红绿剪刀差（58.69% vs 0.00%）与右图第一条（37,020 块假 OOM vs 0 块）。</div></div>
+      </div>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr><th>压测维度</th><th>原 PR #1622</th><th>方案二</th><th>物理归因</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>64-Pod 并发缩容 2/8/16/32 台事故率</strong></td><td class="c-bad">11.25% → 20.56% → 34.0% → <strong>58.69%</strong>（互搬 48.62% + 坏卡 10.06%）</td><td class="c-good">全程 <strong>0.00%</strong></td><td><code>drainingRanks_</code> C++ 全局互斥锁封禁 + 剔除坏卡</td></tr>
+              <tr><td><strong>128-Pod 选宿控制面开销</strong></td><td class="c-bad mono">129 RPC / 655.0 ms</td><td class="c-good mono">1 RPC / 6.5 ms（快 100×）</td><td>省略名单，省掉全集群串行 <code>GET /inventory</code></td></tr>
+              <tr><td><strong>100K Key / 128 Rank · 85% 满载假 OOM</strong></td><td class="c-bad"><strong>37,020</strong> 次失败（37.02%）；同域率 16.63%；TP 共址 16.33%；估算 9.06s（35% 水位 13.80s）</td><td class="c-good"><strong>0</strong> 失败；同域/前缀/TP 全 <strong>100.0%</strong>；稳态 <strong>3.42s（最高快 4.04×）</strong></td><td>废除随机试 10 次上限，改用剥尾哈希 + 双层全环探测</td></tr>
+              <tr><td><strong>4 项 30s 死锁 &amp; 空池短路</strong></td><td class="c-bad mono">Headless / 503 / 协议错均 30,000 ms；空池仍走 6 跳</td><td class="c-good mono">2.1 ms / 0.9 ms / 0.6 ms；空池 5.98 ms</td><td>拆解死等锁、区分协议错、空池前置快检</td></tr>
+              <tr><td><strong>ZMQ 同步、并发吞吐与单测</strong></td><td class="c-bad">多模型丢模型名、易乱序；原 PR 13/13 缺陷全挂</td><td class="c-good">64/64 (100%) 先 STORED 后 REMOVED；c=4→64 带宽 0.83→1.24 GB/s (+49%)；Python 103/103 + C++ 8/8 PASS</td><td>Make-Before-Break + 动态提取模型名 + 全量单测闭环</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>完整汇总大集群控制面扩展性、10 万 Key 高水位内存极限、30s 死锁拆解、ZMQ 保序与全量单测回归结果。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>五维度对比原 PR 与方案二量化数据，并在最右列给出每一项收益的一句话物理/代码归因。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>配合图 9 核对前 3 行大集群扩展极限，再核对第 4~5 行边界用例与双仓 111 项自动化单测全绿记录。</div></div>
+      </div>
+
+      <!-- 3.5 Latest Exp-M1~M6 Extended Addendum -->
+      <h3 class="sub-h3" id="bench-bonus">3.5 最新追测亮点延伸（Exp-M1 ~ Exp-M6 · 方案二++ 完全体） <span class="sub-chip">52G 极压 &amp; 32B-W8A8 &amp; RoCE 88.9% 线速</span></h3>
+      <div class="bonus-grid">
+        <div class="bonus-card is-rose">
+          <div class="bonus-k">EXP-M3 &amp; EXP-M5 · BUG C5 纵深闭环</div>
+          <div class="bonus-t">52G 极压 28/28 &amp; 固 40% 24/28 → 0/28</div>
+          <div class="bonus-b">真机抓获跨栈雪崩（跨 SP 溢流撞 31s HCOM 死链重试引爆 <code>-3106</code>）；以 <strong>D-N03 auto + recompute 护盾 + Layerwise</strong> 根治，排空 <strong>11.86s (-59.1%)</strong>、W1 P50 再降 <strong>-41.8%</strong>、QPS <strong>1.05 (+37%)</strong>。</div>
+        </div>
+        <div class="bonus-card is-blue">
+          <div class="bonus-k">EXP-M6 · 第 5 大真机模型 (32B-W8A8)</div>
+          <div class="bonus-t">64L 量化 14/14 全瘫 → 0/14 · QPS +75%</div>
+          <div class="bonus-b">16 卡 <code>Qwen3-32B-W8A8-QuaRot</code> 原 PR 溢 19.98G 致 W1+W2 28/28 全瘫；方案二++ 排空 <strong>21.07s (-61.8%)</strong>、0 溢出、0 报错、W1 总耗时较 No-Drain 缩短 <strong>42.4%</strong>。</div>
+        </div>
+        <div class="bonus-card">
+          <div class="bonus-k">EXP-M1/M4 &amp; ROOFLINE 物理极限</div>
+          <div class="bonus-t">4 节点 256G 零溢出 · RoCE 达 88.9% 线速</div>
+          <div class="bonus-b">双/三机并发退服提速 <strong>40.1%~51.8%</strong>，6 点 Pareto 实证 <code>r=32.5%</code> 唯一拐点；RoCE RDMA 实测 <strong>10.35 GiB/s (=11.11 GB/s，100GbE 线速 88.9%)</strong>，A5 UB 理论下界 <code>0.16s</code>。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 四、生产折叠配置、双仓 4-PR 清单与专题全页面分类导航 -->
+    <section class="card-sec" id="sec-patches">
+      <div class="sec-eyebrow">PART 04 · CONFIG, 4-PR MANIFEST &amp; TOPIC CLASSIFICATION HUB</div>
+      <h2 class="sec-h2">四、【总】结交付：生产折叠配置、双仓 4 PR 补丁与 PR #1622 专题全页面导航</h2>
+
+      <details class="cfg-fold" data-cfg-id="user_config"><summary><div class="cfg-sum-left"><span class="cfg-chev">▶</span><span>方案二++ 生产级核心配置 user_config.json（默认折叠 · 点击展开高亮注释版）</span><span class="cfg-pill lbl-closed">默认折叠 · 点击展开高亮注释版</span><span class="cfg-pill lbl-open">已展开 · 点击收起</span></div><div class="cfg-sum-actions" onclick="event.stopPropagation()"><button type="button" class="cfg-pill is-green" onclick="copyCleanConfig(this, 'user_config', '../mindie-motor-pr-1622-scheme2-v4/data/user_config.json')">📋 复制纯 JSON（不含注释）</button><a class="cfg-pill" href="../mindie-motor-pr-1622-scheme2-v4/data/user_config.json" target="_blank">⬇ 下载原文件</a></div></summary><div class="cfg-legend"><span><i class="cfg-dot" style="background:#10B981"></i>绿色高亮：方案二核心开关</span><span><i class="cfg-dot" style="background:#F59E0B"></i>琥珀高亮：生产调优 / 拓扑约束</span><span>提示：点击复制按钮或鼠标手动划选复制，均自动过滤全部中文注释，粘贴即为合法配置</span></div><pre class="code-blk cfg-copy-safe" data-cfg-id="user_config"><span class="jp">{</span>
+  <span class="jk">&quot;version&quot;</span><span class="jp">: </span><span class="js">&quot;v2.0&quot;</span><span class="jp">,</span>
+  <span class="jk">&quot;motor_deploy_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+    <span class="jk">&quot;p_instances_num&quot;</span><span class="jp">: </span><span class="jn">2</span><span class="jp">,</span>
+    <span class="jk">&quot;d_instances_num&quot;</span><span class="jp">: </span><span class="jn">0</span><span class="jp">,</span>
+    <span class="jk">&quot;single_p_instance_pod_num&quot;</span><span class="jp">: </span><span class="jn">1</span><span class="jp">,</span>
+    <span class="jk">&quot;p_pod_npu_num&quot;</span><span class="jp">: </span><span class="jn">8</span><span class="jp">,</span>
+    <span class="jk">&quot;image_name&quot;</span><span class="jp">: </span><span class="js">&quot;&lt;MindIE-Motor-Scheme2-Image&gt;&quot;</span><span class="jp">,</span>
+    <span class="jk">&quot;job_id&quot;</span><span class="jp">: </span><span class="js">&quot;pr1622-scheme2-prod&quot;</span><span class="jp">,</span>
+    <span class="jk">&quot;hardware_type&quot;</span><span class="jp">: </span><span class="js">&quot;800I_A2&quot;</span><span class="jp">,</span>
+    <span class="jk">&quot;weight_mount_path&quot;</span><span class="jp">: </span><span class="js">&quot;/mnt/weight/home-weights/Qwen3-32B&quot;</span><span class="jp"></span>
+<span class="jp">  },</span>
+  <span class="jk">&quot;kv_conductor_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+    <span class="jk">&quot;conductor_service&quot;</span><span class="jp">: </span><span class="js">&quot;kv-conductor&quot;</span><span class="jp">,</span>
+    <span class="jk">&quot;http_server_port&quot;</span><span class="jp">: </span><span class="jn">13333</span><span class="jp">,</span>
+    <span class="jk">&quot;identity_mode&quot;</span><span class="jp">: </span><span class="js">&quot;legacy&quot;</span><span class="jp"></span>
+<span class="jp">  },</span>
+  <span class="jk">&quot;kv_cache_store_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+    <span class="jk">&quot;backend&quot;</span><span class="jp">: </span><span class="js">&quot;memcache&quot;</span><span class="jp">,</span>
+<span class="hl-line">    <span class="jk">&quot;local_service_mode&quot;</span><span class="jp">: </span><span class="js">&quot;daemonset&quot;</span><span class="jp">,</span><span class="cfg-cm-wrap">  <span class="cm-hi"># L2 解耦：宿主机常驻独立池，计算缩容不撕毁正在读取的段（消灭 -3106）</span></span></span>
+    <span class="jk">&quot;port&quot;</span><span class="jp">: </span><span class="jn">50088</span><span class="jp">,</span>
+    <span class="jk">&quot;global_segment_size&quot;</span><span class="jp">: </span><span class="js">&quot;64GB&quot;</span><span class="jp">,</span>
+    <span class="jk">&quot;alloc_strategy&quot;</span><span class="jp">: </span><span class="js">&quot;random&quot;</span><span class="jp">,</span>
+    <span class="jk">&quot;eviction_high_watermark_ratio&quot;</span><span class="jp">: </span><span class="jn">0.9</span><span class="jp">,</span>
+    <span class="jk">&quot;eviction_ratio&quot;</span><span class="jp">: </span><span class="jn">0.1</span><span class="jp">,</span>
+    <span class="jk">&quot;drain_policy&quot;</span><span class="jp">: </span><span class="jp">{</span>
+      <span class="jk">&quot;autonomous_target_selection&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span>
+<span class="hl-line">      <span class="jk">&quot;cold_evict_ratio&quot;</span><span class="jp">: </span><span class="js">&quot;auto&quot;</span><span class="jp">,</span><span class="cfg-cm-wrap">  <span class="cm-hi"># L3 核心：D-N03 三水位自适应裁冷（轻载 0% 全保 / 重压自动抬升保同域 0 溢出）</span></span></span>
+<span class="hl-line">      <span class="jk">&quot;preserve_prefix_affinity&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span><span class="cfg-cm-wrap">  <span class="cm-hi"># L3 核心：剥尾 FNV-1a 哈希保 TP0~TP7 100% 原子共址</span></span></span>
+<span class="hl-line">      <span class="jk">&quot;make_before_break_zmq&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span><span class="cfg-cm-wrap">  <span class="cm-hi"># L2 核心：严格先 STORED 后 REMOVED，64/64 零路由空窗</span></span></span>
+      <span class="jk">&quot;max_concurrency&quot;</span><span class="jp">: </span><span class="jn">32</span><span class="jp">,</span>
+      <span class="jk">&quot;drain_timeout_sec&quot;</span><span class="jp">: </span><span class="jn">30</span><span class="jp"></span>
+<span class="jp">    }</span>
+<span class="jp">  },</span>
+  <span class="jk">&quot;motor_controller_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+<span class="hl-line">    <span class="jk">&quot;kv_migration_mode&quot;</span><span class="jp">: </span><span class="js">&quot;storage_autonomous_decommission&quot;</span><span class="jp">,</span><span class="cfg-cm-wrap">  <span class="cm-hi"># L1 核心：6 跳砍 2 跳单入口自治退服，省略 target_node_labels</span></span></span>
+    <span class="jk">&quot;fail_fast_on_protocol_error&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span>
+<span class="hl-warn">    <span class="jk">&quot;allow_benign_skipped_keys&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp"></span><span class="cfg-cm-wrap">  <span class="cm-warn"># L1 修复 Bug #6：良性去重 skipped_keys 判成功，不误报失败</span></span></span>
+<span class="jp">  },</span>
+  <span class="jk">&quot;motor_coordinator_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+    <span class="jk">&quot;api_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+      <span class="jk">&quot;coordinator_api_host&quot;</span><span class="jp">: </span><span class="js">&quot;0.0.0.0&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;coordinator_api_infer_port&quot;</span><span class="jp">: </span><span class="jn">1025</span><span class="jp">,</span>
+      <span class="jk">&quot;coordinator_api_mgmt_port&quot;</span><span class="jp">: </span><span class="jn">1026</span><span class="jp">,</span>
+      <span class="jk">&quot;coordinator_obs_port&quot;</span><span class="jp">: </span><span class="jn">1027</span><span class="jp"></span>
+<span class="jp">    },</span>
+    <span class="jk">&quot;inference_workers_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+      <span class="jk">&quot;num_workers&quot;</span><span class="jp">: </span><span class="jn">4</span><span class="jp">,</span>
+      <span class="jk">&quot;worker_metaserver_base_port&quot;</span><span class="jp">: </span><span class="jn">12000</span><span class="jp"></span>
+<span class="jp">    },</span>
+    <span class="jk">&quot;scheduler_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+      <span class="jk">&quot;scheduler_type&quot;</span><span class="jp">: </span><span class="js">&quot;kv_cache_affinity&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;prefill_scheduler_type&quot;</span><span class="jp">: </span><span class="js">&quot;kv_cache_affinity&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;decode_scheduler_type&quot;</span><span class="jp">: </span><span class="js">&quot;load_balance&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;kv_conductor_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+        <span class="jk">&quot;conductor_service&quot;</span><span class="jp">: </span><span class="js">&quot;kv-conductor&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;http_server_port&quot;</span><span class="jp">: </span><span class="jn">13333</span><span class="jp">,</span>
+        <span class="jk">&quot;store_backend&quot;</span><span class="jp">: </span><span class="js">&quot;Memcache&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;block_size&quot;</span><span class="jp">: </span><span class="jn">128</span><span class="jp">,</span>
+        <span class="jk">&quot;engine_type&quot;</span><span class="jp">: </span><span class="js">&quot;vLLM&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;model_path&quot;</span><span class="jp">: </span><span class="js">&quot;/mnt/weight/home-weights/Qwen3-32B&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;pool_endpoint&quot;</span><span class="jp">: </span><span class="js">&quot;tcp://178.27.3.1:5599&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;npu_endpoint&quot;</span><span class="jp">: </span><span class="js">&quot;tcp://*:5557&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;replay_endpoint&quot;</span><span class="jp">: </span><span class="js">&quot;tcp://*:6667&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;re_register_interval_sec&quot;</span><span class="jp">: </span><span class="jn">10</span><span class="jp">,</span>
+        <span class="jk">&quot;global_hit&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp"></span>
+<span class="jp">      },</span>
+      <span class="jk">&quot;kv_affinity&quot;</span><span class="jp">: </span><span class="jp">{</span>
+        <span class="jk">&quot;mode&quot;</span><span class="jp">: </span><span class="js">&quot;ttft_clock&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;transfer_mode&quot;</span><span class="jp">: </span><span class="js">&quot;layerwise&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;block_bytes_mb&quot;</span><span class="jp">: </span><span class="jn">32.0</span><span class="jp">,</span>
+        <span class="jk">&quot;w_npu&quot;</span><span class="jp">: </span><span class="jn">1.0</span><span class="jp">,</span>
+        <span class="jk">&quot;w_cpu&quot;</span><span class="jp">: </span><span class="jn">0.7</span><span class="jp">,</span>
+        <span class="jk">&quot;w_cpu_remote&quot;</span><span class="jp">: </span><span class="jn">0.5</span><span class="jp">,</span>
+        <span class="jk">&quot;enable_online_rls&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span>
+        <span class="jk">&quot;enable_partial_cache_bypass&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span>
+        <span class="jk">&quot;rls_min_samples&quot;</span><span class="jp">: </span><span class="jn">4</span><span class="jp">,</span>
+        <span class="jk">&quot;rls_profile_path&quot;</span><span class="jp">: </span><span class="js">&quot;/d11/conf/rls_profile_qwen3-32b_arm_c_production.json&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;hardware_type&quot;</span><span class="jp">: </span><span class="js">&quot;ascend_910b&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;max_node_inflight_soft_cap&quot;</span><span class="jp">: </span><span class="jn">10</span><span class="jp"></span>
+<span class="jp">      }</span>
+<span class="jp">    },</span>
+    <span class="jk">&quot;render_config&quot;</span><span class="jp">: </span><span class="jp">{ &quot;enable&quot;: false }</span>
+<span class="jp">  },</span>
+  <span class="jk">&quot;motor_engine_prefill_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+    <span class="jk">&quot;engine_type&quot;</span><span class="jp">: </span><span class="js">&quot;vllm&quot;</span><span class="jp">,</span>
+    <span class="jk">&quot;env&quot;</span><span class="jp">: </span><span class="jp">{</span>
+      <span class="jk">&quot;PYTHONHASHSEED&quot;</span><span class="jp">: </span><span class="js">&quot;0&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;VLLM_USE_V1&quot;</span><span class="jp">: </span><span class="js">&quot;1&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;MMC_LOCAL_CONFIG_PATH&quot;</span><span class="jp">: </span><span class="js">&quot;/etc/memcache/local_client.conf&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;MMC_COLD_EVICT_RATIO&quot;</span><span class="jp">: </span><span class="js">&quot;auto&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;MMC_KV_EVENTS_ENABLE&quot;</span><span class="jp">: </span><span class="js">&quot;true&quot;</span><span class="jp"></span>
+<span class="jp">    },</span>
+    <span class="jk">&quot;engine_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+      <span class="jk">&quot;model&quot;</span><span class="jp">: </span><span class="js">&quot;/mnt/weight/home-weights/Qwen3-32B&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;served-model-name&quot;</span><span class="jp">: </span><span class="js">&quot;qwen3-32b&quot;</span><span class="jp">,</span>
+      <span class="jk">&quot;tensor-parallel-size&quot;</span><span class="jp">: </span><span class="jn">2</span><span class="jp">,</span>
+      <span class="jk">&quot;block-size&quot;</span><span class="jp">: </span><span class="jn">128</span><span class="jp">,</span>
+      <span class="jk">&quot;enable-prefix-caching&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span>
+      <span class="jk">&quot;kv-transfer-config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+        <span class="jk">&quot;kv_connector&quot;</span><span class="jp">: </span><span class="js">&quot;AscendStoreConnector&quot;</span><span class="jp">,</span>
+        <span class="jk">&quot;kv_role&quot;</span><span class="jp">: </span><span class="js">&quot;kv_both&quot;</span><span class="jp">,</span>
+<span class="hl-line">        <span class="jk">&quot;kv_load_failure_policy&quot;</span><span class="jp">: </span><span class="js">&quot;recompute&quot;</span><span class="jp">,</span><span class="cfg-cm-wrap">  <span class="cm-hi"># 引擎兜底护盾：遇极端跨机 -3106 自动回落本地重算，零 HTTP 500</span></span></span>
+        <span class="jk">&quot;kv_connector_extra_config&quot;</span><span class="jp">: </span><span class="jp">{</span>
+          <span class="jk">&quot;backend&quot;</span><span class="jp">: </span><span class="js">&quot;memcache&quot;</span><span class="jp">,</span>
+          <span class="jk">&quot;lookup_rpc_port&quot;</span><span class="jp">: </span><span class="js">&quot;0&quot;</span><span class="jp">,</span>
+<span class="hl-warn">          <span class="jk">&quot;use_layerwise&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp">,</span><span class="cfg-cm-wrap">  <span class="cm-warn"># L2 提速：逐层计算-加载流水重叠，恢复波次尾延迟再降 10.5%~41.8%</span></span></span>
+          <span class="jk">&quot;load_async&quot;</span><span class="jp">: </span><span class="jb">true</span><span class="jp"></span>
+<span class="jp">        }</span>
+<span class="jp">      }</span>
+<span class="jp">    }</span>
+<span class="jp">  }</span>
+<span class="jp">}</span></pre></details>
+
+      <h3 class="sub-h3">4.1 双仓 4 份 PR 补丁精确交付清单（40 文件 · <code>+4,217 / -527</code> 行）</h3>
+      <div class="pr-grid">
+        <div class="pr-card">
+          <div class="pr-top"><span class="pr-repo">Ascend/memcache · PR !1 @ a37553e7</span><span class="pr-stat">L2/L3 核心 · 9 文件</span></div>
+          <div class="pr-title"><code>memcache.patch</code> — C++17 MetaService 自治排空引擎</div>
+          <div class="pr-desc"><code>drainingRanks_</code> 原子封禁锁、<code>PruneColdSourceKeysBeforeDrain</code> 原地裁冷与 D-N03 <code>auto</code>、<code>mmc_drain_affinity.h</code>（354 行 TP 共址/双层拓扑/全环探测）、ZMQ <code>Make-Before-Break</code> + 动态模型名提取。</div>
+        </div>
+        <div class="pr-card">
+          <div class="pr-top"><span class="pr-repo">Ascend/memcache · PR !2 @ 3d23082a</span><span class="pr-stat">L4 OCP 增量 · 4 文件 +209/-6</span></div>
+          <div class="pr-title"><code>memcache-a5-incremental.patch</code> — UB 拓扑插件与 1GB 对齐</div>
+          <div class="pr-desc">51 行自注册插件 <code>mmc_ub_topology_plugins.h</code>（<code>a5_ub→a3_hccs→a2_ipv4</code>）、<code>CanonicalSmemLayerToken</code> 归一化、协议位掩码 1GB 对齐校验；核心 <code>mmc_meta_manager.cpp</code> <strong>0 行修改</strong>。</div>
+        </div>
+        <div class="pr-card">
+          <div class="pr-top"><span class="pr-repo">Ascend/MindIE-Motor · PR !3</span><span class="pr-stat">L1 控制面 · 20 文件 +2879/-409</span></div>
+          <div class="pr-title"><code>MindIE-Motor.patch</code> — 2 跳自治退服客户端与 7-Bug 根治</div>
+          <div class="pr-desc">统一 <code>POST /migration/decommission</code>、<code>StorageDecommissionClient</code> 省略目标名单与空池 5.98ms 短路、清零 PR #1622 全部 7 项选宿/死锁缺陷及 10-UT 回归门禁（Python 103/103 PASS）。</div>
+        </div>
+        <div class="pr-card">
+          <div class="pr-top"><span class="pr-repo">Ascend/MindIE-Motor · PR !4</span><span class="pr-stat">L4 OCP 增量 · 7 文件</span></div>
+          <div class="pr-title"><code>MindIE-Motor-a5-incremental.patch</code> — 硬件 Profile 插件与 6-Bug 根治</div>
+          <div class="pr-desc"><code>HardwareProfileRegistry</code> + 64 行声明式 <code>a5_ub_profile.py</code>、<code>common.sh --startup-sync</code>、彻底清零 PR #1847 全部 6 项 K8s/自愈/超时/配置/布尔陷阱缺陷。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3">4.2 PR #1622 专题全页面分类导航（一专题多形态 · 按需直达）</h3>
+      <div class="hub-grid">
+        <span class="hub-card is-cur">
+          <div>
+            <div class="hub-k">📋 CATEGORY 01 · 执行总结（当前页）</div>
+            <div class="hub-t">L1 → L4 全栈分层总结图谱</div>
+            <div class="hub-d">5 分钟掌握四层 Bug 对照、双仓 4 PR 架构与全量真机数据。</div>
+          </div>
+          <span class="mono" style="color:var(--l1);font-weight:800;">● 当前浏览 · 含 A4 PDF</span>
+        </span>
+        <a class="hub-card" href="../mindie-motor-pr-1622-scheme2-v4/">
+          <div>
+            <div class="hub-k">📖 CATEGORY 02 · 风格 A 白皮书</div>
+            <div class="hub-t">ACM 深度工程白皮书 v4 ↗</div>
+            <div class="hub-d">最全 18 个单 Bug 独立线性闭环 + 逐行 Diff + Exp-M1~M6 + 48 页 PDF。</div>
+          </div>
+          <span class="mono" style="color:var(--emerald);font-weight:800;">研发 MR 逐行审查首选 →</span>
+        </a>
+        <a class="hub-card" href="../pr1622-migration-demo-v2/">
+          <div>
+            <div class="hub-k">🎬 CATEGORY 03 · 风格 B 演播台</div>
+            <div class="hub-t">暗夜指挥舱交互演示台 v2 ↗</div>
+            <div class="hub-d">0.5×~10× 6 场景物理水箱双轨回放 + 实时 D-N03 &amp; Roofline 沙箱。</div>
+          </div>
+          <span class="mono" style="color:var(--l2);font-weight:800;">汇报演示 / 视频录屏首选 →</span>
+        </a>
+        <a class="hub-card" href="../mindie-motor-pr-1622-scheme2-editorial-v4/">
+          <div>
+            <div class="hub-k">📰 CATEGORY 04 · 风格 C 架构志</div>
+            <div class="hub-t">暖白瑞士网格 &amp; Tufte 边注版 ↗</div>
+            <div class="hub-d">3 幅全幅矢量架构海报 + 下一代 Opt-A/B/C/D 四维优化蓝图 + 6 页 PDF。</div>
+          </div>
+          <span class="mono" style="color:var(--l4);font-weight:800;">架构师 / 导师精读首选 →</span>
+        </a>
+      </div>
+
+      <footer class="atlas-foot">
+        <span>PR #1622 + #1847 vs SCHEME 2 · L1 → L4 EXECUTIVE ARCHITECTURE SUMMARY</span>
+        <span>VERIFIED CLUSTER: 179.178.2.3/4/6 · 179.180.3.2/3 · 配套 30:36 科普视频 KVC-E04-v4-explainer.mp4</span>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<script>window.RAW_CONFIGS = {"user_config": "{\n  \"version\": \"v2.0\",\n  \"motor_deploy_config\": {\n    \"p_instances_num\": 2,\n    \"d_instances_num\": 0,\n    \"single_p_instance_pod_num\": 1,\n    \"p_pod_npu_num\": 8,\n    \"image_name\": \"<MindIE-Motor-Scheme2-Image>\",\n    \"job_id\": \"pr1622-scheme2-prod\",\n    \"hardware_type\": \"800I_A2\",\n    \"weight_mount_path\": \"/mnt/weight/home-weights/Qwen3-32B\"\n  },\n  \"kv_conductor_config\": {\n    \"conductor_service\": \"kv-conductor\",\n    \"http_server_port\": 13333,\n    \"identity_mode\": \"legacy\"\n  },\n  \"kv_cache_store_config\": {\n    \"backend\": \"memcache\",\n    \"local_service_mode\": \"daemonset\",\n    \"port\": 50088,\n    \"global_segment_size\": \"64GB\",\n    \"alloc_strategy\": \"random\",\n    \"eviction_high_watermark_ratio\": 0.9,\n    \"eviction_ratio\": 0.1,\n    \"drain_policy\": {\n      \"autonomous_target_selection\": true,\n      \"cold_evict_ratio\": \"auto\",\n      \"preserve_prefix_affinity\": true,\n      \"make_before_break_zmq\": true,\n      \"max_concurrency\": 32,\n      \"drain_timeout_sec\": 30\n    }\n  },\n  \"motor_controller_config\": {\n    \"kv_migration_mode\": \"storage_autonomous_decommission\",\n    \"fail_fast_on_protocol_error\": true,\n    \"allow_benign_skipped_keys\": true\n  },\n  \"motor_coordinator_config\": {\n    \"api_config\": {\n      \"coordinator_api_host\": \"0.0.0.0\",\n      \"coordinator_api_infer_port\": 1025,\n      \"coordinator_api_mgmt_port\": 1026,\n      \"coordinator_obs_port\": 1027\n    },\n    \"inference_workers_config\": {\n      \"num_workers\": 4,\n      \"worker_metaserver_base_port\": 12000\n    },\n    \"scheduler_config\": {\n      \"scheduler_type\": \"kv_cache_affinity\",\n      \"prefill_scheduler_type\": \"kv_cache_affinity\",\n      \"decode_scheduler_type\": \"load_balance\",\n      \"kv_conductor_config\": {\n        \"conductor_service\": \"kv-conductor\",\n        \"http_server_port\": 13333,\n        \"store_backend\": \"Memcache\",\n        \"block_size\": 128,\n        \"engine_type\": \"vLLM\",\n        \"model_path\": \"/mnt/weight/home-weights/Qwen3-32B\",\n        \"pool_endpoint\": \"tcp://178.27.3.1:5599\",\n        \"npu_endpoint\": \"tcp://*:5557\",\n        \"replay_endpoint\": \"tcp://*:6667\",\n        \"re_register_interval_sec\": 10,\n        \"global_hit\": true\n      },\n      \"kv_affinity\": {\n        \"mode\": \"ttft_clock\",\n        \"transfer_mode\": \"layerwise\",\n        \"block_bytes_mb\": 32.0,\n        \"w_npu\": 1.0,\n        \"w_cpu\": 0.7,\n        \"w_cpu_remote\": 0.5,\n        \"enable_online_rls\": true,\n        \"enable_partial_cache_bypass\": true,\n        \"rls_min_samples\": 4,\n        \"rls_profile_path\": \"/d11/conf/rls_profile_qwen3-32b_arm_c_production.json\",\n        \"hardware_type\": \"ascend_910b\",\n        \"max_node_inflight_soft_cap\": 10\n      }\n    },\n    \"render_config\": { \"enable\": false }\n  },\n  \"motor_engine_prefill_config\": {\n    \"engine_type\": \"vllm\",\n    \"env\": {\n      \"PYTHONHASHSEED\": \"0\",\n      \"VLLM_USE_V1\": \"1\",\n      \"MMC_LOCAL_CONFIG_PATH\": \"/etc/memcache/local_client.conf\",\n      \"MMC_COLD_EVICT_RATIO\": \"auto\",\n      \"MMC_KV_EVENTS_ENABLE\": \"true\"\n    },\n    \"engine_config\": {\n      \"model\": \"/mnt/weight/home-weights/Qwen3-32B\",\n      \"served-model-name\": \"qwen3-32b\",\n      \"tensor-parallel-size\": 2,\n      \"block-size\": 128,\n      \"enable-prefix-caching\": true,\n      \"kv-transfer-config\": {\n        \"kv_connector\": \"AscendStoreConnector\",\n        \"kv_role\": \"kv_both\",\n        \"kv_load_failure_policy\": \"recompute\",\n        \"kv_connector_extra_config\": {\n          \"backend\": \"memcache\",\n          \"lookup_rpc_port\": \"0\",\n          \"use_layerwise\": true,\n          \"load_async\": true\n        }\n      }\n    }\n  }\n}"};</script>
+
+<script>
+// 1) Zero-comment button copy
+function copyCleanConfig(btn, cfgId, url) {
+  const txt = (window.RAW_CONFIGS && window.RAW_CONFIGS[cfgId]) || '';
+  const doCopy = (s) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(s);
+    }
+    const ta = document.createElement('textarea');
+    ta.value = s; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+    return Promise.resolve();
+  };
+  (txt ? doCopy(txt) : fetch(url).then(r => r.text()).then(doCopy)).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '✓ 已复制纯配置（0 注释）';
+    setTimeout(() => { btn.textContent = old; }, 1800);
+  }).catch(() => { window.open(url, '_blank'); });
+}
+
+// 2) Zero-comment manual mouse drag-selection copy (handles boundary drags starting outside <pre>)
+document.addEventListener('copy', function(e) {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+  const closestSafe = (n) => {
+    while (n && n.nodeType !== 1) n = n.parentNode;
+    return n && n.closest ? n.closest('.cfg-copy-safe') : null;
+  };
+  const range = sel.getRangeAt(0);
+  const anc = range.commonAncestorContainer;
+  const hasSafe = closestSafe(sel.anchorNode) || closestSafe(sel.focusNode) ||
+    (anc && anc.nodeType === 1 && anc.querySelector && anc.querySelector('.cfg-copy-safe'));
+  if (!hasSafe) return;
+  const frag = range.cloneContents();
+  frag.querySelectorAll('.cfg-cm-wrap').forEach(el => el.remove());
+  const cleaned = frag.textContent.split('\n').map(l => l.replace(/[ \t]+$/g, '')).join('\n');
+  if (e.clipboardData) {
+    e.clipboardData.setData('text/plain', cleaned);
+    e.preventDefault();
+  }
+});
+</script>
+
+</body>
+</html>

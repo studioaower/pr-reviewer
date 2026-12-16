@@ -1,5 +1,60 @@
 [
   {
+    "id": "pr1622-scheme2-summary",
+    "repo": "Ascend/MindIE-Motor (PR #1622+#1847) + Ascend/memcache",
+    "pr_number": "PR #1622 · 执行总结页",
+    "badge_text": "📋 【执行总结页 · L1→L4 架构图谱】9 幅矢量原理/压测图 · 左红右绿分层镜像对照 · 双仓 4 PR · 全量实测",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "PR #1622 方案二全栈分层总结：L1 → L4 原方案 Bug 拆解、双仓 4 PR 自治改造与全量真机实测",
+    "date": "2026-12-16",
+    "verdict": "Executive Summary Atlas (6跳→2跳 100× · 32B 14/14零断流 · 5模型 0G溢出 · 64-Pod 0% · 100K 0假OOM)",
+    "verdict_type": "approved",
+    "p0_count": 13,
+    "p1_count": 4,
+    "ut_summary": "13/13 原 PR 确定性缺陷复现 → Python 103/103 + C++ 8/8 PASS · 配套 9 幅定制矢量架构/数据图",
+    "hardware": "16× 昇腾 910B3 + 192~256 GiB C++17 MemCache (179.178.2.3/4/6, 179.180.3.2/3) + 64/128-Pod & 100K 压测",
+    "duration_min": 145.0,
+    "requests_total": 1240,
+    "hbm_tb": 1.9,
+    "scale_summary": "按 L1 控制面 → L2 路由同步 → L3 存储排空 → L4 硬件插件四层镜像拆解，配 9 幅矢量图与 13 页精装 A4 PDF",
+    "summary": "作为 PR #1622+#1847 vs 方案二专题的顶层执行总结入口页：严格按 L1 → L4 四个架构层级左右镜像对比原方案 13 代码 Bug + 4 架构硬伤与双仓 4 PR（40 文件 +4217/-527）自治改造，内置 9 幅定制矢量原理/压测图、Stage 2 16卡在线、Stage 1 五大模型 192G、D-N03 三水位自适应与 64/128-Pod & 100K 压测完整账本及默认折叠零注释生产配置。",
+    "report_path": "./reports/pr1622-scheme2-summary/",
+    "pdf_path": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf",
+    "remediation_anchor": "./reports/pr1622-scheme2-summary/#sec-layers",
+    "data_anchor": "./reports/pr1622-scheme2-summary/#sec-bench",
+    "quick_links": [
+      {
+        "label": "全景图 L1→L4",
+        "href": "./reports/pr1622-scheme2-summary/#sec-panorama"
+      },
+      {
+        "label": "L1~L4 分层镜像",
+        "href": "./reports/pr1622-scheme2-summary/#sec-layers"
+      },
+      {
+        "label": "全量真机与规模压测",
+        "href": "./reports/pr1622-scheme2-summary/#sec-bench"
+      },
+      {
+        "label": "4-PR 交付与专题导航",
+        "href": "./reports/pr1622-scheme2-summary/#sec-patches"
+      },
+      {
+        "label": "📄 13 页总结 PDF",
+        "href": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf"
+      }
+    ],
+    "tags": [
+      "执行总结页",
+      "L1→L4 分层图谱",
+      "9 幅矢量图",
+      "双仓 4 PR",
+      "全量真机实测",
+      "A4 PDF"
+    ],
+    "category": "pr"
+  },
+  {
     "id": "mindie-motor-pr-1622-scheme2-v4",
     "repo": "Ascend/MindIE-Motor (PR #1622+#1847) + Ascend/memcache + vllm-ascend",
     "pr_number": "PR #1622 · 风格 A 白皮书 v4",

@@ -26,6 +26,7 @@
 
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
+| 📋 **执行总结页（首读入口）** | **L1 → L4 全栈分层总结图谱**：9 幅定制矢量原理/压测图 · 4 层左红右绿镜像对照（13 代码 Bug + 4 架构硬伤 ↔ 双仓 4 PR 根治）· Stage 2/Stage 1/D-N03/100K 全量实测与归因 · 折叠配置 | [打开总结图谱](https://studioaower.github.io/pr-reviewer/reports/pr1622-scheme2-summary/) · [📄 13 页 A4 PDF](https://studioaower.github.io/pr-reviewer/reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf) |
 | 📖 **风格 A · 白皮书 v4（推荐）** | **ACM/O'Reilly 浅色工程白皮书 v4**：严格「总-分-总」· **18 个单 Bug 独立线性闭环 + 逐行源码 Diff** · Exp-M1~M6 全套真机（5 模型 + 6 点双轴 Pareto + 3 机极压 + Roofline 上界与五阶瀑布图）· 3 份默认折叠零注释配置 · 下一代 Opt-A/B/C/D 蓝图 | [在线阅读 v4](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v4/) · [📄 48 页 A4 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-v4/pr1622_scheme2_v4_complete_report.pdf) |
 | 🎬 **风格 B · 演播台 v2（推荐）** | **暗夜指挥舱双轨交互演示台 v2**：`0.5×~10×` 6 组真机场景物理 DRAM 水箱回放（§1 先单讲旧 → §2 再单讲新 → §3 双轨回放 → §4 故障黑匣子 → **★ §5 实时 D-N03 & Roofline 交互探索沙箱**） | [打开演播台 v2](https://studioaower.github.io/pr-reviewer/reports/pr1622-migration-demo-v2/) |
 | 📰 **风格 C · 架构志 v4（推荐）** | **暖白瑞士网格 & Tufte 边注架构志 v4**：Stripe Press 杂志风 · 右栏 Tufte 现用到现讲边注 · 3 幅全幅矢量架构海报（Bug C5 解剖 / 6 点 Pareto 崖 / 357× 演进瀑布图）+ Opt-A/B/C/D 蓝图 | [在线阅读架构志](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-editorial-v4/) · [📄 6 页杂志 PDF](https://studioaower.github.io/pr-reviewer/reports/mindie-motor-pr-1622-scheme2-editorial-v4/pr1622_scheme2_editorial_a4.pdf) |
