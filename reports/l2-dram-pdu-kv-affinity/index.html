@@ -621,13 +621,13 @@
     <div class="hero-badge">📖 类 PDF 零按钮深度技术白皮书 · 严格「总 — 分 — 总」结构 · 复现 → 主修复 → 深层 Bug 图示拆解 → 全量实测 → 终极总结</div>
     <h1>MindIE-Motor L2 DRAM 共享池 KV 亲和性断链根治：<br>统一 P/D/U 架构 × 10-Bug 深层拆解与多模型大集群实测白皮书</h1>
     <p class="hero-sub">
-      <strong>【总 · 全文核心结论】</strong>针对 PD 分离 + 共享 L2 DRAM 池场景下 <strong>「HBM 命中 410 块，L2 DRAM 池化命中仅 0、1、4」</strong> 的线上故障：我们已在 <strong>7 节点 52 卡、5 节点 36 卡与 3 节点 20 卡（DeepSeek-V4.1-Flash 552B MoE）真机 1:1 复现</strong>出该现象；用零协议侵入的 <strong>统一 P/D/U 注册方案</strong>替代了原 PR #1796 的临时 <code>index_only</code>；并连环定位根治了全量订阅在大集群下暴露的 <strong>14+ 项深层 Rust / ZeroMQ / 状态机与千卡风暴隐患</strong>（含 Commit 4 <code>e53f6e1c</code> 对抗评审 8 项 P1 全清零），最终在 <strong>5 大跨架构模型（20~52 卡）+ 7 项实机高可用回归 + 64~128 节点（512~1,024 DP）</strong> 规模下全部验证通过（单测 <strong>675/675 PASS</strong>）。
+      <strong>【总 · 全文核心结论】</strong>针对 PD 分离 + 共享 L2 DRAM 池场景下 <strong>「HBM 命中 410 块，L2 DRAM 池化命中仅 0、1、4」</strong> 的线上故障：我们已在 <strong>7 节点 52 卡、5 节点 36 卡与 3 节点 20 卡（DeepSeek-V4.1-Flash 552B MoE）真机 1:1 复现</strong>出该现象；用零协议侵入的 <strong>统一 P/D/U 注册方案</strong>替代了原 PR #1796 的临时 <code>index_only</code>；并连环定位根治了全量订阅在大集群下暴露的 <strong>14+ 项深层 Rust / ZeroMQ / 状态机与千卡风暴隐患</strong>（含 Commit 4 <code>e53f6e1c</code> 对抗评审 8 项 P1 全清零 + 本地 <code>rustfmt</code> 洁净单测精简 <code>e6bcc616</code> -48.6%），最终在 <strong>5 大跨架构模型（20~52 卡）+ 7 项实机高可用回归 + 64~128 节点（512~1,024 DP）</strong> 规模下全部验证通过（精简后单测 <strong>661/661 PASS</strong>，生产代码净增仅 <strong>+464 行</strong>）。
     </p>
     <div class="hero-meta">
-      <span>修复 PR：<a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank">aower/MindIE-Motor PR #9 :: fix/l2-dram-pdu-kv-affinity (6eed507e → bfeb4cf2 → 94254fe9 → e53f6e1c, 25 文件 +2,476/-282)</a></span>
+      <span>修复 PR：<a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank">aower/MindIE-Motor PR #9 :: fix/l2-dram-pdu-kv-affinity (远端已推 e53f6e1c + 本地单测精简 e6bcc616 待确认推送，25 文件 +1,644/-282，生产净增 +464)</a></span>
       <span>对比基线：<code>upstream/master (163d57c5 / caa8cc61)</code> &amp; 原 PR #1796 (<code>index_only</code>)</span>
       <span>实测硬件：<code>179.178.2.3/4/6</code> + <code>179.180.3.2/3</code> (+ 52卡基线 <code>179.180.4.2/4</code>)</span>
-      <span>单测：<strong>Rust 231/231 + Python 444/444 = 675/675 PASS</strong></span>
+      <span>单测：<strong>Rust 222/222 + Python 439/439 = 661/661 PASS</strong>（原 675 合并精简，100% 断言零缺失，<code>rustfmt</code>/Ruff 全绿）</span>
       <span>可导出报告：<a href="./data/MindIE-Motor_PR9_Test_Report.docx" download>📄 MindIE-Motor_PR9_Test_Report.docx (2.96 MB)</a></span>
     </div>
 
@@ -703,9 +703,12 @@
       <a href="#ch2">【分 2】02 主修复 (vs 原 PR #1796)</a>
       <a href="#ch2-config">02.3 完整服务配置 user_config.json</a>
       <a href="#ch3">【分 3】03 深层 Bug · Rust/ZMQ/三表拆解</a>
-      <a href="#ch4">【分 4】04 四大模型与 512/1024-DP 实测</a>
-      <a href="#ch4-extreme">04.4 1,024-DP 极端风暴与风险加固</a>
-      <a href="#ch5">【总】05 14 维终极总结与源码/数据清单</a>
+      <a href="#ch3-commit4">03.7 Commit 4 对抗评审 8 处 P1 拆解</a>
+      <a href="#ch3-ut">03.8 新增 UT 全景与精简</a>
+      <a href="#ch4">【分 4】04 五大模型与 512/1024-DP 实测</a>
+      <a href="#ch4-extreme">04.4 1,024-DP 极端风暴加固</a>
+      <a href="#ch4-dsv41">04.5 20 卡 DeepSeek-V4.1 &amp; 7 HA</a>
+      <a href="#ch5">【总】05 14 维总结与 25 文件/数据清单</a>
       <a href="#ch5-prov">05.3 原始配置与 JSON 溯源</a>
     </nav>
   </section>
@@ -1687,6 +1690,322 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
   <div class="code-blk"><span class="cm"># CLI 注册工具支持同时为 --prefill 与 --decode 实例组指定 --kv-events-port / --kv-replay-port</span>
 <span class="good">+ total_groups = len(args.prefill) + len(args.decode)</span>
 <span class="good">+ if args.kv_events_port and len(args.kv_events_port) not in (len(args.prefill), total_groups): ...</span></div>
+  
+  <div class="sub-h" id="ch3-commit4">3.7 对抗式 Code Review 挖出的 8 处深层 P1 边界隐患与 Commit 4（<code>e53f6e1c</code>）逐一拆解 <span class="sub-tag is-bad">0 P0 / 0 P1 遗留</span></div>
+  <div class="bridge">
+    <strong>为什么还要追加一笔 Commit 4（<code>e53f6e1c</code>）？</strong>前三笔提交已经解决了 36~52 卡实机断链与 1,024-DP 滚轮泄漏，但双栈独立只读审计（Rust 控制面审计 + Python Coordinator 审计）沿着「多节点并发竞态、热扩缩容、单机混布与异常网络」四个极端边界逐行推演，又提前拦下了 <strong>8 处真实 P1 边界缺陷（Rust 4 项 + Python/文档 4 项）与 7 项 P2 隐患</strong>。下面按「一个子节只讲清一个 Bug、用到什么机制就当场用一句话说透」的顺序逐一拆解。
+  </div>
+
+  <!-- 3.7.1 Rust R-1 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:14px;">3.7.1 Rust R-1（P1）：多节点重 offload 撞上另一节点 CPU 淘汰或 Disk 迁移，为什么会弄丢在途 L2 块？ <span class="sub-tag is-bad">多节点状态机竞态</span></div>
+  <p class="prose">
+    回顾 3.5 节的内存表：一个 KV 块首次由引擎 offload 并经共享池确认后，它的元信息会从暂存表 <code>offload</code> 移入已确认表 <code>content</code>（二者保持互斥 <code>offload ∩ content = ∅</code>），后续若该块从 CPU 迁往 Disk，也要靠 <code>content</code> 里留存的内容哈希才能建起 Disk 树索引。但旧代码在 <code>ingest_offload_blocks()</code> 里有一条看似「保持互斥」的逻辑——只要有节点再次 offload 同一个 <code>block_hash</code>，就先 <code>state.content.remove(&amp;bh)</code> 再把它降级塞回 <code>state.offload</code>。单节点时这没问题，到了多节点共享池里就会按 T1→T4 四步把有效缓存打丢：
+  </p>
+  <div class="math-box is-red">
+    <div class="math-title">⏱️ T1 → T4 真实并发时序（为什么另一个节点的在途 L2 / Disk 块会永久失踪）</div>
+    <ol class="math-steps">
+      <li><strong>T1（节点 A 确认入池）</strong>：Prefill A offload 块 <code>B</code>，MemCache 确认后，<code>B</code> 从 <code>offload</code> 移入 <code>content</code>，同时挂入 <code>cpu_tiers</code>。</li>
+      <li><strong>T2（节点 B 再次 offload 同块）</strong>：Decode B（或第二台 Prefill）算出相同前缀块 <code>B</code> 并发出 offload。旧代码执行 <code>state.content.remove(&amp;B)</code> 并重新插回 <code>state.offload</code>——原本已经确认的 <code>content</code> 被清空。</li>
+      <li><strong>T3（节点 A 发生 CPU 淘汰或 CPU→Disk 迁移）</strong>：节点 A 的 CPU 缓存满触发淘汰（或迁盘），调用 <code>evict_pending_blocks()</code> 命中 <code>state.offload.remove(&amp;B)</code>，<strong>把节点 B 正在路上的暂存记录顺手抹掉</strong>，并清掉节点 A 的 <code>cpu_tiers</code>；此时 <code>offload</code> 和 <code>content</code> 全空。</li>
+      <li><strong>T4（节点 B 的 <code>pool_stored(cpu)</code> 或节点 A 的 <code>pool_stored(disk)</code> 抵达）</strong>：共享池确认包晚几毫秒到达，查 <code>offload</code> 为空、查 <code>content</code> 也为空，只能落入 <code>pending_pool</code> 孤儿队列并在 60s（<code>PENDING_TTL</code>）后被永久丢弃——明明数据就在内存/磁盘池里，路由索引却永远看不见！</li>
+    </ol>
+  </div>
+  <div class="code-loc"><span>📍 仓库精确位置：<a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/indexer/mod.rs#L803" target="_blank"><code>motor/kv_conductor/src/indexer/mod.rs</code></a> (<code>L803-813</code> · 已在 content 时原地刷新，不再降级回 offload)</span><span class="code-loc-branch">PR #9 :: fix/l2-dram-pdu-kv-affinity (e53f6e1c)</span></div>
+  <div class="code-blk"><span class="cm">// 修复：如果 block_hash 已经在 state.content 中（说明早已被共享池确认过），只需原地刷新内容与时间戳</span>
+<span class="good">+ } else if let Some(existing) = state.content.get_mut(&amp;block_hash) {</span>
+<span class="good">+     existing.content = cache_entry.content;</span>
+<span class="good">+     existing.inserted_at = std::time::Instant::now();</span>
+  } else {
+<span class="bad">-     state.content.remove(&amp;block_hash);</span>
+      state.offload.insert(block_hash, cache_entry);
+  }</div>
+  <p class="prose">
+    <strong>修复效果</strong>：既守住了 <code>offload ∩ content = ∅</code> 不变量，又让已确认的 <code>content</code> 在 <code>CONTENT_TTL</code> 窗口内免遭他节点 CPU 淘汰误伤，保证多节点重 offload 的 <code>pool_stored(cpu)</code> 与跨层 <code>pool_stored(disk)</code> 100% 接得住。
+  </p>
+
+  <!-- 3.7.2 Rust R-2 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:18px;">3.7.2 Rust R-2（P1）：排队等 <code>replay_semaphore</code> 时只查了 <code>instance_id</code>，为什么会复活已注销 DP 的幽灵块？ <span class="sub-tag is-bad">局部注销陈旧回放</span></div>
+  <p class="prose">
+    千卡加固（<code>bfeb4cf2</code>）为了防止 600 路不可达老 Decode 堵死 Tokio 阻塞池，加了一把容量 32 的信号量 <code>replay_semaphore</code>，并在任务拿到名额后加了一句 <code>if !instances.contains_key(&amp;instance_id) { return; }</code> 过滤已注销实例。但<strong>一个实例下挂着多个 <code>dp_rank</code>（如 DP 0..7）</strong>：
+  </p>
+  <ul class="math-steps">
+    <li><strong>场景 A（局部注销单个 DP）</strong>：DP 0 排队等信号量期间被单独 <code>/unregister</code>（其 HBM 树已被 <code>remove_worker_all_media(inst, 0)</code> 清理），但同实例的 DP 1 仍活着，于是 <code>instances.contains_key(inst)</code> 依然为 <code>true</code>！排到队后陈旧任务照常把 DP 0 的历史块回放进树，<strong>凭空复活一整棵死 DP 的幽灵 HBM</strong>。</li>
+    <li><strong>场景 B（排队期间原实例换端口/换模型重注册）</strong>：旧 <code>replay_ep</code> 或旧 <code>modelname</code> 早已失效，但 <code>contains_key</code> 仍为 <code>true</code>，导致拿旧端点回放污染新模型树。</li>
+  </ul>
+  <div class="code-loc"><span>📍 仓库精确位置：<a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs#L556" target="_blank"><code>motor/kv_conductor/src/registry.rs</code></a> (<code>L556-582</code> · 获取信号量后精确比对 dp_rank + model_name + tenant_id + replay_endpoint)</span><span class="code-loc-branch">PR #9 :: fix/l2-dram-pdu-kv-affinity (e53f6e1c)</span></div>
+  <div class="code-blk"><span class="good">+ let replay_dp_rank = req.dp_rank;</span>
+  tokio::spawn(async move {
+      let Ok(_permit) = replay_sem.acquire_owned().await else { return; };
+<span class="bad">-     if !replay_instances.read().await.contains_key(&amp;replay_instance_id) { return; }</span>
+<span class="good">+     let still_matches = {</span>
+<span class="good">+         let instances = replay_instances.read().await;</span>
+<span class="good">+         instances.get(&amp;replay_instance_id).is_some_and(|entry| {</span>
+<span class="good">+             entry.model_name == modelname</span>
+<span class="good">+                 &amp;&amp; entry.tenant_id == tenant_id</span>
+<span class="good">+                 &amp;&amp; entry.endpoints.get(&amp;replay_dp_rank)</span>
+<span class="good">+                     .and_then(|e| e.replay_endpoint.as_deref()) == Some(replay_ep.as_str())</span>
+<span class="good">+         })</span>
+<span class="good">+     };</span>
+<span class="good">+     if !still_matches { return; }</span></div>
+
+  <!-- 3.7.3 Rust R-3 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:18px;">3.7.3 Rust R-3（P1）：去掉全局写锁护航后，同 DP 并发注册/注销怎么做到「跨 DP 全并行、同 DP 零竞争」？ <span class="sub-tag is-bad">256 分片异步锁</span></div>
+  <p class="prose">
+    第二笔提交为了把 512-DP 并发注销从 30.5s 压到 2.9s，把 <code>shutdown().await</code>（等待 ZMQ 线程退出，耗时 ~50–100ms）挪出了全局 <code>zmq_subscribers.write()</code> 锁外。但<strong>完全放开无锁窗口后，如果针对同一个 <code>(instance_id, dp_rank)</code> 同时撞上两个生命周期请求</strong>，就会出现三类并发事故：
+  </p>
+  <ul class="math-steps">
+    <li><strong>事故 1（死而复生）</strong>：后台 <code>re_register</code> 取出旧订阅并在锁外等待 <code>shutdown().await</code>；这 80ms 内一次 <code>POST /unregister</code> 抢先跑完并返回 200 OK；随后 <code>re_register</code> 醒来继续创建新订阅并写回 <code>instances</code>，<strong>把已经注销的实例悄悄复活</strong>。</li>
+    <li><strong>事故 2（双 URL 孤儿线程）</strong>：两个并发 <code>register(ep1)</code> 与 <code>register(ep2)</code> 同时为同一 <code>(inst, dp)</code> 建订阅，由于 <code>zmq_subscribers</code> 的 Key 包含 URL，两者全插进表里，留下一个永远关不掉的孤儿订阅线程。</li>
+    <li><strong>事故 3（失败半残态）</strong>：此前 <code>add_hbm_ip_index_entries</code> 写在建 ZMQ 订阅之前，一旦 <code>connect</code> 返回 <code>EAGAIN</code> 失败，IP 索引已经泄漏在内存里。</li>
+  </ul>
+  <div class="diag-box is-blue">
+    <div class="diag-hdr">
+      <span class="diag-title">图 3-7 · Rust R-3 并发锁演进：全局写锁护航 vs 完全无锁竞争 vs 256 分片锁 <code>dp_op_locks</code></span>
+      <span class="diag-sub">单一主题 · 兼顾 512/1,024-DP 40.9× 吞吐与同 DP 强一致</span>
+    </div>
+    <svg viewBox="0 0 980 232" width="100%" style="display:block;max-width:980px;margin:0 auto;">
+      <!-- Col 1: v1 Global Write Lock -->
+      <rect x="12" y="12" width="306" height="206" rx="8" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.3"/>
+      <rect x="12" y="12" width="306" height="34" rx="8" fill="#9F1239"/>
+      <text x="165" y="33" text-anchor="middle" font-size="11.4" font-weight="800" fill="#FFFFFF">① v1 全局写锁（跨 .await 护航）</text>
+      <rect x="28" y="58" width="274" height="30" rx="5" fill="#FFE4E6" stroke="#BE123C"/>
+      <text x="165" y="77" text-anchor="middle" font-size="10.2" font-weight="700" fill="#9F1239">DP 0 持全局 write() 等 shutdown (60ms)</text>
+      <rect x="28" y="96" width="274" height="30" rx="5" fill="#FFFFFF" stroke="#FDA4AF" stroke-dasharray="4 3"/>
+      <text x="165" y="115" text-anchor="middle" font-size="10.0" fill="#64748B">DP 1 干等 60ms → 再等 60ms...</text>
+      <rect x="28" y="134" width="274" height="30" rx="5" fill="#FFFFFF" stroke="#FDA4AF" stroke-dasharray="4 3"/>
+      <text x="165" y="153" text-anchor="middle" font-size="10.0" fill="#64748B">DP 511 排队到最后：总耗时 30.5s~115s</text>
+      <text x="165" y="198" text-anchor="middle" font-size="10.4" font-weight="800" fill="#BE123C">✗ 512-DP 串行堵死，但无同 DP 竞争</text>
+
+      <!-- Col 2: v2 Fully Unlocked -->
+      <rect x="337" y="12" width="306" height="206" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.3"/>
+      <rect x="337" y="12" width="306" height="34" rx="8" fill="#B45309"/>
+      <text x="490" y="33" text-anchor="middle" font-size="11.4" font-weight="800" fill="#FFFFFF">② v2 完全无锁窗口（同 DP 竞态）</text>
+      <rect x="353" y="58" width="274" height="30" rx="5" fill="#FEF3C7" stroke="#D97706"/>
+      <text x="490" y="77" text-anchor="middle" font-size="10.0" font-weight="700" fill="#92400E">T1: reg(DP0) 锁外等 shutdown (80ms)</text>
+      <rect x="353" y="96" width="274" height="30" rx="5" fill="#FEE2E2" stroke="#DC2626"/>
+      <text x="490" y="115" text-anchor="middle" font-size="10.0" font-weight="700" fill="#991B1B">T2: unreg(DP0) 插队删除并返回 200 OK</text>
+      <rect x="353" y="134" width="274" height="30" rx="5" fill="#FEE2E2" stroke="#DC2626"/>
+      <text x="490" y="153" text-anchor="middle" font-size="10.0" font-weight="700" fill="#991B1B">T3: reg(DP0) 醒来写回 → 死实例复活!</text>
+      <text x="490" y="198" text-anchor="middle" font-size="10.4" font-weight="800" fill="#B45309">⚠ 跨 DP 极快，但同 DP 存在复活/孤儿风险</text>
+
+      <!-- Col 3: Commit 4 256-Stripe Lock -->
+      <rect x="662" y="12" width="306" height="206" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.4"/>
+      <rect x="662" y="12" width="306" height="34" rx="8" fill="#047857"/>
+      <text x="815" y="33" text-anchor="middle" font-size="11.4" font-weight="800" fill="#FFFFFF">③ Commit 4：256 分片锁 dp_op_locks</text>
+      <rect x="678" y="58" width="130" height="50" rx="5" fill="#D1FAE5" stroke="#047857"/>
+      <text x="743" y="77" text-anchor="middle" font-size="9.6" font-weight="800" fill="#065F46">槽 hash(P0,DP0)</text>
+      <text x="743" y="96" text-anchor="middle" font-size="9.2" fill="#065F46">reg → unreg 严格串行</text>
+      <rect x="822" y="58" width="130" height="50" rx="5" fill="#DBEAFE" stroke="#1D4ED8"/>
+      <text x="887" y="77" text-anchor="middle" font-size="9.6" font-weight="800" fill="#1E40AF">槽 hash(D1,DP2)</text>
+      <text x="887" y="96" text-anchor="middle" font-size="9.2" fill="#1E40AF">跨 DP 零阻塞全并行</text>
+      <rect x="678" y="118" width="274" height="46" rx="5" fill="#FFFFFF" stroke="#10B981"/>
+      <text x="815" y="137" text-anchor="middle" font-size="9.6" font-weight="700" fill="#065F46">锁序严格最外层（单槽无死锁）+ 订阅成功后再提交 IP</text>
+      <text x="815" y="154" text-anchor="middle" font-size="9.3" font-family="Menlo,monospace" fill="#047857">dp_op_locks[h%256] → instances → subs/ip</text>
+      <text x="815" y="198" text-anchor="middle" font-size="10.4" font-weight="800" fill="#047857">✓ 512-DP 仍 2.8s 级并行 + 同 DP 零竞态</text>
+    </svg>
+    <div class="chart-guide">
+      <div><strong>🎯 证明什么</strong>：证明 256 分片固定数组锁在不牺牲千卡并发注销性能（仍保持 2.8s 级）的前提下，彻底封死同 DP 并发注册/注销导致的死实例复活与孤儿订阅。</div>
+      <div><strong>📊 图表含义</strong>：左格为 v1 全局锁护航；中格为 v2 无锁窗口下 T1→T3 死实例复活竞态；右格为 Commit 4 固定 256 槽 <code>dp_op_locks</code> 架构（无锁表内存增长、单槽最外层防死锁）。</div>
+      <div><strong>👀 怎么看</strong>：对比中格和右格——同一 <code>(instance_id, dp_rank)</code> 必落入同一槽位严格串行，而不同 DP 分散在 256 个槽位中并行执行，同时 HBM IP 索引延后到订阅创建成功后提交且附加 <code>subs.retain()</code> 兜底。</div>
+    </div>
+  </div>
+  <div class="code-loc"><span>📍 仓库精确位置：<a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs#L195" target="_blank"><code>motor/kv_conductor/src/registry.rs</code></a> (<code>L195-202, 293-305 &amp; 534-540</code> · 固定 256 分片异步锁 + subs.retain 兜底)</span><span class="code-loc-branch">PR #9 :: fix/l2-dram-pdu-kv-affinity (e53f6e1c)</span></div>
+  <div class="code-blk"><span class="good">+ const DP_OP_LOCK_STRIPES: usize = 256;</span>
+<span class="good">+ let _dp_guard = self.dp_op_lock(&amp;req.instance_id, req.dp_rank).lock().await;  // register() &amp; unregister() 首行</span>
+  <span class="cm">// 1) 订阅全部创建成功后再写 hbm_ip_index（connect 失败零泄漏）</span>
+  <span class="cm">// 2) 提交订阅表前防御性剔除任何残留旧 URL</span>
+<span class="good">+ subs.retain(|(iid, dp, _), _| iid != &amp;req.instance_id || *dp != req.dp_rank);</span></div>
+
+  <!-- 3.7.4 Rust R-4 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:18px;">3.7.4 Rust R-4（P1）：Pod 同后端换 IP 重注册或切 HTTP-only，为什么旧 IP 永久泄漏在 <code>hbm_ip_index</code>？ <span class="sub-tag is-bad">原子 IP 索引迁移</span></div>
+  <p class="prose">
+    此前 <code>registry.rs</code> 只有在 <code>backend_changed</code>（切换存储后端）时才调用 <code>remove_hbm_ip_index_entries</code>。如果 K8s Pod 重建后沿用相同的 <code>instance_id</code> 和 <code>store_backend=Memcache</code>，仅把 IP 从 <code>10.0.0.1</code> 换成 <code>10.0.0.2</code>（或清空 <code>medium_endpoints</code> 退化为 HTTP-only），<code>entry.endpoints[dp]</code> 会被覆写成新 IP，而 <strong><code>hbm_ip_index["10.0.0.1"]</code> 里的旧记录永远删不掉</strong>——哪怕将来彻底 <code>/unregister</code> 该实例，也只会按新 IP <code>10.0.0.2</code> 去删，旧 IP 成为永久泄漏项。
+  </p>
+  <div class="code-loc"><span>📍 仓库精确位置：<a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs#L96" target="_blank"><code>motor/kv_conductor/src/registry.rs</code></a> (<code>L96-145 &amp; 481-502</code> · 单写锁内原子迁移旧 IP → 新 IP)</span><span class="code-loc-branch">PR #9 :: fix/l2-dram-pdu-kv-affinity (e53f6e1c)</span></div>
+  <div class="code-blk"><span class="cm">// 修复：新增 update_hbm_ip_index_entries()，在同一把 write 锁内完成「剔除过期 IP + 保留未变 IP + 去重插入新 IP」</span>
+<span class="good">+ if let Some((_, ref old_medium_endpoints, _, _)) = old_info {</span>
+<span class="good">+     update_hbm_ip_index_entries(&amp;self.hbm_ip_index, old_medium_endpoints, new_hbm_endpoints, &amp;req.instance_id, req.dp_rank);</span>
+<span class="good">+ }</span></div>
+  <p class="prose">
+    <strong>精妙之处</strong>：未发生变化的 IP（例如仅改端口同 IP 重注册）不会被「先删后加」，因此并发到达的 MemCache pool 事件<strong>零空窗期</strong>，同时任何消失的旧 IP 都会连同空键一并原子清除。
+  </p>
+
+  <!-- 3.7.5 Rust R-5/R-6/R-7 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:18px;">3.7.5 Rust R-5 / R-6 / R-7（P2 防雷加固）：三处高规模长稳边界一次性补齐 <span class="sub-tag is-cpp">zmq_subscriber.rs</span></div>
+  <div class="tbl-wrap">
+    <table class="data-tbl">
+      <thead>
+        <tr><th style="width:16%">编号与位置</th><th style="width:36%">潜在长稳边界风险</th><th style="width:34%">Commit 4（<code>e53f6e1c</code>）加固实现</th><th style="width:14%">验证方式</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>R-5</strong><br><code>zmq_subscriber.rs</code></td>
+          <td>若订阅循环内部意外 panic，尾部 <code>stopped.store(true)</code> 被跳过，<code>shutdown().await</code> 永远死等 5s 超时。</td>
+          <td class="c-good">引入 RAII <code>StoppedGuard</code>，在栈展开 <code>Drop</code> 时无条件置位 <code>stopped=true</code>。</td>
+          <td class="c-good"><code>catch_unwind</code> 单测 PASS</td>
+        </tr>
+        <tr>
+          <td><strong>R-6</strong><br><code>zmq_subscriber.rs</code></td>
+          <td>SUB 与短寿命 DEALER replay 共用同一 <code>NEXT % 8</code>；1-DP 开 replay 时步长为 2（整除 8），导致 SUB 全落偶数 Context，有效容量减半（~8,184→~4,092）。</td>
+          <td class="c-good">拆出独立 <code>NEXT_REPLAY</code> 原子计数器（<code>shared_zmq_context_for_replay()</code>），SUB 均匀打满全部 8 个 Context。</td>
+          <td class="c-good">64 轮交替压测覆盖 8/8 槽 PASS</td>
+        </tr>
+        <tr>
+          <td><strong>R-7</strong><br><code>zmq_subscriber.rs</code></td>
+          <td><code>create_socket()</code> 未设 <code>ZMQ_RECONNECT_IVL_MAX</code>（libzmq 默认 0 = 恒定 100ms 无限重连）；512 个未开 PUB 的老 Decode 每秒向内网喷射 ~5,120 对 TCP SYN/RST。</td>
+          <td class="c-good">显式设置 <code>socket.set_reconnect_ivl_max(5000)</code> 指数退避，将无效重连流量压低 50×。</td>
+          <td class="c-good">单测断言 + 20 卡实机 6 路老 Decode CPU 仅 <strong>0.4%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 3.7.6 Python P1-1 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:18px;">3.7.6 Python P1-1（P1）：空实例列表或前置 Encode 实例，为什么会把 <code>_pool_registered</code> 永久锁死在 <code>"default"</code> 树？ <span class="sub-tag is-bad">Coordinator 注册防污染</span></div>
+  <p class="prose">
+    Coordinator 的 <code>instance_manager._add_instances()</code> 在收到重复 <code>ADD</code> 时，即使过滤后的增量列表 <code>instances_tmp == []</code> 也会调用 <code>register_kv_instance(instances_tmp)</code>。若此时恰好刚经历过短暂断网（<code>_pool_registered == False</code>），旧代码先执行 <code>if mode == "pool":</code> 再过滤 <code>_KVA_ROLES</code>：空列表导致 <code>fallback_model == ""</code>，于是把 <code>memcache-pool</code> 按 <strong><code>modelname = "default"</code></strong> 注册上去并永久锁死 <code>_pool_registered = True</code>！此后即便真正的 Prefill/Decode 上线，也会跳过中心池注册且周期重注册只比对 <code>("memcache-pool", 0)</code> 不校模型名，造成永久双树分裂；同理，若列表首个实例是 <code>ROLE_E</code>（Encode）且模型名不同，也会串模污染中心池。
+  </p>
+  <div class="code-loc"><span>📍 仓库精确位置：<a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/api_client/conductor_api_client.py#L142" target="_blank"><code>motor/coordinator/api_client/conductor_api_client.py</code></a> (<code>L142-155 &amp; 1072-1075</code> · 前置过滤 _KVA_ROLES，空列表直接跳过)</span><span class="code-loc-branch">PR #9 :: fix/l2-dram-pdu-kv-affinity (e53f6e1c)</span></div>
+  <div class="code-blk"><span class="good">+ kva_instances = [inst for inst in instances if inst.role in _KVA_ROLES]</span>
+<span class="good">+ if not kva_instances:</span>
+<span class="good">+     return  # 空 ADD 或纯 ROLE_E 绝不提前触发 _register_pool()</span>
+  if mode == "pool":
+<span class="good">+     fallback_model = next((inst.model_name for inst in kva_instances if getattr(inst, "model_name", "")), "")</span>
+      cls._register_pool(reg, sb, fallback_model_name=fallback_model)</div>
+
+  <!-- 3.7.7 Python P1-2 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:18px;">3.7.7 Python P1-2（P1）：单机/单容器同 IP 混布 P+D 时，老 Decode 没配 <code>kv-events-config</code> 为什么会劫持 Prefill 端口？ <span class="sub-tag is-bad">同机混布端口冲突</span></div>
+  <p class="prose">
+    跨机 PD 场景下 Prefill 和 Decode 各自拥有独立 IP，老 Decode 就算没开 ZMQ PUB 也不会撞车。但在<strong>单机开发或 <code>single_container</code> 混布部署</strong>中，P 和 D 共享同一个 IP：Prefill 显式开启了 <code>(5557, 6667)</code>，而老 Decode 返回 <code>(None, None)</code> 后回落到默认模板 <code>tcp://&lt;shared_ip&gt;:5557</code>——<strong>与 Prefill DP 0 撞成完全相同的 URL</strong>！结果 <code>vllm-decode-*</code> 订阅并回放了 Prefill 的事件流，不仅产生幽灵 Decode HBM、令入树吞吐翻倍，还在同一 IP 上触发 2× 扇出。
+  </p>
+  <div class="code-loc"><span>📍 仓库精确位置：<a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/api_client/conductor_api_client.py#L156" target="_blank"><code>motor/coordinator/api_client/conductor_api_client.py</code></a> (<code>L156-164, 243-263 &amp; 330-375</code> · P/U 先于 D 注册 + 追踪活跃 P/U URL 精准避让冲突老 Decode)</span><span class="code-loc-branch">PR #9 :: fix/l2-dram-pdu-kv-affinity (e53f6e1c)</span></div>
+  <div class="code-blk"><span class="cm"># 1) 同批注册按 P/U 先于 D 排序，让同机老 Decode 立即感知 Prefill 的 npu_url</span>
+<span class="good">+ ordered_kva = sorted(kva_instances, key=lambda inst: 1 if inst.role == PDRole.ROLE_D else 0)</span>
+<span class="cm"># 2) 若 Decode 没显式配 kv_events_port 且回落 URL 命中活跃 P/U URL → 跳过重复订阅（该共享 IP 已由 P 入索引！）</span>
+<span class="good">+ if instance.role == PDRole.ROLE_D and kv_events_port is None and cls._has_active_pu_npu_url(npu_url):</span>
+<span class="good">+     return False</span>
+<span class="cm"># 3) 若老 Decode 先来、Prefill 晚到同 IP → 自动驱逐先前冲突的老 Decode 订阅</span>
+<span class="good">+ colliding_decodes = cls._record_pu_npu_url(instance_id, rank, npu_url)</span></div>
+  <p class="prose">
+    <strong>边界清晰</strong>：跨机多节点老 Decode（IP 不同，完全不撞）和单机显式配了偏移端口的新 Decode（<code>kv_events_port is not None</code>）均不受任何影响，照常注册。
+  </p>
+
+  <!-- 3.7.8 Python P1-3 & P2-1/2/3 -->
+  <div class="sub-h" style="font-size:14.6px;margin-top:18px;">3.7.8 Python P1-3 与 P2-1/2/3（P1+P2 收口）：<code>SET</code> 全量缩容防泄漏、后台重注册线程锁、失联快退与日志对齐 <span class="sub-tag is-cpp">instance_manager &amp; affinity</span></div>
+  <div class="tbl-wrap">
+    <table class="data-tbl">
+      <thead>
+        <tr><th style="width:18%">编号与文件</th><th style="width:36%">缺陷根因与线上危害</th><th style="width:34%">Commit 4（<code>e53f6e1c</code>）修复方案</th><th style="width:12%">实证</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>P1-3 (P1)</strong><br><code>instance_manager.py:879</code></td>
+          <td>Controller 推送全量快照 <code>SET</code> 缩容或 PD→U 角色切换时，<code>_apply_set_diff()</code> 只删本地实例表、未调 <code>_register_kv_instance(to_remove, False)</code>，永久泄漏 Decode 订阅线程、FD 与 YuanRong 引用计数。</td>
+          <td class="c-good">在 <code>_delete_instances(to_remove)</code> 后紧接调用 <code>self._register_kv_instance(to_remove, False)</code>，与 <code>DEL</code> 路径完全对称。</td>
+          <td class="c-good">单测 + 20 卡实机 <code>SET</code> 0 泄漏</td>
+        </tr>
+        <tr>
+          <td><strong>P2-2 (P2)</strong><br><code>conductor_api_client.py</code></td>
+          <td>Mgmt 主事件循环与后台 <code>re_register</code> 线程池并发读写 <code>_pool_registered</code> / <code>_yuanrong_nodes_registered</code> 等类级集合，存在 <code>Set changed size during iteration</code> 崩溃风险。</td>
+          <td class="c-good">引入类级 <code>threading.RLock()</code>（<code>_state_lock</code>，绝不跨网络 I/O 持有），保护所有共享集合与计数表。</td>
+          <td class="c-good">多线程并发单测 PASS</td>
+        </tr>
+        <tr>
+          <td><strong>P2-3 (P2)</strong><br><code>conductor_api_client.py:954</code></td>
+          <td><code>get_registered_services()</code> 吞掉连接异常直接返回 <code>[]</code>，导致 Conductor 失联期间每轮周期重注册误判为空表，重置 <code>_pool_registered</code> 并对全部 P+D 逐一撞 15s 超时。</td>
+          <td class="c-good">新增 <code>raise_on_error=True</code> 严格区分「重启后的空 <code>/workers</code>（<code>workers_responded=True</code>）」与「网络不可达」，失联时立即中止本轮 tick。</td>
+          <td class="c-good">失联模拟单测 PASS</td>
+        </tr>
+        <tr>
+          <td><strong>P2-1 (P2)</strong><br><code>kv_cache_affinity.py:602</code></td>
+          <td>当仅开远端 Disk 权重（<code>w_cpu_remote=0, w_disk_remote&gt;0</code>）时，日志 <code>_tier_hit_tokens()</code> 未把 <code>npu_cov + cpu_global</code> 作为 Disk 覆盖基准，少报 <code>disk=</code>（不影响打分）。</td>
+          <td class="c-good">按 <code>cpu_global_base = max(cpu_cov, npu_cov + max(0, cpu_global))</code> 精确对齐 Rust <code>disk_global_end</code> 语义。</td>
+          <td class="c-good">边界单测 PASS</td>
+        </tr>
+        <tr>
+          <td><strong>P1-4 / P2-5</strong><br><code>README.md</code> &amp; <code>docs/zh/**</code></td>
+          <td><code>kv_conductor/README.md</code> 残留「中心 pool 不在补注册分支」的过时描述；CLI <code>--help</code> 与次级部署文档仍写 <code>P/U</code>。</td>
+          <td class="c-good">全部与最新源码及 Skill 架构参考文档逐行同步，消除文档漂移。</td>
+          <td class="c-good">双栈复审 0 漂移</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  
+  <div class="sub-h" id="ch3-ut">3.8 新增单元测试全景：每一类 UT 为什么要写、防的是什么回归？（含代码量精简 -48.6% 对比） <span class="sub-tag is-hw">661/661 PASS · 生产净增仅 +464 行</span></div>
+  <div class="bridge">
+    <strong>为什么总 Diff 看起来偏大？拆开看生产代码其实极其精炼！</strong>整个 PR #9（25 个文件）中，<strong>核心生产代码净增仅 464 行（<code>+686 / -222</code>）</strong>，文档与缺陷知识库仅 <code>+81 / -49</code> 行（净增 +32 行）。 针对评审关切的「单测样板代码偏多、影响合入审阅效率」问题，我们在本地追加精简提交 <code>e6bcc616</code>（<strong>零逻辑改动、全部通过 <code>rustfmt --edition 2021 --check</code> 与 Ruff <code>line-length=120</code> 门禁，目前保持本地就绪待用户确认后再推送 GitCode；远端 PR #9 当前位于 <code>e53f6e1c</code></strong>）：抽离共享 Builder 并把 14 个同类微测试合并为多断言场景测试，<strong>100% 保留每一条缺陷断言</strong>，将新增单测从 <code>+1,707</code> 行直降至 <strong><code>+877</code> 行（净减 830 行，压缩 48.6%）</strong>，全 PR 总改动从 <code>+2,476</code> 压降至 <strong><code>+1,644 / -282</code>（净增 +1,362 行，净减 37.9%）</strong>，Rust 222/222 (0 warnings) + Python 439/439 = <strong>661/661 PASS</strong>。
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="data-tbl">
+      <thead>
+        <tr>
+          <th style="width:44%">代码分类 / 单测文件明细</th>
+          <th style="width:18%">精简前 (<code>e53f6e1c</code>)</th>
+          <th style="width:20%">精简后 (<code>e6bcc616</code> 本地)</th>
+          <th style="width:18%">净减幅度</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>一、核心生产代码（7 个源码文件，零逻辑改动）</strong></td>
+          <td class="mono">+688 / -222 (净 +466)</td>
+          <td class="mono c-good"><strong>+686 / -222 (净 +464)</strong></td>
+          <td class="mono">-2（仅 1 处 <code>rustfmt</code> 折叠）</td>
+        </tr>
+        <tr>
+          <td><strong>二、文档、README 与 Skill Sync（12 个文件，零改动）</strong></td>
+          <td class="mono">+81 / -49 (净 +32)</td>
+          <td class="mono">+81 / -49 (净 +32)</td>
+          <td class="mono">0（100% 保持原样）</td>
+        </tr>
+        <tr style="background:#EFF6FF;">
+          <td><strong>三、回归单元测试（8 文件总计，7 文件样板精简）</strong></td>
+          <td class="mono">+1,707 / -11</td>
+          <td class="mono c-good"><strong>+877 / -11</strong></td>
+          <td class="mono c-good"><strong>-830 (-48.6%)</strong></td>
+        </tr>
+        <tr><td style='padding-left:20px;'><code>motor/kv_conductor/src/registry.rs (#[cfg(test)])</code></td><td class='mono'>+714 / -0</td><td class='mono c-good'><strong>+333 / -0</strong></td><td class='mono c-ok'>-381 (-53.4%)</td></tr><tr><td style='padding-left:20px;'><code>motor/kv_conductor/src/events/tests.rs</code></td><td class='mono'>+497 / -0</td><td class='mono c-good'><strong>+229 / -0</strong></td><td class='mono c-ok'>-268 (-53.9%)</td></tr><tr><td style='padding-left:20px;'><code>motor/kv_conductor/src/zmq_subscriber.rs (#[cfg(test)])</code></td><td class='mono'>+78 / -0</td><td class='mono c-good'><strong>+54 / -0</strong></td><td class='mono c-ok'>-24 (-30.8%)</td></tr><tr><td style='padding-left:20px;'><code>tests/coordinator/api_client/test_conductor_api_client.py</code></td><td class='mono'>+289 / -4</td><td class='mono c-good'><strong>+196 / -4</strong></td><td class='mono c-ok'>-93 (-32.2%)</td></tr><tr><td style='padding-left:20px;'><code>tests/coordinator/core/test_coordinator_instance_manager.py</code></td><td class='mono'>+51 / -0</td><td class='mono c-good'><strong>+28 / -0</strong></td><td class='mono c-ok'>-23 (-45.1%)</td></tr><tr><td style='padding-left:20px;'><code>tests/coordinator/scheduler/test_kv_cache_affinity.py</code></td><td class='mono'>+49 / -0</td><td class='mono c-good'><strong>+17 / -0</strong></td><td class='mono c-ok'>-32 (-65.3%)</td></tr><tr><td style='padding-left:20px;'><code>tests/coordinator/test_register.py</code></td><td class='mono'>+23 / -0</td><td class='mono c-good'><strong>+14 / -0</strong></td><td class='mono c-ok'>-9 (-39.1%)</td></tr><tr><td style='padding-left:20px;'><code>tests/coordinator/scheduler/test_kva_role_u_support.py</code></td><td class='mono'>+6 / -7</td><td class='mono c-good'><strong>+6 / -7</strong></td><td class='mono c-ok'>0</td></tr>
+        <tr style="background:#ECFDF5;">
+          <td><strong>PR #9 总计（25 文件 · Rust 231→222 / Python 444→439）</strong></td>
+          <td class="mono"><strong>+2,476 / -282</strong></td>
+          <td class="mono c-good"><strong>+1,644 / -282 (净 +1,362)</strong></td>
+          <td class="mono c-good"><strong>-832 (-33.6%)</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="chart-guide" style="margin:0;border-radius:0 0 9px 9px;border-left:none;border-right:none;border-bottom:none;">
+      <div><strong>🎯 证明什么</strong>：证明 PR #9 生产逻辑极其紧凑（净增仅 +464 行），且通过抽离共享测试 Builder 与合并微测试，在满足 <code>rustfmt</code> 与 Ruff <code>line-length=120</code> 上游门禁的前提下将单测精简 48.6%（-830 行）并 100% 保持缺陷覆盖。</div>
+      <div><strong>📊 图表含义</strong>：对比远端已推 Commit 4（<code>e53f6e1c</code>）与本地精简提交（<code>e6bcc616</code>，待确认推送）在生产、文档与 8 个单测文件上的逐文件精确增删行数。</div>
+      <div><strong>👀 怎么看</strong>：盯住第三行「回归单元测试」——Rust <code>registry.rs</code> 单测缩减 53.4%、<code>events/tests.rs</code> 缩减 53.9%、全 PR 净增量直降 37.9%，合入评审心智负担大幅降低。</div>
+    </div>
+  </div>
+
+  <div class="sub-h" style="font-size:14.6px;margin-top:16px;">3.8.1 全量 21 组新增 / 更新单元测试逐项映射表（每一条 UT 为什么写、防什么回归） <span class="sub-tag is-cpp">100% 断言零缺失</span></div>
+  <div class="tbl-wrap">
+    <table class="data-tbl">
+      <thead>
+        <tr>
+          <th style="width:15%">所属文件</th>
+          <th style="width:26%">UT 函数名 / 辅助构建器</th>
+          <th style="width:6%">行数</th>
+          <th style="width:16%">守护的 Bug / 发现</th>
+          <th style="width:37%">为什么要写（防住什么具体线上故障）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class='mono'><code>registry.rs</code></td><td class='mono' style='word-break:break-word;'><strong>helpers: reg_req / reg_with / unreg_req / bind_replay_router</strong></td><td class='mono' style='text-align:right;'>+48</td><td class='c-ok'><strong>共享测试构建器</strong></td><td>抽离 5 组注册表并发单测中重复的 RegisterRequest / UnregisterRequest / ZMQ ROUTER 样板代码。</td></tr><tr><td class='mono'><code>registry.rs</code></td><td class='mono' style='word-break:break-word;'><strong>hbm_ip_index_dedups_and_cleans_on_ip_change_or_http_only</strong></td><td class='mono' style='text-align:right;'>+42</td><td class='c-ok'><strong>Bug #5, R-4</strong></td><td>防止同 IP 重注册产生重复 (inst, dp) 扇出，并防止同后端换 IP (10.0.3.1→10.0.3.2) 或切 HTTP-only 永久泄漏旧 IP。</td></tr><tr><td class='mono'><code>registry.rs</code></td><td class='mono' style='word-break:break-word;'><strong>concurrent_reregister_and_unregister_shut_down_in_parallel</strong></td><td class='mono' style='text-align:right;'>+49</td><td class='c-ok'><strong>千卡无锁注销 (bfeb4cf2)</strong></td><td>证明 12 路并发重注册与 12 路并发注销在 zmq_subscribers.write() 锁外并行完成 (&lt;800ms vs 串行护航 &gt;1.2s)。</td></tr><tr><td class='mono'><code>registry.rs</code></td><td class='mono' style='word-break:break-word;'><strong>replay_storm_is_bounded_and_does_not_starve_metrics</strong></td><td class='mono' style='text-align:right;'>+28</td><td class='c-ok'><strong>有界 Replay (32 限流)</strong></td><td>证明 48 路并发不可达 replay 端点无法耗尽 Tokio 阻塞池，且 /metrics 采集不饥饿 (&lt;500ms)。</td></tr><tr><td class='mono'><code>registry.rs</code></td><td class='mono' style='word-break:break-word;'><strong>stale_queued_replay_skips_unregister_partial_dp_and_changed_reg</strong></td><td class='mono' style='text-align:right;'>+111</td><td class='c-ok'><strong>有界 Replay, R-2</strong></td><td>在真实 ZMQ ROUTER 上穷举守护 4 类陈旧排队回放复活幽灵块：整实例注销、局部单 DP 注销、换 replay_endpoint、换 model_name。</td></tr><tr><td class='mono'><code>registry.rs</code></td><td class='mono' style='word-break:break-word;'><strong>concurrent_same_dp_lifecycle_races_leave_consistent_state</strong></td><td class='mono' style='text-align:right;'>+54</td><td class='c-ok'><strong>R-3 (256 分片锁)</strong></td><td>对同一 (inst, dp) 并发轰炸 register vs unregister (8×) 及双 URL register(epA/epB)，断言零孤儿订阅且三表严格 1:1 一致。</td></tr><tr><td class='mono'><code>events/tests.rs</code></td><td class='mono' style='word-break:break-word;'><strong>helpers: EvictionHarness (new / vllm / pool) + vllm_stored_ev</strong></td><td class='mono' style='text-align:right;'>+87</td><td class='c-ok'><strong>共享事件构建器</strong></td><td>抽离所有淘汰与重 offload 状态机测试中重复的 VllmEvent / PoolEvent 结构体构造样板。</td></tr><tr><td class='mono'><code>events/tests.rs</code></td><td class='mono' style='word-break:break-word;'><strong>test_hbm_and_unknown_eviction_preserve_inflight_offload</strong></td><td class='mono' style='text-align:right;'>+49</td><td class='c-ok'><strong>Bug #8C, R-9 (Unknown)</strong></td><td>防止 HBM 或 StorageMedium::Unknown 淘汰误删在途 L2 offload 元信息或残留幽灵 HBM；证实 Decode pool_stored(cpu) 正常落树。</td></tr><tr><td class='mono'><code>events/tests.rs</code></td><td class='mono' style='word-break:break-word;'><strong>test_multi_node_reoffload_eviction_no_ghost_and_preserves_migration</strong></td><td class='mono' style='text-align:right;'>+78</td><td class='c-ok'><strong>Bug #8B, R-1</strong></td><td>守护多节点重 offload 原地刷新 content 不降级：节点 A CPU 淘汰清零节点 A 全部 DP 零幽灵，同时保活节点 B pool_stored(cpu)、节点 A pool_stored(disk) 迁移及 CONTENT_TTL 过期后零幽灵。</td></tr><tr><td class='mono'><code>events/tests.rs</code></td><td class='mono' style='word-break:break-word;'><strong>test_yuanrong_per_node_multi_dp_eviction_clears_pd_dps</strong></td><td class='mono' style='text-align:right;'>+15</td><td class='c-ok'><strong>R-9 (YuanRong PerNode)</strong></td><td>守护 YuanRong 节点级共享池（backend_id: None，订阅 ID=节点 IP）跨同机 P+D 多 DP 扇出淘汰。</td></tr><tr><td class='mono'><code>zmq_subscriber.rs</code></td><td class='mono' style='word-break:break-word;'><strong>shared_zmq_context_pool_bounds_count_and_isolates_replay_counter</strong></td><td class='mono' style='text-align:right;'>+14</td><td class='c-ok'><strong>Bug #10, R-6</strong></td><td>断言 8-Context 池限制线程爆炸，且 1:1 SUB/DEALER 交替分配覆盖全部 8/8 槽位（消除步长 2 偶数槽混叠）。</td></tr><tr><td class='mono'><code>zmq_subscriber.rs</code></td><td class='mono' style='word-break:break-word;'><strong>socket_options_stopped_guard_and_cancellable_sleep</strong></td><td class='mono' style='text-align:right;'>+38</td><td class='c-ok'><strong>Bug #4, LINGER=0, R-5, R-7</strong></td><td>断言 ZMQ_LINGER=0、ZMQ_RECONNECT_IVL_MAX=5000、rcvtimeo=100ms、StoppedGuard 异常栈展开置位 stopped=true 及 sleep_cancellable ≤1s 即时唤醒。</td></tr><tr><td class='mono'><code>test_conductor_api_client.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_role_d_returns_decode_prefix / sglang_decode / skip_non_kva_roles</strong></td><td class='mono' style='text-align:right;'>+14</td><td class='c-ok'><strong>Bug #1/#3 (_KVA_ROLES, 命名)</strong></td><td>核验 vllm/sglang Decode 生成 *-decode-{id} 独立命名，且 re_register_kv_instances 包含 ROLE_D 并跳过 ROLE_E。</td></tr><tr><td class='mono'><code>test_conductor_api_client.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_unified_role_d_registration_model_fallback_and_pool_resync</strong></td><td class='mono' style='text-align:right;'>+54</td><td class='c-ok'><strong>Bug #1/#1C/#6/#7</strong></td><td>守护 Memcache (pool) 与 YuanRong (per_node) 下统一 P+D 注册/注销、空 model_path 自动回落 vs 显式优先、以及重启后 memcache-pool + ROLE_D 自愈。</td></tr><tr><td class='mono'><code>test_conductor_api_client.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_empty_or_non_kva_instances_do_not_poison_pool_registration</strong></td><td class='mono' style='text-align:right;'>+25</td><td class='c-ok'><strong>P1-1</strong></td><td>防止空列表 [] 或纯 ROLE_E 在 register 与 re_register 中把 _pool_registered 永久锁死在 &quot;default&quot; 或 Encode 模型树。</td></tr><tr><td class='mono'><code>test_conductor_api_client.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_colocated_legacy_decode_collision_guard_and_non_collision_cases</strong></td><td class='mono' style='text-align:right;'>+32</td><td class='c-ok'><strong>P1-2</strong></td><td>防止单机同 IP 老 Decode (kv_events_port=None) 劫持 Prefill ZMQ 端口（含 [D,P] 乱序、re_register 与晚到 P 驱逐），同时保留单机偏移端口 Decode 与跨机老 Decode。</td></tr><tr><td class='mono'><code>test_conductor_api_client.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_re_register_outage_abort_and_state_lock_thread_safety</strong></td><td class='mono' style='text-align:right;'>+52</td><td class='c-ok'><strong>P2-2, P2-3</strong></td><td>验证 get_registered_services(raise_on_error=True) 区分网络失联（立即中止不重置 _pool_registered）与空重启 /workers，并验证多线程 _state_lock 防 Set changed size 崩溃。</td></tr><tr><td class='mono'><code>test_coordinator_instance_manager.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_set_diff_unregisters_removed_instances_and_role_switches</strong></td><td class='mono' style='text-align:right;'>+28</td><td class='c-ok'><strong>P1-3</strong></td><td>守护 _apply_set_diff() 在 SET 全量缩容及 ROLE_P→ROLE_U 切换时注销被移除实例，杜绝 Decode 订阅与 YuanRong 引用泄漏。</td></tr><tr><td class='mono'><code>test_kv_cache_affinity.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_tier_hit_tokens_surfaces_remote_cpu_and_disk_global_coverage</strong></td><td class='mono' style='text-align:right;'>+17</td><td class='c-ok'><strong>可观测日志, P2-1</strong></td><td>验证 w_cpu_remote&gt;0 时展示 cpu_global_hit，且仅开远端 Disk 时 disk_global_hit 正确锚定 max(npu_end, cpu_global_end)。</td></tr><tr><td class='mono'><code>test_register.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_parse_args_accepts_kv_ports_for_both_prefill_and_decode_groups</strong></td><td class='mono' style='text-align:right;'>+14</td><td class='c-ok'><strong>CLI (register.py)</strong></td><td>守护 --kv-events-port / --kv-replay-port 接收 Prefill+Decode 联合组数并将端口正确绑定至 Decode 节点。</td></tr><tr><td class='mono'><code>test_kva_role_u_support.py</code></td><td class='mono' style='word-break:break-word;'><strong>test_{register,unregister}_kv_instance_supports_role_u (updated)</strong></td><td class='mono' style='text-align:right;'>+6</td><td class='c-ok'><strong>Bug #1 (统一 P/D/U)</strong></td><td>更新既有 mock 断言以验证 P、D、U 三角色走完全一致的注册与注销管线。</td></tr>
+      </tbody>
+    </table>
+    <div class="chart-guide" style="margin:0;border-radius:0 0 9px 9px;border-left:none;border-right:none;border-bottom:none;">
+      <div><strong>🎯 证明什么</strong>：证明精简后的 661/661 项单测无一冗余、无一漏防——主问题 Bug #1~#10 与 Commit 4 全部 P1/P2（R-1~R-7、P1-1~P1-3、P2-1~P2-3）均有确定性自动化回归守门。</div>
+      <div><strong>📊 图表含义</strong>：逐条列出 PR #9 新增或更新的全部 21 组测试函数（含 2 组共享 Builder）、精简后精确行数、对应缺陷编号与具体防御的线上失效路径。</div>
+      <div><strong>👀 怎么看</strong>：按文件自上而下阅读：前 12 组为 Rust <code>kv-conductor</code> 并发/状态机/ZMQ 防线（222/222 PASS），后 9 组为 Python Coordinator 注册/缩容/日志/CLI 防线（439/439 PASS）。</div>
+    </div>
+  </div>
+
 </section>
 
 
@@ -1927,7 +2246,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
         <div class="chart-guide">
           <div><strong>🎯 证明什么</strong>：证明 L2 共享池命中后的真实业务延迟收益，同时客观区分「算力密集型大模型」与「小模型/MLA」的 L2 加速幅度差异。</div>
           <div><strong>📊 图表含义</strong>：横轴为 4 个模型，纵轴为 8K Prompt 中位首字延迟（ms，越低越好）；红柱=冷算（Cold Prefill）、黄柱=命中共享池跨机 L2 拉取、绿柱=本卡 HBM 直接命中。</div>
-          <div><strong>👀 怎么看</strong>：重点看最右侧算力最重的 <code>Qwen3-32B</code>——红柱 <code>3,009ms</code> 经 L2 共享池（黄柱）直降至 <code>1,769ms</code>（<strong>直降 41.2%</strong>），高并发 32 路波次 P50 也从 <code>7,056ms</code> 降至 <code>5,589ms</code>（-20.8%）。</div>
+          <div><strong>👀 怎么看</strong>：单请求 L2 对 <code>DeepSeek-V2-Lite</code>/<code>Qwen3-8B</code> 带来 12%~17% TTFT 降低，对 20 卡 552B <code>DeepSeek-V4.1-Flash</code>（详见 4.5 节）更实现 <code>943ms → 527ms</code>（<strong>1.79× 提速</strong>）；<code>Qwen3-32B</code> 高并发波次端到端 P50 则从 <code>7,056ms</code> 直降至 <code>5,589ms</code>（<strong>-20.8%</strong>）。</div>
         </div>
       </div>
       <div class="chart-card full">
@@ -2045,6 +2364,161 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
         <li><strong>2,000+ DP × 1M 上下文后续优化空间</strong>：当前 <code>/query</code> 返回模型下全部实例（含 Decode），512-DP 200 并发 P99 仅 <code>184.8ms</code>、1,025-DP 仅 <code>1,020ms</code> 均稳定无错；若未来冲击 4,000+ DP，可单独在 <code>/query</code> 增加可选 <code>instance_ids</code> 过滤并演进单线程 <code>zmq::poll</code>。</li>
       </ol>
     </div>
+    
+    <div class="sub-h" id="ch4-dsv41">4.5 20 卡 552B MoE <code>DeepSeek-V4.1-Flash</code> 实机双臂验证 &amp; 7 项在线高可用回归（Commit 4 <code>e53f6e1c</code>） <span class="sub-tag is-hw">真实 20 卡 1P2D + 192 GiB MemCache</span></div>
+    <div class="prose">
+      为了彻底消除「旧 4 模型实机仅覆盖 v1（<code>7fec035a</code>）」的覆盖缺口并验证超大规模 MoE 模型在最新 Commit 4（<code>e53f6e1c</code>，aarch64 Release MD5 <code>ade6954cafdedea4c4e23da3e36efe00</code>）下的端到端表现，我们在 3 节点 20 张完全空闲 Ascend 910B 64GB NPU 上部署了 <strong>DeepSeek-V4.1-Flash-1017-w4a8（552B MoE，<code>DeepseekV41ForCausalLM</code>，493 GiB 权重含 203.4 GiB INT8 Engram CPU 卸载）</strong>：Prefill <code>179.178.2.3</code>（8 卡 DP2×TP4 EP8）+ Decode-1 <code>179.178.2.4</code>（6 卡 DP3×TP2 EP6）+ Decode-2 <code>179.178.2.6</code>（6 卡 DP3×TP2 EP6），配套 3×64 GiB = <strong>192 GiB MemCache 共享池（66.7% 落于 Decode 节点）</strong>。原始证据归档：<a href="data/stage23_deepseek-v4.1-flash_20npu_baseline_global.json" target="_blank"><code>baseline</code></a> / <a href="data/stage23_deepseek-v4.1-flash_20npu_fixed_pdu.json" target="_blank"><code>fixed_pdu</code></a> / <a href="data/ha_functional_regression_dsv41_20npu_e53f6e1c.json" target="_blank"><code>ha_regression</code></a>。
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th style="width:24%">实测维度（12×4K Prompt + 5 组多轮 + 重启）</th>
+            <th style="width:28%">Arm A · Baseline (<code>caa8cc61</code>)<br>MD5 <code>a92b68f8e84e…</code></th>
+            <th style="width:32%">Arm B · PR #9 HEAD (<code>e53f6e1c</code>)<br>MD5 <code>ade6954cafde…</code></th>
+            <th style="width:16%">对比提升 / 结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>已注册 Worker 集合</strong></td>
+            <td class="mono">[&#x27;memcache-pool&#x27;, &#x27;vllm-prefill-0&#x27;]</td>
+            <td class="mono c-good">[&#x27;memcache-pool&#x27;, &#x27;vllm-decode-1&#x27;, &#x27;vllm-decode-2&#x27;, &#x27;vllm-prefill-0&#x27;]</td>
+            <td class="c-good"><strong>P + 2D + Pool 齐全</strong></td>
+          </tr>
+          <tr>
+            <td><strong>全局 L2 DRAM 命中率</strong></td>
+            <td class="mono c-bad"><strong>0.5/32.67 (1.53%)</strong></td>
+            <td class="mono c-good"><strong>32.5/32.5 (100.0%)</strong></td>
+            <td class="c-good"><strong>+98.47 pp (65.4×)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>HBM 命中 &amp; 本地 L2 命中</strong></td>
+            <td class="mono">HBM 32.67/32.67 (100%) · 本地 L2 0.5 (max 2)</td>
+            <td class="mono c-ok">HBM 32.5/32.5 (100%) · 本地 L2 1.83 (max 4)</td>
+            <td class="c-ok">HBM 持平 · 全局桥接</td>
+          </tr>
+          <tr>
+            <td><strong>Decode 多轮 offload 全局命中</strong></td>
+            <td class="mono c-bad"><strong>0 / 17..18 (0.0%)</strong></td>
+            <td class="mono c-good"><strong>16/17 (94.12%)</strong>（满块 100%）</td>
+            <td class="c-good"><strong>+94.12 pp</strong></td>
+          </tr>
+          <tr>
+            <td><strong><code>no_target_worker</code> 丢弃 / IP 索引</strong></td>
+            <td class="mono c-bad"><strong>15 批丢弃</strong> / 仅索引 2 (P)</td>
+            <td class="mono c-good"><strong>0 批丢弃</strong> / 全索引 8 (2P+6D)</td>
+            <td class="c-good"><strong>零丢弃</strong></td>
+          </tr>
+          <tr>
+            <td><strong>空载 <code>kv-conductor</code> CPU / 线程 / FD</strong></td>
+            <td class="mono c-bad"><strong>299.95% (3.0 核)</strong> · 267 thr · 42 FD</td>
+            <td class="mono c-good"><strong>0.0% (0.0 核)</strong> · 284 thr · 98 FD</td>
+            <td class="c-good"><strong>空转清零</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Bug #6 重启后新鲜 Prompt L2 恢复</strong></td>
+            <td class="mono c-bad"><strong>0/32 (0.0%)</strong>（Pool 永失）</td>
+            <td class="mono c-good"><strong>33/33 (100.0%)</strong>（4/4 自愈）</td>
+            <td class="c-good"><strong>100% 自愈</strong></td>
+          </tr>
+          <tr>
+            <td><strong>真实硬件三层 TTFT (Cold / L2 / HBM)</strong></td>
+            <td class="mono">1037.0 / 522.1 / 582.8 ms</td>
+            <td class="mono c-good"><strong>943.4 → 526.7 ms</strong> / HBM 585.0 ms</td>
+            <td class="c-good"><strong>L2 加速 1.79×</strong><br>Peak 100.0% AICore</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="chart-guide" style="margin:0;border-radius:0 0 9px 9px;border-left:none;border-right:none;border-bottom:none;">
+        <div><strong>🎯 证明什么</strong>：证明最新 Commit 4（<code>e53f6e1c</code>）二进制与 Coordinator 在 552B 超大规模 MoE 真实 20 卡硬件上端到端完全生效，且跨机 L2 拉取带来真实 <strong>1.79× TTFT 加速（-44.2%）</strong>。</div>
+        <div><strong>📊 图表含义</strong>：左右两列严格对照同一套 20 卡 1P2D 硬件与 192 GiB MemCache 下 Baseline（<code>caa8cc61</code>）与 Commit 4 HEAD（<code>e53f6e1c</code>）的全部 8 项核心指标。</div>
+        <div><strong>👀 怎么看</strong>：全局 L2 从 1.53% 跃升至 100.00%、Decode 多轮从 0% 跃升至 94.12%、重启后新鲜 Prompt 恢复从 0% 跃升至 100.00%（33/33）、空载 CPU 从 299.95% 归零至 0.00%。</div>
+      </div>
+    </div>
+
+    <div class="sub-h" style="font-size:14.6px;margin-top:16px;">4.5.2 20 卡实机 7 项高可用与功能回归全通过实证（<code>ha_functional_regression_dsv41_20npu_e53f6e1c.json</code>） <span class="sub-tag is-hw">7/7 PASS · 集群已 100% 释放</span></div>
+    <div class="tbl-wrap">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th style="width:20%">实机高可用场景</th>
+            <th style="width:22%">触发路径与核验要点</th>
+            <th style="width:22%">Baseline 对比证据</th>
+            <th style="width:28%">Commit 4 (<code>e53f6e1c</code>) 实机证据</th>
+            <th style="width:8%">结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+        <tr>
+          <td><strong>1. Union (<code>ROLE_U</code>) + <code>:1025</code> 端到端路由</strong></td>
+          <td>注册 <code>vllm-union-0</code>，经 Coordinator <code>:1025</code> 路由真实请求并核验 <code>_tier_hit_tokens()</code></td>
+          <td>原套件未测 <code>ROLE_U</code> 与 <code>:1025</code> 实机调度日志</td>
+          <td class="c-good">HTTP 200 返回真实 Token；日志精确打印 <code>policy=kv_cache_affinity matched=1050 npu(hbm)=0 cpu(dram)=2048</code>；DEL 清理=<code>True</code></td>
+          <td class="c-good"><strong>PASS</strong></td>
+        </tr>
+        <tr>
+          <td><strong>2. PD 模式 <code>:1025</code> 策略隔离与观测</strong></td>
+          <td>核验 PD 下 Prefill 走 <code>kv_cache_affinity</code> 且 Decode 严守 <code>load_balance</code></td>
+          <td>旧版观测日志未展示跨机 <code>cpu_global_hit</code></td>
+          <td class="c-good">初始化确认 <code>prefill=kv_cache_affinity decode=load_balance</code>；Prefill 同时采集到 L2 <code>cpu(dram)=2048</code> 与 HBM <code>npu(hbm)=2048</code></td>
+          <td class="c-good"><strong>PASS</strong></td>
+        </tr>
+        <tr>
+          <td><strong>3. Bug #6 · 实机重启自愈（含重启后 L2）</strong></td>
+          <td>20 卡实机 kill 重启 <code>kv-conductor</code>，发新鲜 Prompt 实测 L2 恢复</td>
+          <td class="c-bad">仅剩 <code>[&#x27;vllm-prefill-0&#x27;]</code>；重启后 L2 <strong>0/32 (0.0%)</strong></td>
+          <td class="c-good">4/4 服务 <code>[&#x27;memcache-pool&#x27;, &#x27;vllm-decode-1&#x27;, &#x27;vllm-decode-2&#x27;, &#x27;vllm-prefill-0&#x27;]</code> 全恢复；重启后 L2 <strong>33/33 (100.0%)</strong></td>
+          <td class="c-good"><strong>PASS</strong></td>
+        </tr>
+        <tr>
+          <td><strong>4. Bug #7 · 空 <code>model_path=""</code> + P1-1 防污染</strong></td>
+          <td>先发空 ADD 核验不锁死 <code>_pool_registered</code>，再以空 <code>model_path</code> 注册查 L2</td>
+          <td class="c-bad">Baseline 把 pool 注册为 <code>"default"</code>，L2 命中 <strong>0/16 (0.0%)</strong></td>
+          <td class="c-good">空 ADD 后 <code>workers=[]</code> 不污染；pool 自动对齐 <code>"deepseek-v4.1-flash"</code>，L2 <strong>16/16 (100.0%)</strong>，<code>drops=0</code></td>
+          <td class="c-good"><strong>PASS</strong></td>
+        </tr>
+        <tr>
+          <td><strong>5. 老配置 Decode 兼容（无 ZMQ 事件端口）</strong></td>
+          <td>6 路 Decode 关闭事件端口（<code>15699/16799</code>），核验 <code>hbm_ip_index</code>、CPU 与 DEL 回收</td>
+          <td class="c-bad">旧主干跳过 Decode，66.7% 池化事件丢弃</td>
+          <td class="c-good"><code>hbm_ip_indexed=8</code>、<code>drops=0</code>、L2 <strong>16/16 (100.0%)</strong>；CPU 仅 <strong>0.4%</strong>（R-7 生效），DEL 后 FD <code>94→82</code></td>
+          <td class="c-good"><strong>PASS</strong></td>
+        </tr>
+        <tr>
+          <td><strong>6. 多节点重 offload + 真 HBM=0 纯 L2 留存</strong></td>
+          <td>Prefill DP0 + Decode-1 DP0 重 offload 后双注销 HBM（Bug #8C + R-1）</td>
+          <td class="c-bad">旧代码 Bug #8C 留幽灵 HBM 且丢失在途 L2</td>
+          <td class="c-good">实机确认 <code>max_npu_end=0</code>（<code>hbm_zero_confirmed=True</code>）且纯 L2 留存 <strong>16/16 (100.0%)</strong></td>
+          <td class="c-good"><strong>PASS</strong></td>
+        </tr>
+        <tr>
+          <td><strong>7. 局部 DP 注销 + <code>SET</code> 缩容 (P1-3) + 3× 滚轮</strong></td>
+          <td>局部注销 DP1、<code>SET</code> 快照移除 2D、连跑 3 轮全量滚轮核验 FD/线程零泄漏</td>
+          <td class="c-bad">旧 <code>SET</code> 缩容漏注销 Decode，泄漏线程与 FD</td>
+          <td class="c-good">局部注销 HTTP 200；<code>SET</code> 干净清除 2D（<code>p1_3=True</code>）；3× 滚轮后 <strong><code>fd_delta=0</code></strong>（98→98）、<strong><code>thread_delta=0</code></strong>（284→284）、CPU <strong>0.0%</strong></td>
+          <td class="c-good"><strong>PASS</strong></td>
+        </tr>
+        
+        </tbody>
+      </table>
+      <div class="chart-guide" style="margin:0;border-radius:0 0 9px 9px;border-left:none;border-right:none;border-bottom:none;">
+        <div><strong>🎯 证明什么</strong>：在真实 20 卡 NPU 集群上一次性闭环验证了 Coordinator <code>:1025</code> 调度观测、<code>ROLE_U</code>、Bug #6/#7/#8C、R-1/R-7、P1-1/P1-3 与 3 轮完整扩缩容零泄漏。</div>
+        <div><strong>📊 图表含义</strong>：逐行列出 7 个实机高可用/兼容场景的触发条件、Baseline 表现与 Commit 4 实测指标（全部数据程序化读取自归档 JSON）。</div>
+        <div><strong>👀 怎么看</strong>：重点看第 5 项（6 路老 Decode 端口关闭 CPU 仅 0.4%，DEL 后 FD 94→82）、第 6 项（真实 <code>max_npu_end=0</code> 纯 L2 留存 100%）与第 7 项（3× 滚轮 <code>fd_delta=0</code>、<code>thread_delta=0</code>）。实验结束后 <code>179.178.2.3/4/6</code> 全部 NPU 与 <code>/dev/shm</code> 均已 100% 清理释放。</div>
+      </div>
+    </div>
+    <div class="code-loc"><span>📋 真实 Coordinator <code>:1025</code> 调度观测日志节选（取自 <code>ha_functional_regression_dsv41_20npu_e53f6e1c.json</code>）</span><span class="code-loc-branch">20× Ascend 910B · DeepSeek-V4.1-Flash</span></div><div class="code-blk"><span class="cm"># 1) PD 模式调度器初始化（Decode 严守 load_balance）</span>
+(MgmtServer pid=34072) INFO 12-16 09:38:56 [scheduler][scheduler.py:68] Scheduler started. prefill=kv_cache_affinity decode=load_balance
+<span class="cm"># 2) PD Prefill 跨机 L2 命中调度日志（_tier_hit_tokens 精确展示 cpu(dram)=2048）</span>
+<span class="good">(InferenceWorker-0 pid=34074) INFO 12-16 09:39:14 [scheduler][scheduler_client.py:2097] scheduled role=prefill req_id=17974139546481710000163226a5 input_tokens=2139 instance=0 endpoint=0 policy=kv_cache_affinity matched=1024 npu(hbm)=0 cpu(dram)=2048 disk=0 load=0.0 committed=1115.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.4787283777466106 prio=None aff=- reason=None sp=None plugin_attempt=None</span>
+<span class="cm"># 3) PD Prefill HBM 命中调度日志</span>
+(InferenceWorker-0 pid=34074) INFO 12-16 09:39:15 [scheduler][scheduler_client.py:2097] scheduled role=prefill req_id=17974139546481710000163226a5 input_tokens=2139 instance=0 endpoint=0 policy=kv_cache_affinity matched=2048 npu(hbm)=2048 cpu(dram)=0 disk=0 load=0.0 committed=91.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.9574567554932212 prio=None aff=- reason=None sp=None plugin_attempt=None
+<span class="cm"># 4) Union (ROLE_U) 端到端 HTTP 200 调度日志（1×128×0.7 + 15×128×0.5 = 1049.6 ≈ 1050）</span>
+<span class="good">(InferenceWorker-0 pid=33437) INFO 12-16 09:38:43 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=17974139230958810000c284e32b input_tokens=2162 instance=0 endpoint=1 policy=kv_cache_affinity matched=1050 npu(hbm)=0 cpu(dram)=2048 disk=0 load=0.0 committed=1112.0 score=0.0 fast_path=True repicked=False proposed=0-1 hit_rate=0.4856614246068455 prio=None aff=- reason=None sp=None plugin_attempt=None</span></div>
+
   </section>
 
   
@@ -2052,66 +2526,61 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
   <div class="sec-kicker">PART 05 · GRAND SYNTHESIS, 14-DIM COMPARISON &amp; PROVENANCE</div>
   <h2 class="sec-h">五、全文总结：三方 14 维全景对照、精确代码清单与数据溯源身份证</h2>
   <div class="bridge">
-    <strong>总—分—总收口</strong>：从第 1 章 52/36 卡真机 1:1 复现出发，第 2 章以零协议侵入的统一 P/D/U 替代了原 PR #1796 的 <code>index_only</code>，第 3 章彻底排爆了全量订阅在大集群中引爆的 8 项深层 Rust/ZMQ/状态机缺陷，第 4 章用 4 大模型与 512-DP 压测完成了全量实证。本章汇总最终三方对照表、精确仓库文件清单与全部原始 JSON 溯源。
+    <strong>总—分—总收口</strong>：从第 1 章 52/36 卡真机 1:1 复现出发，第 2 章以零协议侵入的统一 P/D/U 替代了原 PR #1796 的 <code>index_only</code>，第 3 章彻底排爆了大集群 8 项深层缺陷与对抗评审 Commit 4（<code>e53f6e1c</code>）的 8 处 P1 边界隐患并给出全量 UT 映射，第 4 章用 5 大跨架构模型（含 20 卡 552B MoE <code>DeepSeek-V4.1-Flash</code>）、7 项实机高可用回归与 512/1,024-DP 压测完成了全量实证。本章汇总最终三方对照表、25 文件分组改动清单与全部原始 JSON / Word 报告溯源。
   </div>
 
-  <div class="sub-h">5.1 三方 14 维终极对照表（<code>upstream/master</code> vs 原 PR #1796 vs 本 PR #9 <code>7fec035a</code>） <span class="sub-tag is-hw">全局一览</span></div>
+  <div class="sub-h">5.1 三方 14 维终极对照表（<code>upstream/master</code> vs 原 PR #1796 vs 本 PR #9 <code>e53f6e1c</code>） <span class="sub-tag is-hw">全局一览</span></div>
   <div class="tbl-wrap">
     <table class="data-tbl">
       <thead>
         <tr>
           <th style="width:16%">维度 / Bug</th>
-          <th style="width:26%">上游主干<br><code>upstream/master (e6e3713c)</code></th>
+          <th style="width:26%">上游主干<br><code>upstream/master (163d57c5)</code></th>
           <th style="width:27%">原 PR #1796<br><code>index_only 临时方案 (Open)</code></th>
-          <th style="width:31%">本 PR #9 全量根治<br><code>fix/l2-dram-pdu-kv-affinity (7fec035a)</code></th>
+          <th style="width:31%">本 PR #9 全量根治<br><code>fix/l2-dram-pdu-kv-affinity (e53f6e1c)</code></th>
         </tr>
       </thead>
       <tbody>
-        <tr><td><strong>Bug #1A<br>D 节点池化事件</strong></td><td class="c-bad"><code>_KVA_ROLES={P,U}</code> 丢弃 60% 块，全局 L2 仅 <strong>0.6%~3.8%</strong></td><td class="c-warn">仅 <code>global_hit=true</code> 时以 <code>index_only=true</code> 写 IP 锚点</td><td class="c-good"><strong><code>_KVA_ROLES={P,D,U}</code> 统一完整注册</strong>，4 模型 &amp; 512-DP 均达 <strong>100.0%</strong></td></tr>
-        <tr><td><strong>Bug #1B<br>Decode 多轮 offload</strong></td><td class="c-bad"><strong>0%</strong></td><td class="c-bad"><strong>0%</strong>（<code>index_only</code> 不订阅 D 引擎 ZMQ）</td><td class="c-good"><strong>90.6%~93.8%</strong>（34~36卡真机）；512-DP <strong>32/32 = 100%</strong></td></tr>
+        <tr><td><strong>Bug #1A<br>D 节点池化事件</strong></td><td class="c-bad"><code>_KVA_ROLES={P,U}</code> 丢弃 60%~66.7% 块，全局 L2 仅 <strong>0.6%~3.8%</strong></td><td class="c-warn">仅 <code>global_hit=true</code> 时以 <code>index_only=true</code> 写 IP 锚点</td><td class="c-good"><strong><code>_KVA_ROLES={P,D,U}</code> 统一完整注册</strong>，5 模型 &amp; 512-DP 均达 <strong>100.0%</strong></td></tr>
+        <tr><td><strong>Bug #1B<br>Decode 多轮 offload</strong></td><td class="c-bad"><strong>0%</strong></td><td class="c-bad"><strong>0%</strong>（<code>index_only</code> 不订阅 D 引擎 ZMQ）</td><td class="c-good"><strong>90.6%~94.1%</strong>（20~36卡 5 模型真机）；512-DP <strong>32/32 = 100%</strong></td></tr>
         <tr><td><strong>Bug #1C<br>YuanRong D 节点池</strong></td><td class="c-bad">跳过 Decode 节点 PUB</td><td class="c-warn">仅 <code>global_hit=true</code> 时补注册</td><td class="c-good"><strong>无条件统一注册</strong>（抓包 4/4 worker 齐全）</td></tr>
         <tr><td><strong>协议整洁度 &amp; Decode HBM 亲和</strong></td><td class="c-bad">无 Decode HBM 索引</td><td class="c-bad">协议新增临时字段 <code>index_only</code>，Decode HBM 永不入树</td><td class="c-good"><strong>零新协议字段</strong>，Decode HBM 实时入树</td></tr>
-        <tr><td><strong>Bug #3 / #5<br>D 命名冲突 &amp; IP 去重</strong></td><td class="c-bad">D 错标 <code>*-prefill-*</code>；单事件扇出 6 次</td><td class="c-good">均已修复</td><td class="c-good">均已修复 + 单测 &amp; 抓包实证</td></tr>
-        <tr><td><strong>Bug #4 (P0)<br>ZMQ <code>DONTWAIT</code> 空转</strong></td><td class="c-bad">36卡烧 17 核；512-DP 烧穿 <strong>255.3 核</strong></td><td class="c-bad"><strong>未修</strong>（被迫用 <code>index_only</code> 躲避 CPU 爆炸）</td><td class="c-good">阻塞 <code>recv(0)+100ms</code>：36卡 <strong>0.67%</strong>；512-DP <strong>0.07 核 (-3,400×)</strong></td></tr>
-        <tr><td><strong>Bug #6 (P0)<br>重启后共享池永死</strong></td><td class="c-bad"><code>_pool_registered=True</code> 不复位，重启永死</td><td class="c-bad"><strong>未修</strong>（文档注明中心池不补注册）</td><td class="c-good"><code>re_register_kv_instances</code> 核对重建，实机 5s 全恢复</td></tr>
-        <tr><td><strong>Bug #7<br>空 <code>model_path</code> 分裂</strong></td><td class="c-bad">pool 落入 <code>"default"</code> 隔离树</td><td class="c-bad"><strong>未修</strong></td><td class="c-good"><code>fallback_model_name</code> 自动回落至实例 <code>model_name</code></td></tr>
-        <tr><td><strong>Bug #8B &amp; #8C (P0)<br>淘汰状态机幽灵块</strong></td><td class="c-bad">幽灵 <code>npu_end=1</code> + L2 丢失 + DP0 永久幽灵 <code>cpu_end=1</code></td><td class="c-bad"><strong>未修</strong></td><td class="c-good">隔离 <code>Npu|Unknown</code> + <code>Cpu|Disk</code> 推进删树，真二进制双 PASS</td></tr>
-        <tr><td><strong>Bug #9 (P0)<br>Tokio 512 阻塞死锁</strong></td><td class="c-bad">超 512 DP 假死（<code>512/515</code>，<code>HBM=0, CPU=0</code>）</td><td class="c-bad"><strong>未修</strong></td><td class="c-good">迁至独立命名 OS 线程，<strong>515/515 全通</strong></td></tr>
-        <tr><td><strong>Bug #10 (P1)<br>Context 线程爆炸</strong></td><td class="c-bad">512-DP 飙出 <strong>1,793 OS 线程</strong></td><td class="c-bad"><strong>未修</strong></td><td class="c-good">4-Context 共享池：压至 <strong>780 线程 (-1,013)</strong>，P99 <strong>-67.1%</strong></td></tr>
-        <tr><td><strong>观测日志 &amp; CLI</strong></td><td class="c-warn">日志不显远端命中；CLI 拒收 D 端口</td><td class="c-bad"><strong>未修</strong></td><td class="c-good"><code>_tier_hit_tokens</code> 显远端命中；<code>register.py</code> 支持 P+D 端口</td></tr>
+        <tr><td><strong>Bug #3 / #5<br>D 命名冲突 &amp; IP 去重</strong></td><td class="c-bad">D 错标 <code>*-prefill-*</code>；单事件扇出 6 次</td><td class="c-good">均已修复</td><td class="c-good">均已修复 + R-4 原子换 IP 迁移</td></tr>
+        <tr><td><strong>Bug #4 (P0)<br>ZMQ <code>DONTWAIT</code> 空转</strong></td><td class="c-bad">36卡烧 17 核；512-DP 烧穿 <strong>255.3 核</strong></td><td class="c-bad"><strong>未修</strong>（被迫用 <code>index_only</code> 躲避 CPU 爆炸）</td><td class="c-good">阻塞 <code>recv(0)+100ms</code>：20卡 <strong>0.00%</strong>；512-DP <strong>0.07 核 (-3,400×)</strong></td></tr>
+        <tr><td><strong>Bug #6 (P0)<br>重启后共享池永死</strong></td><td class="c-bad"><code>_pool_registered=True</code> 不复位，重启永死</td><td class="c-bad"><strong>未修</strong>（文档注明中心池不补注册）</td><td class="c-good"><code>re_register_kv_instances</code> 自愈，20卡实机重启后 L2 <strong>33/33 (100%)</strong></td></tr>
+        <tr><td><strong>Bug #7<br>空 <code>model_path</code> 分裂</strong></td><td class="c-bad">pool 落入 <code>"default"</code> 隔离树</td><td class="c-bad"><strong>未修</strong></td><td class="c-good"><code>fallback_model_name</code> 自动对齐 + P1-1 空 ADD 防污染</td></tr>
+        <tr><td><strong>Bug #8B &amp; #8C (P0)<br>淘汰状态机幽灵块</strong></td><td class="c-bad">幽灵 <code>npu_end=1</code> + L2 丢失 + DP0 永久幽灵 <code>cpu_end=1</code></td><td class="c-bad"><strong>未修</strong></td><td class="c-good">隔离 <code>Npu|Unknown</code> + <code>Cpu|Disk</code> 推进删树 + R-1 多节点原地刷新 <code>content</code></td></tr>
+        <tr><td><strong>Bug #9 &amp; #10 (P0)<br>512 死锁 &amp; 线程爆炸</strong></td><td class="c-bad">超 512 DP 假死；飙出 <strong>1,793 OS 线程</strong></td><td class="c-bad"><strong>未修</strong></td><td class="c-good">独立 OS 线程 + 8-Ctx 池（R-6 独立 Replay 计数），压至 <strong>780 线程 (-1,013)</strong></td></tr>
+        <tr><td><strong>千卡风暴 &amp; Commit 4<br>8 项对抗评审 P1</strong></td><td class="c-bad">无 <code>LINGER=0</code>；写锁护航；<code>SET</code> 缩容漏注销</td><td class="c-bad"><strong>未修</strong></td><td class="c-good"><code>LINGER=0</code> + 256 分片锁 <code>dp_op_locks</code> + R-2 精确回放校验 + P1-2/P1-3 全清零</td></tr>
+        <tr><td><strong>观测日志 &amp; CLI</strong></td><td class="c-warn">日志不显远端命中；CLI 拒收 D 端口</td><td class="c-bad"><strong>未修</strong></td><td class="c-good"><code>_tier_hit_tokens</code> 实机输出 <code>cpu(dram)=2048</code>；CLI 支持 P+D</td></tr>
       </tbody>
     </table>
   </div>
 
-  <div class="sub-h">5.2 精确代码修改清单（PR #9 · Commits <code>7fec035a</code> + <code>8afc9413</code> + <code>4dfd7dab</code> · 21 文件 <code>+1,019 / -154</code>） <span class="sub-tag is-cpp">点击直达 GitCode 源码</span></div>
+  
+  <div class="sub-h" id="ch5-manifest">5.2 精确代码修改清单（PR #9 · 远端已推 <code>e53f6e1c</code> + 本地单测精简 <code>e6bcc616</code> 待确认推送 · 25 文件 <code>+1,644 / -282</code>） <span class="sub-tag is-cpp">生产净增仅 +464 行 · 单测精简 -48.6%</span></div>
   <div class="tbl-wrap">
     <table class="data-tbl">
       <thead>
-        <tr><th style="width:36%">仓库具体文件路径与行号</th><th style="width:12%">变更行数</th><th style="width:52%">修复内容与对应 Bug</th></tr>
+        <tr><th style="width:40%">仓库具体文件路径</th><th style="width:12%">变更行数</th><th style="width:48%">修改内容与对应 Bug</th></tr>
       </thead>
       <tbody>
-        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/api_client/conductor_api_client.py#L28" target="_blank"><code>motor/coordinator/api_client/conductor_api_client.py</code></a> (L28-80, 135-208, 941-955)</td><td class="mono">+26 / -4</td><td>Bug #1 统一 <code>_KVA_ROLES</code>；Bug #3 Decode 命名；Bug #6 重启补注册中心池；Bug #7 空 <code>model_path</code> 回落</td></tr>
-        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/zmq_subscriber.rs#L138" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs</code></a> (L138-285, 366-390, 770-790)</td><td class="mono">+131 / -34</td><td>Bug #4 去掉 <code>DONTWAIT</code>；Bug #9 独立 OS 线程(1MiB栈)；Bug #10 8-Ctx 共享池(~8,184槽)；<code>set_linger(0)</code> 防死 replay 泄漏 + 可中断退避 + 3 新单测</td></tr>
-        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs#L56" target="_blank"><code>motor/kv_conductor/src/registry.rs</code></a> (L56-66, 145-170, 230-265, 455-525)</td><td class="mono">+360 / -64</td><td>Bug #5 <code>hbm_ip_index</code> 去重；无锁并发 <code>unregister/re-register</code> 消写锁护航(40.9×)；<code>replay_semaphore(32)</code> + 陈旧 replay 跳过 + 4 新并发单测</td></tr>
-        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/indexer/mod.rs#L922" target="_blank"><code>motor/kv_conductor/src/indexer/mod.rs</code></a> (L922-962)</td><td class="mono">+11 / -2</td><td>Bug #8C HBM 淘汰隔离不碰 <code>offload_pool_state</code>；Bug #8B <code>Cpu|Disk</code> 清暂存后继续推入删树</td></tr>
-        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/scheduler/policy/kv_cache_affinity.py#L578" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py</code></a> (L578-618, 736-744)</td><td class="mono">+27 / -6</td><td>远端权重开启时 <code>_tier_hit_tokens</code> 展示 <code>cpu_global_hit</code> / <code>disk_global_hit</code></td></tr>
-        <tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/register.py#L180" target="_blank"><code>motor/coordinator/register.py</code></a> (L180-187, 378-398)</td><td class="mono">+16 / -8</td><td>支持为 <code>--prefill + --decode</code> 全部组显式配置 <code>--kv-events-port</code> / <code>--kv-replay-port</code></td></tr>
-        <tr><td>5 个 Rust / Python 单测文件（<code>events/tests.rs</code> + 4 个 <code>tests/coordinator/...</code>）</td><td class="mono">+383 / -12</td><td>全量新增回归单测，总计 <strong>Rust 222/222 + Python 314/314 = 536/536 PASS</strong></td></tr>
-        <tr><td>10 个设计/用户文档、Skill Sync 与 <code>bug-fix-history</code> 文件（<code>docs/zh/**</code>、<code>README.md</code>、<code>.agents/skills/motor-dev/**</code>）</td><td class="mono">+99 / -36</td><td>按 MindIE-Motor 仓库门禁补齐设计文档、用户指南、配置参考、Skill Sync 与 3 篇 <code>bug-fix-history/kv_conductor/</code> 缺陷案例</td></tr>
+        <tr style="background:#EFF6FF;"><td colspan="3"><strong>一、核心生产源码（7 文件 · 注：registry.rs / zmq_subscriber.rs 含文件内 #[cfg(test)] 单测块）</strong> <span class="mono" style="float:right;font-weight:800;color:#1E3A5F;">小计 +1073 / -222</span></td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/api_client/conductor_api_client.py" target="_blank"><code>motor/coordinator/api_client/conductor_api_client.py</code></a></td><td class="mono">+236 / -57</td><td>Bug #1 统一 <code>_KVA_ROLES={P,D,U}</code>；Bug #3 Decode 命名；Bug #6 重启自愈；Bug #7 空 <code>model_path</code> 回落；P1-1/P1-2 空 ADD 与同机老 Decode 防护；P2-2/P2-3 <code>RLock</code> 与失联快退</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/domain/instance_manager.py" target="_blank"><code>motor/coordinator/domain/instance_manager.py</code></a></td><td class="mono">+2 / -1</td><td>P1-3：<code>_apply_set_diff()</code> 全量快照 <code>SET</code> 缩容/切角色时注销移除实例，杜绝 Decode 线程与 FD 泄漏</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/register.py" target="_blank"><code>motor/coordinator/register.py</code></a></td><td class="mono">+18 / -14</td><td>支持为 <code>--prefill + --decode</code> 全部实例组显式配置 <code>--kv-events-port</code> / <code>--kv-replay-port</code> 并更新 <code>--help</code></td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code>motor/coordinator/scheduler/policy/kv_cache_affinity.py</code></a></td><td class="mono">+27 / -6</td><td>远端权重开启时 <code>_tier_hit_tokens()</code> 准确输出 <code>cpu_global_hit</code> / <code>disk_global_hit</code>（含 P2-1 修复）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/indexer/mod.rs" target="_blank"><code>motor/kv_conductor/src/indexer/mod.rs</code></a></td><td class="mono">+28 / -11</td><td>Bug #8C HBM 淘汰隔离；Bug #8B 多 DP 幽灵 CPU 清除；R-1 多节点重 offload 原地刷新 <code>content</code> 保全在途 L2 与 Disk 迁移</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs" target="_blank"><code>motor/kv_conductor/src/registry.rs</code></a></td><td class="mono">+596 / -107</td><td>Bug #5 IP 去重；R-4 原子 IP 迁移；R-3 256 分片锁 <code>dp_op_locks</code> + 无锁并发注销；R-2 有界 Replay 精确校 <code>dp_rank/endpoint/model</code>（含 inline UT）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/zmq_subscriber.rs" target="_blank"><code>motor/kv_conductor/src/zmq_subscriber.rs</code></a></td><td class="mono">+166 / -26</td><td>Bug #4 去 <code>DONTWAIT</code>；Bug #9 独立 OS 线程(1MiB 栈)；Bug #10 8-Ctx 池；<code>LINGER=0</code>；R-5 <code>StoppedGuard</code>；R-6 独立 Replay 计数；R-7 <code>reconnect_ivl_max=5000</code>（含 inline UT）</td></tr><tr style="background:#EFF6FF;"><td colspan="3"><strong>二、独立单元测试文件（6 文件 · 全栈 661/661 PASS）</strong> <span class="mono" style="float:right;font-weight:800;color:#1E3A5F;">小计 +490 / -11</span></td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/events/tests.rs" target="_blank"><code>motor/kv_conductor/src/events/tests.rs</code></a></td><td class="mono">+229 / -0</td><td>Rust 淘汰状态机与多节点重 offload 回归单测（Bug #8B/#8C、R-1、YuanRong PerNode、Unknown）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/tests/coordinator/api_client/test_conductor_api_client.py" target="_blank"><code>tests/coordinator/api_client/test_conductor_api_client.py</code></a></td><td class="mono">+196 / -4</td><td>Python 统一 P/D/U、YuanRong、重启自愈、空配置、P1-1/P1-2、P2-2/P2-3 并发回归单测</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/tests/coordinator/core/test_coordinator_instance_manager.py" target="_blank"><code>tests/coordinator/core/test_coordinator_instance_manager.py</code></a></td><td class="mono">+28 / -0</td><td>Python <code>SET</code> 全量快照缩容与 PD→U 角色切换注销单测（P1-3）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/tests/coordinator/scheduler/test_kv_cache_affinity.py" target="_blank"><code>tests/coordinator/scheduler/test_kv_cache_affinity.py</code></a></td><td class="mono">+17 / -0</td><td>Python 远端 CPU/Disk 权重观测与评分单测（含 P2-1）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/tests/coordinator/scheduler/test_kva_role_u_support.py" target="_blank"><code>tests/coordinator/scheduler/test_kva_role_u_support.py</code></a></td><td class="mono">+6 / -7</td><td>更新统一 <code>{P,D,U}</code> 角色常量与 U 模式注册断言</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/tests/coordinator/test_register.py" target="_blank"><code>tests/coordinator/test_register.py</code></a></td><td class="mono">+14 / -0</td><td>CLI <code>--prefill + --decode</code> 组合端口参数解析单测</td></tr><tr style="background:#EFF6FF;"><td colspan="3"><strong>三、设计文档、用户配置指南、Skill Sync 与缺陷复盘知识库（12 文件）</strong> <span class="mono" style="float:right;font-weight:800;color:#1E3A5F;">小计 +81 / -49</span></td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/.agents/skills/motor-dev/bug-fix-history/INDEX.md" target="_blank"><code>.agents/skills/motor-dev/bug-fix-history/INDEX.md</code></a></td><td class="mono">+3 / -0</td><td>缺陷复盘知识库（记录断链、幽灵块与 ZMQ 千卡加固案例）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/.agents/skills/motor-dev/bug-fix-history/kv_conductor/decode-node-pool-events-dropped.md" target="_blank"><code>.agents/skills/motor-dev/bug-fix-history/kv_conductor/decode-node-pool-events-dropped.md</code></a></td><td class="mono">+9 / -0</td><td>缺陷复盘知识库（记录断链、幽灵块与 ZMQ 千卡加固案例）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/.agents/skills/motor-dev/bug-fix-history/kv_conductor/evict-pending-blocks-ghost.md" target="_blank"><code>.agents/skills/motor-dev/bug-fix-history/kv_conductor/evict-pending-blocks-ghost.md</code></a></td><td class="mono">+9 / -0</td><td>缺陷复盘知识库（记录断链、幽灵块与 ZMQ 千卡加固案例）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/.agents/skills/motor-dev/bug-fix-history/kv_conductor/zmq-subscriber-scaling-and-linger.md" target="_blank"><code>.agents/skills/motor-dev/bug-fix-history/kv_conductor/zmq-subscriber-scaling-and-linger.md</code></a></td><td class="mono">+9 / -0</td><td>缺陷复盘知识库（记录断链、幽灵块与 ZMQ 千卡加固案例）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/.agents/skills/motor-dev/references/coordinator.md" target="_blank"><code>.agents/skills/motor-dev/references/coordinator.md</code></a></td><td class="mono">+7 / -4</td><td>架构参考 Skill 文档同步更新</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/.agents/skills/motor-dev/references/kv-conductor.md" target="_blank"><code>.agents/skills/motor-dev/references/kv-conductor.md</code></a></td><td class="mono">+16 / -14</td><td>架构参考 Skill 文档同步更新</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/docs/zh/design/kv_conductor.md" target="_blank"><code>docs/zh/design/kv_conductor.md</code></a></td><td class="mono">+11 / -16</td><td>设计文档 / 用户配置参考 / README 与最新源码同步（含 P1-4 / P2-5）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/docs/zh/user_guide/configuration/config_reference.md" target="_blank"><code>docs/zh/user_guide/configuration/config_reference.md</code></a></td><td class="mono">+2 / -2</td><td>设计文档 / 用户配置参考 / README 与最新源码同步（含 P1-4 / P2-5）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/docs/zh/user_guide/deployment/standalone.md" target="_blank"><code>docs/zh/user_guide/deployment/standalone.md</code></a></td><td class="mono">+3 / -3</td><td>设计文档 / 用户配置参考 / README 与最新源码同步（含 P1-4 / P2-5）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/docs/zh/user_guide/features/inference_scheduling/kv_cache_store/memcache.md" target="_blank"><code>docs/zh/user_guide/features/inference_scheduling/kv_cache_store/memcache.md</code></a></td><td class="mono">+2 / -2</td><td>设计文档 / 用户配置参考 / README 与最新源码同步（含 P1-4 / P2-5）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/docs/zh/user_guide/features/inference_scheduling/kvcache_affinity.md" target="_blank"><code>docs/zh/user_guide/features/inference_scheduling/kvcache_affinity.md</code></a></td><td class="mono">+5 / -4</td><td>设计文档 / 用户配置参考 / README 与最新源码同步（含 P1-4 / P2-5）</td></tr><tr><td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/README.md" target="_blank"><code>motor/kv_conductor/README.md</code></a></td><td class="mono">+5 / -4</td><td>设计文档 / 用户配置参考 / README 与最新源码同步（含 P1-4 / P2-5）</td></tr><tr style="background:#ECFDF5;"><td><strong>全 PR #9 合计（25 个文件 · <code>163d57c5..e6bcc616</code>）</strong></td><td class="mono"><strong>+1,644 / -282</strong></td><td><strong>零外部协议字段破坏 · 0 P0 / 0 P1 遗留 · 661/661 单测全绿</strong></td></tr>
       </tbody>
     </table>
   </div>
+
 
   <div class="math-box is-green">
     <div class="math-title">📋 上游分拆合入建议（可直接整包合入 PR #9，或按 3 个高内聚子 PR 渐进合入）</div>
     <ol class="math-steps">
-      <li><strong>子 PR-1（大集群并发底座，建议前置合入）</strong>：<code>motor/kv_conductor/src/zmq_subscriber.rs</code>（Bug #4 + #9 + #10），彻底消除全量订阅的 CPU、死锁与线程风险。</li>
-      <li><strong>子 PR-2（核心功能，替代原 PR #1796）</strong>：<code>conductor_api_client.py</code> + <code>registry.rs</code> + <code>kv_cache_affinity.py</code> + <code>register.py</code>（Bug #1 + #3 + #5 + #6 + #7 + 观测/CLI）。</li>
-      <li><strong>子 PR-3（淘汰状态机一致性加固）</strong>：<code>motor/kv_conductor/src/indexer/mod.rs</code> + <code>motor/kv_conductor/src/events/tests.rs</code>（Bug #8B + #8C）。</li>
+      <li><strong>子 PR-1（大集群并发底座，建议前置合入）</strong>：<code>motor/kv_conductor/src/zmq_subscriber.rs</code>（Bug #4 + #9 + #10 + R-5/6/7），彻底消除全量订阅的 CPU、死锁与线程风险。</li>
+      <li><strong>子 PR-2（核心功能，替代原 PR #1796）</strong>：<code>conductor_api_client.py</code> + <code>instance_manager.py</code> + <code>registry.rs</code> + <code>kv_cache_affinity.py</code> + <code>register.py</code>（Bug #1/#3/#5/#6/#7 + R-2/3/4 + P1-1/2/3）。</li>
+      <li><strong>子 PR-3（淘汰状态机一致性加固）</strong>：<code>motor/kv_conductor/src/indexer/mod.rs</code> + <code>motor/kv_conductor/src/events/tests.rs</code>（Bug #8B + #8C + R-1）。</li>
     </ol>
   </div>
 
-  <div class="sub-h" id="ch5-prov">5.3 数据溯源身份证与 17 份原始实机 JSON 下载墙 <span class="sub-tag is-hw">100% 实机原始数据可核验</span></div>
+  <div class="sub-h" id="ch5-prov">5.3 数据溯源身份证与 21 份原始实机 JSON / Word 报告下载墙 <span class="sub-tag is-hw">100% 实机原始数据可核验</span></div>
   <div class="prov-card">
     <div class="prov-head is-hw">
       <span class="prov-title">实验硬件节点、代码指纹与 Release 二进制 MD5 身份证</span>
@@ -2119,15 +2588,15 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
     </div>
     <div class="prov-grid">
       <div class="prov-cell">
-        <span class="prov-lbl">物理机节点 IP（5 节点 36 卡隔离池 + 7 节点 52 卡基线池）</span>
-        • <strong>Prefill</strong>：<code>179.178.2.3</code> (8×910B3, <code>178.27.3.1</code>)、<code>179.180.3.3</code> (8×910B3, <code>178.27.3.28</code>)；52卡基线另含 <code>179.180.4.2</code> + <code>179.180.4.4</code><br>
-        • <strong>Decode</strong>：<code>179.178.2.4</code> (7×910B3, <code>178.27.3.2</code>)、<code>179.180.3.2</code> (7×910B3, <code>178.27.3.27</code>)、<code>179.178.2.6</code> (6×910B3, <code>178.27.3.4</code>)<br>
-        • <strong>编译与单测机</strong>：<code>179.214.1.3</code>（aarch64, <code>rustc 1.100.1</code>, Python 3.12.16）
+        <span class="prov-lbl">物理机节点 IP（20 卡 V4.1 池 + 36 卡隔离池 + 52 卡基线池）</span>
+        • <strong>Prefill</strong>：<code>179.178.2.3</code> (8×910B3, <code>178.27.3.1</code>，V4.1 P + 36 卡 P0-A)、<code>179.180.3.3</code> (8×910B3, <code>178.27.3.28</code>)；52 卡基线另含 <code>179.180.4.2</code> / <code>.4</code><br>
+        • <strong>Decode</strong>：<code>179.178.2.4</code> (7×910B3, <code>178.27.3.2</code>，V4.1 D1)、<code>179.178.2.6</code> (6×910B4-1, <code>178.27.3.4</code>，V4.1 D2)、<code>179.180.3.2</code> (7×910B3, <code>178.27.3.27</code>)<br>
+        • <strong>编译与千卡压测宿主机</strong>：<code>179.214.1.3</code>（256 核 ARM64 CPU，零触碰 NPU）
       </div>
       <div class="prov-cell">
-        <span class="prov-lbl">PR 链接、Commit SHA 与二进制指纹</span>
-        • <strong>Baseline</strong>：<code>upstream/master @ e6e3713c</code> | <code>kv-conductor-baseline</code> MD5 <code>a92b68f8e84ed55ad94e3c474a658e30</code><br>
-        • <strong>Fixed PR</strong>：<a href="https://gitcode.com/aower/MindIE-Motor/merge_requests/9" target="_blank"><code>aower/MindIE-Motor PR #9 @ 7fec035a</code></a> | <code>kv-conductor-fixed</code> MD5 <code>14acda68e91d0425ea89e90e659dab27</code><br>
+        <span class="prov-lbl">PR 链接、Commit SHA 与 Release 二进制 MD5 指纹</span>
+        • <strong>Baseline</strong>：<code>upstream/master @ caa8cc61</code> | <code>kv-conductor-baseline</code> MD5 <code>a92b68f8e84ed55ad94e3c474a658e30</code><br>
+        • <strong>PR #9 Commit 4 HEAD</strong>：<a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank"><code>fix/l2-dram-pdu-kv-affinity @ e53f6e1c</code></a> | <code>kv-conductor-e53f6e1c</code> MD5 <code>ade6954cafdedea4c4e23da3e36efe00</code>（<code>libmindie_workload_shm.so</code> MD5 <code>b5fe0edebf09f81ba766d12762b42dae</code>）<br>
         • <strong>引擎与共享池</strong>：<code>vllm-ascend 0.34.0</code> (CANN 9.3.0) + <code>MemCache 1.5.0</code>（64 GiB/节点，<code>alloc_strategy=random</code>）
       </div>
     </div>
