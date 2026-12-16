@@ -1,0 +1,273 @@
+{
+  "suite": "motor1_dsv41_ha_functional_regression",
+  "git_commit": "e53f6e1c",
+  "kvc_binary_md5": "ade6954cafdedea4c4e23da3e36efe00",
+  "baseline_kvc_binary_md5": "a92b68f8e84ed55ad94e3c474a658e30",
+  "model": "deepseek-v4.1-flash",
+  "model_path": "/mnt/weight/DeepSeek-V4.1-Flash-1017-w4a8",
+  "cluster_nodes": [
+    "179.178.2.3 (178.27.3.1)",
+    "179.178.2.4 (178.27.3.2)",
+    "179.178.2.6 (178.27.3.4)"
+  ],
+  "scenarios": {
+    "union_role_u_and_coord_1025_e2e": {
+      "workers_registered": [
+        "memcache-pool",
+        "vllm-decode-1",
+        "vllm-decode-2",
+        "vllm-union-0"
+      ],
+      "union_registered": true,
+      "req1_pure_l2_coord_http_200": true,
+      "req2_hbm_hot_coord_http_200": true,
+      "prompt_blocks": 16,
+      "query_pure_l2_before_union_req1": {
+        "max_npu_end": 16,
+        "max_cpu_end": 1,
+        "max_cpu_global_hit": 16,
+        "instances_present": [
+          "vllm-decode-1",
+          "vllm-union-0"
+        ]
+      },
+      "query_hot_after_union_req1": {
+        "max_npu_end": 16,
+        "max_cpu_end": 1,
+        "max_cpu_global_hit": 16,
+        "instances_present": [
+          "vllm-decode-1",
+          "vllm-union-0"
+        ]
+      },
+      "scheduled_log_lines": [
+        "(InferenceWorker-0 pid=30629) INFO 12-16 09:34:31 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=179741367149151600001fa4be9f input_tokens=2127 instance=0 endpoint=0 policy=load_balance matched=None npu(hbm)=None cpu(dram)=None disk=None load=None committed=2127.0 score=0.0 fast_path=False repicked=True proposed=0-1 hit_rate=None prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=30629) INFO 12-16 09:34:35 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=179741367549595200001e4338e7 input_tokens=2127 instance=0 endpoint=1 policy=load_balance matched=None npu(hbm)=None cpu(dram)=None disk=None load=None committed=2127.0 score=0.0 fast_path=False repicked=False proposed=0-1 hit_rate=None prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=33437) INFO 12-16 09:38:43 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=17974139230958810000c284e32b input_tokens=2162 instance=0 endpoint=1 policy=kv_cache_affinity matched=1050 npu(hbm)=0 cpu(dram)=2048 disk=0 load=0.0 committed=1112.0 score=0.0 fast_path=True repicked=False proposed=0-1 hit_rate=0.4856614246068455 prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=33437) INFO 12-16 09:38:46 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=1797413926544616000063293778 input_tokens=2162 instance=0 endpoint=1 policy=kv_cache_affinity matched=1050 npu(hbm)=0 cpu(dram)=2048 disk=0 load=0.0 committed=1112.0 score=0.0 fast_path=True repicked=False proposed=0-1 hit_rate=0.4856614246068455 prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=33437) INFO 12-16 09:38:43 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=17974139230958810000c284e32b input_tokens=2162 instance=0 endpoint=1 policy=kv_cache_affinity matched=1050 npu(hbm)=0 cpu(dram)=2048 disk=0 load=0.0 committed=1112.0 score=0.0 fast_path=True repicked=False proposed=0-1 hit_rate=0.4856614246068455 prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=33437) INFO 12-16 09:38:46 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=1797413926544616000063293778 input_tokens=2162 instance=0 endpoint=1 policy=kv_cache_affinity matched=1050 npu(hbm)=0 cpu(dram)=2048 disk=0 load=0.0 committed=1112.0 score=0.0 fast_path=True repicked=False proposed=0-1 hit_rate=0.4856614246068455 prio=None aff=- reason=None sp=None plugin_attempt=None"
+      ],
+      "used_kv_cache_affinity": true,
+      "max_logged_npu_hbm_tokens": 0,
+      "max_logged_cpu_dram_tokens": 2048,
+      "workers_after_del": [
+        "memcache-pool",
+        "vllm-decode-1",
+        "vllm-decode-2"
+      ],
+      "clean_unregister": true
+    },
+    "pd_coord_1025_scheduling_log": {
+      "coord_1025_status": 500,
+      "scheduler_policy_init_line": "(MgmtServer pid=34072) INFO 12-16 09:38:56 [scheduler][scheduler.py:68] Scheduler started. prefill=kv_cache_affinity decode=load_balance",
+      "prefill_scheduled_lines": [
+        "(InferenceWorker-0 pid=34074) INFO 12-16 09:39:15 [scheduler][scheduler_client.py:2097] scheduled role=prefill req_id=17974139546481710000163226a5 input_tokens=2139 instance=0 endpoint=0 policy=kv_cache_affinity matched=2048 npu(hbm)=2048 cpu(dram)=0 disk=0 load=0.0 committed=91.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.9574567554932212 prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=34074) INFO 12-16 09:39:16 [scheduler][scheduler_client.py:2097] scheduled role=prefill req_id=17974139546481710000163226a5 input_tokens=2139 instance=0 endpoint=0 policy=kv_cache_affinity matched=2048 npu(hbm)=2048 cpu(dram)=0 disk=0 load=0.0 committed=91.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.9574567554932212 prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=34074) INFO 12-16 09:39:14 [scheduler][scheduler_client.py:2097] scheduled role=prefill req_id=17974139546481710000163226a5 input_tokens=2139 instance=0 endpoint=0 policy=kv_cache_affinity matched=1024 npu(hbm)=0 cpu(dram)=2048 disk=0 load=0.0 committed=1115.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.4787283777466106 prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=34074) INFO 12-16 09:39:15 [scheduler][scheduler_client.py:2097] scheduled role=prefill req_id=17974139546481710000163226a5 input_tokens=2139 instance=0 endpoint=0 policy=kv_cache_affinity matched=2048 npu(hbm)=2048 cpu(dram)=0 disk=0 load=0.0 committed=91.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.9574567554932212 prio=None aff=- reason=None sp=None plugin_attempt=None",
+        "(InferenceWorker-0 pid=34074) INFO 12-16 09:39:16 [scheduler][scheduler_client.py:2097] scheduled role=prefill req_id=17974139546481710000163226a5 input_tokens=2139 instance=0 endpoint=0 policy=kv_cache_affinity matched=2048 npu(hbm)=2048 cpu(dram)=0 disk=0 load=0.0 committed=91.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.9574567554932212 prio=None aff=- reason=None sp=None plugin_attempt=None"
+      ],
+      "decode_scheduled_lines": [],
+      "prefill_used_kv_cache_affinity": true,
+      "prefill_logged_cpu_dram_tokens": 2048,
+      "decode_policy_verified_load_balance": true
+    },
+    "empty_model_path_and_p1_1": {
+      "workers_after_empty_add": [],
+      "p1_1_empty_add_did_not_poison_pool": true,
+      "pool_worker_record": [
+        {
+          "block_size": 128,
+          "endpoints": {
+            "0": {
+              "dp_rank": 0,
+              "engine_type": "vLLM",
+              "medium_endpoints": {
+                "cpu": "tcp://178.27.3.1:5599",
+                "disk": "tcp://178.27.3.1:5599",
+                "npu": "tcp://178.27.3.1:5599"
+              },
+              "replay_endpoint": null
+            }
+          },
+          "instance_id": "memcache-pool",
+          "model_name": "deepseek-v4.1-flash",
+          "tenant_id": "default"
+        }
+      ],
+      "pool_registered_modelname": "deepseek-v4.1-flash",
+      "prompt_blocks": 16,
+      "global_cpu_hit": 16,
+      "global_cpu_hit_pct": 100.0,
+      "no_target_worker_drops": 0,
+      "baseline_caa8cc61_comparison": {
+        "pool_registered_modelname": "default",
+        "prompt_blocks": 16,
+        "global_cpu_hit": 0,
+        "global_cpu_hit_pct": 0.0
+      }
+    },
+    "legacy_decode_compatibility": {
+      "prompt_blocks": 16,
+      "global_cpu_hit": 16,
+      "global_cpu_hit_pct": 100.0,
+      "hbm_ip_indexed": 8,
+      "no_target_worker_drops": 0,
+      "stats_before_register": {
+        "cpu_pct": 0.0,
+        "cpu_cores_burned": 0.0,
+        "threads": 257,
+        "open_fds": 10,
+        "rss_mb": 8.16
+      },
+      "stats_with_legacy_decode": {
+        "cpu_pct": 0.4,
+        "cpu_cores_burned": 0.004,
+        "threads": 284,
+        "open_fds": 94,
+        "rss_mb": 8.16
+      },
+      "stats_after_decode_unregister": {
+        "cpu_pct": 0.0,
+        "cpu_cores_burned": 0.0,
+        "threads": 276,
+        "open_fds": 82,
+        "rss_mb": 8.52
+      },
+      "workers_after_decode_del": [
+        "memcache-pool",
+        "vllm-prefill-0"
+      ]
+    },
+    "multi_node_reoffload_and_eviction": {
+      "prompt_blocks": 16,
+      "before_hbm_evict": {
+        "max_npu_end": 16,
+        "max_cpu_end": 2,
+        "max_cpu_global_hit": 16,
+        "instances_present": [
+          "vllm-decode-1",
+          "vllm-prefill-0"
+        ]
+      },
+      "after_all_hbm_evict": {
+        "max_npu_end": 0,
+        "max_cpu_end": 2,
+        "max_cpu_global_hit": 16,
+        "instances_present": [
+          "vllm-decode-1"
+        ]
+      },
+      "hbm_zero_confirmed": true,
+      "l2_retained_pct": 100.0
+    },
+    "partial_dp_and_set_removal_churn": {
+      "partial_dp1_unregister_http": 200,
+      "workers_after_partial_dp1_unreg": [
+        [
+          "memcache-pool",
+          [
+            "0"
+          ]
+        ],
+        [
+          "vllm-decode-1",
+          [
+            "2"
+          ]
+        ],
+        [
+          "vllm-decode-2",
+          [
+            "0",
+            "1",
+            "2"
+          ]
+        ],
+        [
+          "vllm-prefill-0",
+          [
+            "1"
+          ]
+        ]
+      ],
+      "workers_after_set_decode_removal": [
+        [
+          "memcache-pool",
+          [
+            "0"
+          ]
+        ],
+        [
+          "vllm-prefill-0",
+          [
+            "1"
+          ]
+        ]
+      ],
+      "p1_3_set_removed_decode_cleanly": true,
+      "stats_baseline": {
+        "cpu_pct": 0.0,
+        "cpu_cores_burned": 0.0,
+        "threads": 284,
+        "open_fds": 98,
+        "rss_mb": 8.43
+      },
+      "stats_after_rereg": {
+        "cpu_pct": 0.67,
+        "cpu_cores_burned": 0.007,
+        "threads": 279,
+        "open_fds": 91,
+        "rss_mb": 8.98
+      },
+      "stats_after_set_remove": {
+        "cpu_pct": 0.0,
+        "cpu_cores_burned": 0.0,
+        "threads": 275,
+        "open_fds": 80,
+        "rss_mb": 9.16
+      },
+      "stats_after_3x_churn": {
+        "cpu_pct": 0.0,
+        "cpu_cores_burned": 0.0,
+        "threads": 284,
+        "open_fds": 98,
+        "rss_mb": 9.27
+      },
+      "fd_delta_after_3x_churn": 0,
+      "thread_delta_after_3x_churn": 0,
+      "final_workers": [
+        [
+          "memcache-pool",
+          [
+            "0"
+          ]
+        ],
+        [
+          "vllm-decode-1",
+          [
+            "0",
+            "1",
+            "2"
+          ]
+        ],
+        [
+          "vllm-decode-2",
+          [
+            "0",
+            "1",
+            "2"
+          ]
+        ],
+        [
+          "vllm-prefill-0",
+          [
+            "0",
+            "1"
+          ]
+        ]
+      ]
+    }
+  }
+}
