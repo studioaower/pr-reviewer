@@ -1,0 +1,68 @@
+{
+  "test": "C-N01_Make_Before_Break_ZMQ_Ordering",
+  "memcache_commit": "c602c110",
+  "test_keys": 128,
+  "drain_wall_sec": 0.104,
+  "successful_keys": 128,
+  "captured_drain_batches": 131,
+  "captured_drain_events": 256,
+  "keys_with_both_events": 128,
+  "stored_before_removed_count": 128,
+  "removed_before_stored_count": 0,
+  "dynamic_model_names_observed": [
+    "DeepSeek-V4.1-Flash"
+  ],
+  "observed_topics": [
+    "kv"
+  ],
+  "sample_events": [
+    {
+      "seq": 1,
+      "topic": "kv",
+      "event_type": "stored",
+      "model_name": "DeepSeek-V4.1-Flash",
+      "backend_id": "sp0-node0",
+      "seq_hash": "09c7f03cd343f5ffb9a4f15b1ae0e7acdcbab70b0cdabf74456c124d80e62a91"
+    },
+    {
+      "seq": 2,
+      "topic": "kv",
+      "event_type": "removed",
+      "model_name": "DeepSeek-V4.1-Flash",
+      "backend_id": "sp0-node1",
+      "seq_hash": "09c7f03cd343f5ffb9a4f15b1ae0e7acdcbab70b0cdabf74456c124d80e62a91"
+    },
+    {
+      "seq": 3,
+      "topic": "kv",
+      "event_type": "stored",
+      "model_name": "DeepSeek-V4.1-Flash",
+      "backend_id": "sp0-node0",
+      "seq_hash": "0d4042993351e4c4dac5fda3644f81d4b0d386c9fec9bb55065af223c5196e60"
+    },
+    {
+      "seq": 4,
+      "topic": "kv",
+      "event_type": "removed",
+      "model_name": "DeepSeek-V4.1-Flash",
+      "backend_id": "sp0-node1",
+      "seq_hash": "0d4042993351e4c4dac5fda3644f81d4b0d386c9fec9bb55065af223c5196e60"
+    },
+    {
+      "seq": 5,
+      "topic": "kv",
+      "event_type": "stored",
+      "model_name": "DeepSeek-V4.1-Flash",
+      "backend_id": "sp0-node0",
+      "seq_hash": "0e11129a03bd67b700f1520875737911ba876b6143a34c5e7c5d85e37ac0ea37"
+    },
+    {
+      "seq": 6,
+      "topic": "kv",
+      "event_type": "removed",
+      "model_name": "DeepSeek-V4.1-Flash",
+      "backend_id": "sp0-node1",
+      "seq_hash": "0e11129a03bd67b700f1520875737911ba876b6143a34c5e7c5d85e37ac0ea37"
+    }
+  ]
+}

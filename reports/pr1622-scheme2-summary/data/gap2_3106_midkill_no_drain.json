@@ -1,0 +1,52 @@
+{
+  "test": "gap2_3106_midkill_no_drain",
+  "mode": "no_drain",
+  "commit": "c602c110",
+  "n_keys": 1024,
+  "shard_kib": 448,
+  "total_mib": 448.0,
+  "reader_threads": 4,
+  "kill_ack_s": 0.2246,
+  "drain": {
+    "drain_wall_s": 0.0,
+    "query": {}
+  },
+  "phases": {
+    "pre_kill": {
+      "total_key_reads": 2648,
+      "ok_reads": 2648,
+      "failed_reads": 0,
+      "success_rate_pct": 100.0,
+      "byte_exact_reads": 2648,
+      "byte_exact_pct": 100.0,
+      "err_3106_count": 0,
+      "return_code_histogram": {
+        "0": 2648
+      }
+    },
+    "during_drain": {
+      "total_key_reads": 0,
+      "ok_reads": 0,
+      "failed_reads": 0,
+      "success_rate_pct": 100.0,
+      "byte_exact_reads": 0,
+      "byte_exact_pct": 0.0,
+      "err_3106_count": 0,
+      "return_code_histogram": {}
+    },
+    "post_kill": {
+      "total_key_reads": 34448,
+      "ok_reads": 608,
+      "failed_reads": 33840,
+      "success_rate_pct": 1.765,
+      "byte_exact_reads": 608,
+      "byte_exact_pct": 100.0,
+      "err_3106_count": 0,
+      "return_code_histogram": {
+        "0": 608,
+        "-1": 32,
+        "-3007": 33808
+      }
+    }
+  }
+}

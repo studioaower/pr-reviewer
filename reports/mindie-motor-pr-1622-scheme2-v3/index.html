@@ -246,8 +246,8 @@
       <span>MindIE-Motor × MemCache · 方案二深度白皮书 v3（按需补上下文线性精讲版）</span>
     </div>
     <div class="tool-acts">
-      <a class="tbtn" href="../mindie-motor-pr-1622-scheme2-v2/">📄 v2 版</a>
-      <a class="tbtn" href="../mindie-motor-pr-1622-scheme2/">📄 v1 版</a>
+      <a class="tbtn" href="../pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download style="background:#047857;color:#fff;border-color:#047857;">📄 下载 Word 测试报告 (.docx) ↓</a>
+      <a class="tbtn" href="../pr1622-scheme2-summary/#sec-prod-why" style="color:#1D4ED8;border-color:rgba(29,78,216,0.4);">📋 执行总结 &amp; 代码/UT 详解 ↗</a>
       <a class="tbtn" href="../pr1622-migration-demo/" style="color:#0284C7;border-color:rgba(2,132,199,0.4);">🎬 物理内存罐动画页 ↗</a>
       <button class="tbtn" onclick="toggleTheme()">🌓 亮/暗</button>
       <button class="tbtn" onclick="window.print()">🖨️ 打印 PDF</button>
@@ -263,12 +263,12 @@
     <div class="hero-badge">📖 深度白皮书 v3（对标 L2 DRAM 叙事范式）· 零术语轰炸 · 现场开篇 → 主架构对比 → 6 条按需即讲线性故事 → 7 图实证 → 全文总结</div>
     <h1>MindIE-Motor × MemCache 在线缩容 KV 迁移根治：<br>16 卡 <code>-3106</code> 事故复现 × 方案二双仓 4 PR（6 条按需即讲拆解）白皮书 v3</h1>
     <p class="hero-sub">
-      <strong>【总 · 用三句大白话讲清整件事】</strong>大模型在线缩容或坏卡重启时，要删掉一台装满几十 GB 对话缓存（KV Cache）的机器：<strong>① 直接删机器不搬家</strong>，用户下一句全要重算，首字延迟暴涨 <strong>+152%</strong>；<strong>② 用原 PR（<code>#1622 + #1847</code>）搬家</strong>，让不懂内存的上层总控跨 6 跳满集群找空房、再让底层冷热垃圾一起硬塞给邻居，结果我们真机一跑——<strong>13/13 项故障全复现</strong>，16 卡 <code>Qwen3-32B</code> 正在聊天的 14 条请求<strong>当场炸死 8 条（57.1% 撞 <code>-3106</code> 干等 16 秒拿回 0 个字）</strong>，还把邻居 64G 内存撑爆溢流 <strong>+12.08 GiB</strong>；<strong>③ 我们的新方案二（双仓 4 PR · 40 文件）</strong>把搬家决策权还给真正握着内存账本的 <code>MetaService</code>，控制面 6 跳砍成 2 跳，原地扔掉冷块、一把 C++ 锁管并发、双仓插件化适配 A5——实现 <strong>14/14 零断流、5 大模型全系 0.00 GiB 溢出、13 个 Bug 100% 清零、排空提速 2×~4×</strong>！
+      <strong>【总 · 核心三段业务结论】</strong>大模型在线缩容或坏卡重启时，要删掉一台装满几十 GB 对话缓存（KV Cache）的机器：<strong>① 直接删机器不搬家</strong>，用户下一句全要重算，首字延迟暴涨 <strong>+152%</strong>；<strong>② 用原 PR（<code>#1622 + #1847</code>）搬家</strong>，让不懂内存的上层总控跨 6 跳满集群找空房、再让底层冷热垃圾一起硬塞给邻居，结果我们真机一跑——<strong>13/13 项故障全复现</strong>，16 卡 <code>Qwen3-32B</code> 正在聊天的 14 条请求<strong>当场炸死 8 条（57.1% 撞 <code>-3106</code> 干等 16 秒拿回 0 个字）</strong>，还把邻居 64G 内存撑爆溢流 <strong>+12.08 GiB</strong>；<strong>③ 我们的新方案二（双仓 4 PR · 42 文件）</strong>把搬家决策权还给真正握着内存账本的 <code>MetaService</code>，控制面 6 跳砍成 2 跳，原地扔掉冷块、一把 C++ 锁管并发、双仓插件化适配 A5——实现 <strong>14/14 零断流、5 大模型全系 0.00 GiB 溢出、13 个 Bug 100% 清零、排空提速 2×~4×</strong>！
     </p>
     <div class="hero-meta">
-      <span>方案二双仓 4 PR：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank">memcache !1 (a37553e7)</a> · <a href="https://gitcode.com/aower/memcache/pull/2" target="_blank">memcache !2 A5 (3d23082a)</a> · <a href="https://gitcode.com/aower/MindIE-Motor/pull/3" target="_blank">Motor !3</a> · <a href="https://gitcode.com/aower/MindIE-Motor/pull/4" target="_blank">Motor !4 A5</a></span>
-      <span>对比原 PR：<code>PR #1622 (caa8cc61)</code> + <code>PR #1847 A5 (84e64770 / 85492f22)</code></span>
-      <span>总代码量：<strong>40 文件 · +4217 / -527 行</strong>（Python 103/103 + C++17 8/8 PASS）</span>
+      <span>方案二++ 双仓 4 合入 PR：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank">memcache !1 (99d326d3)</a> · <a href="https://gitcode.com/aower/memcache/pull/2" target="_blank">memcache !2 A5 (c602c110)</a> · <a href="https://gitcode.com/aower/MindIE-Motor/pull/3" target="_blank">Motor !3 (1ba7ff05)</a> · <a href="https://gitcode.com/aower/MindIE-Motor/pull/4" target="_blank">Motor !4 A5 (496ad41d)</a></span>
+      <span>对比基线：<code>Ascend/memcache@55d17626</code> + <code>Ascend/MindIE-Motor@163d57c5</code>（含 PR #1622 / #1847）</span>
+      <span>最终合入体量：<strong>42 文件 · +3,854 / -585 行</strong>（较审查前净降 -830 插入行 · 6 份新增 UT 精简 -37.0% · 24 缺陷审计清零 · Lizard 0 回归 + 洁净 pytest <strong>878/878</strong> PASS）</span>
     </div>
 
     <div class="roadmap-strip">
@@ -289,7 +289,7 @@
       </div>
       <div class="roadmap-step is-s4">
         <div class="roadmap-num">【分 4 &amp; 总】第 4~5 章</div>
-        <div class="roadmap-title">7 大真机图表 &amp; 40 文件总收口</div>
+        <div class="roadmap-title">7 大真机图表 &amp; 42 文件总收口</div>
         <div class="roadmap-desc">5 模型 192G + 16 卡在线缩容 + 64-Pod/100K/D-N03 全量图表（附读图指南）+ 16 维总表与合入清单。</div>
       </div>
     </div>
@@ -319,7 +319,7 @@
       <div class="kpi-card is-blue">
         <div class="kpi-lbl">原 PR 13 项确定性线上故障复现</div>
         <div class="kpi-val">13/13 挂 → 100% 清零</div>
-        <div class="kpi-sub">原 PR #1622 (7/7 挂) + PR #1847 (6/6 挂) 实机复现；方案二全转绿（Python 103/103 + C++17 8/8 PASS）</div>
+        <div class="kpi-sub">原 PR #1622 (7/7 挂) + PR #1847 (6/6 挂) 实机复现；方案二全转绿（洁净 pytest 878/878 + C++17 -Werror / Lizard 0 回归）</div>
       </div>
       <div class="kpi-card is-blue">
         <div class="kpi-lbl">64-Pod 并发缩容事故率 &amp; 128-Pod 选宿</div>
@@ -345,7 +345,7 @@
       <a href="#ch3">【分 3】03 6 条按需即讲故障与源码拆解</a>
       <a href="#ch3-ledger">03.7 13 Bug 复现总表</a>
       <a href="#ch4">【分 4】04 全量 7 图实证</a>
-      <a href="#ch5">【总】05 16 维总结 &amp; 40 文件清单</a>
+      <a href="#ch5">【总】05 16 维总结 &amp; 42 文件清单</a>
     </nav>
   </section>
 
@@ -387,7 +387,7 @@
 <span class="cm"># 缩容窗口内全部 14 条并发用户请求 (Doc #0..#13):</span>
 <span class="good">Doc #0..#13 (14/14 = 100.0%): 0 次 -3106 报错，全部正常返回!</span>
 <span class="good">叠开 Layerwise 逐层异步恢复: Qwen3-32B 再降 -10.5% / 30B 再降 -29.0%</span></div>
-        <p>此外在 Linux 实机（<code>179.171.2.3</code>）上，原 PR #1622 的 <strong>7 项逻辑缺陷</strong> 与原 PR #1847 的 <strong>6 项 A5 缺陷</strong> 全部 <strong>13/13 稳定复现挂掉</strong>，切换到方案二后 <strong>100% 转绿通过</strong>。</p>
+        <p>此外在 Linux ARM64 实机验证节点上，原 PR #1622 的 <strong>7 项逻辑缺陷</strong> 与原 PR #1847 的 <strong>6 项 A5 缺陷</strong> 全部 <strong>13/13 稳定复现挂掉</strong>，切换到方案二后 <strong>100% 转绿通过</strong>。</p>
       </div>
     </div>
 
@@ -954,7 +954,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
         <text x="132" y="204" font-size="10.2" fill="#334155">先确认有健康接盘机，再把 LRU 尾部僵尸冷块原地扔掉（0 跨网字节），只把高价值热块搬给同超节点邻居，5 大模型全系 0.00 GiB 溢出！</text>
       </svg>
     </div>
-    <div class="code-loc"><span>📂 仓库位置：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank"><code>Ascend/memcache / src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code></a></span><span class="code-loc-branch">PR !1 @ a37553e7 (+157/-38)</span></div>
+    <div class="code-loc"><span>📂 仓库位置：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank"><code>Ascend/memcache / src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code></a></span><span class="code-loc-branch">PR !1 @ 99d326d3 (+157/-38)</span></div>
     <div class="code-blk"><span class="cm">// [安全铁律] 先确认每种非空介质至少有 1 台存活目标机（防孤岛误删），再用 evictCheck_ 单飞锁原地裁冷！</span>
 <span class="good">+ if (options.coldEvictRatio &gt; 0.0 &amp;&amp; HasLiveDestinationForAllMedia(srcKeyCounts, dstByMedia)) {</span>
 <span class="good">+     PruneColdSourceKeysBeforeDrain(srcRanks, srcKeyCounts, options.coldEvictRatio, stats);</span>
@@ -1037,7 +1037,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
         <text x="132" y="270" font-size="10.2" fill="#334155">废除纯随机抽签和 10 次上限：剥尾哈希保 TP 100% 成团，双层数组保同超节点优先，全环探测彻底清零 85% 满载假 OOM！</text>
       </svg>
     </div>
-    <div class="code-loc"><span>📂 仓库位置：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank"><code>Ascend/memcache / src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code></a></span><span class="code-loc-branch">PR !1 @ a37553e7</span></div>
+    <div class="code-loc"><span>📂 仓库位置：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank"><code>Ascend/memcache / src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code></a></span><span class="code-loc-branch">PR !1 @ 99d326d3</span></div>
     <div class="code-blk"><span class="bad">- std::uniform_int_distribution&lt;size_t&gt; dist(0, candidates.size() - 1);  // 旧版: 打碎 TP + 只试 10 次爆 37,020 假 OOM</span>
 <span class="good">+ size_t maxAttempts = std::max&lt;size_t&gt;(kDrainDstMaxAttempts, candidates.size());</span>
 <span class="good">+ size_t idx = options.preservePrefixAffinity</span>
@@ -1093,7 +1093,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
         <text x="132" y="191" font-size="10.2" fill="#334155">计算 Pod 与宿主机存储池解耦根治 -3106；搬运严格先发新址 STORED（带动态解析模型名）再发旧址 REMOVED，路由树 0 空窗！</text>
       </svg>
     </div>
-    <div class="code-loc"><span>📂 仓库位置：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank"><code>Ascend/memcache / src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp</code></a></span><span class="code-loc-branch">PR !1 @ a37553e7 (+4/-0)</span></div>
+    <div class="code-loc"><span>📂 仓库位置：<a href="https://gitcode.com/aower/memcache/pull/1" target="_blank"><code>Ascend/memcache / src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp</code></a></span><span class="code-loc-branch">PR !1 @ 99d326d3 (+4/-0)</span></div>
     <div class="code-blk"><span class="cm">// 多模型共享池下，从 KV Key 自动提取模型名补齐 ZMQ topic，避免 kv-conductor 丢弃迁移事件</span>
 <span class="good">+ std::string modelName = ResolveDynamicEventModelName(config_.modelName, key);</span></div>
 
@@ -1258,7 +1258,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
     </div>
 
     <div class="math-box is-red">
-      <div class="math-title">逐条用大白话拆透原 <code>PR #1847</code> 亲手埋下的 6 颗真机雷（每条 2 句话彻底读懂）</div>
+      <div class="math-title">逐条拆透原 <code>PR #1847</code> 亲手埋下的 6 颗真机雷（基于真实业务组件精讲）</div>
       <ol class="math-steps">
         <li><strong>雷 ①（自家部署器左右互搏，K8s 启动 100% 崩溃 · <code>standalone.py:47</code>）</strong>：Motor 自家 K8s 部署器为了启用 A5 灵衢 UBG，必须给容器注入环境变量 <code>ASCEND_GLOBAL_RESOURCE_CONFIG</code>（如 <code>ub_rtp:device</code>）；可 PR #1847 竟然<strong>一刀切封杀一切 <code>AGRC</code> 变量</strong>（连带还不剥行尾 <code>#</code> 注释、不认 <code>64GiB</code> 单位），一上 K8s 直接 <code>ValueError</code> 崩死！</li>
         <li><strong>雷 ②（开机慢 2 秒，池子永久瘫痪 · <code>lifecycle.py:262</code>）</strong>：重启自愈开关 <code>_restart_pending = True</code> 被写在了首次 <code>pull()</code> 成功之后；若开机时 MetaService 晚起 2 秒导致首次 <code>pull()</code> 抛错，开关永远是 <code>False</code>，独立池这辈子都不会拉起！</li>
@@ -1271,7 +1271,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
     <div class="diag-box is-green">
       <div class="diag-hdr">
         <span class="diag-title">图 3-6 · 方案二双仓 OCP 插件架构（PR !2 + PR !4）：A5/A6/A7/A8 零核心代码改动即插即用</span>
-        <span class="diag-sub">C++ <code>mmc_ub_topology_plugins.h</code> (51 行) + Python <code>a5_ub_profile.py</code> (64 行) · 单测 C++ 8/8 + Py 103/103</span>
+        <span class="diag-sub">C++ <code>mmc_ub_topology_plugins.h</code> (51 行) + Python <code>a5_ub_profile.py</code> (68 行) · C++17 -Werror + 洁净 pytest 878/878</span>
       </div>
       <svg viewBox="0 0 980 218" width="100%" style="display:block;background:var(--svg-bg);border-radius:8px;border:1px solid var(--line);">
         <rect x="14" y="12" width="466" height="154" rx="9" fill="#FFF1F2" stroke="rgba(190,18,60,0.4)"/>
@@ -1288,7 +1288,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
         <text x="526" y="63" font-size="9.8" font-weight="800" fill="#6EE7B7">C++ PR !2 · mmc_ub_topology_plugins.h (51 行独立头文件)</text>
         <text x="526" y="80" font-size="9.2" fill="#E2E8F0">优先级链: a5_ub[100] → a3_hccs[50] → a2_ipv4[10] + 协议归一化 + 位掩码 1GB 对齐</text>
         <rect x="514" y="100" width="438" height="54" rx="6" fill="#fff" stroke="#047857"/>
-        <text x="526" y="118" font-size="9.8" font-weight="800" fill="#047857">Python PR !4 · HardwareProfileRegistry + a5_ub_profile.py (64 行)</text>
+        <text x="526" y="118" font-size="9.8" font-weight="800" fill="#047857">Python PR !4 · HardwareProfileRegistry + a5_ub_profile.py (68 行)</text>
         <text x="526" y="134" font-size="9.2" fill="#065F46">• 精准只禁冲突 roce、放行合法 ub_rtp:device · common.sh --startup-sync 自动同步</text>
         <text x="526" y="148" font-size="9.2" fill="#065F46">• isinstance(x, bool) 封堵 False==0 · 前置自愈开关 · 恢复 TimeoutExpired · deepcopy</text>
 
@@ -1318,7 +1318,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
             <th style="width:11%">缺陷编号</th>
             <th style="width:24%">精确源码位置</th>
             <th style="width:29%">触发场景与根因（对应上方 3.4~3.6）</th>
-            <th style="width:28%">Linux 实机复现原始报错 (179.171.2.3)</th>
+            <th style="width:28%">Linux ARM64 实机复现原始报错</th>
             <th style="width:8%">方案二</th>
           </tr>
         </thead>
@@ -1348,7 +1348,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
     <div class="sec-kicker">PART 04 · 5-MODEL 192 GiB + 16-NPU E2E + 64-POD + 100K-KEY + D-N03 + ZMQ FULL BENCHMARKS</div>
     <h2 class="sec-h">四、全量真机与大集群实测实证：5 大模型 192 GiB × 16 卡在线缩容 × 64-Pod / 100K 压测（7 大图表）</h2>
     <div class="bridge">
-      <strong>读完第 3 章的 6 条故事，再看第 4 章的每一张图都会严丝合缝对上号</strong>：所有数据 100% 来自 3 节点 192 GiB 100GbE MemCache（<code>179.178.2.3 / 179.180.3.3 / 179.180.3.2</code>）、16× 昇腾 910B3 真机推理与 <code>179.171.2.3</code> C++17 压测原始 JSON。每张图表下方均附三行读图指南。
+      <strong>读完第 3 章的 6 条故事，再看第 4 章的每一张图都会严丝合缝对上号</strong>：所有数据 100% 来自 3 节点 192 GiB 100GbE MemCache（<code>179.178.2.3 / 179.180.3.3 / 179.180.3.2</code>）、16× 昇腾 910B3 真机推理与 Linux ARM64 C++17 压测原始 JSON。每张图表下方均附三行读图指南。
     </div>
 
     <div class="exp-setup">
@@ -1357,7 +1357,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
         <span class="sub-tag is-hw">100% 原始 JSON 直出 · 零插值</span>
       </div>
       <div class="exp-setup-grid">
-        <div class="exp-setup-cell"><span class="exp-setup-lbl">真实物理机 IP（零 SSH 别名）</span><code>179.178.2.3</code> (sp0-node0 / <code>178.27.3.1</code>) · <code>179.180.3.3</code> (sp0-node1 / <code>178.27.3.28</code>) · <code>179.180.3.2</code> (sp1-node2 / <code>178.27.3.27</code>) · <code>179.171.2.3</code> (复现/C++17)</div>
+        <div class="exp-setup-cell"><span class="exp-setup-lbl">真实物理机 IP（零 SSH 别名）</span><code>179.178.2.3</code> (sp0-node0 / <code>178.27.3.1</code>) · <code>179.180.3.3</code> (sp0-node1 / <code>178.27.3.28</code>) · <code>179.180.3.2</code> (sp1-node2 / <code>178.27.3.27</code>) · Linux ARM64 验证节点 (复现/C++17)</div>
         <div class="exp-setup-cell"><span class="exp-setup-lbl">被测模型全谱系（3.8 MiB → 40 MiB）</span>MLA <code>DeepSeek-V2-Lite</code> (3.8M) · Dense <code>Qwen3-8B</code> (18M) · MoE <code>Qwen3-30B-A3B</code> (12M TP2) · Dense <code>Qwen3-32B</code> (32M TP2) · Dense <code>Qwen2.5-72B</code> (40M TP4)</div>
         <div class="exp-setup-cell"><span class="exp-setup-lbl">Stage 1 水箱边界控制变量</span>3 池各 64 GiB（共 192 GiB）；同域邻居 <code>r0</code> 预置占 44 GiB（余 20 GiB），退服机 <code>r1</code> 占 28 GiB；严格对比 <code>cold=0.0</code> vs <code>cold=0.40 / auto</code></div>
         <div class="exp-setup-cell"><span class="exp-setup-lbl">Stage 2 在线缩容三臂 + Layerwise</span>16×910B3 实时流式推理中在线踢出 8 卡：Arm A (No-Drain) vs Arm B (原 PR #1622+#1847) vs 🏆 Arm C (方案二) vs ★ Arm C + Layerwise</div>
@@ -1497,7 +1497,7 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
        ========================================================================= -->
   <section class="sec" id="ch5">
     <div class="sec-kicker">PART 05 · GRAND SYNTHESIS, 16-DIM MATRIX, 40-FILE CODE MANIFEST &amp; PROVENANCE</div>
-    <h2 class="sec-h">五、全文总收口：四方 16 维终极对照 × 双仓 4 PR (40 文件) 源码清单 × 渐进合入指南与数据溯源</h2>
+    <h2 class="sec-h">五、全文总收口：四方 16 维终极对照 × 双仓 4 PR (42 文件) 源码清单 × 渐进合入指南与数据溯源</h2>
     <div class="bridge is-green">
       <strong>总—分—总收口</strong>：从第 1 章 16 卡 <code>-3106</code> 事故现场，到第 2 章原 PR 6 跳 vs 方案二 2 跳主架构与折叠配置，再到第 3 章 6 条按需即讲的线性故事与源码 Diff，最后用第 4 章 7 张真机图表完成闭环。本章给出终极 16 维决策对照、全部 40 个文件修改清单与推荐 4 步合入指南。
     </div>
@@ -1529,31 +1529,75 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
           <tr><td><strong>A5 / A6 新硬件扩展</strong></td><td>N/A</td><td class="c-bad"><code>if is_a5</code> 散落 6 文件</td><td class="c-ok">Motor 插件化</td><td class="c-good"><strong>双仓插件化（A5/A6/A7/A8 0 改动）</strong></td></tr>
           <tr><td><strong>空池 0 字节退服耗时</strong></td><td>0ms</td><td class="c-bad">仍走 6 跳探测与任务提交</td><td class="c-warn">仍走选宿</td><td class="c-good"><strong>5.98 ms 0 字节短路直退</strong></td></tr>
           <tr><td><strong>Headless / 503 / 协议错</strong></td><td>N/A</td><td class="c-bad"><strong>30,000 ms 死锁/死睡</strong></td><td class="c-good">0.8 ~ 4.2 ms</td><td class="c-good"><strong>0.6 ~ 2.1 ms 秒级响应</strong></td></tr>
-          <tr><td><strong>跨仓侵入度与单测</strong></td><td>0</td><td class="c-bad">遗留 13 项未覆盖缺口</td><td class="c-ok">单仓 Python 31/31</td><td class="c-good"><strong>40 文件 · Python 103/103 + C++ 8/8</strong></td></tr>
+          <tr><td><strong>跨仓侵入度与单测</strong></td><td>0</td><td class="c-bad">遗留 13 项未覆盖缺口</td><td class="c-ok">单仓 Python 31/31</td><td class="c-good"><strong>42 文件 · 洁净 pytest 878/878 + C++17 -Werror</strong></td></tr>
           <tr><td><strong>生产上线建议</strong></td><td class="c-bad">不可用（恢复雪崩）</td><td class="c-bad"><strong>强烈反对合入</strong></td><td class="c-warn">仅作存量单仓短期止血</td><td class="c-good"><strong>★ 生产级首选架构（无缝衔接方案三）</strong></td></tr>
         </tbody>
       </table>
     </div>
 
-    <div class="sub-h">5.2 双仓 4 PR / 40 文件精确代码修改清单（总计 +4217 / -527 行 · 点击直达 PR 与原始 Patch） <span class="sub-tag is-cpp">精确到每个文件与行数</span></div>
+    <div class="math-box is-blue" style="margin-top:16px;">
+      <div class="math-title">★ 合入前最新补测（2026-12-16/17）：DeepSeek-V4.1-Flash (552B MoE/MLA) 8×910B3 真机闭环 &amp; <code>c602c110</code> 二进制全特性验证</div>
+      <ol class="math-steps">
+        <li><strong>GAP 1（8×910B3 在线缩容三臂实测）</strong>：针对最新 552B MoE/MLA/CED 架构（<code>DeepSeek-V4.1-Flash-1017-w4a8</code>，<code>0.438 MiB/块</code>，<code>r0=62.90G</code> 仅余 <code>1.10G</code>，源 <code>r1=1.72G / 4,785 键</code>）：Arm A 无排空导致 W1 外置命中跌至 <strong>0.00%</strong>、触发 <strong>8 次 HCOM 断链错</strong>、P95 TTFT <code>7,361ms</code>；Arm B 原 PR 耗时 <code>1.991s</code>、打爆同域 <code>63.9999/64G</code> 并溢流跨 SP <code>+0.616G (35.9%)</code>；<strong>Arm C 方案二++ <code>c602c110</code></strong> 自动解算 <code>r=0.4228</code>，排空压至 <strong><code>1.038s</code>（快 1.92×、-47.9%）</strong>、<strong>跨 SP <code>0.000G</code></strong>、留出 <strong>~10% (9.85%) 安全余量</strong>、W1 外置命中 <strong>99.58%（零损）</strong>、P95 TTFT 降至 <strong><code>2,752ms</code>（-62.6%）</strong>、QPS 提升 <strong>+58.3%</strong>。</li>
+        <li><strong>GAP 3（第 6 大模型 192 GiB Stage-1 65,536 键超密物理排空）</strong>：同等 28 GiB 源在 <code>0.438 MiB/块</code> 下高达 <strong>65,536 键</strong>（键密度为 DS-V2-Lite 的 <code>8.68×</code>）：原 PR <code>34.978s</code> 且溢流 <code>+8.000G</code> → 方案二++ 自动解析 <code>r=0.3571</code> 压至 <strong><code>16.322s</code>（快 2.14×，刷新六模型加速峰值！）</strong>、<strong><code>0.000G</code> 溢流</strong>、<code>1,000/1,000</code> 热键稳落同域。</li>
+        <li><strong>GAP 2（编译态 <code>c602c110</code> 内核验证）</strong>：D-N03 四水位（10/48/56/61.5G）全系 0 溢出 + 10% 余量，56G 重压快固定 0.40 达 <strong>2.34×</strong>；D-N02 非整倍 0.37 下 <strong>0 孤儿 TP 组 + 40/40 <code>soft_pin</code> 100% 保护</strong>；C-N01 ZMQ <strong>128/128 先 STORED 后 REMOVED</strong> + 动态模型名 <code>DeepSeek-V4.1-Flash</code>；4 线程压读+真 <code>SIGKILL</code> 下无排空暴跌至 <strong>1.765%（33,840 错）</strong>，方案二++ 全程 <strong>123,568/123,568（100.000% 零错）</strong>。</li>
+      </ol>
+    </div>
+
+    <div class="math-box is-green" style="margin-top:16px;">
+      <div class="math-title">🏗️ 生产级代码多了什么 · 为什么必须多？（42 文件 +3,854 / -585 行按五大不可省略职责拆解）</div>
+      <ol class="math-steps">
+        <li><strong>核心自治排空与 2 跳控制链路（13 文件 · <code>+1,133L</code> · 29.4%）</strong>：含 C++ <code>mmc_drain_affinity.h</code>（401L）、<code>mmc_global_allocator.h</code>、<code>ComputeConcurrentBatchPlan</code>（修复 <code>F-01</code> 1–8 MiB 切片退化单线程）及 Python <code>StorageDecommissionClient</code>（单飞锁、单 Session 复用、<code>_cancel_and_quiesce</code> 防在途 RMA 段错、<code>ReplyJsonError200</code> 容错）。</li>
+        <li><strong>安全护栏与 24 项缺陷 / Bug C5 根治（11 文件 · <code>+1,111L</code> · 28.8%）</strong>：含 C++ <code>MmcMetaManager</code>（340L：C-N01 Make-Before-Break、<code>CanReleaseKeyForDrain</code> <code>soft_pin</code> 零孤片预检）+ HTTP <code>isfinite</code> 400 校验（60L）、Python <code>DrainingLeaseRegistry</code> + L3 坏卡过滤、严格 503 白名单（<code>M-B11</code>）、K8s+RBG 双路径 <strong>Bug C5 <code>recompute</code> 护盾</strong>（<code>M-B13</code>）、<code>worker.py</code> 排 <code>bool</code> 与 <code>vllm/config.py</code> <code>deepcopy</code>。</li>
+        <li><strong>开闭原则 (OCP) 双仓硬件插件抽象层（8 文件 · <code>+686L</code> · 17.8%）</strong>：终结原 <code>#1847</code> 6 文件散落 <code>if is_a5</code> 硬编码与字符串 AGRC 绕过（<code>M-B2</code>），确保 <strong>PR !2 对 <code>mmc_meta_manager.cpp</code>/<code>mmc_http_server.cpp</code> 0 行修改，PR !4 对 <code>lifecycle.py</code>/<code>kv_cache_store.py</code>/<code>hardware_profile.py</code> 全 0 行修改</strong>。</li>
+        <li><strong>上游向后兼容与零回归生命周期适配（5 文件 · <code>+187L</code> · 4.9%）</strong>：完整保留上游 <code>d9183c8f</code> A5 同节点 <code>flock</code> 选举/<code>_standby</code>/<code>_reaper</code>、混合 HBM+DRAM 判空兼容（<code>F-04</code>）与 <code>evicted_keys</code> 契约，保证 878/878 既有回归零破坏。</li>
+        <li><strong>合并精简后的高密度参数化 UT（5 合入文件 · <code>+737L</code> · 19.1%）</strong>：主动将 6 份新增 UT 从 <code>1,901L</code> 精简至 <code>1,197L</code>（<strong>-37.0%</strong>），同时<strong>净增 34 项本次审计缺陷回归断言</strong>（详见 <a href="../pr1622-scheme2-summary/#sec-prod-why" style="color:var(--accent);font-weight:800;">执行总结页 §四/§五 完整逐文件详解 ↗</a>）。</li>
+      </ol>
+    </div>
+
+    <div class="sub-h">5.2 双仓 4 PR / 42 文件最终代码与精简 UT 清单（总计 +3,854 / -585 行 · 较审查前净降 -830 插入行 · 24 缺陷清零） <span class="sub-tag is-cpp">code-verified 最终态</span></div>
     <div class="tbl-wrap">
       <table class="data-tbl">
         <thead>
-          <tr><th style="width:42%">仓库精确文件路径</th><th style="width:12%">精确行数</th><th style="width:46%">改动职责与解决的问题</th></tr>
+          <tr><th style="width:26%">PR 与最终 SHA</th><th style="width:18%">精确规模与瘦身</th><th style="width:28%">核心生产文件（为什么要写）</th><th style="width:28%">精简后 UT 与独立门禁（解决什么问题）</th></tr>
         </thead>
         <tbody>
-          <tr class='row-blue'><td colspan='3'><strong>PR-1A · Ascend/memcache 基础 PR</strong> · <a href='https://gitcode.com/aower/memcache/pull/1' target='_blank' style='color:var(--accent);font-weight:800;'>GitCode PR ↗</a> · <a href='../mindie-motor-pr-1622-scheme2/patches/memcache.patch' target='_blank' class='mono' style='color:var(--emerald);font-weight:800;'>下载 memcache.patch</a> · <span class='mono'>9 文件 (+725 / -73)</span></td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+4</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>KvEventPublisher::BuildEvent 接入 ResolveDynamicEventModelName，解决多模型共享池 ZMQ 事件丢模型名</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_drain_affinity.h</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+354</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>核心新增：MmcDrainOptions、DrainTopologyDomainRegistry 责任链、FNV-1a 去 @tp_rank TP 共址、8 位前缀桶双层选宿、保边界 O(1) 动态剔除、ZMQ 动态模型名解析</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_http_server.cpp</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+19</span> / <span style='color:var(--crimson);font-weight:700;'>-1</span></td><td>POST /api/v1/drain_jobs 校验 cold_evict_ratio ∈ [0.0, 0.95]（越界/NaN 返回 HTTP 400）并透传 MmcDrainOptions</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+157</span> / <span style='color:var(--crimson);font-weight:700;'>-38</span></td><td>MmcMetaManager::Drain 5 道自治排空主流水线：先验存活目标机防孤岛误删 → PruneColdSourceKeysBeforeDrain (evictCheck_ CAS) → 拓扑分层选宿替代随机抽签</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_meta_manager.h</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+19</span> / <span style='color:var(--crimson);font-weight:700;'>-27</span></td><td>MmcDrainStats 增 coldDroppedKeys / autonomousTargetSelection 及 PruneColdSourceKeysBeforeDrain 声明</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_meta_mgr_proxy.h</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+2</span> / <span style='color:var(--crimson);font-weight:700;'>-2</span></td><td>MetaMgr 代理层透传 MmcDrainOptions 参数</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_rest_api_facade.cpp</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+8</span> / <span style='color:var(--crimson);font-weight:700;'>-2</span></td><td>REST 门面解析 preserve_prefix_affinity / cold_evict_ratio 并在 /drain_jobs/query 透出 cold_dropped_keys</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_rest_api_facade.h</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+2</span> / <span style='color:var(--crimson);font-weight:700;'>-2</span></td><td>REST 门面方法签名扩展 MmcDrainOptions</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>test/ut/testcase/memcache/csrc/meta_service/mmc_autonomous_drain_ut.cpp</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+160</span> / <span style='color:var(--crimson);font-weight:700;'>-1</span></td><td>C++17 单元测试 5/5 PASS（TP 共址、128 请求均匀分散、120 节点全探测、双层同域优先+溢出、保边界剔除与 K8s IPv4 回退）</td></tr><tr class='row-blue'><td colspan='3'><strong>PR-2A · Ascend/memcache A5 增量 PR</strong> · <a href='https://gitcode.com/aower/memcache/pull/2' target='_blank' style='color:var(--accent);font-weight:800;'>GitCode PR ↗</a> · <a href='../mindie-motor-pr-1622-scheme2/patches/memcache-a5-incremental.patch' target='_blank' class='mono' style='color:var(--emerald);font-weight:800;'>下载 memcache-a5-incremental.patch</a> · <span class='mono'>4 文件 (+209 / -6)</span></td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/common/mmc_smem_bm_helper.h</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+11</span> / <span style='color:var(--crimson);font-weight:700;'>-2</span></td><td>CanonicalSmemLayerToken 将 device_ub_rtp / device_uboe 归一化为 libmf_smem.so 标准 device_urma</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/config/mmc_configuration.h</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+7</span> / <span style='color:var(--crimson);font-weight:700;'>-3</span></td><td>ValidateLocalServiceConfig 改由 ParseSmemBmProtocol 位掩码判定 1GB 大页对齐，修复复合协议退化 2MB</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+51</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>★ 零侵入 A5 UB 插件：静态自注册优先级 100 的 a5_ub_superpod（拒识 ubuntu/uboe/spot 假阳性），核心 mmc_meta_manager.cpp 0 行修改</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>test/ut/testcase/memcache/csrc/meta_service/mmc_a5_ub_drain_ut.cpp</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+140</span> / <span style='color:var(--crimson);font-weight:700;'>-1</span></td><td>C++17 A5 单测 3/3 PASS（含 A6/A7/A8 运行期动态插件插拔零状态泄漏验证）</td></tr><tr class='row-blue'><td colspan='3'><strong>PR-1B · Ascend/MindIE-Motor 基础 PR</strong> · <a href='https://gitcode.com/aower/MindIE-Motor/pull/3' target='_blank' style='color:var(--accent);font-weight:800;'>GitCode PR ↗</a> · <a href='../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor.patch' target='_blank' class='mono' style='color:var(--emerald);font-weight:800;'>下载 MindIE-Motor.patch</a> · <span class='mono'>20 文件 (+2879 / -409)</span></td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/lib/generator/k8s_utils.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+14</span> / <span style='color:var(--crimson);font-weight:700;'>-4</span></td><td>K8s 部署器多态工具辅助</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/lib/generator/kv_cache_store.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+26</span> / <span style='color:var(--crimson);font-weight:700;'>-5</span></td><td>去硬件 if/else，通过 HardwareKvRegistry 多态生成独立池配置</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/lib/hardware_kv_registry.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+229</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>Deployer 侧多代际硬件注册表，消除 kv_cache_store.py / k8s_utils.py / pods.py 硬件硬编码</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/lib/prepare_utils.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+1</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>准备阶段参数透传</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/lib/rbg/pods.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+30</span> / <span style='color:var(--crimson);font-weight:700;'>-3</span></td><td>按硬件策略自动挂载 A5 /dev/ummu、/dev/uburma 与独立池环境变量</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/prestop/prestop.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+48</span> / <span style='color:var(--crimson);font-weight:700;'>-44</span></td><td>K8s preStop 统一对接 /decommission；修复 A2 inprocess 返回 HTTP 503 时死睡 30s（Bug #7，现 &lt;1ms 干净退出）</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/startup/roles/kv_store_backends/memcache/memcache_meta_service.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+39</span> / <span style='color:var(--crimson);font-weight:700;'>-20</span></td><td>支持通过 MMC_KV_EVENTS_ENABLE 注入 MetaService ZMQ 事件广播配置，打通 kv-conductor 实时路由更新</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/common/utils/kv_migration.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+48</span> / <span style='color:var(--crimson);font-weight:700;'>-9</span></td><td>修复 except Exception 吞掉协议 UUID 错位报错死转 30s（Bug #5），区分可重试网络错误与确定性协议错误</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/controller/api_client/node_manager_api_client.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+41</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>NodeManager HTTP 客户端新增 decommission_storage() 调用封装</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/controller/fault_tolerance/kv_migration_service.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+446</span> / <span style='color:var(--crimson);font-weight:700;'>-92</span></td><td>收敛 Controller 迁移服务：补齐 FaultManager L3/隔离过滤、移除跨 6 跳串行探测并委托自治退役</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/controller/fault_tolerance/pod_lifecycle.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+57</span> / <span style='color:var(--crimson);font-weight:700;'>-23</span></td><td>补齐单 Pod 回收入口（stop_recyclable_pods）接入自治退役，修复旧版直接强杀漏迁</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/controller/fault_tolerance/scale_in_migration.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+142</span> / <span style='color:var(--crimson);font-weight:700;'>-36</span></td><td>根治 Headless 单 Pod 驱逐 30s 死锁（Bug #3）与 Prefill 截胡 Decode 选宿（Bug #4），收口单入口退役</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/controller/fault_tolerance/strategy/reconfiguration.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+20</span> / <span style='color:var(--crimson);font-weight:700;'>-7</span></td><td>故障重配置切入自治退役（保留 precision 精度异常拦截，避免坏数据扩散）</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/api_server/migration_api.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+99</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>新增统一内部管理端点 POST /node-manager/migration/decommission，统一接管缩容与故障恢复</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/memcache/decommission.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+354</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>★ 核心新增 StorageDecommissionClient：0 字节空段 5.98ms 短路 + 省略 target_node_labels 自治排空 + 轮询完成 + 异常不吞错</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/memcache/hardware_profile.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+535</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>★ 核心新增 HardwareKvProfile &amp; HardwareProfileRegistry（Strategy + Template + Plugin Registry），彻底消灭硬件 if/else</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/memcache/lifecycle.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+191</span> / <span style='color:var(--crimson);font-weight:700;'>-136</span></td><td>接入 HardwareProfileRegistry 多态管理、修复 PR #1847 首次 pull 失败永不自愈（_restart_pending 前置）与 _stop_process TimeoutExpired 保护罩</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/memcache/migration.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+113</span> / <span style='color:var(--crimson);font-weight:700;'>-30</span></td><td>修复 benign skipped_keys 被误判为 migration_failed（Bug #6），区分 cold_dropped_keys 账目</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/memcache/profiles/__init__.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+11</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>硬件插件目录自动发现入口</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>tests/node_manager/core/services/memcache/test_scheme2_storage_decommission.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+435</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>Python 单元测试：双线程栅栏并发缩容 D1+D2 零互踩、空池短路、503 快退、ZMQ 注入与 OCP 装配</td></tr><tr class='row-blue'><td colspan='3'><strong>PR-2B · Ascend/MindIE-Motor A5 增量 PR</strong> · <a href='https://gitcode.com/aower/MindIE-Motor/pull/4' target='_blank' style='color:var(--accent);font-weight:800;'>GitCode PR ↗</a> · <a href='../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor-a5-incremental.patch' target='_blank' class='mono' style='color:var(--emerald);font-weight:800;'>下载 MindIE-Motor-a5-incremental.patch</a> · <span class='mono'>7 文件 (+404 / -39)</span></td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/startup/common.sh</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+31</span> / <span style='color:var(--crimson);font-weight:700;'>-11</span></td><td>通过 hardware_profile --startup-sync 多态设置 Worker DRAM（standalone=0GB，inprocess=16GB），去掉硬编码 A5 分支</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/startup/roles/all_combine_in_single_container.sh</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+1</span> / <span style='color:var(--crimson);font-weight:700;'>-1</span></td><td>单容器合设启动入口同步</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>examples/deployer/startup/roles/engine.sh</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+6</span> / <span style='color:var(--crimson);font-weight:700;'>-6</span></td><td>引擎启动脚本对齐多态配置同步</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/memcache/profiles/a5_ub_profile.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+64</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>★ 声明式 A5 Device UB 插件：Ascend950 / device_urma / AGRC 精准校验 / GiB 单位解析（lifecycle.py 0 行改动！）</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/memcache/worker.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+51</span> / <span style='color:var(--crimson);font-weight:700;'>-19</span></td><td>修复 PR #1847 Python bool 陷阱（isinstance(status, bool) 拦截 False==0 假成功与 True==1 写入损毁 rank 文件）</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>motor/node_manager/core/services/native_engine/backends/vllm/config.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+8</span> / <span style='color:var(--crimson);font-weight:700;'>-2</span></td><td>修复 PR #1847 浅拷贝原地 pop('engine_id') 篡改共享配置原件（改为 copy.deepcopy）</td></tr><tr><td class='mono' style='font-size:11.4px;'><code>tests/node_manager/core/services/memcache/test_scheme2_a5_extensible_profiles.py</code></td><td class='mono' style='white-space:nowrap;'><span style='color:var(--emerald);font-weight:800;'>+243</span> / <span style='color:var(--crimson);font-weight:700;'>-0</span></td><td>A5 插件 + worker bool 防护 + A6/A7/A8 动态扩展单测全覆盖</td></tr>
+          <tr>
+            <td><strong>PR-1A · Ascend/memcache !1</strong><br><code>99d326d3</code><br><a href="https://gitcode.com/aower/memcache/pull/1" target="_blank">GitCode PR ↗</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/memcache.patch" target="_blank" class="mono">patch ⬇</a></td>
+            <td class="mono c-good"><strong>12f · +987 / -120</strong><br>生产 11f +858/-120<br>UT 183L→<strong>129L (-29.5%)</strong></td>
+            <td><code>mmc_drain_affinity.h</code> (+401), <code>mmc_meta_manager.cpp/.h</code> (+340/-107), <code>mmc_http_server.cpp</code> (+60/-1), <code>mmc_client_default.cpp</code> (+20/-5), <code>mmc_global_allocator.h</code> (+17), REST/Proxy/Event/LocalService (6f)。修复 F-01~F-09。</td>
+            <td><code>mmc_autonomous_drain_ut.cpp</code> (129L, 3 表驱动综合套 +9 断言)；Lizard 11f <strong>0 回归</strong>；ARM64 <code>g++ 11.4.0 -Werror -Wshadow</code> PASS。</td>
+          </tr>
+          <tr>
+            <td><strong>PR-2A · Ascend/memcache !2</strong><br><code>c602c110</code><br><a href="https://gitcode.com/aower/memcache/pull/2" target="_blank">GitCode PR ↗</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/memcache-a5-incremental.patch" target="_blank" class="mono">patch ⬇</a></td>
+            <td class="mono c-good"><strong>5f · +177 / -4</strong><br>生产 4f +69/-4<br>UT 137L→<strong>108L (-21.2%)</strong></td>
+            <td><code>mmc_ub_topology_plugins.h</code> (+51), <code>mmc_smem_bm_helper.h</code> (+11/-2), <code>mmc_configuration.cpp/.h</code> (+7/-2)。<strong><code>mmc_meta_manager.cpp</code> &amp; <code>mmc_http_server.cpp</code> 0 行修改</strong>。修复 F-10。</td>
+            <td><code>mmc_a5_ub_drain_ut.cpp</code> (108L, 2 表驱动综合套 +7 断言，含 A6/A7/A8 零泄漏)；多 TU GTest 5/5 PASS；Lizard 15f <strong>0 回归</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>PR-1B · MindIE-Motor !3</strong><br><code>1ba7ff05</code><br><a href="https://gitcode.com/aower/MindIE-Motor/pull/3" target="_blank">GitCode PR ↗</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor.patch" target="_blank" class="mono">patch ⬇</a></td>
+            <td class="mono c-good"><strong>20f · +2,405 / -384</strong><br>较前 -702L (-22.6%)<br>UT 550L→<strong>308L (-44.0%)</strong></td>
+            <td><code>decommission.py</code> (+357), <code>hardware_profile.py</code> (+421), <code>kv_migration_service.py</code> (+267/-90), <code>lifecycle.py</code> (+160/-102), <code>scale_in_migration.py</code> (+154/-36), <code>hardware_kv_registry.py</code> (+117), <code>migration_api.py</code> (+105), K8s/RBG Bug C5 与 ZMQ/IPv6 (11f)。修复 M-B1~M-B13。</td>
+            <td><code>test_scheme2_storage_decommission.py</code> (308L, 4 参数化套 +11 断言) + <code>test_api_server.py</code> (+32/-22)；洁净 pytest <strong>867 PASS</strong> + <code>!7</code> 8/8 PASS；全静态门禁 0 违规。</td>
+          </tr>
+          <tr>
+            <td><strong>PR-2B · MindIE-Motor !4</strong><br><code>496ad41d</code><br><a href="https://gitcode.com/aower/MindIE-Motor/pull/4" target="_blank">GitCode PR ↗</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor-a5-incremental.patch" target="_blank" class="mono">patch ⬇</a></td>
+            <td class="mono c-good"><strong>5f · +285 / -77</strong><br>较前 -102L (-26.4%)<br>UT 257L→<strong>160L (-37.7%)</strong></td>
+            <td><code>profiles/a5_ub_profile.py</code> (+68, 修复 M-B14), <code>standalone.py</code> (+12/-58 净减 46L), <code>worker.py</code> (+40/-17 排 bool), <code>vllm/config.py</code> (+5/-2 deepcopy)。<strong><code>lifecycle.py</code>/<code>kv_cache_store.py</code>/<code>hardware_profile.py</code> 全 0 行改</strong>。</td>
+            <td><code>test_scheme2_a5_extensible_profiles.py</code> (160L, 3 参数化套 +7 断言)；洁净 pytest <strong>878 PASS</strong>（全套 1,023 PASS）+ <code>!7/!8</code> 14/14 PASS。</td>
+          </tr>
         </tbody>
       </table>
     </div>
+    <p style="font-size:12px;color:var(--ink-3);margin:-8px 0 14px;">完整 42 个文件逐行设计动机、24 项审计缺陷明细与 Word 测试报告（3.3 MB · 13 页）详见 <a href="../pr1622-scheme2-summary/#sec-code-ut" style="color:var(--accent);font-weight:800;">📋 执行总结页 §四/§五 ↗</a> 或 <a href="../pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download style="color:var(--emerald);font-weight:800;">📄 直接下载 Word 测试报告 (.docx) ↓</a>。</p>
 
     <div class="math-box is-green">
       <div class="math-title">📋 跨仓 4 PR 渐进式安全合入顺序与上线护栏（零破坏、向后兼容）</div>
       <ol class="math-steps">
-        <li><strong>第 1 步 · 先合 <code>Ascend/memcache PR !1 (a37553e7)</code></strong>：<code>cold_evict_ratio</code> 默认 <code>0.0</code> 完全向后兼容旧客户端；C++17 单测 5/5 PASS，先行赋能存储层自治选宿与冷块裁剪。</li>
-        <li><strong>第 2 步 · 再合 <code>Ascend/MindIE-Motor PR !3</code></strong>：上线 <code>StorageDecommissionClient</code> 与 <code>HardwareProfileRegistry</code>，将缩容与故障重建全部收口至 <code>/decommission</code> 单入口，Python 103/103 PASS。</li>
-        <li><strong>第 3 步 · 叠加 <code>Ascend/memcache PR !2 (3d23082a)</code></strong>：纯增量加入 51 行 A5 UB 拓扑插件与 SMEM 1GB 大页/协议归一化，核心 <code>mmc_meta_manager.cpp</code> 0 行修改，C++17 单测 8/8 PASS。</li>
-        <li><strong>第 4 步 · 叠加 <code>Ascend/MindIE-Motor PR !4</code></strong>：纯增量加入 64 行 <code>a5_ub_profile.py</code> 声明式插件并清零 PR #1847 全部 6 项缺陷，至此 A2/A3/A5 全系打通，未来 A6/A7/A8 仅需追加 1 个插件文件！</li>
+        <li><strong>第 1 步 · 先合 <code>Ascend/memcache PR !1 (99d326d3)</code></strong>：<code>cold_evict_ratio</code> 默认 <code>0.0</code> 完全向后兼容旧客户端；C++17 单测 5/5 PASS，先行赋能存储层自治选宿与冷块裁剪。</li>
+        <li><strong>第 2 步 · 再合 <code>Ascend/MindIE-Motor PR !3 (1ba7ff05)</code></strong>：上线 <code>StorageDecommissionClient</code> 与 <code>HardwareProfileRegistry</code>，将缩容与故障重建全部收口至 <code>/decommission</code> 单入口，洁净 pytest 867 PASS + !7 8/8 PASS。</li>
+        <li><strong>第 3 步 · 叠加 <code>Ascend/memcache PR !2 (c602c110)</code></strong>：纯增量加入 51 行 A5 UB 拓扑插件与 SMEM 1GB 大页/协议归一化，核心 <code>mmc_meta_manager.cpp</code> 0 行修改，C++17 单测 8/8 PASS。</li>
+        <li><strong>第 4 步 · 叠加 <code>Ascend/MindIE-Motor PR !4 (496ad41d)</code></strong>：纯增量加入 68 行 <code>a5_ub_profile.py</code> 声明式插件并清零 PR #1847 全部 6 项缺陷，至此 A2/A3/A5 全系打通，未来 A6/A7/A8 仅需追加 1 个插件文件！</li>
       </ol>
     </div>
 
@@ -1567,13 +1611,13 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
         <div class="prov-cell">
           <span class="prov-lbl">物理机节点 IP（绝不使用 SSH 别名）</span>
           • <strong>16× 昇腾 910B3 + 192 GiB MemCache</strong>：<code>179.178.2.3</code> (sp0-node0 / <code>178.27.3.1</code>)、<code>179.180.3.3</code> (sp0-node1 / <code>178.27.3.28</code>)、<code>179.180.3.2</code> (sp1-node2 / <code>178.27.3.27</code>)<br>
-          • <strong>Linux 复现与 C++17 编译机</strong>：<code>179.171.2.3</code>（13/13 复现日志 + 64-Pod + 100K-Key C++17 <code>g++ -O3</code>）<br>
-          • <strong>24× 910B3 81 分钟高压对照机</strong>：<code>179.171.2.2</code> + <code>179.180.4.2</code> + <code>179.171.2.3</code>
+          • <strong>Linux ARM64 复现与 C++17 编译节点</strong>：Atlas 800I A2 验证节点（13/13 复现日志 + 64-Pod + 100K-Key C++17 <code>g++ -O3</code> + Lizard/pytest 门禁）<br>
+          • <strong>24× 910B3 81 分钟高压对照集群</strong>：3 节点 Atlas 800I A2 (24× 昇腾 910B3 + 192 GiB MemCache)
         </div>
         <div class="prov-cell">
           <span class="prov-lbl">仓库分支、PR 与编译工具链</span>
           • <strong>原 PR 基线</strong>：<code>MindIE-Motor PR #1622 (caa8cc61)</code> + <code>PR #1847 (84e64770 / 85492f22)</code><br>
-          • <strong>方案二双仓 4 PR</strong>：<code>aower/memcache !1 (a37553e7) &amp; !2 (3d23082a)</code> + <code>aower/MindIE-Motor !3 &amp; !4</code><br>
+          • <strong>方案二++ 双仓 4 合入 PR（code-verified）</strong>：<code>aower/memcache !1 (99d326d3) &amp; !2 (c602c110)</code> + <code>aower/MindIE-Motor !3 (1ba7ff05) &amp; !4 (496ad41d)</code><br>
           • <strong>运行时</strong>：<code>vllm-ascend 0.34.0</code> (CANN 9.3.0) + <code>MemCache 1.5.0</code> + <code>g++ -std=c++17 -O3 -Werror</code>
         </div>
       </div>
@@ -1590,7 +1634,8 @@ ock.mmc.local_service.backend_id=178.27.3.1</script>
           <tr><td><strong>Stage 1 五大模型 192 GiB 实测 JSON (10 份)</strong></td><td><span class="sub-tag is-hw">真机 192G RoCE</span></td><td>全系 0.00 GiB 溢出 · 提速 1.3×~2.1×</td><td><a href="../mindie-motor-pr-1622-scheme2/data/multimodel/stage1_m1_deepseek-v2-lite_scheme2_autonomous.json" target="_blank" class="mono">DS-V2</a> · <a href="../mindie-motor-pr-1622-scheme2/data/multimodel/stage1_m1_qwen3-30b-a3b_scheme2_autonomous.json" target="_blank" class="mono">30B</a> · <a href="../mindie-motor-pr-1622-scheme2/data/multimodel/stage1_m1_qwen3-32b_scheme2_autonomous.json" target="_blank" class="mono">32B</a> · <a href="../mindie-motor-pr-1622-scheme2/data/multimodel/stage1_m1_qwen25-72b_scheme2_autonomous.json" target="_blank" class="mono">72B</a></td></tr>
           <tr><td><strong>Stage 2 16 卡三大模型在线缩容 JSON (9 份)</strong></td><td><span class="sub-tag is-hw">16×910B3 真机</span></td><td>Qwen3-32B 原版 8/14 <code>-3106</code> vs 方案二 14/14 全绿</td><td><a href="../mindie-motor-pr-1622-scheme2/data/multimodel/e2e_m1_qwen3-32b_arm_b_pr1622.json" target="_blank" class="mono">32B-原版</a> · <a href="../mindie-motor-pr-1622-scheme2/data/multimodel/e2e_m1_qwen3-32b_arm_c_scheme2.json" target="_blank" class="mono">32B-方案二</a> · <a href="../mindie-motor-pr-1622-scheme2/data/multimodel/e2e_m1_qwen3-30b-a3b_arm_c_scheme2.json" target="_blank" class="mono">30B-方案二</a></td></tr>
           <tr><td><strong>64-Pod 并发 &amp; 100K-Key C++ 压测 + 空池/双节点</strong></td><td><span class="sub-tag is-cpp">压测原始 JSON</span></td><td>58.69%→0% · 37,020 假 OOM→0 · 空池 5.98ms 短路</td><td><a href="../mindie-motor-pr-1622-scheme2/data/bench_pr1622_64pod_stress.json" target="_blank" class="mono">64pod</a> · <a href="../mindie-motor-pr-1622-scheme2/data/bench_scheme2_100k_drain.json" target="_blank" class="mono">100k_drain</a> · <a href="../mindie-motor-pr-1622-scheme2/data/stage1_empty_fast_path.json" target="_blank" class="mono">empty_fast_path</a></td></tr>
-          <tr><td><strong>双仓 4 份完整 Git Patch 补丁包</strong></td><td><span class="sub-tag is-cpp">40 文件源码补丁</span></td><td>可直接 <code>git apply</code> 复现全部修改</td><td><a href="../mindie-motor-pr-1622-scheme2/patches/memcache.patch" target="_blank" class="mono">memcache.patch</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/memcache-a5-incremental.patch" target="_blank" class="mono">memcache-a5</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor.patch" target="_blank" class="mono">Motor.patch</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor-a5-incremental.patch" target="_blank" class="mono">Motor-a5</a></td></tr>
+          <tr><td><strong>方案二++ 合入测试与审计 Word 报告</strong></td><td><span class="sub-tag is-hw">Word .docx (3.3 MB · 13 页)</span></td><td>含 DeepSeek-V4.1-Flash、24 缺陷审计与 42 文件/UT 详解</td><td><a href="../pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download class="mono" style="color:var(--emerald);font-weight:800;">下载 .docx ↓</a></td></tr>
+          <tr><td><strong>双仓 4 份最终 Git Patch 补丁包</strong></td><td><span class="sub-tag is-cpp">42 文件 +3,854/-585</span></td><td>可直接 <code>git apply</code> 复现全部修改</td><td><a href="../mindie-motor-pr-1622-scheme2/patches/memcache.patch" target="_blank" class="mono">memcache.patch</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/memcache-a5-incremental.patch" target="_blank" class="mono">memcache-a5</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor.patch" target="_blank" class="mono">Motor.patch</a> · <a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor-a5-incremental.patch" target="_blank" class="mono">Motor-a5</a></td></tr>
         </tbody>
       </table>
     </div>

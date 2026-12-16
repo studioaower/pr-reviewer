@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16",
+  "updated_at": "2026-12-17",
   "site_title": "AI Infra KV 池化与调度 · 真机研报与交互演示总库",
   "topics": [
     {
@@ -57,19 +57,24 @@
       "id": "topic-pr1622-migration",
       "code": "TOPIC-02 · 核心 PR #1622 + #1847",
       "title": "KV 缓存池在线缩容自治排空（原版 PR #1622+#1847 vs 方案二++ 纵深根治 · 3 套独立视觉版）",
-      "verdict": "Approved · 52G 28/28 & 32B-W8A8 14/14 → 0 报错 · 6 大真机实测 · RoCE 88.9% 线速",
+      "verdict": "Code-Verified · 6 模型全系 0 溢出 (含 DS-V4.1-Flash 2.14×) · 24 缺陷清零 · UT 精简 -37%",
       "verdict_type": "approved",
-      "hardware": "5 台物理昇腾 910B3 (最高 29 卡并发 · 256 GiB C++17 + 16 卡在线 E2E) · 5 大模型全扫",
-      "problem": "系统复现全部 18 项缺陷（含 52G 高压与 32B-W8A8 新发现的跨栈 Bug C5：跨 SP 溢流叠加热退服 31s HCOM 死链触发 -3106 雪崩）；以「方案二++」（D-N03 auto + recompute 护盾 + Layerwise）实现 5 模型全系 0.00 GiB 溢出、0 报错、52G/32B-W8A8 排空提速 61%~62%，并推出风格 A/B/C 三套独立精装版本供横向打分。",
+      "hardware": "5 台物理昇腾 910B3 (最高 29 卡并发 · 256 GiB C++17 + 8/16 卡在线 E2E) · 6 大模型全扫 (含 552B DeepSeek-V4.1-Flash)",
+      "problem": "系统复现全部 18 项缺陷并完成合入前零缺陷深度审计（清零 24 项真实缺陷、双仓 4 PR 瘦身至 42 文件 +3,854/-585、6 份新增 UT 精简 -37.0%）；以「方案二++」（D-N03 auto + recompute 护盾 + Layerwise）在含最新 552B DeepSeek-V4.1-Flash MoE（65,536 键 2.14× 新峰值、99.58% 零损命中）在内的 6 大模型实现 0.00 GiB 溢出与 0 报错，新增生产级代码构成拆解、逐文件/UT 详解与可下载 Word 测试报告。",
       "pages": [
         {
           "kind": "summary",
-          "label": "📋 【执行总结页 · 首读入口】L1 → L4 全栈分层总结图谱（3,000 字真实组件全景导读 · 9 幅矢量图 · 原方案 Bug ↔ 4 PR 优化 · 全量实测）",
+          "label": "📋 【执行总结与合入总览 · 首读入口】L1→L4 图谱 · DeepSeek-V4.1-Flash 实测 · 生产代码多了什么 · 42 文件与精简 UT 逐项详解",
           "href": "./reports/pr1622-scheme2-summary/"
         },
         {
+          "kind": "docx",
+          "label": "📄 合入测试与审计 Word 报告 (.docx · 13 页 · 3.3 MB ↓)",
+          "href": "./reports/pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx"
+        },
+        {
           "kind": "pdf",
-          "label": "📄 执行总结 16 页 A4 PDF (7.8 MB)",
+          "label": "📑 执行总结 26 页 A4 矢量 PDF (9.4 MB)",
           "href": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf"
         },
         {

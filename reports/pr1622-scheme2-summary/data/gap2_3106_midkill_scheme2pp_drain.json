@@ -1,0 +1,84 @@
+{
+  "test": "gap2_3106_midkill_scheme2pp_drain",
+  "mode": "scheme2pp_drain",
+  "commit": "c602c110",
+  "n_keys": 1024,
+  "shard_kib": 448,
+  "total_mib": 448.0,
+  "reader_threads": 4,
+  "kill_ack_s": 0.2628,
+  "drain": {
+    "drain_wall_s": 40.3752,
+    "submit": {
+      "autonomous_target_selection": true,
+      "cold_evict_mode": "auto",
+      "cold_evict_ratio": 0.0,
+      "drain_id": "c8766701-87b5-8cb8-876c-307de85509d9",
+      "dst_ranks": [],
+      "preserve_prefix_affinity": true,
+      "src_ranks": [
+        1
+      ],
+      "status": "submitted",
+      "success": true
+    },
+    "query": {
+      "cancelled_keys": 0,
+      "cold_dropped_keys": 0,
+      "cold_evict_mode": "auto",
+      "cold_evict_ratio": 0.0,
+      "drain_id": "c8766701-87b5-8cb8-876c-307de85509d9",
+      "evicted_keys": 0,
+      "failed_keys": 0,
+      "moved_blobs": 1024,
+      "moved_bytes": 469762048,
+      "oom_keys": 0,
+      "preserve_prefix_affinity": true,
+      "resolved_cold_evict_ratio": 0.0,
+      "skipped_keys": 0,
+      "status": "done",
+      "success": true,
+      "successful_keys": 1024,
+      "total_blobs": 1024,
+      "total_keys": 1024
+    }
+  },
+  "phases": {
+    "pre_kill": {
+      "total_key_reads": 2320,
+      "ok_reads": 2320,
+      "failed_reads": 0,
+      "success_rate_pct": 100.0,
+      "byte_exact_reads": 2320,
+      "byte_exact_pct": 100.0,
+      "err_3106_count": 0,
+      "return_code_histogram": {
+        "0": 2320
+      }
+    },
+    "during_drain": {
+      "total_key_reads": 112176,
+      "ok_reads": 112176,
+      "failed_reads": 0,
+      "success_rate_pct": 100.0,
+      "byte_exact_reads": 112176,
+      "byte_exact_pct": 100.0,
+      "err_3106_count": 0,
+      "return_code_histogram": {
+        "0": 112176
+      }
+    },
+    "post_kill": {
+      "total_key_reads": 9072,
+      "ok_reads": 9072,
+      "failed_reads": 0,
+      "success_rate_pct": 100.0,
+      "byte_exact_reads": 9072,
+      "byte_exact_pct": 100.0,
+      "err_3106_count": 0,
+      "return_code_histogram": {
+        "0": 9072
+      }
+    }
+  }
+}

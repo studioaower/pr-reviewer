@@ -1,0 +1,40 @@
+{
+  "test": "EdgeCases_EmptyShortCircuit_and_ConcurrentDualRetireCordon",
+  "empty_source_short_circuit": {
+    "wall_ms": 20.57,
+    "status": "done",
+    "total_keys": 0,
+    "failed_keys": 0
+  },
+  "concurrent_dual_retire": {
+    "total_wall_s": 5.336,
+    "before_gib": {
+      "rank-0-dram": 2.0,
+      "rank-1-dram": 2.0,
+      "rank-2-dram": 0.0
+    },
+    "after_gib": {
+      "rank-0-dram": 0.0,
+      "rank-1-dram": 0.0,
+      "rank-2-dram": 4.0
+    },
+    "retiring_residual_bytes": 0,
+    "zero_mutual_collision": true,
+    "job_sp0_node0": {
+      "status": "done",
+      "successful_keys": 1024,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "cold_dropped_keys": 0,
+      "resolved_cold_evict_ratio": 0.0
+    },
+    "job_sp0_node1": {
+      "status": "done",
+      "successful_keys": 1024,
+      "failed_keys": 0,
+      "oom_keys": 0,
+      "cold_dropped_keys": 0,
+      "resolved_cold_evict_ratio": 0.0
+    }
+  }
+}

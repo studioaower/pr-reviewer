@@ -3,53 +3,53 @@
     "id": "pr1622-scheme2-summary",
     "repo": "Ascend/MindIE-Motor (PR #1622+#1847) + Ascend/memcache",
     "pr_number": "PR #1622 · 执行总结页",
-    "badge_text": "📋 【执行总结页 · L1→L4 架构图谱】3,000 字真实组件全景导读 · 9 幅矢量原理/压测图 · 左红右绿分层镜像对照 · 双仓 4 PR",
+    "badge_text": "📋 【执行总结与合入总览】3,000 字导读 · 11 幅矢量图 · DeepSeek-V4.1-Flash 2.14× · 生产级代码多了什么 · 42 文件与精简 UT 详解 · Word (.docx)",
     "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
     "title": "PR #1622 方案二全栈分层总结：L1 → L4 原方案 Bug 拆解、双仓 4 PR 自治改造与全量真机实测",
-    "date": "2026-12-16",
-    "verdict": "Executive Summary Atlas (6跳→2跳 100× · 32B 14/14零断流 · 5模型 0G溢出 · 64-Pod 0% · 100K 0假OOM)",
+    "date": "2026-12-17",
+    "verdict": "Code-Verified Merge-Ready (6 模型含 DS-V4.1 0 溢出 · 24 缺陷清零 · 42 文件 +3,854/-585 · UT -37%)",
     "verdict_type": "approved",
     "p0_count": 13,
     "p1_count": 4,
-    "ut_summary": "13/13 原 PR 确定性缺陷复现 → Python 103/103 + C++ 8/8 PASS · 配套 9 幅定制矢量架构/数据图",
-    "hardware": "16× 昇腾 910B3 + 192~256 GiB C++17 MemCache (179.178.2.3/4/6, 179.180.3.2/3) + 64/128-Pod & 100K 压测",
+    "ut_summary": "MemCache Lizard 0 回归 + ARM64 g++ -Werror PASS · Motor 洁净 pytest 878/878 (全套 1,023) + !7/!8 14/14 PASS · 6 份新增 UT 1,901L→1,197L (-37.0%)",
+    "hardware": "8~16× 昇腾 910B3 + 192~256 GiB C++17 MemCache (含 552B DeepSeek-V4.1-Flash 编译态 c602c110 实测) + 64/128-Pod & 100K 压测",
     "duration_min": 145.0,
     "requests_total": 1240,
     "hbm_tb": 1.9,
-    "scale_summary": "首屏 3,000 字全真实组件因果导读（一键复制）+ L1→L4 四层镜像拆解 + 9 幅矢量图 + 16 页精装 A4 PDF",
-    "summary": "作为 PR #1622+#1847 vs 方案二专题的顶层执行总结入口页：开篇内置 3,000 字纯真实业务组件（零比喻、5 段完整因果链、支持一键复制）全景导读，随后严格按 L1 → L4 四个架构层级左右镜像对比原方案 13 代码 Bug + 4 架构硬伤与双仓 4 PR（40 文件 +4217/-527）自治改造，配有 9 幅定制矢量原理/压测图、Stage 2 16卡在线、Stage 1 五大模型 192G、D-N03 三水位自适应与 64/128-Pod & 100K 压测完整账本及默认折叠零注释生产配置。",
+    "scale_summary": "3,000 字导读 + L1→L4 镜像 + 6 模型含 DeepSeek-V4.1-Flash + 生产代码必要性模块 + 42 文件/UT 详解 + Word (13 页) & 26 页 A4 PDF",
+    "summary": "PR #1622+#1847 vs 方案二++ 顶层执行总结与合入审查总览：涵盖 3,000 字真实组件全景导读、L1→L4 四层镜像对照、11 幅定制矢量图、6 大跨架构模型实测（新增 552B DeepSeek-V4.1-Flash 8×910B3 在线缩容 1.038s / 99.58% 零损命中 & 65,536 键 2.14× 新峰值 + 编译态 c602c110 全特性闭环）、专题讲解模块「生产级代码多了什么 · 为什么必须多」、双仓 4 PR 全部 42 文件 (+3,854/-585) 与精简 UT (-37.0%) 逐项详解，以及可一键下载的 13 页 Word (.docx) 测试报告与 26 页 A4 矢量 PDF。",
     "report_path": "./reports/pr1622-scheme2-summary/",
     "pdf_path": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf",
     "remediation_anchor": "./reports/pr1622-scheme2-summary/#sec-layers",
     "data_anchor": "./reports/pr1622-scheme2-summary/#sec-bench",
     "quick_links": [
       {
-        "label": "★ 3,000 字全景导读",
-        "href": "./reports/pr1622-scheme2-summary/#sec-narrative"
+        "label": "★ DeepSeek-V4.1 实测",
+        "href": "./reports/pr1622-scheme2-summary/#bench-dsv41"
       },
       {
-        "label": "全景图 L1→L4",
-        "href": "./reports/pr1622-scheme2-summary/#sec-panorama"
+        "label": "★ 生产代码多了什么",
+        "href": "./reports/pr1622-scheme2-summary/#sec-prod-why"
       },
       {
-        "label": "L1~L4 分层镜像",
-        "href": "./reports/pr1622-scheme2-summary/#sec-layers"
+        "label": "★ 42 文件与 UT 详解",
+        "href": "./reports/pr1622-scheme2-summary/#sec-code-ut"
       },
       {
-        "label": "全量真机与规模压测",
-        "href": "./reports/pr1622-scheme2-summary/#sec-bench"
+        "label": "📄 Word 报告 (13页)",
+        "href": "./reports/pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx"
       },
       {
-        "label": "📄 16 页总结 PDF",
+        "label": "📑 26 页总结 PDF",
         "href": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf"
       }
     ],
     "tags": [
       "执行总结页",
-      "L1→L4 分层图谱",
-      "9 幅矢量图",
-      "双仓 4 PR",
-      "全量真机实测",
+      "DeepSeek-V4.1-Flash",
+      "生产代码详解",
+      "42 文件 & UT 精简",
+      "Word 测试报告",
       "A4 PDF"
     ],
     "category": "pr"
@@ -66,7 +66,7 @@
     "verdict_type": "approved",
     "p0_count": 13,
     "p1_count": 5,
-    "ut_summary": "13/13 原 PR 确定性复现 FAIL → 方案二 10/10 + C++ UT 全绿 · 6 组真机压测 (Exp-M1~M6) · 独立子 Agent 审计二轮精修",
+    "ut_summary": "MemCache Lizard 0 回归 + g++ -Werror · Motor 洁净 pytest 878/878 + !7/!8 14/14 PASS · 42 文件 +3,854/-585 · 6 份新增 UT -37.0%",
     "hardware": "5 台物理昇腾 910B3 (179.178.2.3/4/6, 179.180.3.2/3 · 最高 29 卡并发 · 256 GiB C++17 + 16 卡在线 E2E)",
     "duration_min": 145.0,
     "requests_total": 1240,

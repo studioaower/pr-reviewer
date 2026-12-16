@@ -1,0 +1,30 @@
+{
+  "case": "heavy_56g_auto",
+  "preload_r0_gib": 56.0,
+  "r0_free_before_gib": 8.0,
+  "src_r1_gib": 20.0,
+  "cold_ratio_req": "auto",
+  "cold_evict_mode": "auto",
+  "resolved_cold_evict_ratio": 0.64,
+  "drain_wall_sec": 5.952,
+  "moved_gib": 7.203,
+  "successful_keys": 1844,
+  "cold_dropped_keys": 3276,
+  "failed_keys": 0,
+  "oom_keys": 0,
+  "delta_gib": {
+    "same_sp_r0": 7.203,
+    "src_r1": -20.0,
+    "cross_sp_r2": 0.0
+  },
+  "r0_free_after_gib": 0.797,
+  "tp_atomicity": {
+    "tp": 4,
+    "total_groups": 1280,
+    "full_alive_groups": 461,
+    "full_pruned_groups": 819,
+    "orphan_partial_groups": 0,
+    "tp_colocated_pct": 100.0
+  },
+  "bit_exact_verify": "16/16"
+}

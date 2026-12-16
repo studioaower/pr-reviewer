@@ -1,0 +1,18 @@
+{
+  "test": "D-N02_TP4_Atomic_Cold_Pruning_and_SoftPin_Guard",
+  "key_format": "DeepSeek-V4.1-Flash@dcp:0@head_or_tp_rank:{tp}@pp_rank:0@group:0@cache_role:kv@cache_family:c2@{hash}",
+  "total_groups": 120,
+  "total_keys": 480,
+  "cold_evict_ratio": 0.37,
+  "drain_wall_sec": 0.255,
+  "successful_keys": 304,
+  "cold_dropped_keys": 176,
+  "failed_keys": 0,
+  "full_alive_groups": 76,
+  "full_pruned_groups": 44,
+  "orphan_partial_groups": 0,
+  "tp_colocated_pct": 100.0,
+  "soft_pinned_keys_total": 40,
+  "soft_pinned_keys_preserved": 40,
+  "soft_pin_bit_exact": "16/16"
+}

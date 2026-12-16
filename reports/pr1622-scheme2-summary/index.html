@@ -493,6 +493,97 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
   .mirror-grid, .bonus-grid, .pr-grid, .kpi-strip, .layer-ribbon, .hub-grid { grid-template-columns: 1fr; }
   .m-col.is-old { border-right: none; border-bottom: 1px solid var(--line); }
 }
+
+.tb-nav a.is-docx {
+  background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.55); color: #A7F3D0;
+}
+.tb-nav a.is-docx:hover { background: rgba(16, 185, 129, 0.36); color: #fff; }
+.kpi code { background: rgba(56, 189, 248, 0.16); color: #7DD3FC; }
+
+/* Zero-clipping responsive tables for dense rationale/benchmark matrices */
+.tbl-box.tbl-fit table.atlas-tbl,
+.tbl-box.tbl-long table.atlas-tbl { table-layout: fixed; width: 100%; font-size: 12px; }
+.tbl-box.tbl-fit table.atlas-tbl th,
+.tbl-box.tbl-fit table.atlas-tbl td,
+.tbl-box.tbl-long table.atlas-tbl th,
+.tbl-box.tbl-long table.atlas-tbl td { white-space: normal; word-break: break-word; overflow-wrap: anywhere; padding: 7px 8px; }
+.tbl-box.tbl-fit table.atlas-tbl code,
+.tbl-box.tbl-long table.atlas-tbl code { word-break: break-all; overflow-wrap: anywhere; }
+
+/* Audit 2-column findings cards */
+.audit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0 6px; }
+.audit-card {
+  border: 1.3px solid var(--line-strong); border-radius: 12px; padding: 14px 16px;
+  background: var(--surface); break-inside: avoid;
+}
+.audit-card.is-cpp { border-top: 3.5px solid var(--l3); background: #FBFFFD; }
+.audit-card.is-py { border-top: 3.5px solid var(--l1); background: #FBFDFF; }
+.ac-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-bottom: 8px; margin-bottom: 9px; border-bottom: 1px solid var(--line);
+}
+.ac-title { font-size: 13.4px; font-weight: 900; color: var(--ink); }
+.ac-badge {
+  font-family: var(--mono); font-size: 10.4px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-bd);
+}
+.ac-list { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 6px; font-size: 12.3px; line-height: 1.62; color: var(--ink-2); }
+.ac-list li strong { color: var(--ink); }
+
+/* PR File Rationale Badges */
+.pr-tag {
+  display: inline-block; font-family: var(--mono); font-size: 10.3px; font-weight: 900;
+  padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+}
+.pr-tag.t-l1 { background: var(--l1-bg); color: var(--l1); border: 1px solid var(--l1-bd); }
+.pr-tag.t-l2 { background: var(--l2-bg); color: var(--l2); border: 1px solid var(--l2-bd); }
+.pr-tag.t-l3 { background: var(--l3-bg); color: var(--l3); border: 1px solid var(--l3-bd); }
+.pr-tag.t-l4 { background: var(--l4-bg); color: var(--l4); border: 1px solid var(--l4-bd); }
+.pr-tag.t-ut { background: #047857; color: #FFFFFF; }
+.pr-tag.t-repro { background: #334155; color: #F8FAFC; }
+.diff-stat { font-family: var(--mono); font-size: 10.8px; font-weight: 800; color: var(--emerald); }
+.tbl-box.tbl-long { break-inside: auto; }
+.tbl-box.tbl-long tr { break-inside: avoid; }
+
+/* Deliverable One-Click Download Hero Cards */
+.dl-hero-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 12px 0 20px; }
+.dl-hero-card {
+  text-decoration: none; display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  border-radius: 13px; padding: 15px 18px; border: 1.5px solid var(--line-strong);
+  transition: all 0.16s ease; break-inside: avoid;
+}
+.dl-hero-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.10); }
+.dl-hero-card.is-word {
+  background: linear-gradient(135deg, #ECFDF5 0%, #F0FDF4 65%, #FFFFFF 100%);
+  border-color: #10B981;
+}
+.dl-hero-card.is-pdf {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 35%, #FFFFFF 100%);
+  border-color: #F59E0B;
+}
+.dl-k { font-family: var(--mono); font-size: 10.6px; font-weight: 900; letter-spacing: 0.04em; }
+.dl-hero-card.is-word .dl-k { color: #047857; }
+.dl-hero-card.is-pdf .dl-k { color: #B45309; }
+.dl-t { font-size: 15px; font-weight: 900; color: var(--ink); margin: 3px 0 4px; }
+.dl-d { font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+.dl-cta {
+  flex-shrink: 0; font-family: var(--sans); font-size: 12px; font-weight: 900;
+  padding: 8px 14px; border-radius: 9px; color: #FFFFFF; white-space: nowrap;
+}
+.dl-hero-card.is-word .dl-cta { background: #047857; }
+.dl-hero-card.is-pdf .dl-cta { background: #D97706; }
+
+@media print {
+  body { font-family: "PingFang SC", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif !important; }
+  .audit-grid, .dl-hero-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .tbl-box.tbl-long { break-inside: auto !important; }
+  .tbl-box.tbl-long thead { display: table-header-group; }
+  .tbl-box.tbl-long tr { break-inside: avoid !important; }
+}
+@media screen and (max-width: 760px) {
+  .audit-grid, .dl-hero-grid { grid-template-columns: 1fr; }
+}
+
 </style>
 </head>
 <body>
@@ -507,12 +598,12 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
     <nav class="tb-nav">
       <a href="#sec-narrative">3000字导读</a>
       <a href="#sec-panorama">全景图</a>
-      <a href="#layer-l1">L1 控制面</a>
-      <a href="#layer-l2">L2 路由同步</a>
-      <a href="#layer-l3">L3 存储排空</a>
-      <a href="#layer-l4">L4 硬件插件</a>
-      <a href="#sec-bench">全量实测</a>
-      <a href="#sec-patches">4-PR 清单</a>
+      <a href="#sec-layers">L1~L4 镜像</a>
+      <a href="#bench-dsv41">DS-V4.1 实测</a>
+      <a href="#sec-prod-why">生产代码多了什么</a>
+      <a href="#sec-code-ut">逐文件 &amp; UT 详解</a>
+      <a href="#sec-patches">配置与交付</a>
+      <a class="is-docx" href="./MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download>📄 Word 测试报告 (.docx) ↓</a>
       <a class="is-pdf" href="./pr1622_scheme2_executive_summary.pdf" target="_blank">⬇ A4 总结 PDF</a>
     </nav>
   </div>
@@ -524,11 +615,11 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
     <div class="hero-eyebrow">
       <span>TOPIC-02 · EXECUTIVE ARCHITECTURE SUMMARY</span>
       <span>•</span>
-      <span>MINDIE-MOTOR PR #1622 + #1847 vs SCHEME 2 (4 PRS · 40 FILES · +4217 / -527)</span>
+      <span>MINDIE-MOTOR PR #1622 + #1847 vs SCHEME 2++ (4 MERGE PRS · 42 FILES · +3,854 / -585 · 6 MODELS INCL. DEEPSEEK-V4.1-FLASH · CODE-VERIFIED)</span>
     </div>
     <h1>PR #1622 方案二全栈分层总结：<br>L1 → L4 原方案 Bug 拆解、双仓自治改造与全量真机实测</h1>
     <div class="hero-thesis">
-      <strong>【总 · 核心一句话】</strong>大模型在线缩容时，原 PR（<code>#1622 + #1847</code>）把“选谁接盘”交给了<strong>手里没有内存账本</strong>的上层 <code>Motor Controller</code>，强行绕出 <strong>6 跳</strong>、再让底层冷热不分地随机硬搬；<strong>方案二（双仓 4 PR · 40 文件 · <code>+4217/-527</code> 行）</strong>把决策权彻底还给全集群唯一掌握实时账本的 C++ <code>MetaService</code>，上层缩容故意省略静态目标名单，把 6 跳砍成 <strong>2 跳</strong> 并实现存储层自治闭环与双仓硬件插件化。
+      <strong>【总 · 核心一句话】</strong>大模型在线缩容时，原 PR（<code>#1622 + #1847</code>）把“选谁接盘”交给了<strong>手里没有内存账本</strong>的上层 <code>Motor Controller</code>，强行绕出 <strong>6 跳</strong>、再让底层冷热不分地随机硬搬；<strong>方案二++（双仓 4 合入 PR · 42 文件 · <code>+3,854 / -585</code> 行，经合入前零缺陷审计净压减 -830 插入行、6 份新增 UT 精简 -37.0% 并清零 24 项缺陷）</strong>把决策权彻底还给全集群唯一掌握实时账本的 C++ <code>MetaService</code>，上层缩容故意省略静态目标名单，把 6 跳砍成 <strong>2 跳</strong>，已在含最新 <strong>552B DeepSeek-V4.1-Flash MoE</strong> 在内的 <strong>6 大跨架构模型</strong>上完成全栈实机闭环。
     </div>
 
     <div class="kpi-strip">
@@ -543,9 +634,9 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
         <div class="kpi-s">原 PR 8/14 撞 -3106 挂死 → 方案二 <strong>14/14 零断流</strong> · 排空快 2.09×</div>
       </div>
       <div class="kpi is-emerald">
-        <div class="kpi-l">5 大模型跨超节点溢出</div>
+        <div class="kpi-l">6 大模型（含 DS-V4.1）溢出</div>
         <div class="kpi-v">~8~12G → 0G</div>
-        <div class="kpi-s">5 架构全系 <strong>0.00 GiB</strong> 溢出 · TP0~TP7 共址 0% → <strong>100%</strong></div>
+        <div class="kpi-s">含 <strong>DeepSeek-V4.1-Flash</strong> (65K 键 <strong>2.14×</strong>) 全系 <strong>0.00 GiB</strong> · TP <strong>100%</strong></div>
       </div>
       <div class="kpi is-rose">
         <div class="kpi-l">64-Pod 32 机并发事故率</div>
@@ -558,9 +649,9 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
         <div class="kpi-s">双层全环探测彻底消除 37% 假 OOM · 同域率 16.6% → <strong>100%</strong></div>
       </div>
       <div class="kpi is-amber">
-        <div class="kpi-l">双仓 4 PR &amp; 13 缺陷复现门禁</div>
-        <div class="kpi-v">13/13 → 全绿</div>
-        <div class="kpi-s">Python 103/103 + C++ 8/8 PASS · A2/A3/A5 硬件插件零核心改动</div>
+        <div class="kpi-l">合入前零缺陷审计 &amp; UT 精简</div>
+        <div class="kpi-v">24 缺陷清零 · UT -37%</div>
+        <div class="kpi-s">MemCache Lizard 0 回归 + g++ <code>-Werror</code> · Motor 洁净 <strong>878/878</strong> + <code>!7/!8</code> 14/14</div>
       </div>
     </div>
 
@@ -607,8 +698,12 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
       <li><a href="#bench-dn03" style="padding-left:20px;font-weight:600;">3.3 D-N03 三水位自适应</a></li>
       <li><a href="#bench-scale" style="padding-left:20px;font-weight:600;">3.4 64/128-Pod &amp; 100K 压测</a></li>
       <li><a href="#bench-bonus" style="padding-left:20px;font-weight:600;">3.5 最新 Exp-M1~M6 延伸</a></li>
+      <li><a href="#bench-dsv41" style="padding-left:20px;font-weight:800;color:var(--emerald);">★ 3.6 DeepSeek-V4.1-Flash 实测</a></li>
       <li class="rail-sep"></li>
-      <li><a href="#sec-patches"><span class="r-dot" style="background:var(--emerald)"></span>四、配置、4-PR 与专题导航</a></li>
+      <li><a href="#sec-prod-why"><span class="r-dot" style="background:var(--rose)"></span>★ 四、生产代码多了什么·为什么多</a></li>
+      <li><a href="#sec-code-ut"><span class="r-dot" style="background:var(--l4)"></span>★ 五、新增代码与 UT 逐文件详解</a></li>
+      <li class="rail-sep"></li>
+      <li><a href="#sec-patches"><span class="r-dot" style="background:var(--emerald)"></span>六、配置、Word/PDF 与导航</a></li>
     </ul>
     <div class="rail-sep"></div>
     <div class="rail-mini">
@@ -641,7 +736,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
             然而原方案（上游 <code>PR #1622</code> 及后续 A5 适配补丁 <code>PR #1847</code>）存在根本性的架构职责错配：它将“缓存应迁往哪些目标节点”的选宿决策权交给了上层控制面 <code>Motor Controller</code>。由于 <code>Motor Controller</code> 并不维护 <code>MemCache</code> 各节点的实时剩余 DRAM 容量、Key 访问热度及并发退服状态，只能依赖跨网络串行盘点拼凑出的过期静态名单进行编排，致使控制面被迫绕行 <strong>6 跳</strong>，底层数据面则按静态名单执行冷热不分的随机搬运，最终在 <strong>L1 至 L4 四个架构层级</strong>集中暴露了 <strong>13 项确定性代码 Bug</strong> 与 <strong>4 项底层架构硬伤</strong>。
           </p>
           <p class="narr-p">
-            我们的<strong>方案二（覆盖 <code>Ascend/memcache</code> 与 <code>MindIE-Motor</code> 双仓、共 4 份 PR、40 个文件、<code>+4,217 / -527</code> 行）</strong>的核心重构原则只有一条：<strong>把“选目标节点、裁冷比例、分片落盘与索引切换”的决策权，彻底归还给全集群唯一掌握实时全局内存账本的 C++ 存储控制大脑 <code>MetaService</code></strong>。上层节点退服时仅向本机提交无目标名单的退服声明（<code>POST /migration/decommission</code>），故意省略 <code>target_node_labels</code>，将 6 跳链路压为 <strong>2 跳</strong>，实现存储层自治闭环与双仓硬件插件化。
+            我们的<strong>方案二++（覆盖 <code>Ascend/memcache</code> 与 <code>MindIE-Motor</code> 双仓、4 份合入 PR、42 个文件、<code>+3,854 / -585</code> 行，经合入前零缺陷审计净压减 -830 插入行、6 份新增 UT 精简 -37.0% 并清零 24 项缺陷）</strong>的核心重构原则只有一条：<strong>把“选目标节点、裁冷比例、分片落盘与索引切换”的决策权，彻底归还给全集群唯一掌握实时全局内存账本的 C++ 存储控制大脑 <code>MetaService</code></strong>。上层节点退服时仅向本机提交无目标名单的退服声明（<code>POST /migration/decommission</code>），故意省略 <code>target_node_labels</code>，将 6 跳链路压为 <strong>2 跳</strong>，实现存储层自治闭环与双仓硬件插件化。
           </p>
         </div>
 
@@ -671,10 +766,10 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
             方案二将全部改动解耦为 <strong>2 份基础自治 PR（<code>memcache !1</code> + <code>Motor !3</code>）</strong> 与 <strong>2 份零侵入 A5 插件增量 PR（<code>memcache !2</code> + <code>Motor !4</code>）</strong>，与 L1 → L4 逐层一一对应：
           </p>
           <ul class="narr-ul">
-            <li><strong>L1 控制面瘦身（<code>MindIE-Motor PR !3</code> · 20 文件 <code>+2,879/-409</code>）</strong>：缩容与恢复统一走本机 <code>POST /migration/decommission → StorageDecommissionClient</code> 直达 <code>MetaService</code>，提交 <code>POST /api/v1/drain_jobs</code> 时故意省略 <code>target_node_labels</code>，整条移除 K8s API 查询与全集群串行 <code>GET /inventory</code>（128-Pod 选宿由 129 RPC / 655ms 压至 <strong>1 RPC / 6.5ms，提速 100×</strong>）；排空前先查 <code>/capacity/segment_remaining</code>，0 字节空池 <strong>5.98 ms 短路返回</strong>；全部 4 处 30 秒死锁压至 <strong>0.6~2.1 ms</strong>，良性 <code>skipped_keys</code> 与恶性失败彻底解耦。</li>
+            <li><strong>L1 控制面瘦身（<code>MindIE-Motor PR !3 @ 1ba7ff05</code> · 20 文件 <code>+2,405/-384</code>，瘦身 -702 插入行）</strong>：缩容与恢复统一走本机 <code>POST /migration/decommission → StorageDecommissionClient</code> 直达 <code>MetaService</code>，提交 <code>POST /api/v1/drain_jobs</code> 时故意省略 <code>target_node_labels</code>，整条移除 K8s API 查询与全集群串行 <code>GET /inventory</code>（128-Pod 选宿由 129 RPC / 655ms 压至 <strong>1 RPC / 6.5ms，提速 100×</strong>）；排空前先查 <code>/capacity/segment_remaining</code>，0 字节空池 <strong>5.98 ms 短路返回</strong>；全部 4 处 30 秒死锁压至 <strong>0.6~2.1 ms</strong>，良性 <code>skipped_keys</code> 与恶性失败彻底解耦。</li>
             <li><strong>L2 存算解耦、有序同步与逐层流水</strong>：采用宿主机常驻 <code>DaemonSet</code>（或 <code>standalone</code>）独立存储池，计算 Pod 缩容不再撤毁在途读取的 DRAM 存储段，保住业务零断流；ZMQ 路由广播严格执行 <strong><code>Make-Before-Break</code></strong>（目标落盘 ACK 后先发新址 <code>STORED</code>、再发旧址 <code>REMOVED</code>），并通过 <code>ResolveDynamicEventModelName()</code> 从 Key 自动解析模型名补齐主题、由部署器注入 <code>MMC_KV_EVENTS_ENABLE</code>，彻底消灭空窗与暗缓存；面向 32~40 MiB 大块模型叠加 <strong><code>Layerwise</code></strong> 逐层异步恢复，将网络传输与 Transformer 逐层计算流水重叠。</li>
-            <li><strong>L3 C++17 存储自治引擎（<code>Ascend/memcache PR !1 @ a37553e7</code>）</strong>：源节点进入排空即在中心互斥锁写入全局黑名单 <code>drainingRanks_</code> 并剔除故障 Rank，并发缩容节点互不可见，彻底根除 A↔B 互搬与坏卡接盘；裁冷前经 <code>HasLiveDestinationForAllMedia()</code> 校验存在健康目标防孤岛误删，通过 <code>evictCheck_</code> 有界单飞 CAS 锁执行 <code>PruneColdSourceKeysBeforeDrain()</code> 以 <strong>0 字节跨网流量</strong>原地释放 LRU 冷尾，进阶 <strong><code>D-N03 cold="auto"</code></strong> 按实时同域剩余容量动态反算比例（轻载全保、重压零溢出）；新增 354 行 <code>mmc_drain_affinity.h</code>，经 <code>ExtractDrainAffinityGroup()</code> 剥离末尾 <code>@&lt;tp_rank&gt;</code> 做 FNV-1a 哈希保 TP0~TP7 <strong>100% 原子共址</strong>，以 <code>[同超节点高速区 | 跨域兜底区]</code> 双层候选数组 + <code>RemoveDrainingCandidatePreservingLocality()</code> O(1) 保序摘除 + <code>max(10, N)</code> 全环探测彻底消除假 OOM。</li>
-            <li><strong>L4 双仓 OCP 硬件插件化（<code>memcache PR !2 @ 3d23082a</code> + <code>Motor PR !4</code>）</strong>：C++ 侧新增 51 行自注册优先级插件 <code>mmc_ub_topology_plugins.h</code>（<code>a5_ub[100] → a3_hccs[50] → a2_ipv4[10]</code>，严格拒识 <code>ubuntu/uboe/spot</code> 假阳性）并以协议位掩码判定 1GB 大页对齐，<strong>核心调度文件 <code>mmc_meta_manager.cpp</code> 0 行修改</strong>；Python 侧构建 <code>HardwareProfileRegistry</code> 与 64 行声明式 <code>a5_ub_profile.py</code>，清零 PR #1847 全部 6 项缺陷，实现 A2/A3/A5 无缝共存与未来 A6/A7/A8 核心代码零改动扩展。</li>
+            <li><strong>L3 C++17 存储自治引擎（<code>Ascend/memcache PR !1 @ 99d326d3</code> · 12 文件 <code>+987/-120</code>）</strong>：源节点进入排空即在中心互斥锁写入全局黑名单 <code>drainingRanks_</code> 并剔除故障 Rank，并发缩容节点互不可见，彻底根除 A↔B 互搬与坏卡接盘；裁冷前经 <code>HasLiveDestinationForAllMedia()</code> 校验存在健康目标防孤岛误删，通过 <code>evictCheck_</code> 有界单飞 CAS 锁执行 <code>PruneColdSourceKeysBeforeDrain()</code> 以 <strong>0 字节跨网流量</strong>原地释放 LRU 冷尾，进阶 <strong><code>D-N03 cold="auto"</code></strong> 按实时同域剩余容量动态反算比例（轻载全保、重压零溢出）；新增 401 行 <code>mmc_drain_affinity.h</code>（含 D-N02 4 类 TP 键归一化与 <code>CanReleaseKeyForDrain</code> <code>soft_pin</code> 零孤片预检），经 <code>ExtractDrainAffinityGroup()</code> 剥离末尾 <code>@&lt;tp_rank&gt;</code> 做 FNV-1a 哈希保 TP0~TP7 <strong>100% 原子共址</strong>，以 <code>[同超节点高速区 | 跨域兜底区]</code> 双层候选数组 + <code>RemoveDrainingCandidatePreservingLocality()</code> O(1) 保序摘除 + <code>max(10, N)</code> 全环探测彻底消除假 OOM。</li>
+            <li><strong>L4 双仓 OCP 硬件插件化（<code>memcache PR !2 @ c602c110</code> + <code>Motor PR !4 @ 496ad41d</code>）</strong>：C++ 侧新增 51 行自注册优先级插件 <code>mmc_ub_topology_plugins.h</code>（<code>a5_ub[100] → a3_hccs[50] → a2_ipv4[10]</code>，严格拒识 <code>ubuntu/uboe/spot</code> 假阳性）并以协议位掩码判定 1GB 大页对齐，<strong>核心调度文件 <code>mmc_meta_manager.cpp</code> 0 行修改</strong>；Python 侧构建 <code>HardwareProfileRegistry</code> 与 68 行声明式 <code>a5_ub_profile.py</code>（PR !4 对 <code>lifecycle.py</code>/<code>kv_cache_store.py</code>/<code>hardware_profile.py</code> 全 0 行修改），清零上游 <code>163d57c5</code> 残留的全部 4 项 <code>!1847</code> 缺陷并守护 2 项历史修复，实现 A2/A3/A5 无缝共存与未来 A6/A7/A8 核心代码零改动扩展。</li>
           </ul>
         </div>
 
@@ -686,14 +781,14 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
           <ul class="narr-ul">
             <li><strong>Stage 2（16 卡在线缩容业务连续性）</strong>：<code>Qwen3-32B BF16</code> 由原 PR 仅 6/14 成功（57.1% 撞 <code>-3106</code> 断流、溢出 +12.08 GiB）跃升为 <strong>14/14 零中断、0.00 GiB 溢出</strong>，排空由 57.14s 压缩至 <strong>27.36s（快 2.09×）</strong>；叠加 <code>Layerwise</code> 后 <code>Qwen3-32B</code> 与 <code>Qwen3-30B-A3B</code> Wave 1 均值再降 <strong>10.5% 与 29.0%</strong>；<code>DeepSeek-V2-Lite</code> 排空提速 <strong>3.1×（14.12s → 4.60s）</strong> 并避免 No-Drain 引发的 +152% 冷重算尖刺。</li>
             <li><strong>Stage 1（5 大模型 192 GiB 全谱系 + D-N03 三水位）</strong>：覆盖 3.8 MiB ~ 40.0 MiB（MLA / MoE / Dense）五种模型，原 PR 每次均因容量硬约束向跨超节点慢网挤出 7.94~8.00 GiB，方案二五模型全系实现 <strong>0.00 GiB 跨域溢出</strong>、最高提速 <strong>2.09×</strong>、TP=2/TP=4 <strong>100% 原子共址</strong>且 SHA-256 比特校验全通过；在 r0=54G 仅余 10G 的重压水位下，固定 40% 仍溢流 +6.80 GiB（12.62s），<code>D-N03 cold="auto"</code> 自动抬升至 <code>r=0.6782</code> 实现 <strong>0.00 GiB 溢出且排空压至 8.76s（再快 30.6%）</strong>。</li>
-            <li><strong>大集群扩展性与回归门禁</strong>：64-Pod 32 机并发缩容事故率由 <strong>58.69%（互搬 48.62% + 坏卡 10.06%）降至 0.00%</strong>；128-Pod 控制面选宿由 655.0 ms 降至 <strong>6.5 ms（快 100×）</strong>；100,000 Key / 128 Rank 85% 满载下 <strong>37,020 块假 OOM 归零</strong>、同域与 TP 共址率双 <strong>100.0%</strong>、排空最高快 <strong>4.04×</strong>；ZMQ 广播 <strong>64/64（100%）</strong>严格先 <code>STORED</code> 后 <code>REMOVED</code>；原 PR 13/13 缺陷确定性复现后，方案二 <strong>Python 103/103 + C++ 8/8 自动化单测全绿</strong>。</li>
+            <li><strong>大集群扩展性与回归门禁</strong>：64-Pod 32 机并发缩容事故率由 <strong>58.69%（互搬 48.62% + 坏卡 10.06%）降至 0.00%</strong>；128-Pod 控制面选宿由 655.0 ms 降至 <strong>6.5 ms（快 100×）</strong>；100,000 Key / 128 Rank 85% 满载下 <strong>37,020 块假 OOM 归零</strong>、同域与 TP 共址率双 <strong>100.0%</strong>、排空最高快 <strong>4.04×</strong>；ZMQ 广播 <strong>64/64（100%）</strong>严格先 <code>STORED</code> 后 <code>REMOVED</code>；最新补齐第 6 大前沿模型 <strong><code>DeepSeek-V4.1-Flash</code>（552B MoE/MLA，8×910B3 在线缩容）</strong>与编译态 <code>c602c110</code> 二进制实测：65,536 键超密负载排空由 <code>34.98s</code> 压至 <strong><code>16.32s</code>（快 2.14× 新峰值）</strong>、0 溢流；在线缩容排空快 <code>1.92×</code>（<code>1.038s</code>）、外置 KV 命中 <strong>99.58% 零损</strong>、P95 TTFT 降 <strong>-62.6%</strong>；4 线程压读+真 <code>SIGKILL</code> 下 <strong>123,568/123,568 零错</strong>（无排空暴跌至 1.765%）。双仓通过独立对抗门禁：MemCache Lizard 0 回归 + ARM64 <code>g++ 11.4.0 -Werror</code> 全绿，MindIE-Motor 洁净 pytest <strong>878/878（全套 1,023/1,023）</strong> + 独立复现 <code>!7/!8</code> <strong>14/14 PASS</strong>，6 份新增 UT 精简 <strong>-37.0%</strong>。</li>
           </ul>
         </div>
 
         <div class="narr-part p-end">
           <h3 class="narr-h3">5. 最终合入结论与演进路线</h3>
           <p class="narr-p">
-            方案二以双仓 40 个文件的聚焦改造，在不破坏存算合设兼容性的前提下，系统性解决了弹性缩容的<strong>在线连续性（0 断流、0 并发碰撞）、排空效率（快 2~4×、0 跨超节点溢出、控面快 100×）与硬件演进（A2/A3/A5 插件化共存）</strong>三大工程难题。结合最新 52 GiB 极压与 <code>Qwen3-32B-W8A8</code> 追测验证的<strong>「方案二++」（<code>D-N03 auto + kv_load_failure_policy="recompute" + use_layerwise=true</code>）</strong>可进一步免疫跨栈 <code>-3106</code> 级联雪崩，同时与中长期<strong>方案三（纯存算分离 DaemonSet）</strong>平滑互补（常规计算 Pod 缩容 0s 免搬迁，宿主机物理维护无缝复用本自治排空引擎），已完全具备合入主干的条件。
+            方案二++ 以双仓 42 个文件（主动瘦身 -830 插入行、清零 24 项审计缺陷）的聚焦改造，在不破坏存算合设兼容性的前提下，系统性解决了弹性缩容的<strong>在线连续性（0 断流、0 并发碰撞）、排空效率（快 2~4×、0 跨超节点溢出、控面快 100×）与硬件演进（A2/A3/A5 插件化共存）</strong>三大工程难题。结合最新 52 GiB 极压与 <code>Qwen3-32B-W8A8</code> 追测验证的<strong>「方案二++」（<code>D-N03 auto + kv_load_failure_policy="recompute" + use_layerwise=true</code>）</strong>可进一步免疫跨栈 <code>-3106</code> 级联雪崩，同时与中长期<strong>方案三（纯存算分离 DaemonSet）</strong>平滑互补（常规计算 Pod 缩容 0s 免搬迁，宿主机物理维护无缝复用本自治排空引擎），已完全具备合入主干的条件。
           </p>
         </div>
       </div>
@@ -709,9 +804,9 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
       <div class="fig-box">
         <div class="fig-hdr">
           <span class="fig-title">图 1 · PR #1622+#1847 原方案（左） vs 方案二双仓 4 PR（右）L1 → L4 全栈分层架构图</span>
-          <span class="fig-sub">双仓 4 PR · 40 文件 · +4,217 / -527 行 · 职责彻底解耦</span>
+          <span class="fig-sub">双仓 4 合入 PR · 42 文件 · +3,854 / -585 行 · 24 缺陷审计清零 · 职责彻底解耦</span>
         </div>
-        <svg viewBox="0 0 1000 398" xmlns="http://www.w3.org/2000/svg"><rect width="1000" height="398" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/><text x="20" y="27" font-size="13" font-weight="900" fill="#0F172A">L1 → L4 全栈架构全景对照：原方案控制面 6 跳失控（左） vs 方案二双仓 4 PR 自治闭环（右）</text><rect x="20" y="42" width="465" height="28" rx="6" fill="#FFE4E6" stroke="#FDA4AF"/><text x="252" y="60" text-anchor="middle" font-size="11.5" font-weight="900" fill="#BE123C">✗ 原方案（PR #1622 + PR #1847）· 13 代码 Bug + 4 架构硬伤</text><rect x="515" y="42" width="465" height="28" rx="6" fill="#D1FAE5" stroke="#6EE7B7"/><text x="747" y="60" text-anchor="middle" font-size="11.5" font-weight="900" fill="#047857">✓ 方案二（双仓 4 PR · 40 文件 +4217/-527）· 存储层自治闭环</text><rect x="20" y="80" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/><rect x="20" y="80" width="54" height="68" rx="8" fill="#2563EB"/><text x="47" y="110" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L1</text><text x="47" y="127" text-anchor="middle" font-size="9" font-weight="700" fill="#DBEAFE">控制面</text><text x="86" y="100" font-size="11" font-weight="800" fill="#0F172A">Controller 6 跳静态选宿（128-Pod 129 RPC / 655ms）</text><text x="86" y="118" font-size="9.8" fill="#BE123C">• 选宿三连：漏查 L3 坏卡(#1) + A↔B 互搬(#2) + 跨角色截胡(#4)</text><text x="86" y="135" font-size="9.8" fill="#BE123C">• 四项 30s 死锁误判：Headless(#3) / 吞协议错(#5) / skipped(#6) / 503(#7)</text><line x1="485" y1="114" x2="508" y2="114" stroke="#2563EB" stroke-width="2.2"/><polygon points="507,109 515,114 507,119" fill="#2563EB"/><rect x="515" y="80" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/><text x="530" y="100" font-size="11" font-weight="800" fill="#1D4ED8">Motor PR !3 · 6 跳砍 2 跳（1 RPC / 6.5ms · 快 100×）</text><text x="530" y="118" font-size="9.8" fill="#047857">• 统一 POST /migration/decommission，故意省略 target_node_labels</text><text x="530" y="135" font-size="9.8" fill="#047857">• 空池 5.98ms 秒退；4 项 30s 死锁全压至 0.6~2.1ms，skipped 判成功</text><rect x="20" y="158" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.3"/><rect x="20" y="158" width="54" height="68" rx="8" fill="#7C3AED"/><text x="47" y="188" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L2</text><text x="47" y="205" text-anchor="middle" font-size="9" font-weight="700" fill="#EDE9FE">路由同步</text><text x="86" y="178" font-size="11" font-weight="800" fill="#0F172A">Pod 与存储段强绑 + ZMQ 无序/多模型丢名</text><text x="86" y="196" font-size="9.8" fill="#BE123C">• 缩容撤段导致在途请求 57.1% (8/14) 撞 -3106 挂死 13~16s</text><text x="86" y="213" font-size="9.8" fill="#BE123C">• 先删后存形成路由空窗；modelName 为空沦为不可查“暗缓存”</text><line x1="485" y1="192" x2="508" y2="192" stroke="#7C3AED" stroke-width="2.2"/><polygon points="507,187 515,192 507,197" fill="#7C3AED"/><rect x="515" y="158" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.4"/><text x="530" y="178" font-size="11" font-weight="800" fill="#6D28D9">DaemonSet 解耦 + Make-Before-Break + Layerwise</text><text x="530" y="196" font-size="9.8" fill="#047857">• 宿主机独立池保住 14/14 零断流；Layerwise 恢复延迟再降 10.5%~29.0%</text><text x="530" y="213" font-size="9.8" fill="#047857">• 64/64 严格先 STORED 后 REMOVED + ResolveDynamicEventModelName</text><rect x="20" y="236" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.3"/><rect x="20" y="236" width="54" height="68" rx="8" fill="#059669"/><text x="47" y="266" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L3</text><text x="47" y="283" text-anchor="middle" font-size="9" font-weight="700" fill="#D1FAE5">数据排空</text><text x="86" y="256" font-size="11" font-weight="800" fill="#0F172A">100% 冷热硬搬 + 随机打碎 TP + 试 10 次假 OOM</text><text x="86" y="274" font-size="9.8" fill="#BE123C">• 搬运 35%~60% 冷尾撑爆 64G 溢流 +8~12G；TP 成团率 0%</text><text x="86" y="291" font-size="9.8" fill="#BE123C">• 85% 水位 kDrainDstMaxAttempts=10 造成 37,020 块假 OOM (37%)</text><line x1="485" y1="270" x2="508" y2="270" stroke="#059669" stroke-width="2.2"/><polygon points="507,265 515,270 507,275" fill="#059669"/><rect x="515" y="236" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/><text x="530" y="256" font-size="11" font-weight="800" fill="#047857">memcache PR !1 · MetaService C++17 自治引擎</text><text x="530" y="274" font-size="9.8" fill="#047857">• drainingRanks_ 原子锁(0%碰撞) + 原地裁冷 &amp; D-N03 cold=auto(0溢出)</text><text x="530" y="291" font-size="9.8" fill="#047857">• 剥尾 FNV-1a TP100%共址 + 双层拓扑 O(1)保序 + 全环探测 0 假 OOM</text><rect x="20" y="314" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.3"/><rect x="20" y="314" width="54" height="68" rx="8" fill="#D97706"/><text x="47" y="344" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L4</text><text x="47" y="361" text-anchor="middle" font-size="9" font-weight="700" fill="#FEF3C7">硬件适配</text><text x="86" y="334" font-size="11" font-weight="800" fill="#0F172A">PR #1847 六文件散落 if is_a5 硬编码 · 6/6 全炸</text><text x="86" y="352" font-size="9.8" fill="#BE123C">• 封杀自家 UBG AGRC(#1) / 复活开关滞后(#2) / 删超时保护(#3)</text><text x="86" y="369" font-size="9.8" fill="#BE123C">• 原地 pop 改配置(#4) / False==0 与 True==1 写坏 rank(#5,#6)</text><line x1="485" y1="348" x2="508" y2="348" stroke="#D97706" stroke-width="2.2"/><polygon points="507,343 515,348 507,353" fill="#D97706"/><rect x="515" y="314" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/><text x="530" y="334" font-size="11" font-weight="800" fill="#B45309">memcache PR !2 + Motor PR !4 · 双仓 OCP 硬件插件</text><text x="530" y="352" font-size="9.8" fill="#047857">• 51 行自注册插件链 (a5_ub→a3_hccs→a2_ipv4) + 协议位掩码 1GB 对齐</text><text x="530" y="369" font-size="9.8" fill="#047857">• HardwareProfileRegistry + 64 行 a5_ub_profile · 扩 A6/A7 核心 0 改动</text></svg>
+        <svg viewBox="0 0 1000 398" xmlns="http://www.w3.org/2000/svg"><rect width="1000" height="398" rx="12" fill="#F8FAFC" stroke="#CBD5E1"/><text x="20" y="27" font-size="13" font-weight="900" fill="#0F172A">L1 → L4 全栈架构全景对照：原方案控制面 6 跳失控（左） vs 方案二双仓 4 PR 自治闭环（右）</text><rect x="20" y="42" width="465" height="28" rx="6" fill="#FFE4E6" stroke="#FDA4AF"/><text x="252" y="60" text-anchor="middle" font-size="11.5" font-weight="900" fill="#BE123C">✗ 原方案（PR #1622 + PR #1847）· 13 代码 Bug + 4 架构硬伤</text><rect x="515" y="42" width="465" height="28" rx="6" fill="#D1FAE5" stroke="#6EE7B7"/><text x="747" y="60" text-anchor="middle" font-size="11.5" font-weight="900" fill="#047857">✓ 方案二++（双仓 4 PR · 42 文件 +3,854/-585）· 存储层自治闭环</text><rect x="20" y="80" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.3"/><rect x="20" y="80" width="54" height="68" rx="8" fill="#2563EB"/><text x="47" y="110" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L1</text><text x="47" y="127" text-anchor="middle" font-size="9" font-weight="700" fill="#DBEAFE">控制面</text><text x="86" y="100" font-size="11" font-weight="800" fill="#0F172A">Controller 6 跳静态选宿（128-Pod 129 RPC / 655ms）</text><text x="86" y="118" font-size="9.8" fill="#BE123C">• 选宿三连：漏查 L3 坏卡(#1) + A↔B 互搬(#2) + 跨角色截胡(#4)</text><text x="86" y="135" font-size="9.8" fill="#BE123C">• 四项 30s 死锁误判：Headless(#3) / 吞协议错(#5) / skipped(#6) / 503(#7)</text><line x1="485" y1="114" x2="508" y2="114" stroke="#2563EB" stroke-width="2.2"/><polygon points="507,109 515,114 507,119" fill="#2563EB"/><rect x="515" y="80" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.4"/><text x="530" y="100" font-size="11" font-weight="800" fill="#1D4ED8">Motor PR !3 · 6 跳砍 2 跳（1 RPC / 6.5ms · 快 100×）</text><text x="530" y="118" font-size="9.8" fill="#047857">• 统一 POST /migration/decommission，故意省略 target_node_labels</text><text x="530" y="135" font-size="9.8" fill="#047857">• 空池 5.98ms 秒退；4 项 30s 死锁全压至 0.6~2.1ms，skipped 判成功</text><rect x="20" y="158" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.3"/><rect x="20" y="158" width="54" height="68" rx="8" fill="#7C3AED"/><text x="47" y="188" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L2</text><text x="47" y="205" text-anchor="middle" font-size="9" font-weight="700" fill="#EDE9FE">路由同步</text><text x="86" y="178" font-size="11" font-weight="800" fill="#0F172A">Pod 与存储段强绑 + ZMQ 无序/多模型丢名</text><text x="86" y="196" font-size="9.8" fill="#BE123C">• 缩容撤段导致在途请求 57.1% (8/14) 撞 -3106 挂死 13~16s</text><text x="86" y="213" font-size="9.8" fill="#BE123C">• 先删后存形成路由空窗；modelName 为空沦为不可查“暗缓存”</text><line x1="485" y1="192" x2="508" y2="192" stroke="#7C3AED" stroke-width="2.2"/><polygon points="507,187 515,192 507,197" fill="#7C3AED"/><rect x="515" y="158" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.4"/><text x="530" y="178" font-size="11" font-weight="800" fill="#6D28D9">DaemonSet 解耦 + Make-Before-Break + Layerwise</text><text x="530" y="196" font-size="9.8" fill="#047857">• 宿主机独立池保住 14/14 零断流；Layerwise 恢复延迟再降 10.5%~29.0%</text><text x="530" y="213" font-size="9.8" fill="#047857">• 64/64 严格先 STORED 后 REMOVED + ResolveDynamicEventModelName</text><rect x="20" y="236" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.3"/><rect x="20" y="236" width="54" height="68" rx="8" fill="#059669"/><text x="47" y="266" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L3</text><text x="47" y="283" text-anchor="middle" font-size="9" font-weight="700" fill="#D1FAE5">数据排空</text><text x="86" y="256" font-size="11" font-weight="800" fill="#0F172A">100% 冷热硬搬 + 随机打碎 TP + 试 10 次假 OOM</text><text x="86" y="274" font-size="9.8" fill="#BE123C">• 搬运 35%~60% 冷尾撑爆 64G 溢流 +8~12G；TP 成团率 0%</text><text x="86" y="291" font-size="9.8" fill="#BE123C">• 85% 水位 kDrainDstMaxAttempts=10 造成 37,020 块假 OOM (37%)</text><line x1="485" y1="270" x2="508" y2="270" stroke="#059669" stroke-width="2.2"/><polygon points="507,265 515,270 507,275" fill="#059669"/><rect x="515" y="236" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.4"/><text x="530" y="256" font-size="11" font-weight="800" fill="#047857">memcache PR !1 · MetaService C++17 自治引擎</text><text x="530" y="274" font-size="9.8" fill="#047857">• drainingRanks_ 原子锁(0%碰撞) + 原地裁冷 &amp; D-N03 cold=auto(0溢出)</text><text x="530" y="291" font-size="9.8" fill="#047857">• 剥尾 FNV-1a TP100%共址 + 双层拓扑 O(1)保序 + 全环探测 0 假 OOM</text><rect x="20" y="314" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.3"/><rect x="20" y="314" width="54" height="68" rx="8" fill="#D97706"/><text x="47" y="344" text-anchor="middle" font-size="12" font-weight="900" fill="#FFFFFF">L4</text><text x="47" y="361" text-anchor="middle" font-size="9" font-weight="700" fill="#FEF3C7">硬件适配</text><text x="86" y="334" font-size="11" font-weight="800" fill="#0F172A">PR #1847 六文件散落 if is_a5 硬编码 · 6/6 全炸</text><text x="86" y="352" font-size="9.8" fill="#BE123C">• 封杀自家 UBG AGRC(#1) / 复活开关滞后(#2) / 删超时保护(#3)</text><text x="86" y="369" font-size="9.8" fill="#BE123C">• 原地 pop 改配置(#4) / False==0 与 True==1 写坏 rank(#5,#6)</text><line x1="485" y1="348" x2="508" y2="348" stroke="#D97706" stroke-width="2.2"/><polygon points="507,343 515,348 507,353" fill="#D97706"/><rect x="515" y="314" width="465" height="68" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.4"/><text x="530" y="334" font-size="11" font-weight="800" fill="#B45309">memcache PR !2 + Motor PR !4 · 双仓 OCP 硬件插件</text><text x="530" y="352" font-size="9.8" fill="#047857">• 51 行自注册插件链 (a5_ub→a3_hccs→a2_ipv4) + 协议位掩码 1GB 对齐</text><text x="530" y="369" font-size="9.8" fill="#047857">• HardwareProfileRegistry + 64 行 a5_ub_profile · 扩 A6/A7 核心 0 改动</text></svg>
         <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>一图建立全文四层架构心智模型：控制面（L1）只发声明、路由同步层（L2）保在线不断流、存储引擎（L3）凭实时账本自治排空、硬件层（L4）用 OCP 插件零侵入扩展。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左侧红框逐层列出原 PR 的 13 项代码 Bug 与 4 项底层硬伤；右侧绿框一一映射方案二对应的 4 份 PR 改造模块与实测结果。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>自上而下按颜色带（蓝 L1 → 紫 L2 → 绿 L3 → 橙 L4）对照阅读，箭头右侧即是该层所有缺陷的直接根治手段。</div></div>
       </div>
     </section>
@@ -731,7 +826,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
             <span class="lb-pill">L1 · 控制面</span>
             <span class="lb-name">K8s 退服与控制面调度层（PR #1622 全部 7 个 Bug）</span>
           </div>
-          <span class="lb-pr">MindIE-Motor PR !3 · 20 文件 +2,879 / -409</span>
+          <span class="lb-pr">MindIE-Motor PR !3 @ 1ba7ff05 · 20 文件 +2,405 / -384</span>
         </div>
         <div class="mirror-grid">
           <div class="m-col is-old">
@@ -835,7 +930,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
             <span class="lb-pill">L3 · 存储排空</span>
             <span class="lb-name">存储引擎与数据面排空层（<code>Ascend/memcache</code> C++17 MetaService）</span>
           </div>
-          <span class="lb-pr">memcache PR !1 @ a37553e7 · 12 文件</span>
+          <span class="lb-pr">memcache PR !1 @ 99d326d3 · 12 文件 +987 / -120</span>
         </div>
         <div class="mirror-grid">
           <div class="m-col is-old">
@@ -860,7 +955,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
                 • 先经 <code>HasLiveDestinationForAllMedia()</code> 确认有健康目标防孤岛误删，再以 <code>evictCheck_</code> CAS 单飞锁执行 <code>PruneColdSourceKeysBeforeDrain()</code> <strong>0 字节跨网流量</strong>原地裁冷；<code>cold="auto"</code> 动态按同域余量反算比例，轻载全保、重压 0 溢出。
               </li>
               <li class="item-card">
-                <div class="ic-head"><span class="ic-title">TP 原子共址 + 双层拓扑保序 + 全环探测（<code>mmc_drain_affinity.h</code>）</span><span class="ic-tag">354 行 · 0 假 OOM</span></div>
+                <div class="ic-head"><span class="ic-title">TP 原子共址 + 双层拓扑保序 + 全环探测（<code>mmc_drain_affinity.h</code>）</span><span class="ic-tag">401 行 · 0 假 OOM · 0 孤片</span></div>
                 • <code>ExtractDrainAffinityGroup()</code> 剥离末尾 <code>@&lt;tp_rank&gt;</code> 取前 8 位十六进制做 FNV-1a 哈希 → TP0~TP7 <strong>100% 落同机</strong>。<br>
                 • 候选数组按 <code>[同超节点高速区 | 跨域兜底区]</code> 分层，邻居突发退服时 <code>RemoveDrainingCandidatePreservingLocality()</code> <strong>O(1) 两步交换</strong>不破局域性。<br>
                 • 探测上限扩至全环 <code>max(10, N)</code> 先扫全同域再扫全跨域，85% 高水位假 OOM <strong>37,020 → 0</strong>。
@@ -872,9 +967,9 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
           <div class="fig-box">
             <div class="fig-hdr">
               <span class="fig-title">图 4 · L3 内核机制：TP 分片撕裂 &amp; 假 OOM（左） vs 剥尾 FNV-1a TP 共址 &amp; 双层全环探测（右）</span>
-              <span class="fig-sub">mmc_drain_affinity.h (354 行) · TP 成团率 0% → 100% · 假 OOM 37,020 → 0</span>
+              <span class="fig-sub">mmc_drain_affinity.h (401 行) · TP 成团率 0% → 100% · 假 OOM 37,020 → 0</span>
             </div>
-            <svg viewBox="0 0 960 274" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="274" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="12" font-weight="900" fill="#0F172A">L3 存储内核剖析：随机打碎 TP + 试 10 次假 OOM（左） vs 剥尾 FNV-1a TP 原子共址 + 双层拓扑全环探测（右）</text><rect x="18" y="38" width="448" height="222" rx="9" fill="#FFFBFB" stroke="#FDA4AF"/><text x="32" y="58" font-size="11" font-weight="900" fill="#BE123C">✗ 原 PR：uniform_int_distribution 随机抽签（TP 0% 成团 · 假 OOM）</text><rect x="32" y="70" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="86" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@0 (TP0)</text><rect x="32" y="100" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="116" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@1 (TP1)</text><rect x="32" y="130" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="146" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@2 (TP2)</text><rect x="32" y="160" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="176" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@3 (TP3)</text><line x1="216" y1="82" x2="288" y2="82" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,78 294,82 287,86" fill="#E11D48"/><line x1="216" y1="112" x2="288" y2="116" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,112 294,116 287,120" fill="#E11D48"/><line x1="216" y1="142" x2="288" y2="150" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,146 294,150 287,154" fill="#E11D48"/><line x1="216" y1="172" x2="288" y2="184" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="3,2"/><polygon points="287,180 294,184 287,188" fill="#E11D48"/><rect x="296" y="70" width="154" height="24" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="373" y="86" text-anchor="middle" font-size="9.2" font-weight="700" fill="#334155">sp0-node2 (仅得 TP0)</text><rect x="296" y="104" width="154" height="24" rx="5" fill="#FEF3C7" stroke="#F59E0B"/><text x="373" y="120" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">sp1-node9 跨域慢网 (TP1)</text><rect x="296" y="138" width="154" height="24" rx="5" fill="#FEF3C7" stroke="#F59E0B"/><text x="373" y="154" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">sp2-node4 跨域慢网 (TP2)</text><rect x="296" y="172" width="154" height="24" rx="5" fill="#BE123C"/><text x="373" y="188" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FFFFFF">试 10 次撞满 → 假 OOM!</text><rect x="32" y="206" width="418" height="42" rx="6" fill="#FFE4E6"/><text x="44" y="223" font-size="9.6" font-weight="800" fill="#BE123C">后果：同一逻辑块 TP0~TP3 散落 4 台机，多卡恢复拼不齐整段报废；</text><text x="44" y="238" font-size="9.4" fill="#9F1239">85% 高水位下 kDrainDstMaxAttempts=10 丢弃 37,020 块 (37.02%)！</text><rect x="484" y="38" width="458" height="222" rx="9" fill="#F0FDF4" stroke="#6EE7B7" stroke-width="1.3"/><text x="498" y="58" font-size="11" font-weight="900" fill="#047857">✓ 方案二 mmc_drain_affinity.h (354 行)：TP 100% 共址 + 全环探测</text><rect x="498" y="70" width="176" height="62" rx="6" fill="#FFFFFF" stroke="#059669"/><text x="586" y="88" text-anchor="middle" font-size="9.6" font-weight="900" fill="#047857">1. 剥尾 @tp + FNV-1a</text><text x="586" y="103" text-anchor="middle" font-size="8.8" fill="#334155" font-family="monospace">Qwen3@0@9a7f3c1b</text><text x="586" y="119" text-anchor="middle" font-size="8.8" font-weight="700" fill="#059669">TP0/1/2/3 算出同一哈希槽</text><line x1="674" y1="101" x2="696" y2="101" stroke="#059669" stroke-width="2"/><polygon points="695,96 703,101 695,106" fill="#059669"/><rect x="703" y="70" width="225" height="62" rx="6" fill="#047857"/><text x="815" y="88" text-anchor="middle" font-size="9.8" font-weight="900" fill="#FFFFFF">2. 原子落入同一同域高速机</text><text x="815" y="104" text-anchor="middle" font-size="9" fill="#D1FAE5">sp0-node2 整组收齐 TP0+TP1+TP2+TP3</text><text x="815" y="120" text-anchor="middle" font-size="8.8" font-weight="800" fill="#A7F3D0">TP 共址 100% · 不同请求均匀分散</text><rect x="498" y="144" width="430" height="52" rx="6" fill="#FFFFFF" stroke="#059669"/><text x="510" y="161" font-size="9.6" font-weight="900" fill="#0F172A">3. 双层拓扑候选数组 + O(1) 保序摘除 + max(10, N) 全环探测：</text><rect x="510" y="168" width="212" height="20" rx="4" fill="#D1FAE5" stroke="#059669"/><text x="616" y="181.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">[ 同超节点高速区 HCCS/UB · 优先全环扫 ]</text><rect x="726" y="168" width="190" height="20" rx="4" fill="#EFF6FF" stroke="#2563EB"/><text x="821" y="181.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#1D4ED8">[ 跨域兜底区 · 同域满再扫 ]</text><rect x="498" y="206" width="430" height="42" rx="6" fill="#D1FAE5"/><text x="510" y="223" font-size="9.6" font-weight="800" fill="#047857">结果：邻居突发退服时 O(1) 两步交换绝不把跨域慢机混入同域区；</text><text x="510" y="238" font-size="9.4" fill="#065F46">85% 水位 100,000 Key 全环探测实现 0 假 OOM · 同域/TP 均 100.0%！</text></svg>
+            <svg viewBox="0 0 960 274" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="274" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="12" font-weight="900" fill="#0F172A">L3 存储内核剖析：随机打碎 TP + 试 10 次假 OOM（左） vs 剥尾 FNV-1a TP 原子共址 + 双层拓扑全环探测（右）</text><rect x="18" y="38" width="448" height="222" rx="9" fill="#FFFBFB" stroke="#FDA4AF"/><text x="32" y="58" font-size="11" font-weight="900" fill="#BE123C">✗ 原 PR：uniform_int_distribution 随机抽签（TP 0% 成团 · 假 OOM）</text><rect x="32" y="70" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="86" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@0 (TP0)</text><rect x="32" y="100" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="116" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@1 (TP1)</text><rect x="32" y="130" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="146" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@2 (TP2)</text><rect x="32" y="160" width="184" height="24" rx="5" fill="#FFE4E6" stroke="#E11D48"/><text x="124" y="176" text-anchor="middle" font-size="9.5" font-weight="800" fill="#BE123C" font-family="monospace">Qwen3@0@9a7f3c1b@3 (TP3)</text><line x1="216" y1="82" x2="288" y2="82" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,78 294,82 287,86" fill="#E11D48"/><line x1="216" y1="112" x2="288" y2="116" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,112 294,116 287,120" fill="#E11D48"/><line x1="216" y1="142" x2="288" y2="150" stroke="#E11D48" stroke-width="1.5"/><polygon points="287,146 294,150 287,154" fill="#E11D48"/><line x1="216" y1="172" x2="288" y2="184" stroke="#E11D48" stroke-width="1.5" stroke-dasharray="3,2"/><polygon points="287,180 294,184 287,188" fill="#E11D48"/><rect x="296" y="70" width="154" height="24" rx="5" fill="#F1F5F9" stroke="#94A3B8"/><text x="373" y="86" text-anchor="middle" font-size="9.2" font-weight="700" fill="#334155">sp0-node2 (仅得 TP0)</text><rect x="296" y="104" width="154" height="24" rx="5" fill="#FEF3C7" stroke="#F59E0B"/><text x="373" y="120" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">sp1-node9 跨域慢网 (TP1)</text><rect x="296" y="138" width="154" height="24" rx="5" fill="#FEF3C7" stroke="#F59E0B"/><text x="373" y="154" text-anchor="middle" font-size="9.2" font-weight="700" fill="#92400E">sp2-node4 跨域慢网 (TP2)</text><rect x="296" y="172" width="154" height="24" rx="5" fill="#BE123C"/><text x="373" y="188" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FFFFFF">试 10 次撞满 → 假 OOM!</text><rect x="32" y="206" width="418" height="42" rx="6" fill="#FFE4E6"/><text x="44" y="223" font-size="9.6" font-weight="800" fill="#BE123C">后果：同一逻辑块 TP0~TP3 散落 4 台机，多卡恢复拼不齐整段报废；</text><text x="44" y="238" font-size="9.4" fill="#9F1239">85% 高水位下 kDrainDstMaxAttempts=10 丢弃 37,020 块 (37.02%)！</text><rect x="484" y="38" width="458" height="222" rx="9" fill="#F0FDF4" stroke="#6EE7B7" stroke-width="1.3"/><text x="498" y="58" font-size="11" font-weight="900" fill="#047857">✓ 方案二 mmc_drain_affinity.h (401 行)：TP 100% 共址 + 全环探测</text><rect x="498" y="70" width="176" height="62" rx="6" fill="#FFFFFF" stroke="#059669"/><text x="586" y="88" text-anchor="middle" font-size="9.6" font-weight="900" fill="#047857">1. 剥尾 @tp + FNV-1a</text><text x="586" y="103" text-anchor="middle" font-size="8.8" fill="#334155" font-family="monospace">Qwen3@0@9a7f3c1b</text><text x="586" y="119" text-anchor="middle" font-size="8.8" font-weight="700" fill="#059669">TP0/1/2/3 算出同一哈希槽</text><line x1="674" y1="101" x2="696" y2="101" stroke="#059669" stroke-width="2"/><polygon points="695,96 703,101 695,106" fill="#059669"/><rect x="703" y="70" width="225" height="62" rx="6" fill="#047857"/><text x="815" y="88" text-anchor="middle" font-size="9.8" font-weight="900" fill="#FFFFFF">2. 原子落入同一同域高速机</text><text x="815" y="104" text-anchor="middle" font-size="9" fill="#D1FAE5">sp0-node2 整组收齐 TP0+TP1+TP2+TP3</text><text x="815" y="120" text-anchor="middle" font-size="8.8" font-weight="800" fill="#A7F3D0">TP 共址 100% · 不同请求均匀分散</text><rect x="498" y="144" width="430" height="52" rx="6" fill="#FFFFFF" stroke="#059669"/><text x="510" y="161" font-size="9.6" font-weight="900" fill="#0F172A">3. 双层拓扑候选数组 + O(1) 保序摘除 + max(10, N) 全环探测：</text><rect x="510" y="168" width="212" height="20" rx="4" fill="#D1FAE5" stroke="#059669"/><text x="616" y="181.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#047857">[ 同超节点高速区 HCCS/UB · 优先全环扫 ]</text><rect x="726" y="168" width="190" height="20" rx="4" fill="#EFF6FF" stroke="#2563EB"/><text x="821" y="181.5" text-anchor="middle" font-size="8.8" font-weight="800" fill="#1D4ED8">[ 跨域兜底区 · 同域满再扫 ]</text><rect x="498" y="206" width="430" height="42" rx="6" fill="#D1FAE5"/><text x="510" y="223" font-size="9.6" font-weight="800" fill="#047857">结果：邻居突发退服时 O(1) 两步交换绝不把跨域慢机混入同域区；</text><text x="510" y="238" font-size="9.4" fill="#065F46">85% 水位 100,000 Key 全环探测实现 0 假 OOM · 同域/TP 均 100.0%！</text></svg>
             <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>一图穿透 C++17 MetaService 排空内核的两大核心算法：剥尾哈希保 TP 原子共址，以及双层拓扑数组 + 全环探测根治 85% 水位假 OOM。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左半展示原 PR 随机抽签把同一逻辑块的 TP0~TP3 散落到 4 台机并因试 10 次上限报假 OOM；右半展示剥尾 FNV-1a 原子聚拢与 O(1) 保序双层探测。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>对比左右落点：方案二让 TP0~TP3 100% 落入同一台同域高速机，并先扫全同域环再扫跨域环，彻底消灭假 OOM。</div></div>
           </div>
           <div class="fig-box">
@@ -895,7 +990,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
             <span class="lb-pill">L4 · 硬件插件</span>
             <span class="lb-name">硬件代际与 K8s 部署适配层（A2 / A3 / A5 · PR #1847 全部 6 个 Bug）</span>
           </div>
-          <span class="lb-pr">memcache PR !2 (4 文件 +209/-6) + Motor PR !4 (4 文件)</span>
+          <span class="lb-pr">memcache PR !2 @ c602c110 (5f +177/-4) + Motor PR !4 @ 496ad41d (5f +285/-77)</span>
         </div>
         <div class="mirror-grid">
           <div class="m-col is-old">
@@ -919,12 +1014,12 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
             <div class="m-col-head"><span>✓ 双仓 OCP 零侵入硬件插件化</span><span>扩 A6/A7 0 核心改动</span></div>
             <ul class="item-list">
               <li class="item-card">
-                <div class="ic-head"><span class="ic-title">C++ <code>memcache PR !2 @ 3d23082a</code>（核心 0 行修改）</span><span class="ic-tag">4 文件 +209/-6</span></div>
+                <div class="ic-head"><span class="ic-title">C++ <code>memcache PR !2 @ c602c110</code>（核心 0 行修改）</span><span class="ic-tag">5 文件 +177/-4</span></div>
                 新增 51 行自注册插件头文件 <code>mmc_ub_topology_plugins.h</code>（优先级链 <code>a5_ub[100] → a3_hccs[50] → a2_ipv4[10]</code>，严格拒识 <code>ubuntu/uboe/spot</code> 假阳性）；<code>CanonicalSmemLayerToken</code> 归一化 UB 协议；<code>ValidateLocalServiceConfig</code> 改用协议位掩码判定 1GB 大页对齐——<strong><code>mmc_meta_manager.cpp</code> 0 行修改</strong>。
               </li>
               <li class="item-card">
-                <div class="ic-head"><span class="ic-title">Python <code>MindIE-Motor PR !4</code>（声明式 Profile + 6 雷全清）</span><span class="ic-tag">4 文件 OCP</span></div>
-                建立 <code>HardwareProfileRegistry</code> + 64 行声明式 <code>a5_ub_profile.py</code>（精准仅禁冲突 <code>roce</code>、放行合法 <code>ub_rtp:device</code>，<code>common.sh --startup-sync</code> 自动同步 <code>dram.size=0GB</code>）；用 <code>isinstance(status, bool)</code> 封堵 <code>False==0/True==1</code>、前置自愈开关、恢复 <code>TimeoutExpired</code> 与 <code>finally</code> 清理、<code>deepcopy</code> 隔离共享配置。
+                <div class="ic-head"><span class="ic-title">Python <code>MindIE-Motor PR !4 @ 496ad41d</code>（声明式 Profile + 残留 4 雷全清）</span><span class="ic-tag">5 文件 · 3 核心 0 行改</span></div>
+                建立 <code>HardwareProfileRegistry</code> + 68 行声明式 <code>a5_ub_profile.py</code>（精准仅禁冲突 <code>roce</code>、放行合法 <code>ub_rtp:device</code>，<code>common.sh --startup-sync</code> 自动同步 <code>dram.size=0GB</code>）；用 <code>isinstance(status, bool)</code> 封堵 <code>False==0/True==1</code>、前置自愈开关、恢复 <code>TimeoutExpired</code> 与 <code>finally</code> 清理、<code>deepcopy</code> 隔离共享配置。
               </li>
             </ul>
           </div>
@@ -935,7 +1030,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
               <span class="fig-title">图 6 · L4 双仓 OCP 硬件插件架构（C++ 自注册优先级链 + Python HardwareProfileRegistry）</span>
               <span class="fig-sub">memcache PR !2 (核心 0 行修改) + Motor PR !4 (清零 PR #1847 全部 6 颗雷)</span>
             </div>
-            <svg viewBox="0 0 960 228" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="228" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="12" font-weight="900" fill="#0F172A">L4 双仓 OCP 硬件插件架构：终结 PR #1847 散落硬编码，实现 A2 / A3 / A5 共存与未来 A6/A7 零核心改动</text><rect x="18" y="38" width="454" height="176" rx="9" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/><text x="32" y="58" font-size="10.8" font-weight="900" fill="#B45309">C++ · Ascend/memcache PR !2 @ 3d23082a (4 文件 +209/-6)</text><rect x="32" y="68" width="426" height="48" rx="6" fill="#FFFFFF" stroke="#FCD34D"/><text x="44" y="85" font-size="9.8" font-weight="800" fill="#0F172A">mmc_ub_topology_plugins.h (51 行自注册优先级插件链)</text><rect x="44" y="92" width="110" height="18" rx="4" fill="#D97706"/><text x="99" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a5_ub [prio=100]</text><text x="161" y="104.5" font-size="10" font-weight="900" fill="#92400E">→</text><rect x="174" y="92" width="118" height="18" rx="4" fill="#059669"/><text x="233" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a3_hccs [prio=50]</text><text x="299" y="104.5" font-size="10" font-weight="900" fill="#92400E">→</text><rect x="312" y="92" width="128" height="18" rx="4" fill="#2563EB"/><text x="376" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a2_ipv4 [prio=10]</text><rect x="32" y="124" width="426" height="36" rx="6" fill="#FFFFFF" stroke="#FCD34D"/><text x="44" y="140" font-size="9.5" font-weight="800" fill="#0F172A">精确匹配 + 协议位掩码校验：拒识 ubuntu / uboe / spot 假阳性</text><text x="44" y="154" font-size="8.9" fill="#64748B">CanonicalSmemLayerToken 归一化 UB + 位掩码判 1GB 大页对齐</text><rect x="32" y="168" width="426" height="34" rx="6" fill="#047857"/><text x="245" y="189" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">核心调度文件 mmc_meta_manager.cpp 0 行修改！</text><rect x="488" y="38" width="454" height="176" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3"/><text x="502" y="58" font-size="10.8" font-weight="900" fill="#1D4ED8">Python · Ascend/MindIE-Motor PR !4 (4 文件 OCP 注册表)</text><rect x="502" y="68" width="426" height="48" rx="6" fill="#FFFFFF" stroke="#93C5FD"/><text x="514" y="85" font-size="9.8" font-weight="800" fill="#0F172A">HardwareProfileRegistry + 64 行声明式 a5_ub_profile.py</text><text x="514" y="104" font-size="9" fill="#047857">精准仅禁冲突 roce · 放行 K8s UBG ub_rtp:device · 支持 64GiB 与 # 注释</text><rect x="502" y="124" width="426" height="36" rx="6" fill="#FFFFFF" stroke="#93C5FD"/><text x="514" y="140" font-size="9.5" font-weight="800" fill="#0F172A">清零 PR #1847 全部 6 颗雷（6/6 复现 → 全绿通过）：</text><text x="514" y="154" font-size="8.9" fill="#334155">isinstance(bool) 堵 False==0/True==1 · 前置自愈 · 恢复超时 · deepcopy</text><rect x="502" y="168" width="426" height="34" rx="6" fill="#1D4ED8"/><text x="715" y="189" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">未来扩展 A6 / A7 / A8 只需新增 1 份 Profile，核心代码 0 改动！</text></svg>
+            <svg viewBox="0 0 960 228" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="228" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="18" y="24" font-size="12" font-weight="900" fill="#0F172A">L4 双仓 OCP 硬件插件架构：终结 PR #1847 散落硬编码，实现 A2 / A3 / A5 共存与未来 A6/A7 零核心改动</text><rect x="18" y="38" width="454" height="176" rx="9" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.3"/><text x="32" y="58" font-size="10.8" font-weight="900" fill="#B45309">C++ · Ascend/memcache PR !2 @ c602c110 (5 文件 +177/-4)</text><rect x="32" y="68" width="426" height="48" rx="6" fill="#FFFFFF" stroke="#FCD34D"/><text x="44" y="85" font-size="9.8" font-weight="800" fill="#0F172A">mmc_ub_topology_plugins.h (51 行自注册优先级插件链)</text><rect x="44" y="92" width="110" height="18" rx="4" fill="#D97706"/><text x="99" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a5_ub [prio=100]</text><text x="161" y="104.5" font-size="10" font-weight="900" fill="#92400E">→</text><rect x="174" y="92" width="118" height="18" rx="4" fill="#059669"/><text x="233" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a3_hccs [prio=50]</text><text x="299" y="104.5" font-size="10" font-weight="900" fill="#92400E">→</text><rect x="312" y="92" width="128" height="18" rx="4" fill="#2563EB"/><text x="376" y="104.5" text-anchor="middle" font-size="8.6" font-weight="800" fill="#FFFFFF">a2_ipv4 [prio=10]</text><rect x="32" y="124" width="426" height="36" rx="6" fill="#FFFFFF" stroke="#FCD34D"/><text x="44" y="140" font-size="9.5" font-weight="800" fill="#0F172A">精确匹配 + 协议位掩码校验：拒识 ubuntu / uboe / spot 假阳性</text><text x="44" y="154" font-size="8.9" fill="#64748B">CanonicalSmemLayerToken 归一化 UB + 位掩码判 1GB 大页对齐</text><rect x="32" y="168" width="426" height="34" rx="6" fill="#047857"/><text x="245" y="189" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">核心调度文件 mmc_meta_manager.cpp 0 行修改！</text><rect x="488" y="38" width="454" height="176" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.3"/><text x="502" y="58" font-size="10.8" font-weight="900" fill="#1D4ED8">Python · Ascend/MindIE-Motor PR !4 @ 496ad41d (5 文件 +285/-77)</text><rect x="502" y="68" width="426" height="48" rx="6" fill="#FFFFFF" stroke="#93C5FD"/><text x="514" y="85" font-size="9.8" font-weight="800" fill="#0F172A">HardwareProfileRegistry + 68 行声明式 a5_ub_profile.py (3核心文件0行改)</text><text x="514" y="104" font-size="9" fill="#047857">精准仅禁冲突 roce · 放行 K8s UBG ub_rtp:device · 支持 64GiB 与 # 注释</text><rect x="502" y="124" width="426" height="36" rx="6" fill="#FFFFFF" stroke="#93C5FD"/><text x="514" y="140" font-size="9.5" font-weight="800" fill="#0F172A">清零 PR #1847 全部 6 颗雷（6/6 复现 → 全绿通过）：</text><text x="514" y="154" font-size="8.9" fill="#334155">isinstance(bool) 堵 False==0/True==1 · 前置自愈 · 恢复超时 · deepcopy</text><rect x="502" y="168" width="426" height="34" rx="6" fill="#1D4ED8"/><text x="715" y="189" text-anchor="middle" font-size="10" font-weight="900" fill="#FFFFFF">未来扩展 A6 / A7 / A8 只需新增 1 份 Profile，核心代码 0 改动！</text></svg>
             <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明方案二如何在不侵入核心调度代码的前提下，以 OCP 插件机制优雅兼容 A2/A3/A5 三代硬件并为未来 A6/A7/A8 留出零改动扩展口。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>左框为 C++ 侧 51 行自注册优先级插件链与协议位掩码校验；右框为 Python 侧声明式 Profile 注册表与 PR #1847 6 项缺陷根治清单。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>关注两框底部绿色/蓝色横幅：核心 mmc_meta_manager.cpp 0 行修改，未来接入新一代硬件只需新增 1 份声明式 Profile。</div></div>
           </div>
         </div>
@@ -1073,11 +1168,11 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
               <tr><td><strong>128-Pod 选宿控制面开销</strong></td><td class="c-bad mono">129 RPC / 655.0 ms</td><td class="c-good mono">1 RPC / 6.5 ms（快 100×）</td><td>省略名单，省掉全集群串行 <code>GET /inventory</code></td></tr>
               <tr><td><strong>100K Key / 128 Rank · 85% 满载假 OOM</strong></td><td class="c-bad"><strong>37,020</strong> 次失败（37.02%）；同域率 16.63%；TP 共址 16.33%；估算 9.06s（35% 水位 13.80s）</td><td class="c-good"><strong>0</strong> 失败；同域/前缀/TP 全 <strong>100.0%</strong>；稳态 <strong>3.42s（最高快 4.04×）</strong></td><td>废除随机试 10 次上限，改用剥尾哈希 + 双层全环探测</td></tr>
               <tr><td><strong>4 项 30s 死锁 &amp; 空池短路</strong></td><td class="c-bad mono">Headless / 503 / 协议错均 30,000 ms；空池仍走 6 跳</td><td class="c-good mono">2.1 ms / 0.9 ms / 0.6 ms；空池 5.98 ms</td><td>拆解死等锁、区分协议错、空池前置快检</td></tr>
-              <tr><td><strong>ZMQ 同步、并发吞吐与单测</strong></td><td class="c-bad">多模型丢模型名、易乱序；原 PR 13/13 缺陷全挂</td><td class="c-good">64/64 (100%) 先 STORED 后 REMOVED；c=4→64 带宽 0.83→1.24 GB/s (+49%)；Python 103/103 + C++ 8/8 PASS</td><td>Make-Before-Break + 动态提取模型名 + 全量单测闭环</td></tr>
+              <tr><td><strong>ZMQ 同步、并发吞吐与单测</strong></td><td class="c-bad">多模型丢模型名、易乱序；原 PR 13/13 缺陷全挂</td><td class="c-good">64/64 (100%) 先 STORED 后 REMOVED；c=4→64 带宽 0.83→1.24 GB/s (+49%)；MemCache C++17 -Werror + Lizard 0 回归；Motor 洁净 pytest 878/878 (全套 1,023) + !7/!8 14/14 PASS</td><td>Make-Before-Break + 动态提取模型名 + 全量单测闭环</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>完整汇总大集群控制面扩展性、10 万 Key 高水位内存极限、30s 死锁拆解、ZMQ 保序与全量单测回归结果。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>五维度对比原 PR 与方案二量化数据，并在最右列给出每一项收益的一句话物理/代码归因。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>配合图 9 核对前 3 行大集群扩展极限，再核对第 4~5 行边界用例与双仓 111 项自动化单测全绿记录。</div></div>
+        <div class="atlas-guide"><div><span class="ag-lbl is-blue">🎯 证明什么：</span>完整汇总大集群控制面扩展性、10 万 Key 高水位内存极限、30s 死锁拆解、ZMQ 保序与全量单测回归结果。</div><div><span class="ag-lbl is-violet">📊 图表含义：</span>五维度对比原 PR 与方案二量化数据，并在最右列给出每一项收益的一句话物理/代码归因。</div><div><span class="ag-lbl is-emerald">👀 怎么看：</span>配合图 9 核对前 3 行大集群扩展极限，再核对第 4~5 行边界用例与双仓全量编译、Lizard 与 878/878 洁净 pytest 门禁全绿记录。</div></div>
       </div>
 
       <!-- 3.5 Latest Exp-M1~M6 Extended Addendum -->
@@ -1099,12 +1194,480 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
           <div class="bonus-b">双/三机并发退服提速 <strong>40.1%~51.8%</strong>，6 点 Pareto 实证 <code>r=32.5%</code> 唯一拐点；RoCE RDMA 实测 <strong>10.35 GiB/s (=11.11 GB/s，100GbE 线速 88.9%)</strong>，A5 UB 理论下界 <code>0.16s</code>。</div>
         </div>
       </div>
+
+      <!-- 3.6 DeepSeek-V4.1-Flash (552B MoE/MLA/CED) + Live c602c110 Binary Validation -->
+      <h3 class="sub-h3" id="bench-dsv41">3.6 最新合入补测：DeepSeek-V4.1-Flash (552B MoE/MLA) 8×910B3 真机实测 &amp; <code>c602c110</code> 编译态全特性闭环 <span class="sub-chip">NEW · 第 6 大模型 · 65,536 键 2.14× 新峰值</span></h3>
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 10 · DeepSeek-V4.1-Flash-1017-w4a8 在线缩容三臂实测 &amp; 六大模型 192 GiB 全谱系闭环</span>
+          <span class="fig-sub">编译自最终合入态 memcache !1 (99d326d3) + !2 (c602c110) · 0.438 MiB 超小块 65,536 键提速 2.14×</span>
+        </div>
+        <svg viewBox="0 0 960 288" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="288" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="20" y="24" font-size="12.2" font-weight="900" fill="#0F172A">DeepSeek-V4.1-Flash (552B MoE/MLA) 真机专项实测（左）与六大模型全谱系 192 GiB 排空耗时对照（右）</text><rect x="18" y="38" width="446" height="236" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="32" y="57" font-size="10.6" font-weight="800" fill="#0F172A">A. DeepSeek-V4.1-Flash 8×910B3 在线缩容三臂实测（c602c110）</text><rect x="30" y="67" width="422" height="64" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/><text x="40" y="83" font-size="9.4" font-weight="800" fill="#334155">① 排空耗时 &amp; 跨超节点溢流（源 1.72G / 4,785 键 · 同域仅余 1.10G）</text><text x="40" y="102" font-size="9" font-weight="800" fill="#BE123C">Arm B 原PR</text><rect x="108" y="92" width="160" height="12" rx="3" fill="#E11D48"/><text x="274" y="101.5" font-size="8.6" font-weight="800" fill="#BE123C" font-family="monospace">1.991s · 溢 +0.616G (打爆 64G!)</text><text x="40" y="121" font-size="9" font-weight="800" fill="#047857">Arm C S2++</text><rect x="108" y="111" width="83.4" height="12" rx="3" fill="#059669"/><text x="197.4" y="120.5" font-size="8.6" font-weight="800" fill="#047857" font-family="monospace">1.038s (快 1.92×) · 溢 0.000G (留 ~10%)</text><rect x="30" y="139" width="422" height="72" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/><text x="40" y="155" font-size="9.4" font-weight="800" fill="#334155">② 缩容后恢复波 W1 P95 首字延迟（ms · 4 并发 14K-tok 长文）</text><text x="40" y="173" font-size="9" font-weight="800" fill="#64748B">Arm A 无排空</text><rect x="108" y="163" width="198" height="11" rx="2.5" fill="#64748B"/><text x="312" y="172" font-size="8.4" font-weight="800" fill="#475569" font-family="monospace">7,361ms (0%命中 · 8 HCOM错)</text><text x="40" y="189" font-size="9" font-weight="800" fill="#BE123C">Arm B 原PR</text><rect x="108" y="179" width="60.1" height="11" rx="2.5" fill="#F59E0B"/><text x="174.1" y="188" font-size="8.4" font-weight="700" fill="#92400E" font-family="monospace">2,234ms (99.58%命中 · 溢+0.62G)</text><text x="40" y="205" font-size="9" font-weight="800" fill="#047857">Arm C S2++</text><rect x="108" y="195" width="74.0" height="11" rx="2.5" fill="#059669"/><text x="188.0" y="204" font-size="8.4" font-weight="800" fill="#047857" font-family="monospace">2,752ms (-62.6% · 99.58%零损)</text><rect x="30" y="219" width="422" height="46" rx="6" fill="#0F172A"/><text x="42" y="237" font-size="9.2" font-weight="900" fill="#38BDF8">GAP 2 编译态 c602c110 4 线程在途压读 + 真 SIGKILL 实测：</text><text x="42" y="254" font-size="8.9" font-weight="800" fill="#6EE7B7">无排空强杀成功率暴跌 1.765% (33,840 错) → 方案二++ 123,568/123,568 (100.000% 零错!)</text><rect x="478" y="38" width="464" height="236" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="492" y="56" font-size="10.4" font-weight="800" fill="#0F172A">B. 六大模型 192 GiB 排空耗时 (0.438M → 40M)</text><rect x="752" y="47" width="9" height="9" rx="2" fill="#E11D48"/><text x="765" y="55" font-size="8.5" font-weight="700" fill="#334155">原 PR (+8G)</text><rect x="840" y="47" width="9" height="9" rx="2" fill="#059669"/><text x="853" y="55" font-size="8.5" font-weight="700" fill="#047857">方案二++ (0G)</text><rect x="488" y="67" width="444" height="31" rx="5" fill="#ECFDF5" stroke="#A7F3D0"/><text x="494" y="79" font-size="9.4" font-weight="900" fill="#047857">DS-V4.1-Flash</text><text x="494" y="91" font-size="7.9" fill="#64748B">0.438M · 65K键</text><rect x="594" y="71" width="189.5" height="10" rx="2" fill="#E11D48"/><text x="788.5" y="79" font-size="8.3" font-weight="700" fill="#BE123C" font-family="monospace">34.98s</text><rect x="594" y="83" width="88.4" height="10" rx="2" fill="#059669"/><text x="687.4" y="91" font-size="8.4" font-weight="900" fill="#047857" font-family="monospace">16.32s (2.14× ★新峰值)</text><text x="494" y="112" font-size="9.4" font-weight="800" fill="#0F172A">DS-V2-Lite</text><text x="494" y="124" font-size="7.9" fill="#64748B">3.8M MLA</text><rect x="594" y="104" width="144.0" height="10" rx="2" fill="#E11D48"/><text x="743.0" y="112" font-size="8.3" font-weight="700" fill="#BE123C" font-family="monospace">26.59s</text><rect x="594" y="116" width="69.0" height="10" rx="2" fill="#059669"/><text x="668.0" y="124" font-size="8.4" font-weight="900" fill="#047857" font-family="monospace">12.74s (2.09×)</text><text x="494" y="145" font-size="9.4" font-weight="800" fill="#0F172A">Qwen2.5-72B</text><text x="494" y="157" font-size="7.9" fill="#64748B">40M TP4</text><rect x="594" y="137" width="151.9" height="10" rx="2" fill="#E11D48"/><text x="750.9" y="145" font-size="8.3" font-weight="700" fill="#BE123C" font-family="monospace">28.05s</text><rect x="594" y="149" width="80.2" height="10" rx="2" fill="#059669"/><text x="679.2" y="157" font-size="8.4" font-weight="900" fill="#047857" font-family="monospace">14.80s (1.90×)</text><text x="494" y="178" font-size="9.4" font-weight="800" fill="#0F172A">Qwen3-8B</text><text x="494" y="190" font-size="7.9" fill="#64748B">18M Dense</text><rect x="594" y="170" width="170.3" height="10" rx="2" fill="#E11D48"/><text x="769.3" y="178" font-size="8.3" font-weight="700" fill="#BE123C" font-family="monospace">31.44s</text><rect x="594" y="182" width="99.3" height="10" rx="2" fill="#059669"/><text x="698.3" y="190" font-size="8.4" font-weight="900" fill="#047857" font-family="monospace">18.33s (1.71×)</text><text x="494" y="211" font-size="9.4" font-weight="800" fill="#0F172A">Qwen3-32B</text><text x="494" y="223" font-size="7.9" fill="#64748B">32M TP2</text><rect x="594" y="203" width="144.1" height="10" rx="2" fill="#E11D48"/><text x="743.1" y="211" font-size="8.3" font-weight="700" fill="#BE123C" font-family="monospace">26.61s</text><rect x="594" y="215" width="113.7" height="10" rx="2" fill="#059669"/><text x="712.7" y="223" font-size="8.4" font-weight="900" fill="#047857" font-family="monospace">20.99s (1.27×)</text><text x="494" y="244" font-size="9.4" font-weight="800" fill="#0F172A">Qwen3-30B-A3B</text><text x="494" y="256" font-size="7.9" fill="#64748B">12M MoE</text><rect x="594" y="236" width="120.6" height="10" rx="2" fill="#E11D48"/><text x="719.6" y="244" font-size="8.3" font-weight="700" fill="#BE123C" font-family="monospace">22.27s</text><rect x="594" y="248" width="113.1" height="10" rx="2" fill="#059669"/><text x="712.1" y="256" font-size="8.4" font-weight="900" fill="#047857" font-family="monospace">20.88s (1.07×)</text></svg>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>补齐最新前沿 552B 稀疏 MoE/MLA/CED 架构（<code>DeepSeek-V4.1-Flash</code>）真机端到端缩容实测，证明在超小块（<code>0.438 MiB/块</code>，键密度为 DS-V2-Lite 的 <code>8.68×</code>）高频元数据负载下，方案二++ 反而刷新六模型加速峰值（<code>2.14×</code>）且实现零热命中损失。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左面板呈现 8× 昇腾 910B3 在线服务的三臂排空耗时/溢流、W1 P95 首字延迟及 <code>c602c110</code> 4 线程在途 <code>SIGKILL</code> 强杀实证；右面板将 <code>DeepSeek-V4.1-Flash</code> 纳入 192 GiB Stage-1 六大模型全谱系同口径对比。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>先看左面板 Arm C 仅用 <code>1.038s (-47.9%)</code>、<code>0.000G</code> 溢流即保住 <strong>99.58% 外置命中率（与原 PR 零误差持平）</strong>；再看右面板首行绿底：65,536 键超密负载下耗时由 <code>34.98s</code> 压至 <code>16.32s (2.14×)</code> 且 <code>1,000/1,000</code> 热键稳落同域。</div>
+        </div>
+      </div>
+
+      <div class="tbl-box tbl-fit">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:18%">DeepSeek-V4.1-Flash 验证维度</th>
+                <th style="width:19%">Arm A（No-Drain 无排空）</th>
+                <th style="width:20%">Arm B（原 PR #1622+#1847）</th>
+                <th style="width:28%">Arm C（方案二++ <code>c602c110</code>）</th>
+                <th style="width:15%">实测收益与原始 JSON</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>GAP 1 · 8×910B3 在线缩容</strong><br><span class="mono">552B W4A8 TP8/EP8 · r0=62.90G (余1.10G) · r1=1.72G (4,785键)</span></td>
+                <td class="c-bad">排空 0s，4,785 键全丢；W1 外置命中 <strong>0.00%</strong>，触发 <strong>8 次 HCOM 断链错</strong>；TTFT 均值 3,444ms / P95 <strong>7,361ms</strong>，QPS 0.468</td>
+                <td class="c-bad">排空 1.991s，硬搬全量 1.703G；<strong>r0 打爆 63.9999G (余 0%)</strong>，跨 SP 溢流 <strong>+0.616G (35.9%)</strong>；W1 命中 99.58%，TTFT 1,821 / P95 2,234ms</td>
+                <td class="c-good"><code>auto</code> 精准解算 <code>r=0.4228</code>；排空 <strong>1.038s (快 1.92×)</strong>，仅搬 2,763 热键 (0.985G)；<strong>r0 留 ~10% (9.85% / 0.1085G) 余量，跨 SP 0.000G</strong>；0 HCOM 错；W1 命中 <strong>99.58% (0 损失)</strong>，TTFT 2,240 / P95 <strong>2,752ms (-62.6%)</strong>，QPS 0.741 (+58.3%)</td>
+                <td>单流 25K 冷→热 <code>3,672→1,293ms (-64.8%)</code> 100% 精确一致<br><a href="./data/e2e_dsv41_arm_c_scheme2pp.json" target="_blank" class="mono">e2e_arm_c.json</a> · <a href="./data/e2e_dsv41_arm_b_pr1622.json" target="_blank" class="mono">arm_b</a></td>
+              </tr>
+              <tr>
+                <td><strong>GAP 3 · 192 GiB Stage-1 第 6 模型</strong><br><span class="mono">0.438 MiB/块 · 65,536 键 (28G源 · r0=44G)</span></td>
+                <td>N/A（同口径对照）</td>
+                <td class="c-bad">34.978s (1,873.6 keys/s)；搬 28.00G；跨 SP 溢流 <strong>+8.000G (28.57%)</strong>；293/1,000 热键溢出</td>
+                <td class="c-good"><code>auto</code> 解算 <code>r=0.3571</code>；<strong>16.322s (快 2.14× · 4,015.1 keys/s)</strong>；搬 18.00G (-35.7%)；<strong>跨 SP 0.000G</strong>；<strong>1,000/1,000 热键落同域</strong>；16/16 SHA-256 精确</td>
+                <td>刷新六大模型加速峰值 <strong>2.14×</strong><br><a href="./data/stage1_m1_deepseek-v4.1-flash_scheme2_auto.json" target="_blank" class="mono">stage1_s2.json</a></td>
+              </tr>
+              <tr>
+                <td><strong>GAP 2 · 编译态 <code>c602c110</code> 全特性实测</strong><br><span class="mono">D-N03 4 水位 · D-N02 soft_pin · C-N01 ZMQ · SIGKILL</span></td>
+                <td class="c-bad">4 线程并发读直接 <code>SIGKILL</code>：杀后成功率暴跌至 <strong>1.765%</strong>（608/34,448，<strong>33,840 次失败</strong>：32 HCOM -1 + 33,808 -3007）</td>
+                <td class="c-bad">56G 重压固定 <code>0.40</code> 耗时 <strong>13.927s</strong>，跨 SP 溢 <strong>+4.000G</strong>，r0 余 0G，TP=4 共址率打成 <strong>0.0%</strong></td>
+                <td class="c-good">① D-N03 四水位 (10/48/56/61.5G) <strong>全 0.00G 溢流 + 10% 余量 + 100% TP4</strong>，56G 耗时 <strong>5.952s (快 2.34×)</strong>；② 非整倍 0.37 下 <strong>0 孤儿 TP 组 + 40/40 (100%) <code>soft_pin</code> 零误删</strong>；③ ZMQ <strong>128/128 先 STORED 后 REMOVED</strong> + 自动识别 <code>DeepSeek-V4.1-Flash</code>；④ 双机并发 <code>Barrier(2)</code> 0 互撞 + 空池 20.57ms；⑤ 4 线程压读+<code>SIGKILL</code> <strong>123,568/123,568 (100.000% 零错 · 100% 比特精确)</strong></td>
+                <td>全部 10 份二进制实测 JSON 归档<br><a href="./data/gap2_3106_midkill_scheme2pp_drain.json" target="_blank" class="mono">midkill</a> · <a href="./data/gap2_dn02_atomic_softpin.json" target="_blank" class="mono">soft_pin</a> · <a href="./data/gap2_cn01_zmq.json" target="_blank" class="mono">zmq</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>以最终合入态 <code>c602c110</code> 源码现场编译的 C++ 二进制 + 真实 552B <code>DeepSeek-V4.1-Flash</code> 在线服务，端到端闭环验证了本次合入的全部新增特性与审计修复（含 <code>soft_pin</code> 零孤片保护与 D-N03 自适应）。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>三行依次对应 GAP 1（8 卡在线三臂 E2E）、GAP 3（65,536 键超密 Stage-1）与 GAP 2（编译态内核四水位/soft_pin/ZMQ/在途 SIGKILL 压测），最右列直链原始 JSON。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对 GAP 1 的透明技术注记：Arm B 与 Arm C 外置命中同为 <code>99.58%</code>（<code>224,384/225,334</code>），Arm B 均值 TTFT 略低 419ms 仅因溢流后同时借用了两张 100GbE 网卡，但代价是打爆同域 64G 并污染跨 SP 达 35.9%；生产多超节点高时延下 Arm C 零溢出+10% 安全余量是唯一稳健解。</div>
+        </div>
+      </div>
+      <div class="why-box">
+        <strong>DeepSeek-V4.1-Flash 物理归因与 Bug C5 关联实证：</strong><code>DeepSeek-V4.1-Flash</code> 采用 40 层 CED（CSA2/MLA 混合注意力），单 128-token 块仅 <strong><code>0.438 MiB</code></strong>（比 <code>Qwen2.5-72B</code> 小 91×），同等 28 GiB 水位下键数激增至 <strong><code>65,536</code></strong>；得益于 <code>DRAIN_POOL_BASE=64</code> 与 <code>D-N03 auto</code> 原地裁冷，方案二++ 吞吐达 <code>4,015.1 keys/s</code>（<strong>快 2.14×</strong>），彻底消除元数据锁瓶颈。同时在 GAP 2 4 线程无间隔压读 + 强杀实验中，真机日志直接捕获到高争用下的 <code>Lease wait timeout (10,001 ms)</code> 等待（最终 123,568/123,568 全零错），进一步从底层印证了 <code>MindIE-Motor !3</code> 为 K8s/RBG 双部署器强制补齐 <strong>Bug C5 <code>kv_load_failure_policy="recompute"</code></strong> 纵深护盾的必要性。
+      </div>
+
     </section>
 
-    <!-- 四、生产折叠配置、双仓 4-PR 清单与专题全页面分类导航 -->
+    <!-- 四、生产级代码多了什么 · 为什么必须多 -->
+    <section class="card-sec" id="sec-prod-why">
+      <div class="sec-eyebrow">PART 04 · PRODUCTION CODE ANATOMY &amp; NECESSITY (WHY NOT A 200-LINE TOY PATCH)</div>
+      <h2 class="sec-h2">四、生产级代码多了什么 · 为什么必须多？（与 200 行“玩具补丁”的本质边界）</h2>
+      <p class="sec-lead">
+        上游评审最常问的问题是：“在线缩容排空能否写成 200 行简单脚本直接发一次 <code>POST /api/v1/drain_jobs</code>？”——答案是<strong>绝对不能</strong>。
+        在主动清除 <strong>-465 行</strong>历史死代码与将 6 份新增 UT 整体精简 <strong>-37.0%（<code>1,901L → 1,197L</code>）</strong> 后，双仓 4 份合入 PR 最终严格收敛为 <strong>42 文件 <code>+3,854 / -585</code> 行</strong>（其中 37 份生产文件 <code>+3,117 / -563</code>，净增 <code>+2,554</code> 行；5 份合入 UT <code>+737 / -22</code>），且通过本轮合入前深度审计额外捕获并清零了 <strong>24 项真实线上/CI 隐患</strong>（MemCache <code>F-01..F-10</code> + MindIE-Motor <code>M-B1..M-B14</code>）。下方用精确行账本拆解<strong>每一块代码多了什么、删掉它会炸出什么线上事故</strong>。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 11 · 双仓 4 PR 生产级代码五大职责预算（左）与合入前主动瘦身实绩（右）</span>
+          <span class="fig-sub">总计 42 文件 +3,854 / -585（较审查前 +4,684 净降 -830 插入行 / -17.7% · 24 缺陷全清零）</span>
+        </div>
+        <svg viewBox="0 0 960 326" xmlns="http://www.w3.org/2000/svg"><rect width="960" height="326" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/><text x="20" y="25" font-size="12.2" font-weight="900" fill="#0F172A">生产级代码增量解构（42 文件 +3,854/-585）：五大职责占比（左）与合入前主动瘦身对比（右）</text><rect x="18" y="38" width="516" height="274" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="32" y="57" font-size="10.8" font-weight="800" fill="#0F172A">A. 生产级新增代码按五大不可省略职责拆解（总新增行占比）</text><rect x="32.0" y="68" width="143.5" height="22" rx="4" fill="#2563EB"/><text x="103.7" y="82.5" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF" font-family="monospace">29%</text><rect x="175.5" y="68" width="140.7" height="22" rx="0" fill="#E11D48"/><text x="245.8" y="82.5" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF" font-family="monospace">29%</text><rect x="316.1" y="68" width="93.3" height="22" rx="0" fill="#059669"/><text x="362.8" y="82.5" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF" font-family="monospace">19%</text><rect x="409.5" y="68" width="86.9" height="22" rx="0" fill="#D97706"/><text x="452.9" y="82.5" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF" font-family="monospace">18%</text><rect x="496.3" y="68" width="23.7" height="22" rx="4" fill="#7C3AED"/><rect x="32" y="104" width="488" height="33" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/><rect x="32" y="104" width="5" height="33" rx="2" fill="#2563EB"/><text x="45" y="117.5" font-size="9.8" font-weight="800" fill="#0F172A">1. 核心自治排空与 2 跳控制链路 (13f · C++ 443L + Py 690L)</text><text x="512" y="117.5" text-anchor="end" font-size="9.5" font-weight="900" fill="#2563EB" font-family="monospace">+1133L (29.4%)</text><text x="45" y="131" font-size="8.6" fill="#64748B">若省略则触发：6跳655ms慢选宿 · TP 0%共址 · 重入抢跑/RMA段错 · 1-8MiB单线程</text><rect x="32" y="143" width="488" height="33" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/><rect x="32" y="143" width="5" height="33" rx="2" fill="#E11D48"/><text x="45" y="156.5" font-size="9.8" font-weight="800" fill="#0F172A">2. 安全护栏与 24 项缺陷 / Bug C5 根治 (11f · C++ 400L + Py 711L)</text><text x="512" y="156.5" text-anchor="end" font-size="9.5" font-weight="900" fill="#E11D48" font-family="monospace">+1111L (28.8%)</text><text x="45" y="170" font-size="8.6" fill="#64748B">若省略则触发：64-Pod 58.7%互搬 · soft_pin孤片 · 30s死锁 · Bug C5雪崩 · bool陷阱</text><rect x="32" y="182" width="488" height="33" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/><rect x="32" y="182" width="5" height="33" rx="2" fill="#059669"/><text x="45" y="195.5" font-size="9.8" font-weight="800" fill="#0F172A">3. 合并精简后的高密度参数化 UT (5f · C++ 237L + Py 500L)</text><text x="512" y="195.5" text-anchor="end" font-size="9.5" font-weight="900" fill="#059669" font-family="monospace">+737L (19.1%)</text><text x="45" y="209" font-size="8.6" fill="#64748B">若省略则触发：24项审计边界缺陷(soft_pin/503/str AGRC/1-8MiB)随时静默回退</text><rect x="32" y="221" width="488" height="33" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/><rect x="32" y="221" width="5" height="33" rx="2" fill="#D97706"/><text x="45" y="234.5" font-size="9.8" font-weight="800" fill="#0F172A">4. 开闭原则 (OCP) 双仓硬件插件抽象层 (8f · C++ 69L + Py 617L)</text><text x="512" y="234.5" text-anchor="end" font-size="9.5" font-weight="900" fill="#D97706" font-family="monospace">+686L (17.8%)</text><text x="45" y="248" font-size="8.6" fill="#64748B">若省略则触发：#1847 6文件if硬编码 · 封杀K8s UBG 100%启崩 · 扩A6/A7大改核心</text><rect x="32" y="260" width="488" height="33" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/><rect x="32" y="260" width="5" height="33" rx="2" fill="#7C3AED"/><text x="45" y="273.5" font-size="9.8" font-weight="800" fill="#0F172A">5. 上游向后兼容与零回归生命周期适配 (5f · C++ 15L + Py 172L)</text><text x="512" y="273.5" text-anchor="end" font-size="9.5" font-weight="900" fill="#7C3AED" font-family="monospace">+187L (4.9%)</text><text x="45" y="287" font-size="8.6" fill="#64748B">若省略则触发：破坏上游d9183c8f flock选举/_reaper与混合介质/evicted_keys契约</text><rect x="548" y="38" width="394" height="274" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/><text x="562" y="57" font-size="10.8" font-weight="800" fill="#0F172A">B. 审校主动瘦身：UT 精简合并 &amp; Diff 收敛（行）</text><rect x="562" y="66" width="10" height="9" rx="2" fill="#94A3B8"/><text x="576" y="74" font-size="9" font-weight="700" fill="#475569">精简前 (Before)</text><rect x="674" y="66" width="10" height="9" rx="2" fill="#059669"/><text x="688" y="74" font-size="9" font-weight="700" fill="#047857">合并精简后 (After · 覆盖率 100%)</text><text x="562" y="92" font-size="9.4" font-weight="800" fill="#0F172A">PR !3 Motor 生产代码 (19f→18f)</text><text x="930" y="92" text-anchor="end" font-size="8.8" font-weight="800" fill="#047857" font-family="monospace">-18.2%</text><rect x="562" y="96" width="235.0" height="10" rx="2.5" fill="#94A3B8"/><text x="801.0" y="104" font-size="8.5" font-weight="700" fill="#475569" font-family="monospace">2525L</text><rect x="562" y="108" width="192.2" height="10" rx="2.5" fill="#059669"/><text x="758.2" y="116" font-size="8.5" font-weight="800" fill="#047857" font-family="monospace">2065L (-460L 清死代码)</text><text x="562" y="134" font-size="9.4" font-weight="800" fill="#0F172A">PR !3 新增 UT (test_scheme2_storage_decommission)</text><text x="930" y="134" text-anchor="end" font-size="8.8" font-weight="800" fill="#047857" font-family="monospace">-44.0%</text><rect x="562" y="138" width="51.2" height="10" rx="2.5" fill="#94A3B8"/><text x="617.2" y="146" font-size="8.5" font-weight="700" fill="#475569" font-family="monospace">550L</text><rect x="562" y="150" width="28.7" height="10" rx="2.5" fill="#059669"/><text x="594.7" y="158" font-size="8.5" font-weight="800" fill="#047857" font-family="monospace">308L (-242L +11 断言)</text><text x="562" y="176" font-size="9.4" font-weight="800" fill="#0F172A">PR !4 新增 UT (test_scheme2_a5_extensible_profiles)</text><text x="930" y="176" text-anchor="end" font-size="8.8" font-weight="800" fill="#047857" font-family="monospace">-37.7%</text><rect x="562" y="180" width="23.9" height="10" rx="2.5" fill="#94A3B8"/><text x="589.9" y="188" font-size="8.5" font-weight="700" fill="#475569" font-family="monospace">257L</text><rect x="562" y="192" width="14.9" height="10" rx="2.5" fill="#059669"/><text x="580.9" y="200" font-size="8.5" font-weight="800" fill="#047857" font-family="monospace">160L (-97L +7 断言)</text><text x="562" y="218" font-size="9.4" font-weight="800" fill="#0F172A">PR !1+!2 MemCache C++17 UT (2 文件)</text><text x="930" y="218" text-anchor="end" font-size="8.8" font-weight="800" fill="#047857" font-family="monospace">-25.9%</text><rect x="562" y="222" width="29.8" height="10" rx="2.5" fill="#94A3B8"/><text x="595.8" y="230" font-size="8.5" font-weight="700" fill="#475569" font-family="monospace">320L</text><rect x="562" y="234" width="22.1" height="10" rx="2.5" fill="#059669"/><text x="588.1" y="242" font-size="8.5" font-weight="800" fill="#047857" font-family="monospace">237L (-83L +16 断言)</text><text x="562" y="260" font-size="9.4" font-weight="800" fill="#0F172A">PR !7+!8 独立缺陷复现套件 (2 文件)</text><text x="930" y="260" text-anchor="end" font-size="8.8" font-weight="800" fill="#047857" font-family="monospace">-36.4%</text><rect x="562" y="264" width="72.0" height="10" rx="2.5" fill="#94A3B8"/><text x="638.0" y="272" font-size="8.5" font-weight="700" fill="#475569" font-family="monospace">774L</text><rect x="562" y="276" width="45.8" height="10" rx="2.5" fill="#059669"/><text x="611.8" y="284" font-size="8.5" font-weight="800" fill="#047857" font-family="monospace">492L (-282L 14/14 不变)</text></svg>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>定量证明 <code>+3,854</code> 行绝非冗余堆砌，而是五大不可省略的生产防线之和；同时展示团队已主动砍掉 <code>-465L</code> 生产死代码与 <code>-704L</code> 跨仓 UT 样板以降低合入负担。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左面板将双仓 42 个文件的全部新增行按精确文件归属拆分为 5 大职责（加总严格等于 <code>3,854L</code>）并标注缺席后果；右面板逐项对比审查前（灰）与精简后（绿）的行数压减。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>看左图占比——“核心自治排空 (29.4%) + 安全护栏与缺陷根治 (28.8%) + OCP 硬件插件 (17.8%) + 上游向后兼容 (4.9%)”构成完整生产闭环；看右图绿条——UT 最高压减 <code>-44.0%</code> 的同时反而净增 <code>34</code> 项回归断言。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3">4.1 生产级代码五大不可省略职责 &amp; “删掉就炸”真实事故对照矩阵 <span class="sub-chip">37 生产文件 +3,117/-563 · 5 UT 文件 +737/-22</span></h3>
+      <div class="tbl-box tbl-fit">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:18%">职责分类与占比</th>
+                <th style="width:14%">精确文件数与行账本</th>
+                <th style="width:32%">生产级代码多了什么（真实业务组件）</th>
+                <th style="width:36%">为什么必须多（若写成 200 行玩具补丁会触发什么真实故障）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>① 核心自治排空与 2 跳控制链路</strong><br><span class="mono" style="color:var(--l1);font-weight:800;">29.4%</span></td>
+                <td class="mono"><strong>13 文件</strong><br>C++ 5f <code>+443</code><br>Py 8f <code>+690</code><br><strong>合计 +1,133L</strong></td>
+                <td>C++ <code>mmc_drain_affinity.h</code>（401L：D-N03 容量反算、D-N02 4 种 TP 键归一化、双层拓扑全环探测、<code>WrappedProbeIndex</code> 防 64 位回绕）、<code>mmc_global_allocator.h</code>、<code>mmc_kv_event_publisher.cpp</code>、<code>ComputeConcurrentBatchPlan</code>（1–8MiB 切片并发）；Python <code>StorageDecommissionClient</code>（<code>_SingleFlightEntry</code> 单飞锁、单 Session 复用、<code>_cancel_and_quiesce</code>、<code>ReplyJsonError200</code> 容错）、<code>migration_api.py</code>、<code>prestop.py</code> 及 K8s/RBG 双部署器。</td>
+                <td class="c-bad">若只发一次 HTTP POST：① Controller 与 Kubelet <code>preStop</code> 并发重入抢跑产生第二次空排空误报完成；② 超时硬杀进程导致在途 C++ RMA 访问已释放 DRAM 触发段错误；③ MetaService HA 切主返回 HTTP 200 错误体或代理过载返回纯文本 503（<code>M-B11</code>）时误判放行丢 KV；④ 48L/64L 逐层 1–8 MiB 批量退化单线程（<code>F-01</code>）；⑤ 排空完不推事件给 <code>kv-conductor</code> 形成路由暗缓存。</td>
+              </tr>
+              <tr>
+                <td><strong>② 安全护栏与 24 项缺陷 / Bug C5 根治</strong><br><span class="mono" style="color:var(--rose);font-weight:800;">28.8%</span></td>
+                <td class="mono"><strong>11 文件</strong><br>C++ 3f <code>+400</code><br>Py 8f <code>+711</code><br><strong>合计 +1,111L</strong></td>
+                <td>C++ <code>MmcMetaManager</code>（340L：<code>drainingRanks_</code> 全局锁、C-N01 Make-Before-Break、<code>CanReleaseKeyForDrain</code> <code>soft_pin</code>/租约整组预检、64 并发线程池、混合介质兼容与取消态守恒）与 <code>mmc_http_server.cpp</code>（60L：<code>isfinite</code> HTTP 400 拦截）；Python <code>DrainingLeaseRegistry</code> + L3/隔离过滤、Headless/PD 角色收敛、协议错与 <code>skipped_keys</code> 修复、K8s+RBG 双路径 <strong>Bug C5</strong> <code>recompute</code> 护盾、<code>worker.py</code> 排 <code>bool</code> 与 <code>vllm/config.py</code> <code>deepcopy</code>。</td>
+                <td class="c-bad">① 缺 <code>CanReleaseKeyForDrain</code> 整组预检，单 shard <code>soft_pin</code>/租约即拆出孤儿 TP 片（<code>F-02</code>）；② 缺并发封禁与 L3 过滤，64-Pod 事故率 <strong>58.69%</strong>；③ 缺 Headless/协议错/503 护栏，卡满 30s 被 <code>SIGKILL</code> 0 字节救出；④ 缺 K8s &amp; RBG 双路径 Bug C5 护盾（<code>M-B13</code>），52G/32B-W8A8 热缩容撞 <code>-3106</code> 致 <strong>100% 在途失败</strong>；⑤ 缺 <code>isinstance(bool)</code> 拦截，<code>False==0/True==1</code> 造出空壳进程并写坏 rank 文件。</td>
+              </tr>
+              <tr>
+                <td><strong>③ 开闭原则 (OCP) 双仓硬件插件抽象层</strong><br><span class="mono" style="color:var(--l4);font-weight:800;">17.8%</span></td>
+                <td class="mono"><strong>8 文件</strong><br>C++ 4f <code>+69</code><br>Py 4f <code>+617</code><br><strong>合计 +686L</strong></td>
+                <td>C++ <code>mmc_ub_topology_plugins.h</code>（51 行自注册 prio=100 插件，拒识 <code>ubuntu/uboe/spot</code>）、<code>CanonicalSmemLayerToken</code> 归一化与位掩码 1GB 大页对齐；Python <code>HardwareKvProfile</code> + <code>HardwareProfileRegistry</code> + <code>a5_ub_profile.py</code>（68 行声明式插件，精确放行 K8s UBG <code>ub_rtp:device</code>、支持 <code>64GiB</code> 与 <code>#</code> 注释、统一拦截 list/str 两种恶意 <code>roce/uboe</code> AGRC）+ 无依赖部署器桥接 <code>hardware_kv_registry.py</code>。</td>
+                <td class="c-bad">原 PR <code>#1847</code> 把 <code>if is_a5</code> 硬编码散落进 6 个核心文件，既导致 K8s 必注的 UBG <code>ub_rtp:device</code> 被封杀（<strong>上线 100% 启崩</strong>）、字符串形态 AGRC 绕过校验（<code>M-B2</code>）、<code>device_uboe</code> 策略自相矛盾（<code>M-B14</code>），又让未来 A6/A7/A8 每次都要大改核心调度器。OCP 抽象后 <strong>PR <code>!2</code> 对 <code>mmc_meta_manager.cpp</code>/<code>mmc_http_server.cpp</code> 均 0 行修改，PR <code>!4</code> 对 <code>lifecycle.py</code>/<code>kv_cache_store.py</code>/<code>hardware_profile.py</code> 全 0 行修改</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>④ 上游向后兼容与零回归生命周期适配</strong><br><span class="mono" style="color:var(--l2);font-weight:800;">4.9%</span></td>
+                <td class="mono"><strong>5 文件</strong><br>C++ 3f <code>+15</code><br>Py 2f <code>+172</code><br><strong>合计 +187L</strong></td>
+                <td>C++ REST/Proxy 末尾默认参数 <code>const MmcDrainOptions &amp;options = {}</code>、完整保留上游 <code>evicted_keys</code> 与混合 HBM+DRAM 判空语义（<code>F-04</code>）、纯 HBM 自动比例回退上报（<code>F-07</code>）；Python <code>lifecycle.py</code> 完整保留上游 <code>d9183c8f</code> 同节点 P/D <code>flock</code> 持池选举、<code>_standby</code> 接管与 <code>_reaper</code> 延迟收割并加锁防退服竞态（<code>M-B3</code>），<code>standalone.py</code> 净删 46 行重复解析并保持原签名。</td>
+                <td class="c-bad">若只顾新功能破坏上游契约：① 混合 HBM+DRAM 节点向纯 DRAM 池排空直接整单 <code>FAILED</code>（<code>F-04</code>）；② 破坏既有 <code>test_reconfiguration.py</code>（<code>M-B1</code>）；③ 破坏上游 A5 同节点多 Pod <code>flock</code> 锁与 <code>_standby</code> 接管机制，导致升级回滚不可用。经此层兼容适配，既有全量回归 <strong>878/878（含 native_engine 1,023/1,023）零破坏全绿</strong>。</td>
+              </tr>
+              <tr>
+                <td><strong>⑤ 合并精简后的高密度参数化自动化 UT</strong><br><span class="mono" style="color:var(--emerald);font-weight:800;">19.1%</span></td>
+                <td class="mono"><strong>5 文件</strong><br>C++ 2f <code>+237</code><br>Py 3f <code>+500</code><br><strong>合计 +737L</strong><br><span style="font-size:10.5px;color:var(--ink-3);">(另独立 !7/!8 492L)</span></td>
+                <td>采用 C++ 表驱动 + 匿名命名空间防 ODR 冲突、Python <code>@pytest.mark.parametrize</code> + 共享 <code>FakeMemcacheRestServer</code>，把原 1,159 行合入 UT 压至 <strong>737 行（-36.4%）</strong>（全部 6 份新增 UT 从 1,901 行压至 <strong>1,197 行，-37.0%</strong>），同时在精简中<strong>净增 34 项本次审计缺陷回归断言</strong>。</td>
+                <td class="c-good"><strong>拒绝“又长又碎的拷贝式单测”阻碍合入，更拒绝“无单测裸奔上线”</strong>：每一条断言精准对应一项线上并发、协议、边界或兼容性防线，保障上游 CI 在数秒内捕获任何回归。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>逐类正面回应“生产级代码为什么不能省”，用精确文件行账本与真实故障案例说明生产健壮性、向后兼容与 OCP 演进的刚性代码成本。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>五行覆盖全部 42 个合入文件（13+11+8+5+5=42），第 2 列行数严格加总为 <code>+3,854L</code>（与 Word 测试报告 Ch.6.1 100% 同步），第 4 列红底精准指出省略该类模块会立刻触发的线上事故。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>重点核对括号内带编号的缺陷（如 <code>F-01/F-02/F-04</code> 与 <code>M-B1/M-B2/M-B11/M-B13</code>）——它们全都是本轮合入前逐行审计与对抗验证亲手抓出的真实隐患，直接印证生产防线不可妥协。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3">4.2 本轮合入前零缺陷深度审计实录（24 项真实缺陷全捕获 · 独立对抗复核全清零） <span class="sub-chip">MemCache 10 项 + Motor 14 项</span></h3>
+      <div class="audit-grid">
+        <div class="audit-card is-cpp">
+          <div class="ac-head">
+            <span class="ac-title">Ascend/memcache（PR !1 + !2）· 10 项审计修复（4 High / 4 Med / 2 Low）</span>
+            <span class="ac-badge">Lizard 0 回归 · g++ -Werror 全绿</span>
+          </div>
+          <ul class="ac-list">
+            <li><strong>F-01 [High · D-N04]</strong> <code>mmc_client_default.cpp</code>：修复 1–8 MiB 逐层批量全部挤进 1 个任务单线程空转及热更新原子撕裂，新增 <code>ComputeConcurrentBatchPlan</code>（6 MiB/48 片自动拆 3×2 MiB 并发）。</li>
+            <li><strong>F-02 [High · D-N02]</strong> <code>mmc_meta_manager.cpp</code>：新增 <code>CanReleaseKeyForDrain</code> 整组预检，任一 TP sibling 存在 <code>soft_pin</code> 或活跃读租约则整组跳过，杜绝孤儿 TP 分片。</li>
+            <li><strong>F-03 [High · D-N02]</strong> <code>mmc_drain_affinity.h</code>：扩展归一化覆盖上游 <code>@tp_rank:&lt;N&gt;</code> 与 DSpark <code>@tp&lt;N&gt;</code>，加 <code>firstAt != lastAt</code> 防误裁单 <code>@</code> 键。</li>
+            <li><strong>F-04 [High · 兼容]</strong> <code>mmc_meta_manager.cpp</code>：恢复上游混合 HBM+DRAM 节点向纯 DRAM 池排空的判空语义，无宿介质自动置 <code>ratio=0.0</code> 防误裁 95%。</li>
+            <li><strong>F-05~F-10 [Med/Low]</strong> 修复大超节点（<code>intra&gt;=10</code>）随机模式永不跨域溢出、预裁冷期间取消破坏统计守恒、纯 HBM <code>resolved_cold_evict_ratio</code> 报 0、<code>UINT64_MAX</code> 回绕探针碰撞（<code>WrappedProbeIndex</code>）、<code>double→uint64_t</code> UB、<code>intraDomainCount</code> 越界、IPv4 <code>ip:port</code> 校验、<code>usedFallback</code> 全 pin O(1) 短路、HTTP 400 <code>isfinite</code> 统一校验及位掩码显式强转。</li>
+          </ul>
+        </div>
+        <div class="audit-card is-py">
+          <div class="ac-head">
+            <span class="ac-title">Ascend/MindIE-Motor（PR !3 + !4）· 14 项审计修复（含对抗复核 5 项）</span>
+            <span class="ac-badge">878/878 洁净全绿 · 0 B110/ruff/pylint</span>
+          </div>
+          <ul class="ac-list">
+            <li><strong>M-B1 [P0 · CI 回归]</strong> 恢复 <code>reconfiguration.py</code> 为 0 行改动，彻底修复破坏上游 <code>test_reconfiguration.py</code> 的回归。</li>
+            <li><strong>M-B2 [P0 · 安全绕过]</strong> <code>hardware_profile.py</code>：<code>validate_fabric_env()</code> 统一兼容字符串与列表形态 <code>protocol_desc</code>，封堵字符串 <code>roce:device</code>/<code>uboe:device</code> 绕过。</li>
+            <li><strong>M-B11 [P1 · 对抗复核]</strong> <code>prestop.py</code>：收紧 HTTP 503 速退白名单，杜绝代理/过载纯文本 <code>"Service Unavailable"</code> 或空体 503 误放行丢 KV。</li>
+            <li><strong>M-B12 &amp; M-B13 [P1 · 对抗复核]</strong> <code>node_manager_api_client.py</code> 拦 <code>bool/NaN/Inf/越界</code> 比率；<code>rbg/pods.py</code> 置 <code>mig_on=False</code> 清 pylint E0606；<code>rbg/render.py</code> 补齐 RBG 链路 Bug C5 <code>recompute</code> 护盾。</li>
+            <li><strong>M-B3~M-B10 &amp; M-B14 [P1/P2]</strong> 修复 <code>lifecycle.py</code> <code>_restart_pending</code> 置位与 <code>_process_lock</code> 竞态、<code>k8s_utils.py</code> 全局变量泄漏、<code>decommission.py</code> JSON <code>null</code>/4xx 空转/连接风暴/Bandit B110、裸 IPv6 端口误解析及 <code>A5_UB_PROFILE</code> 移出矛盾 <code>device_uboe</code>；同步清理 <strong>-465L</strong> 方案一遗留死代码。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 五、新增代码与精简后 UT 逐文件详解（为什么要写 · 解决了什么问题） -->
+    <section class="card-sec" id="sec-code-ut">
+      <div class="sec-eyebrow">PART 05 · FILE-BY-FILE &amp; CONSOLIDATED UT RATIONALE MATRIX</div>
+      <h2 class="sec-h2">五、新增代码与精简后 UT 逐文件详解（为什么要写 · 解决了什么问题）</h2>
+      <p class="sec-lead">
+        以下完整覆盖双仓 4 份合入 PR（<strong>42 个文件 · <code>+3,854 / -585</code> 行</strong>）的<strong>每一份新增/修改生产源码</strong>与<strong>每一份合并精简后的自动化 UT</strong>，以及 2 份独立缺陷复现套件（<code>!7</code>/<code>!8</code>），全部经独立洁净环境对抗复核通过（<code>[code-verified]</code>）。
+      </p>
+
+      <h3 class="sub-h3">5.1 合入前 Diff 瘦身与 UT 精简合并总账（覆盖率 100% 保留 · 净增 34 项回归断言） <span class="sub-chip">6 份新增 UT 1,901L → 1,197L (-37.0%)</span></h3>
+      <div class="tbl-box tbl-fit">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:22%">仓库与 PR 分支（最终 SHA）</th>
+                <th style="width:13%">审查前 Diff</th>
+                <th style="width:15%">瘦身后 Diff</th>
+                <th style="width:15%">生产代码变化</th>
+                <th style="width:19%">UT 精简前后（变化率）</th>
+                <th style="width:16%">独立对抗门禁结果</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ascend/memcache · PR !1</strong><br><span class="mono">feat/s2-autonomous-drain-base @ <code>99d326d3</code></span></td>
+                <td class="mono">12f · +984 / -116</td>
+                <td class="c-good mono">12f · <strong>+987 / -120</strong></td>
+                <td class="mono">11f · +858 / -120<br><span style="font-size:10.5px;color:var(--ink-3);">修 9 项缺陷仍 &lt;1k 红线</span></td>
+                <td class="c-good mono"><code>mmc_autonomous_drain_ut.cpp</code><br>183L → <strong>129L (-29.5%)</strong><br><span style="font-size:10.5px;">3 表驱动综合套 · +9 断言</span></td>
+                <td class="c-good">Lizard 11f <strong>0 回归</strong> · g++11 <code>-Werror</code> PASS</td>
+              </tr>
+              <tr>
+                <td><strong>Ascend/memcache · PR !2</strong><br><span class="mono">feat/s2-a5-ub-topology-plugin @ <code>c602c110</code></span></td>
+                <td class="mono">5f · +206 / -4</td>
+                <td class="c-good mono">5f · <strong>+177 / -4</strong> (-14.1%)</td>
+                <td class="mono">4f · +69 / -4<br><span style="font-size:10.5px;color:var(--emerald);font-weight:700;">mmc_meta_manager 0 行改</span></td>
+                <td class="c-good mono"><code>mmc_a5_ub_drain_ut.cpp</code><br>137L → <strong>108L (-21.2%)</strong><br><span style="font-size:10.5px;">2 表驱动综合套 · +7 断言</span></td>
+                <td class="c-good">Lizard 4f/15f <strong>0 回归</strong> · 多 TU GTest 5/5 PASS</td>
+              </tr>
+              <tr>
+                <td><strong>Ascend/MindIE-Motor · PR !3</strong><br><span class="mono">feat/s2-storage-decommission-base @ <code>1ba7ff05</code></span></td>
+                <td class="mono">21f · +3,107 / -394</td>
+                <td class="c-good mono">20f · <strong>+2,405 / -384</strong> (-22.6%)</td>
+                <td class="c-good mono">18f · +2,065 / -362<br><span style="font-size:10.5px;">净删 -460L 死代码 · 修 12 缺陷</span></td>
+                <td class="c-good mono"><code>test_scheme2_storage_decommission.py</code><br>550L → <strong>308L (-44.0%)</strong><br><span style="font-size:10.5px;">另 test_api_server +32/-22</span></td>
+                <td class="c-good">洁净 pytest <strong>867 PASS</strong> + <code>!7</code> 8/8 PASS · 静态门禁全绿</td>
+              </tr>
+              <tr>
+                <td><strong>Ascend/MindIE-Motor · PR !4</strong><br><span class="mono">feat/s2-a5-decommission-plugin @ <code>496ad41d</code></span></td>
+                <td class="mono">6f · +387 / -80</td>
+                <td class="c-good mono">5f · <strong>+285 / -77</strong> (-26.4%)</td>
+                <td class="mono">4f · +125 / -77<br><span style="font-size:10.5px;color:var(--emerald);font-weight:700;">lifecycle/kv_store/hw_profile 全 0 行</span></td>
+                <td class="c-good mono"><code>test_scheme2_a5_extensible_profiles.py</code><br>257L → <strong>160L (-37.7%)</strong><br><span style="font-size:10.5px;">参数化 + str/list AGRC</span></td>
+                <td class="c-good">洁净 pytest <strong>878 PASS</strong> (全套 1,023 PASS) + <code>!7/!8</code> 14/14</td>
+              </tr>
+              <tr style="background:#F0FDF4;">
+                <td><strong>★ 双仓 4 份合入 PR 合计</strong><br><span class="mono">!1 + !2 + !3 + !4</span></td>
+                <td class="mono">44 entries · +4,684 / -594</td>
+                <td class="c-good mono"><strong>42 文件 · +3,854 / -585</strong><br>(-830 插入行 / -17.7%)</td>
+                <td class="c-good mono"><strong>37 文件 · +3,117 / -563</strong><br>(净增 +2,554 生产行)</td>
+                <td class="c-good mono"><strong>5 UT 文件 · +737 / -22</strong><br>(较 1,159L 降 <strong>-36.4%</strong>)</td>
+                <td class="c-good"><strong>[code-verified]</strong> 0 残留缺陷 · 补丁字节一致</td>
+              </tr>
+              <tr>
+                <td><strong>独立复现证据套件 · PR !7 &amp; !8</strong><br><span class="mono"><code>7f0eeac5</code> (1622+C5) · <code>d7a45159</code> (1847)</span></td>
+                <td class="mono">2f · 503L + 271L = 774L</td>
+                <td class="c-good mono">2f · <strong>309L + 183L = 492L</strong></td>
+                <td class="mono">纯测试分支（不并入主仓生产码）</td>
+                <td class="c-good mono"><strong>-282L (-36.4%)</strong><br><span style="font-size:10.5px;">全部 6 份新增 UT: 1,901L→1,197L (-37.0%)</span></td>
+                <td class="c-good">基线 <code>163d57c5</code> 12 FAIL → 方案二 <strong>14/14 PASS</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>一眼核对 4 份合入 PR 与 2 份复现套件的最终 SHA、精确行数、UT 合并精简比例与独立对抗复核结果，做到“代码更瘦、断言更强、零引入缺陷”。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>横向呈现每份 PR 审查前与精简后的总 Diff、生产代码变化、UT 压缩率及 Linux ARM64 实跑门禁记录。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>看第 5 行绿色合计行：合入主链路总插入行从 <code>+4,684</code> 压至 <code>+3,854</code>（-17.7%），6 份新增 UT 总行数直降 <code>-37.0%</code>，同时两个 A5 增量 PR（<code>!2</code>/<code>!4</code>）严守核心文件 0 行修改。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3">5.2 <code>Ascend/memcache</code> 逐文件与精简 UT 详解（PR !1 @ <code>99d326d3</code> + PR !2 @ <code>c602c110</code> · 17 文件）</h3>
+      <div class="tbl-box tbl-long">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:6%">PR</th>
+                <th style="width:28%">精确文件路径 &amp; 最终行数</th>
+                <th style="width:33%">为什么要写（设计动机与核心改动）</th>
+                <th style="width:33%">解决了什么问题（对应故障与回归防线）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pr-tag t-l3">!1</span></td>
+                <td class="mono"><code>src/memcache/csrc/meta_service/mmc_drain_affinity.h</code><br><span class="diff-stat">+401 / -0</span></td>
+                <td>将排空策略算法与硬件拓扑域识别抽象为无外部依赖、可独立单测的策略头与 OCP 注册表（<code>MmcDrainOptions</code>、<code>ComputeAutoColdEvictRatio</code>、<code>ExtractLogicalBlockKey</code>、<code>WrappedProbeIndex</code>、<code>DrainTopologyDomainRegistry</code> + <code>__has_include</code> 插件钩子）。</td>
+                <td>① D-N03 按同域余量反算裁冷比防溢出/误丢；② D-N02 统一 4 种 TP 键格式（<code>@head_or_tp_rank:</code>/<code>@tp_rank:</code>/<code>@tp&lt;N&gt;</code>/末尾 <code>@&lt;N&gt;</code>）并防单 <code>@</code> 误裁（<code>F-03</code>）；③ 剥尾 FNV-1a 保 TP 100% 共址 + 双层全环探测清零 85% 水位 37,020 块假 OOM + 消除 <code>UINT64_MAX</code> 回绕碰撞与 UB（<code>F-08</code>）。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l3">!1</span></td>
+                <td class="mono"><code>src/memcache/csrc/meta_service/mmc_meta_manager.cpp</code> &amp; <code>.h</code><br><span class="diff-stat">+293/-61 · +47/-46</span></td>
+                <td>核心自治排空流水线：<code>DRAIN_POOL_BASE</code> 16→64；<code>MoveBlob</code> 改先 <code>STORED(dst)</code> 后 <code>REMOVED(src)</code>（C-N01）；新增 <code>ResolveColdEvictRatios</code>、<code>CanReleaseKeyForDrain</code> + <code>ReleaseLogicalBlockGroup</code>（D-N02）、<code>PruneColdSourceKeysBeforeDrain</code> 及两层拓扑目标规划；<code>MmcDrainStats</code> 增 <code>coldDroppedKeys</code> / <code>resolvedColdRatioBps</code>。</td>
+                <td>① C-N01 消除 <code>kv-conductor</code> 先删后加路由黑洞；② 整组预检 <code>soft_pin</code>/活跃读租约杜绝孤儿 TP 分片（<code>F-02</code>）；③ 保留混合 HBM+DRAM 判空兼容与取消态统计守恒（<code>F-04/F-06/F-07</code>）；④ 修复大超节点 <code>preservePrefixAffinity=false</code> 跨域饿死（<code>F-05</code>）与全 pin 池 O(1) 短路。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l3">!1</span></td>
+                <td class="mono"><code>src/memcache/csrc/meta_service/mmc_global_allocator.h</code><br><span class="diff-stat">+17 / -0</span></td>
+                <td>新增只读 <code>GetRanksUsageSummary(ranks, media, totalCap, totalUsed)</code>，在单次读锁内汇总源/同域目标 rank 实时容量与已用字节。</td>
+                <td>为 D-N03 自动裁冷提供实时原子水位输入，避免遍历全集群或放大锁粒度。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l3">!1</span></td>
+                <td class="mono"><code>src/memcache/csrc/meta_service/mmc_http_server.cpp</code><br><span class="diff-stat">+60 / -1</span></td>
+                <td>新增 <code>ParseDrainColdRatio</code>、<code>ParseDrainHeadroomRatio</code>、<code>ParseDrainOptions</code>，严格解析并校验 <code>cold_evict_ratio</code>（<code>"auto"</code> 或 <code>[0,0.95]</code>）、<code>auto_headroom_ratio</code>（<code>[0,0.50]</code>）与 <code>preserve_prefix_affinity</code>。</td>
+                <td>在 HTTP 入口统一拦截非法字符串、<code>NaN/Inf</code> 与越界浮点返回 HTTP 400（<code>F-09</code>），同时控制 <code>ParseDrainOptions</code> CCN=5 ≤ 10 且完全兼容不传参旧请求。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l3">!1</span></td>
+                <td class="mono"><code>mmc_rest_api_facade.cpp/.h</code> &amp; <code>mmc_meta_mgr_proxy.h</code><br><span class="diff-stat">+11/-2 · +2/-2 · +2/-2</span></td>
+                <td>C++ 签名追加默认参数 <code>const MmcDrainOptions &amp;options = {}</code>，REST 提交与查询响应追加 <code>autonomous_target_selection</code>、<code>cold_evict_mode</code>、<code>resolved_cold_evict_ratio</code>、<code>cold_dropped_keys</code>（完整保留 <code>evicted_keys</code>）。</td>
+                <td>零破坏兼容所有存量调用方，并消除 <code>cold_evict_ratio="auto"</code> 生效比例黑盒，便于控制面与监控审计。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l3">!1</span></td>
+                <td class="mono"><code>src/memcache/csrc/kv_event/mmc_kv_event_publisher.cpp</code><br><span class="diff-stat">+4 / -0</span></td>
+                <td>非 <code>CLEARED</code> 事件调用 <code>ResolveDynamicEventModelName(config_.modelName, pending.objectKey)</code> 动态提取模型名并跳过 <code>dspark-prefix-v1</code>/<code>ucm-v1</code> 协议前缀。</td>
+                <td>解决多模型共享池 <code>config_.modelName</code> 为空导致迁移事件缺模型名被 <code>kv-conductor</code> 拒收沦为“暗缓存”的问题。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l3">!1</span></td>
+                <td class="mono"><code>mmc_client_default.cpp</code> &amp; <code>mmc_local_service_default.cpp</code><br><span class="diff-stat">+20/-5 · +1/-1</span></td>
+                <td><code>CLIENT_THREAD_COUNT</code> 2→8；新增 <code>ComputeConcurrentBatchPlan</code>，将 <code>BatchDataOperation</code> 并发门槛由 24 MiB 降至 1 MiB 并按 <code>effectiveChunkSize</code> 真实多线程切分（单次原子读取防热更新撕裂）。</td>
+                <td>根治 D-N04 1–8 MiB 区间（48L/64L 深层模型逐层读写）全挤进 1 任务单线程空转瓶颈（<code>F-01</code>），释放高并发排空与 Layerwise 客户端吞吐。</td>
+              </tr>
+              <tr style="background:#ECFDF5;">
+                <td><span class="pr-tag t-ut">!1 UT</span></td>
+                <td class="mono"><code>test/.../mmc_autonomous_drain_ut.cpp</code><br><span class="diff-stat">+129 / -0</span> <span style="font-size:10.5px;color:var(--emerald);">(183L→129L, -29.5%)</span></td>
+                <td><strong>合并精简为 3 组表驱动综合用例</strong>（TU 匿名命名空间防 ODR）：① <code>AffinityColocationSpreadAndTwoTierLocality</code>（TP 共址、128 请求均匀分散、120-Rank 全环、<code>UINT64_MAX</code> 防回绕、64 组双层局部性、保序摘除+越界夹紧）；② <code>LogicalBlockKeyAndColdRatioEdgeCases</code>（4 类 TP 键+单 <code>@</code> 防误裁、6 水位 D-N03 防 UB、窗口夹紧）；③ <code>EventModelAndBaseTopologyResolution</code>（动态模型名、HCCS/IPv4 <code>ip:port</code> 校验）。</td>
+                <td>行数压减 29.5% 同时<strong>净增 9 项缺陷回归断言</strong>，在 <code>g++ 11.4.0 -Werror -Wshadow</code> 与 <code>clang++ -Wpedantic</code> 下秒级守护 C++17 核心排空算法。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l4">!2</span></td>
+                <td class="mono"><code>src/memcache/csrc/meta_service/mmc_ub_topology_plugins.h</code><br><span class="diff-stat">+51 / -0</span></td>
+                <td>零侵入 A5 UnifiedBus 自注册拓扑插件（<code>prio=100 &gt; A3 HCCS 50 &gt; IPv4 /24 10</code>），基于边界安全分词识别 <code>superpod/sp/ub</code> 编号域。</td>
+                <td>A5 节点排空优先同 UB 超节点原生 URMA 落盘，严拒 <code>ubuntu/uboe/spot</code> 假阳性，且 <strong><code>mmc_meta_manager.cpp</code> 0 行修改</strong>。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l4">!2</span></td>
+                <td class="mono"><code>mmc_smem_bm_helper.h</code> &amp; <code>mmc_configuration.h/.cpp</code><br><span class="diff-stat">+11/-2 · +1/-1 · +6/-1</span></td>
+                <td><code>CanonicalSmemLayerToken</code> 将 <code>device_ub_rtp</code>/<code>device_uboe</code> 归一化为 <code>libmf_smem.so</code> 标准 <code>device_urma</code>；白名单补齐令牌；<code>ResolveMemoryAlignment</code> 改用 <code>static_cast&lt;uint32_t&gt;(ParseSmemBmProtocol)</code> 位掩码判定非 standalone 1GB 大页对齐（<code>F-10</code>）。</td>
+                <td>解决复合协议 <code>host_shm:device_ub_rtp</code> 在 <code>SmemBmCreate2</code> 拒识及退化为 2MB 对齐导致大页注册失败的问题，同时保持 standalone 2MB 兼容。</td>
+              </tr>
+              <tr style="background:#ECFDF5;">
+                <td><span class="pr-tag t-ut">!2 UT</span></td>
+                <td class="mono"><code>test/.../mmc_a5_ub_drain_ut.cpp</code><br><span class="diff-stat">+108 / -0</span> <span style="font-size:10.5px;color:var(--emerald);">(137L→108L, -21.2%)</span></td>
+                <td><strong>合并精简为 2 组表驱动综合用例</strong>：① <code>IntraSuperPodUbPeersPrioritizedAndFalsePrefixesRejected</code>（独立头文件自包含、sp0 同域优先、拒识 <code>ubuntu/uboe/spot</code> 与 <code>ip:port</code> 回退）；② <code>ProtocolCanonicalizationAndFutureFabricLifecycle</code>（5 组协议归一化+非法拒收、动态注卸载 A6/A7/A8 插件零状态泄漏）。</td>
+                <td>压减 21.2% 同时<strong>净增 7 项回归断言</strong>，通过多 TU 合并 GTest 链接验证（5/5 PASS），锁定 A5 协议契约与未来 A6/A7/A8 扩展能力。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>透明展示 <code>Ascend/memcache</code> 全部 17 个文件（15 生产 + 2 精简 UT）的设计意图与解决的精确问题，无任何黑盒改动。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>按 PR <code>!1</code>（绿标）与 PR <code>!2</code>（橙标）列出每个文件路径、最终 <code>+/-</code> 行数、为什么要写与解决什么问题；浅绿行专列精简后的表驱动 UT。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对 PR <code>!2</code> 仅含 5 文件且不碰核心调度器；核对 2 份 C++ UT 合计仅 237 行却覆盖全部 TP/D-N03/UB/A6-A8 与本次审计新增回归。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3">5.3 <code>Ascend/MindIE-Motor</code> 逐文件与精简 UT 详解（PR !3 @ <code>1ba7ff05</code> + PR !4 @ <code>496ad41d</code> · 25 文件 + !7/!8）</h3>
+      <div class="tbl-box tbl-long">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:6%">PR</th>
+                <th style="width:28%">精确文件路径 &amp; 最终行数</th>
+                <th style="width:33%">为什么要写（设计动机与核心改动）</th>
+                <th style="width:33%">解决了什么问题（对应故障与回归防线）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="pr-tag t-l1">!3</span></td>
+                <td class="mono"><code>motor/node_manager/core/services/memcache/decommission.py</code><br><span class="diff-stat">+357 / -0</span> <span style="font-size:10.5px;color:var(--emerald);">(瘦身 -34L)</span></td>
+                <td>核心新增 <code>StorageDecommissionClient</code> 与 <code>DecommissionPolicy</code>：单飞去重（<code>_SingleFlightEntry</code>）、单 <code>requests.Session()</code> 复用、空源预检、省略 <code>target_node_labels</code> 直提交、<code>ReplyJsonError200</code> 容错、4xx 速败、超时 <code>_cancel_and_quiesce</code> 及 D-N03 <code>"auto"</code>/<code>evicted_keys</code> 指标透传。</td>
+                <td>将 6 跳控制面编排压为 2 跳存储自治（128-Pod 快 100×）；根治 Controller+preStop 并发重入抢跑、JSON <code>null</code> 崩溃、4xx 空转、连接风暴与 Bandit B110（<code>M-B6</code>）。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l1">!3</span></td>
+                <td class="mono"><code>motor/node_manager/api_server/migration_api.py</code><br><span class="diff-stat">+105 / -0</span></td>
+                <td>新增统一管理端点 <code>POST /node-manager/migration/decommission</code>，校验 <code>source_uid</code>/UID 409 冲突、<code>timeout</code>、<code>cold_evict_ratio</code>、<code>auto_headroom_ratio</code>，显式区分 <code>decommission_not_applicable</code> 与 <code>decommission_service_unready</code>。</td>
+                <td>为本地 <code>prestop.py</code> 与远端 Controller 收口唯一自治退役入口，解决 A2 <code>inprocess</code> 与未就绪状态混淆导致的 30s 死睡（<code>!1622 #7</code>）。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l1">!3</span></td>
+                <td class="mono"><code>examples/deployer/prestop/prestop.py</code><br><span class="diff-stat">+52 / -44</span></td>
+                <td>切换至 <code>/node-manager/migration/decommission</code>，使用同步 <code>httpx.Client</code> 与 <code>+2.0s</code> 客户端余量；严格白名单 503 速退（仅认显式 <code>decommission_not_applicable</code> 或旧版 <code>"not enabled"/"not applicable"</code>），其余一切 503 护持等待。</td>
+                <td>彻底根治 <code>!1622 #7</code>（A2 503 死睡 30s 告警退出），并封堵代理/过载纯文本 503 误放行丢 KV 风险（<code>M-B11</code>）。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l1">!3</span></td>
+                <td class="mono"><code>motor/controller/api_client/node_manager_api_client.py</code><br><span class="diff-stat">+50 / -0</span></td>
+                <td>新增 <code>decommission_kv()</code> 客户端方法，支持 <code>"auto"</code> 与有限浮点 <code>[0.0, 0.95]</code> 并显式拒绝 <code>bool/NaN/Inf/越界</code> 抛出 <code>ValueError</code>。</td>
+                <td>打通 Controller 侧 2 跳自治退役调用，并防止传 <code>"auto"</code> 崩溃或非法浮点破坏 JSON 协议（<code>M-B5/M-B12</code>）。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l1">!3</span></td>
+                <td class="mono"><code>kv_migration_service.py</code> &amp; <code>pod_lifecycle.py</code><br><span class="diff-stat">+267/-90 · +37/-24</span> <span style="font-size:10.5px;color:var(--emerald);">(瘦身 -204L)</span></td>
+                <td>新增 <code>DrainingLeaseRegistry</code>、<code>FaultManager</code> L3/隔离过滤、公共 <code>decommission_nodes()</code> 与拓扑归一化；<code>pod_lifecycle.py</code> 复用公共方法并在停机前执行自治退役；清除 179L 方案一死代码，并恢复 <code>reconfiguration.py</code> 0 改动（<code>M-B1</code>）。</td>
+                <td>根治 <code>!1622 #1</code>（选 L3 坏卡）、<code>!1622 #2</code>（64-Pod 48.6% A↔B 互搬），补齐 DP 单 Pod 回收保护且 100% 兼容 <code>test_reconfiguration.py</code>。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l1">!3</span></td>
+                <td class="mono"><code>scale_in_migration.py</code> · <code>utils/kv_migration.py</code> · <code>memcache/migration.py</code><br><span class="diff-stat">+154/-36 · +53/-10 · +83/-27</span></td>
+                <td><code>scale_in_migration.py</code> 解除 Headless 单删从 Pod 死等并按 <code>source_role</code> 独立收敛；<code>utils/kv_migration.py</code> 区分瞬时网错与确定性协议错并抽取 <code>_cancel_async</code>；<code>migration.py</code> 将良性 <code>skipped_keys</code> 移出失败计数器并处理 <code>ReplyJsonError200</code>。</td>
+                <td>逐一清零 <code>!1622 #3</code>（Headless 30s 死锁）、<code>!1622 #4</code>（Prefill 截胡 Decode）、<code>!1622 #5</code>（吞 UUID 协议错空转 30s）与 <code>!1622 #6</code>（正常去重误报失败）。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l2">!3</span></td>
+                <td class="mono"><code>kv_cache_store.py</code> · <code>k8s_utils.py</code> · <code>rbg/pods.py</code> · <code>rbg/render.py</code> · <code>memcache_meta_service.py</code><br><span class="diff-stat">+97/-6 · +13/-0 · +33/-3 · +12/-0 · +43/-20</span></td>
+                <td>新增 <strong>Bug C5</strong> <code>ensure_memcache_drain_resilience()</code> 并同步接入 K8s 与 RBG 双渲染路径（<code>M-B8/M-B13</code>）；K8s/RBG 对等注入 <code>MMC_COLD_EVICT_RATIO</code> 与 <code>MMC_KV_EVENTS_ENABLE</code> 并复位全局变量（<code>M-B4/M-B7</code>）；<code>memcache_meta_service.py</code> 补齐 <code>configure_kv_events</code> 与裸 IPv6/端口范围防护（<code>M-B9</code>）。</td>
+                <td>从部署配置层根治 52G/32B-W8A8 <strong>Bug C5 跨栈 <code>-3106</code> 雪崩</strong>，打通多模型 ZMQ 路由同步，消除全局状态污染、RBG 缺口与裸 IPv6 解析错误。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l4">!3</span></td>
+                <td class="mono"><code>hardware_profile.py</code> · <code>profiles/__init__.py</code> · <code>hardware_kv_registry.py</code> · <code>lifecycle.py</code><br><span class="diff-stat">+421/-0 · +11/-0 · +117/-0 · +160/-102</span></td>
+                <td>建立双端 OCP 策略注册表 <code>HardwareProfileRegistry</code>（主动瘦身 -234L 死方法；兼容 str/list AGRC 防绕过 <code>M-B2</code>；前移复合协议契约 <code>M-B10</code>）；<code>lifecycle.py</code> 接入注册表与带锁 <code>_decommissioning</code>，完整保留上游 <code>d9183c8f</code> A5 <code>flock</code>/<code>_standby</code>/<code>_reaper</code>（<code>M-B3</code>）。</td>
+                <td>终结 6 文件 <code>if is_a5</code> 硬编码散落，解决退出竞态，并为 PR <code>!4</code> 实现 <strong>3 核心文件 0 行修改</strong>与上游 A5 生命周期 100% 兼容。</td>
+              </tr>
+              <tr style="background:#ECFDF5;">
+                <td><span class="pr-tag t-ut">!3 UT</span></td>
+                <td class="mono"><code>test_scheme2_storage_decommission.py</code> &amp; <code>test_api_server.py</code><br><span class="diff-stat">+308/-0 · +32/-22</span> <span style="font-size:10.5px;color:var(--emerald);">(550L→308L, -44.0%)</span></td>
+                <td><strong>合并精简为 4 组高密度参数化测试套件</strong> + 统一 <code>FakeMemcacheRestServer</code>：覆盖双节点无目标封禁、单飞重入+<code>ReplyJsonError200</code>+JSON <code>null</code>+403 速败、空源封禁、D-N03 7 组参数化矩阵、<code>prestop</code> 5 组 503 白名单、<code>decommission_kv</code> NaN/越界、IPv6 事件、K8s+RBG 双路径 Bug C5 与全局复位。</td>
+                <td>精简 <strong>-44.0%</strong> 的同时新增 11 项本次审计缺陷守护，配合既有回归共跑通 <strong>867 项 pytest</strong> 全绿。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l4">!4</span></td>
+                <td class="mono"><code>motor/node_manager/core/services/memcache/profiles/a5_ub_profile.py</code><br><span class="diff-stat">+68 / -0</span></td>
+                <td>声明式 <code>A5_UB_PROFILE</code> 插件：仅允许 Device UB 协议（<code>device_urma</code>/<code>device_ub_rtp</code> 及 <code>host_shm:</code> 复合形态，移除矛盾 <code>device_uboe</code> <code>M-B14</code>），放行 K8s UBG <code>ub_rtp:device</code>，拦截 <code>roce</code>/<code>uboe</code>，支持 <code>64GiB</code> 与 <code>#</code> 注释。</td>
+                <td>零核心侵入根治 <code>!1847 #1</code>（K8s 启动 100% 崩溃）并修复策略矛盾；<code>lifecycle.py</code>/<code>kv_cache_store.py</code>/<code>hardware_profile.py</code> 均 <strong>0 行修改</strong>。</td>
+              </tr>
+              <tr>
+                <td><span class="pr-tag t-l4">!4</span></td>
+                <td class="mono"><code>standalone.py</code> · <code>worker.py</code> · <code>vllm/config.py</code><br><span class="diff-stat">+12/-58 · +40/-17 · +5/-2</span></td>
+                <td><code>standalone.py</code> 保留 <code>flock</code> 节点锁并将解析委托至插件（净删 46L + 清死导入 <code>M-B10</code>）；<code>worker.py</code> 用 <code>isinstance(..., bool)</code> 严格拦截布尔并加 <code>SIGTERM</code> 优雅 <code>store.close()</code>；<code>vllm/config.py</code> 引入 <code>copy.deepcopy</code>。</td>
+                <td>逐一根治最新主干 <code>163d57c5</code> 残留的全部 4 项 <code>!1847</code> 阻断缺陷（<code>#1</code> AGRC/GiB/注释、<code>#4</code> 共享字典原地篡改、<code>#5</code> <code>False==0</code> 空壳进程、<code>#6</code> <code>True==1</code> 写坏 rank 文件）。</td>
+              </tr>
+              <tr style="background:#ECFDF5;">
+                <td><span class="pr-tag t-ut">!4 UT</span></td>
+                <td class="mono"><code>test_scheme2_a5_extensible_profiles.py</code><br><span class="diff-stat">+160 / -0</span> <span style="font-size:10.5px;color:var(--emerald);">(257L→160L, -37.7%)</span></td>
+                <td><strong>合并精简为 3 组参数化用例</strong>：① A5 插件 UBG/GiB/注释 + list &amp; string 双格式恶意 fabric 拦截 + <code>device_uboe</code> 排除 + <code>--startup-sync</code> CLI；② <code>VLLMConfig</code> deepcopy 与 A6/A7/A8 运行期零侵入扩展；③ <code>worker</code> 拦截 <code>False/True/0xFFFFFFFF</code>。</td>
+                <td>压减 <strong>-37.7%</strong> 且新增 7 项回归守护，锁定 PR <code>!4</code> 零核心侵入边界与 <code>!1847</code> 全修复。</td>
+              </tr>
+              <tr style="background:#F8FAFC;">
+                <td><span class="pr-tag t-repro">!7 / !8</span></td>
+                <td class="mono"><code>test_repro_pr1622_baseline_bugs.py</code> (309L)<br><code>test_repro_pr1847_baseline_bugs.py</code> (183L)</td>
+                <td>独立缺陷复现证据分支（不并入生产主干），精简 <strong>-282L (-36.4%)</strong> 去除冗余注释与重复构造，保留全部 8+6 项独立复现与守护用例。</td>
+                <td>同脚本一字不改交叉实证：上游 <code>163d57c5</code> 稳定 <strong>8/8 FAIL + 4 FAIL / 2 PASS</strong> → 方案二 <code>!3</code>/<code>!4</code> 稳定 <strong>14/14 PASS</strong>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>完整记录 <code>Ascend/MindIE-Motor</code> 全部 25 个合入文件（22 生产 + 3 精简 UT）及 2 份独立复现套件的改造原因与收益，便于 Maintainer 按文件快速 Review 合入。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>按 PR <code>!3</code>（基础底座）、PR <code>!4</code>（A5 零侵入插件）及 <code>!7/!8</code>（独立证据链）分组，精确标明最终 <code>+/-</code> 行数、主动瘦身量与对应问题编号。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对浅绿 UT 行（降幅 -37.7%~-44.0%）与 PR <code>!4</code> 仅 4 份生产文件（<code>standalone.py</code> 反而净减 46 行），体现“架构收敛、越改越干净”。</div>
+        </div>
+      </div>
+
+      <div class="why-box is-emerald">
+        <strong>上游 CI 与独立对抗复核全门禁摘要（<code>[code-verified]</code>）：</strong>
+        ① <strong>Lizard 复杂度门禁</strong>（<code>lizard_pr.py</code>，CCN ≤ 10 / NLOC ≤ 50）：MemCache <code>!1</code> 11 文件、<code>!2</code> 4 文件及 <code>!1+!2</code> 15 文件均 <strong>0 项函数回归</strong>；
+        ② <strong>C++17 零告警编译与链接</strong>：Linux ARM64 <code>g++ 11.4.0 -std=c++17 -Wall -Wextra -Werror -Wshadow -O2</code>（含多 TU GTest 链接、真实 <code>ClientConfig::ValidateLocalServiceConfig</code> 与 D-N04 并发扇出校验）及 Apple Clang 21 <code>-Wpedantic</code> <strong>100% PASS</strong>；
+        ③ <strong>MindIE-Motor 全量 pytest 与静态门禁</strong>：独立洁净环境 PR <code>!3</code> <strong>867 passed, 1 skipped</strong> + <code>!7</code> 8/8 PASS，PR <code>!4</code> <strong>878 passed, 1 skipped</strong>（含 <code>native_engine</code> 全量 <strong>1,023 passed</strong>）+ <code>!7/!8</code> 14/14 PASS；全部 27 个变更文件通过 <code>check_header.py</code>、<code>check_modern_typing.py</code>、<code>check_log_quality.py --all-lines</code>、<code>py_compile</code>、行宽 ≤ 120、0 Bandit B110 与 0 禁用词核查；4 份 <code>.patch</code> 文件均与分支提交字节级一致（<code>cmp</code> + <code>git apply --check</code> PASS）。
+      </div>
+    </section>
+
+    <!-- 六、生产折叠配置、Word/PDF 交付物下载、双仓 4-PR 清单与专题全页面分类导航 -->
     <section class="card-sec" id="sec-patches">
-      <div class="sec-eyebrow">PART 04 · CONFIG, 4-PR MANIFEST &amp; TOPIC CLASSIFICATION HUB</div>
-      <h2 class="sec-h2">四、【总】结交付：生产折叠配置、双仓 4 PR 补丁与 PR #1622 专题全页面导航</h2>
+      <div class="sec-eyebrow">PART 06 · DELIVERABLES (WORD / PDF / PATCHES), CONFIG &amp; TOPIC HUB</div>
+      <h2 class="sec-h2">六、【总】结交付：Word/PDF 测试报告下载、生产折叠配置、4 PR 补丁与专题导航</h2>
+
+      <div class="dl-hero-grid">
+        <a class="dl-hero-card is-word" href="./MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download>
+          <div>
+            <div class="dl-k">MICROSOFT WORD · 可直接评审/转发的正式测试与审计报告</div>
+            <div class="dl-t">📄 MindIE-Motor PR #1622 方案二++ 合入测试报告 (.docx)</div>
+            <div class="dl-d">含 6 大模型（含 DeepSeek-V4.1-Flash）9 幅 300 DPI 高清图、生产级代码必要性拆解、主干 12 存活缺陷 + 审计 24 隐患全清零与逐文件/UT 清单（<strong>3.3 MB · 13 页正文</strong>，已过全字段与视觉排版验收）。</div>
+          </div>
+          <span class="dl-cta">⬇ 下载 Word</span>
+        </a>
+        <a class="dl-hero-card is-pdf" href="./pr1622_scheme2_executive_summary.pdf" target="_blank">
+          <div>
+            <div class="dl-k">VECTOR A4 PDF · 本执行总结页完整重制矢量归档</div>
+            <div class="dl-t">📑 PR #1622 方案二++ 执行总结图谱 A4 PDF</div>
+            <div class="dl-d">完整收录本页 3,000 字全景导读、11 幅定制矢量图、DeepSeek-V4.1-Flash 专项、生产代码拆解与 42 文件逐行清单（<strong>26 页 A4 矢量 PDF</strong>）。</div>
+          </div>
+          <span class="dl-cta">⬇ 打开 PDF</span>
+        </a>
+      </div>
 
       <details class="cfg-fold" data-cfg-id="user_config"><summary><div class="cfg-sum-left"><span class="cfg-chev">▶</span><span>方案二++ 生产级核心配置 user_config.json（默认折叠 · 点击展开高亮注释版）</span><span class="cfg-pill lbl-closed">默认折叠 · 点击展开高亮注释版</span><span class="cfg-pill lbl-open">已展开 · 点击收起</span></div><div class="cfg-sum-actions" onclick="event.stopPropagation()"><button type="button" class="cfg-pill is-green" onclick="copyCleanConfig(this, 'user_config', '../mindie-motor-pr-1622-scheme2-v4/data/user_config.json')">📋 复制纯 JSON（不含注释）</button><a class="cfg-pill" href="../mindie-motor-pr-1622-scheme2-v4/data/user_config.json" target="_blank">⬇ 下载原文件</a></div></summary><div class="cfg-legend"><span><i class="cfg-dot" style="background:#10B981"></i>绿色高亮：方案二核心开关</span><span><i class="cfg-dot" style="background:#F59E0B"></i>琥珀高亮：生产调优 / 拓扑约束</span><span>提示：点击复制按钮或鼠标手动划选复制，均自动过滤全部中文注释，粘贴即为合法配置</span></div><pre class="code-blk cfg-copy-safe" data-cfg-id="user_config"><span class="jp">{</span>
   <span class="jk">&quot;version&quot;</span><span class="jp">: </span><span class="js">&quot;v2.0&quot;</span><span class="jp">,</span>
@@ -1220,31 +1783,31 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
 <span class="jp">  }</span>
 <span class="jp">}</span></pre></details>
 
-      <h3 class="sub-h3">4.1 双仓 4 份 PR 补丁精确交付清单（40 文件 · <code>+4,217 / -527</code> 行）</h3>
+      <h3 class="sub-h3">6.1 双仓 4 份合入 PR 最终交付清单（42 文件 · <code>+3,854 / -585</code> 行 · 补丁已字节校验）</h3>
       <div class="pr-grid">
         <div class="pr-card">
-          <div class="pr-top"><span class="pr-repo">Ascend/memcache · PR !1 @ a37553e7</span><span class="pr-stat">L2/L3 核心 · 9 文件</span></div>
-          <div class="pr-title"><code>memcache.patch</code> — C++17 MetaService 自治排空引擎</div>
-          <div class="pr-desc"><code>drainingRanks_</code> 原子封禁锁、<code>PruneColdSourceKeysBeforeDrain</code> 原地裁冷与 D-N03 <code>auto</code>、<code>mmc_drain_affinity.h</code>（354 行 TP 共址/双层拓扑/全环探测）、ZMQ <code>Make-Before-Break</code> + 动态模型名提取。</div>
+          <div class="pr-top"><span class="pr-repo">Ascend/memcache · PR !1 @ 99d326d3</span><span class="pr-stat">12 文件 +987 / -120 · UT -29.5%</span></div>
+          <div class="pr-title"><a href="../mindie-motor-pr-1622-scheme2/patches/memcache.patch" target="_blank" style="color:var(--l1);text-decoration:none;"><code>memcache.patch</code> ⬇</a> — C++17 MetaService 自治排空引擎</div>
+          <div class="pr-desc"><code>drainingRanks_</code> 原子封禁、D-N03 <code>auto</code>、D-N02 <code>CanReleaseKeyForDrain</code> <code>soft_pin</code> 零孤片预检、401 行 <code>mmc_drain_affinity.h</code>、D-N04 1–8 MiB 并发扇出与 C-N01 ZMQ Make-Before-Break；Lizard 0 回归 + <code>g++ -Werror</code> 全绿。</div>
         </div>
         <div class="pr-card">
-          <div class="pr-top"><span class="pr-repo">Ascend/memcache · PR !2 @ 3d23082a</span><span class="pr-stat">L4 OCP 增量 · 4 文件 +209/-6</span></div>
-          <div class="pr-title"><code>memcache-a5-incremental.patch</code> — UB 拓扑插件与 1GB 对齐</div>
-          <div class="pr-desc">51 行自注册插件 <code>mmc_ub_topology_plugins.h</code>（<code>a5_ub→a3_hccs→a2_ipv4</code>）、<code>CanonicalSmemLayerToken</code> 归一化、协议位掩码 1GB 对齐校验；核心 <code>mmc_meta_manager.cpp</code> <strong>0 行修改</strong>。</div>
+          <div class="pr-top"><span class="pr-repo">Ascend/memcache · PR !2 @ c602c110</span><span class="pr-stat">5 文件 +177 / -4 · 核心 0 行改</span></div>
+          <div class="pr-title"><a href="../mindie-motor-pr-1622-scheme2/patches/memcache-a5-incremental.patch" target="_blank" style="color:var(--l1);text-decoration:none;"><code>memcache-a5-incremental.patch</code> ⬇</a> — A5 UB 拓扑插件与 1GB 对齐</div>
+          <div class="pr-desc">51 行自注册插件 <code>mmc_ub_topology_plugins.h</code>（<code>a5_ub→a3_hccs→a2_ipv4</code>）、<code>CanonicalSmemLayerToken</code> 归一化、显式位掩码 1GB 对齐校验；<code>mmc_meta_manager.cpp</code> &amp; <code>mmc_http_server.cpp</code> <strong>0 行修改</strong>；UT 137L→108L (-21.2%)。</div>
         </div>
         <div class="pr-card">
-          <div class="pr-top"><span class="pr-repo">Ascend/MindIE-Motor · PR !3</span><span class="pr-stat">L1 控制面 · 20 文件 +2879/-409</span></div>
-          <div class="pr-title"><code>MindIE-Motor.patch</code> — 2 跳自治退服客户端与 7-Bug 根治</div>
-          <div class="pr-desc">统一 <code>POST /migration/decommission</code>、<code>StorageDecommissionClient</code> 省略目标名单与空池 5.98ms 短路、清零 PR #1622 全部 7 项选宿/死锁缺陷及 10-UT 回归门禁（Python 103/103 PASS）。</div>
+          <div class="pr-top"><span class="pr-repo">Ascend/MindIE-Motor · PR !3 @ 1ba7ff05</span><span class="pr-stat">20 文件 +2,405 / -384 · UT -44.0%</span></div>
+          <div class="pr-title"><a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor.patch" target="_blank" style="color:var(--l1);text-decoration:none;"><code>MindIE-Motor.patch</code> ⬇</a> — 2 跳自治退役、Bug C5 与 12 项缺陷修复</div>
+          <div class="pr-desc">统一 <code>POST /migration/decommission</code>、<code>StorageDecommissionClient</code> 单飞/Session 复用/严格 503 白名单、K8s+RBG 双路径 <strong>Bug C5</strong> 重算护盾与 <code>HardwareProfileRegistry</code>；主动瘦身 -702 插入行，洁净 pytest <strong>867 PASS</strong> + <code>!7</code> 8/8 PASS。</div>
         </div>
         <div class="pr-card">
-          <div class="pr-top"><span class="pr-repo">Ascend/MindIE-Motor · PR !4</span><span class="pr-stat">L4 OCP 增量 · 7 文件</span></div>
-          <div class="pr-title"><code>MindIE-Motor-a5-incremental.patch</code> — 硬件 Profile 插件与 6-Bug 根治</div>
-          <div class="pr-desc"><code>HardwareProfileRegistry</code> + 64 行声明式 <code>a5_ub_profile.py</code>、<code>common.sh --startup-sync</code>、彻底清零 PR #1847 全部 6 项 K8s/自愈/超时/配置/布尔陷阱缺陷。</div>
+          <div class="pr-top"><span class="pr-repo">Ascend/MindIE-Motor · PR !4 @ 496ad41d</span><span class="pr-stat">5 文件 +285 / -77 · 3 核心 0 行改</span></div>
+          <div class="pr-title"><a href="../mindie-motor-pr-1622-scheme2/patches/MindIE-Motor-a5-incremental.patch" target="_blank" style="color:var(--l1);text-decoration:none;"><code>MindIE-Motor-a5-incremental.patch</code> ⬇</a> — A5 声明式 Profile 与 !1847 残留 4 雷根治</div>
+          <div class="pr-desc">68 行声明式 <code>a5_ub_profile.py</code>（移出矛盾 <code>device_uboe</code>）、<code>standalone.py</code> 净减 46L 兼容委托、<code>worker.py</code> 排 <code>bool</code> 与 <code>vllm/config.py</code> <code>deepcopy</code>；<code>lifecycle.py</code>/<code>kv_cache_store.py</code>/<code>hardware_profile.py</code> 均 <strong>0 行修改</strong>；洁净 pytest <strong>878 PASS</strong> (全套 1,023 PASS)。</div>
         </div>
       </div>
 
-      <h3 class="sub-h3">4.2 PR #1622 专题全页面分类导航（一专题多形态 · 按需直达）</h3>
+      <h3 class="sub-h3">6.2 PR #1622 专题全页面分类导航（一专题多形态 · 按需直达）</h3>
       <div class="hub-grid">
         <span class="hub-card is-cur">
           <div>

@@ -1,0 +1,191 @@
+{
+  "model": "DeepSeek-V4.1-Flash-1017-w4a8",
+  "served_model": "deepseek-v4.1-flash",
+  "hardware": "8x Ascend 910B3 (TP8/EP8, 54.98 GiB/NPU) + 3-node 192 GiB MemCache C++ (c602c110, 100GbE)",
+  "arm": "arm_b_pr1622",
+  "tag": "deepseek-v4.1-flash_arm_b_pr1622",
+  "cold_count": 16,
+  "hot_count": 16,
+  "conc": 4,
+  "scalein_wall_s": 8.092,
+  "drain": {
+    "drain_wall_sec": 1.991,
+    "cold_evict_mode": "fixed",
+    "resolved_cold_evict_ratio": 0.0,
+    "moved_gib": 1.7034,
+    "hot_migrated_keys": 4785,
+    "cold_dropped_keys": 0,
+    "failed_keys": 0,
+    "oom_keys": 0,
+    "pre_gib": {
+      "r0": 62.8984,
+      "r1": 1.7175,
+      "r2": 0.0
+    },
+    "post_prekill_gib": {
+      "r0": 63.9999,
+      "r1": 0.0,
+      "r2": 0.616
+    },
+    "delta_gib": {
+      "same_superpod_r0": 1.1015,
+      "src_r1": -1.7175,
+      "cross_superpod_r2": 0.616
+    },
+    "query_resp": {
+      "cancelled_keys": 0,
+      "cold_dropped_keys": 0,
+      "cold_evict_mode": "fixed",
+      "cold_evict_ratio": 0.0,
+      "drain_id": "8ff4486a-4bcc-cec4-53b7-3e822dbe1a4f",
+      "evicted_keys": 0,
+      "failed_keys": 0,
+      "moved_blobs": 4785,
+      "moved_bytes": 1829008000,
+      "oom_keys": 0,
+      "preserve_prefix_affinity": false,
+      "resolved_cold_evict_ratio": 0.0,
+      "skipped_keys": 0,
+      "status": "done",
+      "success": true,
+      "successful_keys": 4785,
+      "total_blobs": 4785,
+      "total_keys": 4785
+    }
+  },
+  "log_error_deltas": {
+    "during_scalein": {
+      "err_3106": 0,
+      "kv_load_fail": 0,
+      "recompute_events": 0,
+      "hcom_conn_fail": 0
+    },
+    "during_post_w1": {
+      "err_3106": 0,
+      "kv_load_fail": 0,
+      "recompute_events": 0,
+      "hcom_conn_fail": 0
+    }
+  },
+  "phases": {
+    "cold_fill": {
+      "total": 16,
+      "ok": 16,
+      "errors": 0,
+      "error_samples": [],
+      "failure_or_3106_reqs": 0,
+      "wall_s": 34.85,
+      "qps": 0.459,
+      "prompt_tokens_total": 225377,
+      "ttft_ms": {
+        "mean": 3537.09,
+        "p50": 3187.0,
+        "p90": 6164.76,
+        "p95": 7695.92,
+        "p99": 7695.92,
+        "max": 7695.92
+      },
+      "e2e_ms": {
+        "mean": 8407.16,
+        "p50": 8132.74,
+        "p95": 12718.26
+      }
+    },
+    "hot_pre_r0": {
+      "total": 16,
+      "ok": 16,
+      "errors": 0,
+      "error_samples": [],
+      "failure_or_3106_reqs": 0,
+      "wall_s": 34.68,
+      "qps": 0.461,
+      "prompt_tokens_total": 225334,
+      "ttft_ms": {
+        "mean": 3507.87,
+        "p50": 3188.33,
+        "p90": 5999.35,
+        "p95": 7526.97,
+        "p99": 7526.97,
+        "max": 7526.97
+      },
+      "e2e_ms": {
+        "mean": 8367.37,
+        "p50": 8167.46,
+        "p95": 12462.19
+      }
+    },
+    "hot_pre_r1": {
+      "total": 16,
+      "ok": 16,
+      "errors": 0,
+      "error_samples": [],
+      "failure_or_3106_reqs": 0,
+      "wall_s": 47.86,
+      "qps": 0.334,
+      "prompt_tokens_total": 225334,
+      "ttft_ms": {
+        "mean": 7635.41,
+        "p50": 9042.73,
+        "p90": 9574.41,
+        "p95": 9577.81,
+        "p99": 9577.81,
+        "max": 9577.81
+      },
+      "e2e_ms": {
+        "mean": 11932.29,
+        "p50": 11754.85,
+        "p95": 12251.94
+      }
+    },
+    "inflight_during_scalein": {
+      "total": 8,
+      "ok": 8,
+      "errors": 0,
+      "error_samples": [],
+      "failure_or_3106_reqs": 0,
+      "wall_s": 6.1,
+      "qps": 1.312,
+      "prompt_tokens_total": 112746,
+      "ttft_ms": {
+        "mean": 3139.26,
+        "p50": 3488.16,
+        "p90": 3492.62,
+        "p95": 3492.62,
+        "p99": 3492.62,
+        "max": 3492.62
+      },
+      "e2e_ms": {
+        "mean": 6026.69,
+        "p50": 6087.33,
+        "p95": 6090.57
+      }
+    },
+    "post_recovery_w1": {
+      "total": 16,
+      "ok": 16,
+      "errors": 0,
+      "error_samples": [],
+      "failure_or_3106_reqs": 0,
+      "wall_s": 19.67,
+      "qps": 0.813,
+      "prompt_tokens_total": 225334,
+      "ttft_ms": {
+        "mean": 1820.75,
+        "p50": 2068.14,
+        "p90": 2233.03,
+        "p95": 2233.92,
+        "p99": 2233.92,
+        "max": 2233.92
+      },
+      "e2e_ms": {
+        "mean": 4885.31,
+        "p50": 4884.03,
+        "p95": 4997.16
+      },
+      "ext_prefix_cache_queries_delta": 225334.0,
+      "ext_prefix_cache_hits_delta": 224384.0,
+      "ext_prefix_cache_hit_rate_pct": 99.58,
+      "deterministic_output_exact_match": "9/16"
+    }
+  }
+}
