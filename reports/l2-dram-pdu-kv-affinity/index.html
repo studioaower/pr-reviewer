@@ -1693,7 +1693,69 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
   
   <div class="sub-h" id="ch3-commit4">3.7 对抗式 Code Review 挖出的 8 处深层 P1 边界隐患与 Commit 4（<code>e53f6e1c</code>）逐一拆解 <span class="sub-tag is-bad">0 P0 / 0 P1 遗留</span></div>
   <div class="bridge">
-    <strong>为什么还要追加一笔 Commit 4（<code>e53f6e1c</code>）？</strong>前三笔提交已经解决了 36~52 卡实机断链与 1,024-DP 滚轮泄漏，但双栈独立只读审计（Rust 控制面审计 + Python Coordinator 审计）沿着「多节点并发竞态、热扩缩容、单机混布与异常网络」四个极端边界逐行推演，又提前拦下了 <strong>8 处真实 P1 边界缺陷（Rust 4 项 + Python/文档 4 项）与 7 项 P2 隐患</strong>。下面按「一个子节只讲清一个 Bug、用到什么机制就当场用一句话说透」的顺序逐一拆解。
+    <strong>为什么还要追加一笔 Commit 4（<code>e53f6e1c</code>）？</strong>前三笔提交已经解决了 36~52 卡实机断链与 1,024-DP 滚轮泄漏，但双栈独立只读审计（Rust 控制面审计 + Python Coordinator 审计）沿着「多节点并发竞态、热扩缩容、单机混布与异常网络」四个极端边界逐行推演，又提前拦下了 <strong>8 处真实 P1 边界缺陷（Rust 4 项 + Python/文档 4 项）与 7 项 P2 隐患</strong>。下面先用一张逐文件去向账本表看清 Commit 4 全部生产改动（<code>+446 / -145</code>，其中约 145 行为锁域右缩进与代码挪位正负抵消，<strong>真实净增仅 +301 行</strong>，且 89% 集中在 2 个文件），再按「一个子节只讲清一个 Bug、用到什么机制就当场用一句话说透」的顺序逐一拆解。
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="data-tbl">
+      <thead>
+        <tr>
+          <th style="width:28%">生产源码文件（不含 <code>#[cfg(test)]</code>）</th>
+          <th style="width:14%">精确增删</th>
+          <th style="width:10%">净增行数</th>
+          <th style="width:48%">逐项行数去向账本（含缩进/挪位抵消说明）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/api_client/conductor_api_client.py" target="_blank"><code>conductor_api_client.py</code></a></td>
+          <td class="mono">+215 / -58</td>
+          <td class="mono c-ok"><strong>+157</strong></td>
+          <td>~100 行 <strong>P1-2</strong>（同 IP 混布防旧 Decode 撞端口 <code>_active_pu_npu_urls</code> / <code>_active_legacy_decode_npu_urls</code> + 晚到 Prefill 驱逐）；~25 行 <strong>P2-2</strong>（<code>_state_lock</code> 线程安全，另 ~45 行仅原代码包入 <code>with</code> 块右缩进正负抵消）；~18 行 <strong>P2-3</strong>（<code>get_registered_services(raise_on_error=True)</code>）；~14 行 <strong>P1-1</strong>（<code>kva_instances</code> 过滤）。</td>
+        </tr>
+        <tr>
+          <td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/registry.rs" target="_blank"><code>registry.rs</code></a>（生产代码）</td>
+          <td class="mono">+166 / -56</td>
+          <td class="mono c-ok"><strong>+110</strong></td>
+          <td>~82 行 <strong>R-4</strong>（原子 <code>update_hbm_ip_index_entries()</code> L96–148 + L474–504）；~17 行 <strong>R-3</strong>（256 分片 <code>dp_op_locks</code>，另 ~40 行仅将原提交逻辑移至订阅成功之后正负抵消）；~14 行 <strong>R-2</strong>（L556–582 二次校验 <code>dp_rank</code>/<code>model</code>/<code>endpoint</code>）。</td>
+        </tr>
+        <tr>
+          <td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/zmq_subscriber.rs" target="_blank"><code>zmq_subscriber.rs</code></a>（生产代码）</td>
+          <td class="mono">+38 / -11</td>
+          <td class="mono c-ok"><strong>+27</strong></td>
+          <td><strong>R-5</strong> <code>StoppedGuard</code>（+10）+ <strong>R-6</strong> <code>shared_zmq_context_for_replay()</code>（+17）+ <strong>R-7</strong> <code>set_reconnect_ivl_max(5000)</code>（+4，含 Commit 5 1 处 <code>rustfmt</code> 折叠净 -2）。</td>
+        </tr>
+        <tr>
+          <td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/kv_conductor/src/indexer/mod.rs" target="_blank"><code>indexer/mod.rs</code></a></td>
+          <td class="mono">+16 / -10</td>
+          <td class="mono"><strong>+6</strong></td>
+          <td><strong>R-1</strong> <code>ingest_offload_blocks()</code> 原地刷新已确认的 <code>state.content</code> + 更新 <code>evict_pending_blocks()</code> 注释（R-8）。</td>
+        </tr>
+        <tr>
+          <td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/domain/instance_manager.py" target="_blank"><code>instance_manager.py</code></a></td>
+          <td class="mono">+2 / -1</td>
+          <td class="mono"><strong>+1</strong></td>
+          <td><strong>P1-3</strong> <code>_apply_set_diff()</code> 在 <code>SET</code> 全量缩容删实例后补调 <code>_register_kv_instance(to_remove, False)</code>。</td>
+        </tr>
+        <tr>
+          <td><a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/scheduler/policy/kv_cache_affinity.py" target="_blank"><code>kv_cache_affinity.py</code></a> + <a href="https://gitcode.com/aower/MindIE-Motor/blob/fix/l2-dram-pdu-kv-affinity/motor/coordinator/register.py" target="_blank"><code>register.py</code></a></td>
+          <td class="mono">+9 / -9</td>
+          <td class="mono"><strong>0</strong></td>
+          <td><strong>P2-1</strong> <code>_tier_hit_tokens()</code> 远端 <code>disk_cov</code> 基线对齐（+5/-5）+ <strong>P2-5</strong> CLI <code>--help</code> 更新（+4/-4）。</td>
+        </tr>
+        <tr style="background:#ECFDF5;">
+          <td><strong>Commit 4 生产代码合计（<code>94254fe9..e6bcc616</code> · 7 文件）</strong></td>
+          <td class="mono"><strong>+446 / -145</strong></td>
+          <td class="mono c-good"><strong>+301</strong></td>
+          <td><strong>约 145 行为锁域缩进/代码挪位抵消；真实净增 +301 行（88.7% 集中于 <code>conductor_api_client.py</code> 与 <code>registry.rs</code>）</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="chart-guide" style="margin:0;border-radius:0 0 9px 9px;border-left:none;border-right:none;border-bottom:none;">
+      <div><strong>🎯 证明什么</strong>：证明 Commit 4 并非大面积重写——扣除 <code>with cls._state_lock</code> 缩进与 HBM IP 提交后移等 ~145 行挪位抵消后，解决全部 8 项 P1 + 7 项 P2 的真实净增仅 <strong>+301 行</strong>。</div>
+      <div><strong>📊 图表含义</strong>：按 <code>git diff 94254fe9..e6bcc616</code> 逐文件统计 7 个生产源码文件（剥离 Rust <code>#[cfg(test)]</code> 单测块）的精确增删行数、净增量及每一笔代码对应的具体缺陷编号。</div>
+      <div><strong>👀 怎么看</strong>：先看合计行确认总净增仅 +301 行，再看前两行即可掌握 88.7% 的核心改动分布（Python 混布防冲突 + 线程锁 +157 行，Rust 原子 IP 迁移 + 256 分片锁 + 精确 Replay +110 行），其余 5 个文件合计仅净增 +34 行。</div>
+    </div>
   </div>
 
   <!-- 3.7.1 Rust R-1 -->
