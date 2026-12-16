@@ -611,7 +611,7 @@
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
       <a href="./data/MindIE-Motor_PR9_Test_Report.docx" download style="font-size:12px;font-weight:800;color:#FFFFFF;background:#047857;padding:4px 10px;border-radius:6px;text-decoration:none;">📄 下载 Word 测试报告 (.docx) ↓</a>
       <a href="../l2-dram-pdu-kv-affinity-demo/" style="font-size:12px;font-weight:800;color:#0284C7;text-decoration:none;">🎬 打开独立动画演示页 ↗</a>
-      <a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank" style="font-size:12px;font-weight:800;color:var(--emerald);text-decoration:none;">GitCode PR #9 (e53f6e1c) ↗</a>
+      <a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank" style="font-size:12px;font-weight:800;color:var(--emerald);text-decoration:none;">GitCode PR #9 (e6bcc616) ↗</a>
     </div>
   </div>
 </header>
@@ -621,10 +621,10 @@
     <div class="hero-badge">📖 类 PDF 零按钮深度技术白皮书 · 严格「总 — 分 — 总」结构 · 复现 → 主修复 → 深层 Bug 图示拆解 → 全量实测 → 终极总结</div>
     <h1>MindIE-Motor L2 DRAM 共享池 KV 亲和性断链根治：<br>统一 P/D/U 架构 × 10-Bug 深层拆解与多模型大集群实测白皮书</h1>
     <p class="hero-sub">
-      <strong>【总 · 全文核心结论】</strong>针对 PD 分离 + 共享 L2 DRAM 池场景下 <strong>「HBM 命中 410 块，L2 DRAM 池化命中仅 0、1、4」</strong> 的线上故障：我们已在 <strong>7 节点 52 卡、5 节点 36 卡与 3 节点 20 卡（DeepSeek-V4.1-Flash 552B MoE）真机 1:1 复现</strong>出该现象；用零协议侵入的 <strong>统一 P/D/U 注册方案</strong>替代了原 PR #1796 的临时 <code>index_only</code>；并连环定位根治了全量订阅在大集群下暴露的 <strong>14+ 项深层 Rust / ZeroMQ / 状态机与千卡风暴隐患</strong>（含 Commit 4 <code>e53f6e1c</code> 对抗评审 8 项 P1 全清零 + 本地 <code>rustfmt</code> 洁净单测精简 <code>e6bcc616</code> -48.6%），最终在 <strong>5 大跨架构模型（20~52 卡）+ 7 项实机高可用回归 + 64~128 节点（512~1,024 DP）</strong> 规模下全部验证通过（精简后单测 <strong>661/661 PASS</strong>，生产代码净增仅 <strong>+464 行</strong>）。
+      <strong>【总 · 全文核心结论】</strong>针对 PD 分离 + 共享 L2 DRAM 池场景下 <strong>「HBM 命中 410 块，L2 DRAM 池化命中仅 0、1、4」</strong> 的线上故障：我们已在 <strong>7 节点 52 卡、5 节点 36 卡与 3 节点 20 卡（DeepSeek-V4.1-Flash 552B MoE）真机 1:1 复现</strong>出该现象；用零协议侵入的 <strong>统一 P/D/U 注册方案</strong>替代了原 PR #1796 的临时 <code>index_only</code>；并连环定位根治了全量订阅在大集群下暴露的 <strong>14+ 项深层 Rust / ZeroMQ / 状态机与千卡风暴隐患</strong>（含 Commit 4 <code>e53f6e1c</code> 对抗评审 8 项 P1 全清零 + Commit 5 <code>e6bcc616</code> <code>rustfmt</code>/Ruff 洁净单测精简 -48.6%），最终在 <strong>5 大跨架构模型（20~52 卡）+ 7 项实机高可用回归 + 64~128 节点（512~1,024 DP）</strong> 规模下全部验证通过（精简后单测 <strong>661/661 PASS</strong>，生产代码净增仅 <strong>+464 行</strong>）。
     </p>
     <div class="hero-meta">
-      <span>修复 PR：<a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank">aower/MindIE-Motor PR #9 :: fix/l2-dram-pdu-kv-affinity (远端已推 e53f6e1c + 本地单测精简 e6bcc616 待确认推送，25 文件 +1,644/-282，生产净增 +464)</a></span>
+      <span>修复 PR：<a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank">aower/MindIE-Motor PR #9 :: fix/l2-dram-pdu-kv-affinity (已推 GitCode HEAD e6bcc616，5 笔提交 25 文件 +1,644/-282，生产净增 +464)</a></span>
       <span>对比基线：<code>upstream/master (163d57c5 / caa8cc61)</code> &amp; 原 PR #1796 (<code>index_only</code>)</span>
       <span>实测硬件：<code>179.178.2.3/4/6</code> + <code>179.180.3.2/3</code> (+ 52卡基线 <code>179.180.4.2/4</code>)</span>
       <span>单测：<strong>Rust 222/222 + Python 439/439 = 661/661 PASS</strong>（原 675 合并精简，100% 断言零缺失，<code>rustfmt</code>/Ruff 全绿）</span>
@@ -1935,7 +1935,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
   
   <div class="sub-h" id="ch3-ut">3.8 新增单元测试全景：每一类 UT 为什么要写、防的是什么回归？（含代码量精简 -48.6% 对比） <span class="sub-tag is-hw">661/661 PASS · 生产净增仅 +464 行</span></div>
   <div class="bridge">
-    <strong>为什么总 Diff 看起来偏大？拆开看生产代码其实极其精炼！</strong>整个 PR #9（25 个文件）中，<strong>核心生产代码净增仅 464 行（<code>+686 / -222</code>）</strong>，文档与缺陷知识库仅 <code>+81 / -49</code> 行（净增 +32 行）。 针对评审关切的「单测样板代码偏多、影响合入审阅效率」问题，我们在本地追加精简提交 <code>e6bcc616</code>（<strong>零逻辑改动、全部通过 <code>rustfmt --edition 2021 --check</code> 与 Ruff <code>line-length=120</code> 门禁，目前保持本地就绪待用户确认后再推送 GitCode；远端 PR #9 当前位于 <code>e53f6e1c</code></strong>）：抽离共享 Builder 并把 14 个同类微测试合并为多断言场景测试，<strong>100% 保留每一条缺陷断言</strong>，将新增单测从 <code>+1,707</code> 行直降至 <strong><code>+877</code> 行（净减 830 行，压缩 48.6%）</strong>，全 PR 总改动从 <code>+2,476</code> 压降至 <strong><code>+1,644 / -282</code>（净增 +1,362 行，净减 37.9%）</strong>，Rust 222/222 (0 warnings) + Python 439/439 = <strong>661/661 PASS</strong>。
+    <strong>为什么总 Diff 看起来偏大？拆开看生产代码其实极其精炼！</strong>整个 PR #9（25 个文件）中，<strong>核心生产代码净增仅 464 行（<code>+686 / -222</code>）</strong>，文档与缺陷知识库仅 <code>+81 / -49</code> 行（净增 +32 行）。 针对评审关切的「单测样板代码偏多、影响合入审阅效率」问题，我们在 Commit 5（<code>e6bcc616</code>，已推送 GitCode PR #9）中执行了零逻辑改动的样板精简（<strong>全部通过 <code>rustfmt --edition 2021 --check</code>、Ruff <code>line-length=120</code> 与远端 Git Hooks 门禁</strong>）：抽离共享 Builder 并把 14 个同类微测试合并为多断言场景测试，<strong>100% 保留每一条缺陷断言</strong>，将新增单测从 <code>+1,707</code> 行直降至 <strong><code>+877</code> 行（净减 830 行，压缩 48.6%）</strong>，全 PR 总改动从 <code>+2,476</code> 压降至 <strong><code>+1,644 / -282</code>（净增 +1,362 行，净减 37.9%）</strong>，Rust 222/222 (0 warnings) + Python 439/439 = <strong>661/661 PASS</strong>。
   </div>
 
   <div class="tbl-wrap">
@@ -1944,7 +1944,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
         <tr>
           <th style="width:44%">代码分类 / 单测文件明细</th>
           <th style="width:18%">精简前 (<code>e53f6e1c</code>)</th>
-          <th style="width:20%">精简后 (<code>e6bcc616</code> 本地)</th>
+          <th style="width:20%">精简后 (<code>e6bcc616</code> PR #9)</th>
           <th style="width:18%">净减幅度</th>
         </tr>
       </thead>
@@ -1978,7 +1978,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
     </table>
     <div class="chart-guide" style="margin:0;border-radius:0 0 9px 9px;border-left:none;border-right:none;border-bottom:none;">
       <div><strong>🎯 证明什么</strong>：证明 PR #9 生产逻辑极其紧凑（净增仅 +464 行），且通过抽离共享测试 Builder 与合并微测试，在满足 <code>rustfmt</code> 与 Ruff <code>line-length=120</code> 上游门禁的前提下将单测精简 48.6%（-830 行）并 100% 保持缺陷覆盖。</div>
-      <div><strong>📊 图表含义</strong>：对比远端已推 Commit 4（<code>e53f6e1c</code>）与本地精简提交（<code>e6bcc616</code>，待确认推送）在生产、文档与 8 个单测文件上的逐文件精确增删行数。</div>
+      <div><strong>📊 图表含义</strong>：对比 Commit 4（<code>e53f6e1c</code>）与 Commit 5（<code>e6bcc616</code>，已推送 GitCode PR #9）在生产、文档与 8 个单测文件上的逐文件精确增删行数。</div>
       <div><strong>👀 怎么看</strong>：盯住第三行「回归单元测试」——Rust <code>registry.rs</code> 单测缩减 53.4%、<code>events/tests.rs</code> 缩减 53.9%、全 PR 净增量直降 37.9%，合入评审心智负担大幅降低。</div>
     </div>
   </div>
@@ -2529,7 +2529,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
     <strong>总—分—总收口</strong>：从第 1 章 52/36 卡真机 1:1 复现出发，第 2 章以零协议侵入的统一 P/D/U 替代了原 PR #1796 的 <code>index_only</code>，第 3 章彻底排爆了大集群 8 项深层缺陷与对抗评审 Commit 4（<code>e53f6e1c</code>）的 8 处 P1 边界隐患并给出全量 UT 映射，第 4 章用 5 大跨架构模型（含 20 卡 552B MoE <code>DeepSeek-V4.1-Flash</code>）、7 项实机高可用回归与 512/1,024-DP 压测完成了全量实证。本章汇总最终三方对照表、25 文件分组改动清单与全部原始 JSON / Word 报告溯源。
   </div>
 
-  <div class="sub-h">5.1 三方 14 维终极对照表（<code>upstream/master</code> vs 原 PR #1796 vs 本 PR #9 <code>e53f6e1c</code>） <span class="sub-tag is-hw">全局一览</span></div>
+  <div class="sub-h">5.1 三方 14 维终极对照表（<code>upstream/master</code> vs 原 PR #1796 vs 本 PR #9 <code>e6bcc616</code>） <span class="sub-tag is-hw">全局一览</span></div>
   <div class="tbl-wrap">
     <table class="data-tbl">
       <thead>
@@ -2537,7 +2537,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
           <th style="width:16%">维度 / Bug</th>
           <th style="width:26%">上游主干<br><code>upstream/master (163d57c5)</code></th>
           <th style="width:27%">原 PR #1796<br><code>index_only 临时方案 (Open)</code></th>
-          <th style="width:31%">本 PR #9 全量根治<br><code>fix/l2-dram-pdu-kv-affinity (e53f6e1c)</code></th>
+          <th style="width:31%">本 PR #9 全量根治<br><code>fix/l2-dram-pdu-kv-affinity (e6bcc616)</code></th>
         </tr>
       </thead>
       <tbody>
@@ -2558,7 +2558,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
   </div>
 
   
-  <div class="sub-h" id="ch5-manifest">5.2 精确代码修改清单（PR #9 · 远端已推 <code>e53f6e1c</code> + 本地单测精简 <code>e6bcc616</code> 待确认推送 · 25 文件 <code>+1,644 / -282</code>） <span class="sub-tag is-cpp">生产净增仅 +464 行 · 单测精简 -48.6%</span></div>
+  <div class="sub-h" id="ch5-manifest">5.2 精确代码修改清单（PR #9 · 基线 <code>163d57c5</code> → GitCode HEAD <code>e6bcc616</code> · 5 笔提交 · 25 文件 <code>+1,644 / -282</code>） <span class="sub-tag is-cpp">生产净增仅 +464 行 · 单测精简 -48.6%</span></div>
   <div class="tbl-wrap">
     <table class="data-tbl">
       <thead>
@@ -2596,7 +2596,7 @@ pub fn evict_pending_blocks(&amp;self, block_hashes: &amp;[u64], worker: &amp;Wo
       <div class="prov-cell">
         <span class="prov-lbl">PR 链接、Commit SHA 与 Release 二进制 MD5 指纹</span>
         • <strong>Baseline</strong>：<code>upstream/master @ caa8cc61</code> | <code>kv-conductor-baseline</code> MD5 <code>a92b68f8e84ed55ad94e3c474a658e30</code><br>
-        • <strong>PR #9 Commit 4 HEAD</strong>：<a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank"><code>fix/l2-dram-pdu-kv-affinity @ e53f6e1c</code></a> | <code>kv-conductor-e53f6e1c</code> MD5 <code>ade6954cafdedea4c4e23da3e36efe00</code>（<code>libmindie_workload_shm.so</code> MD5 <code>b5fe0edebf09f81ba766d12762b42dae</code>）<br>
+        • <strong>PR #9 最新 HEAD（5 笔提交已推送 GitCode）</strong>：<a href="https://gitcode.com/aower/MindIE-Motor/pull/9" target="_blank"><code>fix/l2-dram-pdu-kv-affinity @ e6bcc616</code></a>（实机 Release 二进制编译自生产代码零差异的 Commit 4 <code>e53f6e1c</code>，MD5 <code>ade6954cafdedea4c4e23da3e36efe00</code>，<code>libmindie_workload_shm.so</code> MD5 <code>b5fe0edebf09f81ba766d12762b42dae</code>）<br>
         • <strong>引擎与共享池</strong>：<code>vllm-ascend 0.34.0</code> (CANN 9.3.0) + <code>MemCache 1.5.0</code>（64 GiB/节点，<code>alloc_strategy=random</code>）
       </div>
     </div>
