@@ -8,7 +8,7 @@
       "title": "D11 双虚拟时钟物理 TTFT 预测路由（老算法 vs 裸版 D11 vs ★ 生产级完全体 Arm C 三架构实测）",
       "verdict": "DeepSeek -31.9% · 完全体 30B 突发 -66.4% (902.5ms) · 32B -40.8% (1,266ms) · MAE 降 5.3~8×",
       "verdict_type": "approved",
-      "hardware": "8–16× 昇腾 910B3 (179.178.2.3 & 179.180.3.3) · MLA / 稀疏 MoE / 64L 大稠密全测",
+      "hardware": "8–16× 昇腾 910B3（2 节点）· MLA / 稀疏 MoE / 64L 大稠密全测",
       "problem": "解决传统经验加权路由看不清“热卡排队等待”与“跨卡拉 L2 缓存/冷重算”真实毫秒代价的问题；一页 6 节零点击完整展示老算法、裸版 D11、双图独立分表对照、4 大异常排雷、模型基因差异与 §6 ★ 生产级完全体 (Arm C) 三大模型真机验收。",
       "pages": [
         {
@@ -241,7 +241,7 @@
         },
         {
           "kind": "monograph",
-          "label": "📖 L2 DRAM 共享池统一 P/D/U × 10-Bug 根治白皮书",
+          "label": "📖 L2 DRAM 共享池统一 P/D/U × PR #2133/#2139 真实本地块守恒白皮书",
           "href": "./reports/l2-dram-pdu-kv-affinity/"
         },
         {
@@ -251,7 +251,7 @@
         },
         {
           "kind": "demo",
-          "label": "🎬 L2 DRAM 36卡机柜交互演播页",
+          "label": "🎬 L2 DRAM 36卡机柜 × PR #2133 双机 Random 守恒交互演播页",
           "href": "./reports/l2-dram-pdu-kv-affinity-demo/"
         },
         {

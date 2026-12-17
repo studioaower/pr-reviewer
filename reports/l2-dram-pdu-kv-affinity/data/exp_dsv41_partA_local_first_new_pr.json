@@ -1,0 +1,251 @@
+{
+  "arm_tag": "dsv41_local_first_new_pr",
+  "kvc_bin": "/l2lab/bin/kv-conductor-local-cnt",
+  "kvc_bin_md5": "ace9612652e6f52b85f5e2d3afb94704",
+  "motor_pkg": "/l2lab/motor_local_cnt",
+  "global_hit": true,
+  "w_cpu_remote": 0.5,
+  "workers_count": 3,
+  "requests": [
+    {
+      "label": "req1_102k_800blk",
+      "seed": 62000,
+      "exact_tokens": 102576,
+      "full_blocks": 801,
+      "dp1_prefix_blocks": 262,
+      "dp2_prefix_blocks": 118,
+      "dp0_seed": {
+        "status_code": 200,
+        "elapsed_ms": 20731.6,
+        "usage": {
+          "prompt_tokens": 102576,
+          "total_tokens": 102580,
+          "completion_tokens": 4,
+          "completion_tokens_details": null
+        }
+      },
+      "dp1_partial": {
+        "status_code": 200,
+        "elapsed_ms": 1631.4,
+        "usage": {
+          "prompt_tokens": 33644,
+          "total_tokens": 33648,
+          "completion_tokens": 4,
+          "completion_tokens_details": null
+        }
+      },
+      "dp2_partial": {
+        "status_code": 200,
+        "elapsed_ms": 1394.1,
+        "usage": {
+          "prompt_tokens": 15218,
+          "total_tokens": 15222,
+          "completion_tokens": 4,
+          "completion_tokens_details": null
+        }
+      },
+      "coord_1025": {
+        "status_code": 200,
+        "elapsed_ms": 4338.5,
+        "usage": {
+          "prompt_tokens": 102576,
+          "total_tokens": 102584,
+          "completion_tokens": 8,
+          "completion_tokens_details": null
+        }
+      }
+    },
+    {
+      "label": "req2_70k_550blk",
+      "seed": 62101,
+      "exact_tokens": 70462,
+      "full_blocks": 550,
+      "dp1_prefix_blocks": 182,
+      "dp2_prefix_blocks": 0,
+      "dp0_seed": {
+        "status_code": 200,
+        "elapsed_ms": 14465.0,
+        "usage": {
+          "prompt_tokens": 70462,
+          "total_tokens": 70466,
+          "completion_tokens": 4,
+          "completion_tokens_details": null
+        }
+      },
+      "dp1_partial": {
+        "status_code": 200,
+        "elapsed_ms": 1478.6,
+        "usage": {
+          "prompt_tokens": 23349,
+          "total_tokens": 23353,
+          "completion_tokens": 4,
+          "completion_tokens_details": null
+        }
+      },
+      "dp2_partial": null,
+      "coord_1025": {
+        "status_code": 200,
+        "elapsed_ms": 3409.8,
+        "usage": {
+          "prompt_tokens": 70462,
+          "total_tokens": 70470,
+          "completion_tokens": 8,
+          "completion_tokens_details": null
+        }
+      }
+    },
+    {
+      "label": "req3_33k_261blk",
+      "seed": 62202,
+      "exact_tokens": 33641,
+      "full_blocks": 262,
+      "dp1_prefix_blocks": 117,
+      "dp2_prefix_blocks": 0,
+      "dp0_seed": {
+        "status_code": 200,
+        "elapsed_ms": 7359.0,
+        "usage": {
+          "prompt_tokens": 33641,
+          "total_tokens": 33645,
+          "completion_tokens": 4,
+          "completion_tokens_details": null
+        }
+      },
+      "dp1_partial": {
+        "status_code": 200,
+        "elapsed_ms": 1346.0,
+        "usage": {
+          "prompt_tokens": 15097,
+          "total_tokens": 15101,
+          "completion_tokens": 4,
+          "completion_tokens_details": null
+        }
+      },
+      "dp2_partial": null,
+      "coord_1025": {
+        "status_code": 200,
+        "elapsed_ms": 2710.5,
+        "usage": {
+          "prompt_tokens": 33641,
+          "total_tokens": 33649,
+          "completion_tokens": 8,
+          "completion_tokens_details": null
+        }
+      }
+    }
+  ],
+  "pure_cpu_test": {
+    "blocks": 261,
+    "tokens": 33516,
+    "dp0_seed": {
+      "status_code": 200,
+      "elapsed_ms": 7435.6,
+      "usage": {
+        "prompt_tokens": 33516,
+        "total_tokens": 33520,
+        "completion_tokens": 4,
+        "completion_tokens_details": null
+      }
+    },
+    "coord_1025": {
+      "status_code": 200,
+      "elapsed_ms": 2923.4,
+      "usage": {
+        "prompt_tokens": 33516,
+        "total_tokens": 33524,
+        "completion_tokens": 8,
+        "completion_tokens_details": null
+      }
+    }
+  },
+  "coordinator_logs": {
+    "registration_lines": [
+      "(MgmtServer pid=36118) INFO 12-17 12:12:51 [api_client][conductor_api_client.py:236] Pool registered: backend=Memcache endpoint=tcp://node-p0-data:5599",
+      "(MgmtServer pid=36118) INFO 12-17 12:12:51 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-union-0 dp=0 replay=tcp://node-p0-data:6700",
+      "(MgmtServer pid=36118) INFO 12-17 12:12:51 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-union-0 dp=1 replay=tcp://node-p0-data:6701",
+      "(MgmtServer pid=36118) INFO 12-17 12:12:51 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-union-0 dp=2 replay=tcp://node-p0-data:6702",
+      "(MgmtServer pid=36118) INFO 12-17 12:12:51 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-union-0 dp=3 replay=tcp://node-p0-data:6703",
+      "(MgmtServer pid=36118) INFO 12-17 12:12:51 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-decode-1 dp=0 replay=tcp://node-d0-data:6704",
+      "(MgmtServer pid=36118) INFO 12-17 12:12:51 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-decode-1 dp=1 replay=tcp://node-d2-data:6705",
+      "(MgmtServer pid=36118) INFO 12-17 12:14:39 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-union-0 dp=1 replay=tcp://node-p0-data:6701",
+      "(MgmtServer pid=36118) INFO 12-17 12:14:39 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-union-0 dp=2 replay=tcp://node-p0-data:6702",
+      "(MgmtServer pid=36118) INFO 12-17 12:14:39 [api_client][conductor_api_client.py:417] HBM DP registered (ZMQ+HTTP): backend=Memcache instance=vllm-union-0 dp=3 replay=tcp://node-p0-data:6703"
+    ],
+    "conductor_query_response_lines": [
+      "(InferenceWorker-0 pid=36120) INFO 12-17 12:13:29 [api_client][conductor_api_client.py:915] conductor query response: {'default': {'vllm-union-0': {'longest_matched': 102528, 'cpu_global_hit': 801, 'disk_global_hit': 0, 'DP': {'3': {'matched_tokens': 102528, 'npu_blocks': 0, 'cpu_blocks': 801, 'disk_blocks': 0, 'npu_end': 0, 'cpu_end': 801, 'disk_end': 0, 'cpu_global_hit': 801, 'disk_global_hit': 0}, '2': {'matched_tokens': 102528, 'npu_blocks': 262, 'cpu_blocks': 539, 'disk_blocks': 0, 'npu_end': 262, 'cpu_end': 801, 'disk_end': 0, 'cpu_global_hit': 539, 'disk_global_hit': 0}, '1': {'matched_tokens': 102528, 'npu_blocks': 0, 'cpu_blocks': 801, 'disk_blocks': 0, 'npu_end': 0, 'cpu_end': 801, 'disk_end': 0, 'cpu_global_hit': 801, 'disk_global_hit': 0}, '0': {'matched_tokens': 102528, 'npu_blocks': 801, 'cpu_blocks': 0, 'disk_blocks': 0, 'npu_end': 801, 'cpu_end': 801, 'disk_end': 0, 'cpu_global_hit': 0, 'disk_global_hit': 0}}}}}",
+      "(InferenceWorker-3 pid=36123) INFO 12-17 12:14:01 [api_client][conductor_api_client.py:915] conductor query response: {'default': {'vllm-union-0': {'longest_matched': 70400, 'cpu_global_hit': 550, 'disk_global_hit': 0, 'DP': {'0': {'matched_tokens': 70400, 'npu_blocks': 550, 'cpu_blocks': 0, 'disk_blocks': 0, 'npu_end': 550, 'cpu_end': 550, 'disk_end': 0, 'cpu_global_hit': 0, 'disk_global_hit': 0}, '1': {'matched_tokens': 70400, 'npu_blocks': 0, 'cpu_blocks': 550, 'disk_blocks': 0, 'npu_end': 0, 'cpu_end': 550, 'disk_end': 0, 'cpu_global_hit': 550, 'disk_global_hit': 0}, '3': {'matched_tokens': 70400, 'npu_blocks': 0, 'cpu_blocks': 550, 'disk_blocks': 0, 'npu_end': 0, 'cpu_end': 550, 'disk_end': 0, 'cpu_global_hit': 550, 'disk_global_hit': 0}, '2': {'matched_tokens': 70400, 'npu_blocks': 182, 'cpu_blocks': 368, 'disk_blocks': 0, 'npu_end': 182, 'cpu_end': 550, 'disk_end': 0, 'cpu_global_hit': 368, 'disk_global_hit': 0}}}}}",
+      "(InferenceWorker-2 pid=36122) INFO 12-17 12:14:22 [api_client][conductor_api_client.py:915] conductor query response: {'default': {'vllm-union-0': {'longest_matched': 33536, 'cpu_global_hit': 262, 'disk_global_hit': 0, 'DP': {'3': {'matched_tokens': 33536, 'npu_blocks': 0, 'cpu_blocks': 262, 'disk_blocks': 0, 'npu_end': 0, 'cpu_end': 262, 'disk_end': 0, 'cpu_global_hit': 262, 'disk_global_hit': 0}, '2': {'matched_tokens': 33536, 'npu_blocks': 117, 'cpu_blocks': 145, 'disk_blocks': 0, 'npu_end': 117, 'cpu_end': 262, 'disk_end': 0, 'cpu_global_hit': 145, 'disk_global_hit': 0}, '1': {'matched_tokens': 33536, 'npu_blocks': 0, 'cpu_blocks': 262, 'disk_blocks': 0, 'npu_end': 0, 'cpu_end': 262, 'disk_end': 0, 'cpu_global_hit': 262, 'disk_global_hit': 0}, '0': {'matched_tokens': 33536, 'npu_blocks': 262, 'cpu_blocks': 0, 'disk_blocks': 0, 'npu_end': 262, 'cpu_end': 262, 'disk_end': 0, 'cpu_global_hit': 0, 'disk_global_hit': 0}}}}}",
+      "(InferenceWorker-3 pid=36123) INFO 12-17 12:14:41 [api_client][conductor_api_client.py:915] conductor query response: {'default': {}}"
+    ],
+    "scheduled_lines": [
+      "(InferenceWorker-0 pid=36120) INFO 12-17 12:13:29 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=17975096092684770000902aeddf input_tokens=102576 instance=0 endpoint=3 policy=kv_cache_affinity matched=102528 npu(hbm)=0 cpu(dram)=102528 disk=0 load=0.0 committed=48.0 score=0.0 fast_path=True repicked=False proposed=0-3 hit_rate=0.9995320542817033 prio=None aff=- reason=None sp=None plugin_attempt=None",
+      "(InferenceWorker-3 pid=36123) INFO 12-17 12:14:01 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=17975096409112920000bd382bd8 input_tokens=70462 instance=0 endpoint=1 policy=kv_cache_affinity matched=70400 npu(hbm)=0 cpu(dram)=70400 disk=0 load=0.0 committed=62.0 score=0.0 fast_path=True repicked=False proposed=0-1 hit_rate=0.9991200930998269 prio=None aff=- reason=None sp=None plugin_attempt=None",
+      "(InferenceWorker-2 pid=36122) INFO 12-17 12:14:22 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=17975096627968260000c1148b7c input_tokens=33641 instance=0 endpoint=0 policy=kv_cache_affinity matched=33536 npu(hbm)=33536 cpu(dram)=33536 disk=0 load=0.0 committed=105.0 score=0.0 fast_path=True repicked=False proposed=0-0 hit_rate=0.9968788085966529 prio=None aff=- reason=None sp=None plugin_attempt=None",
+      "(InferenceWorker-3 pid=36123) INFO 12-17 12:14:41 [scheduler][scheduler_client.py:2097] scheduled role=union req_id=179750968152986800003c988e2e input_tokens=33516 instance=0 endpoint=2 policy=load_balance matched=None npu(hbm)=None cpu(dram)=None disk=None load=None committed=33516.0 score=0.0 fast_path=False repicked=True proposed=0-1 hit_rate=None prio=None aff=- reason=None sp=None plugin_attempt=None"
+    ]
+  },
+  "kvc_metrics": {
+    "kv_conductor_events_total{source=\"http\",status=\"received\"}": 0.0,
+    "kv_conductor_events_total{source=\"http\",status=\"applied\"}": 0.0,
+    "kv_conductor_events_total{source=\"http\",status=\"parse_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"http\",status=\"apply_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"http\",status=\"dropped\"}": 0.0,
+    "kv_conductor_events_total{source=\"zmq_engine\",status=\"received\"}": 1998.0,
+    "kv_conductor_events_total{source=\"zmq_engine\",status=\"applied\"}": 1998.0,
+    "kv_conductor_events_total{source=\"zmq_engine\",status=\"parse_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"zmq_engine\",status=\"apply_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"zmq_engine\",status=\"dropped\"}": 0.0,
+    "kv_conductor_events_total{source=\"zmq_pool\",status=\"received\"}": 1874.0,
+    "kv_conductor_events_total{source=\"zmq_pool\",status=\"applied\"}": 1874.0,
+    "kv_conductor_events_total{source=\"zmq_pool\",status=\"parse_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"zmq_pool\",status=\"apply_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"zmq_pool\",status=\"dropped\"}": 0.0,
+    "kv_conductor_events_total{source=\"replay\",status=\"received\"}": 0.0,
+    "kv_conductor_events_total{source=\"replay\",status=\"applied\"}": 0.0,
+    "kv_conductor_events_total{source=\"replay\",status=\"parse_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"replay\",status=\"apply_error\"}": 0.0,
+    "kv_conductor_events_total{source=\"replay\",status=\"dropped\"}": 1.0,
+    "kv_conductor_tier_queries_total{tier=\"hbm\",result=\"hit\"}": 3.0,
+    "kv_conductor_tier_queries_total{tier=\"hbm\",result=\"miss\"}": 0.0,
+    "kv_conductor_tier_queries_total{tier=\"cpu\",result=\"hit\"}": 3.0,
+    "kv_conductor_tier_queries_total{tier=\"cpu\",result=\"miss\"}": 0.0,
+    "kv_conductor_tier_queries_total{tier=\"disk\",result=\"hit\"}": 0.0,
+    "kv_conductor_tier_queries_total{tier=\"disk\",result=\"miss\"}": 3.0,
+    "kv_conductor_tier_queries_total{tier=\"any\",result=\"hit\"}": 3.0,
+    "kv_conductor_tier_queries_total{tier=\"any\",result=\"miss\"}": 0.0
+  },
+  "memcache_capacity": {
+    "data_source_ready": true,
+    "degraded": false,
+    "segments": [
+      {
+        "fragmentation_bytes": 18534528,
+        "medium": "DRAM",
+        "remaining_bytes": 66720493568,
+        "remaining_ratio": 0.9709109663963318,
+        "segment_name": "rank-0-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 1998983168
+      },
+      {
+        "fragmentation_bytes": 0,
+        "medium": "DRAM",
+        "remaining_bytes": 68719476736,
+        "remaining_ratio": 1.0,
+        "segment_name": "rank-1-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 0
+      },
+      {
+        "fragmentation_bytes": 0,
+        "medium": "DRAM",
+        "remaining_bytes": 68719476736,
+        "remaining_ratio": 1.0,
+        "segment_name": "rank-2-dram",
+        "total_bytes": 68719476736,
+        "used_bytes": 0
+      }
+    ],
+    "timestamp": 1797509685
+  }
+}

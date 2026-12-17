@@ -15,10 +15,15 @@
   "kv_conductor_config": {
     "conductor_service": "kv-conductor",
     "http_server_port": 13333,
+    "store_backend": "Memcache",
+    "pool_endpoint": "tcp://*:5557",
+    "block_size": 128,
+    "global_hit": true,
     "identity_mode": "legacy"
   },
   "kv_cache_store_config": {
     "backend": "memcache",
+    "local_service_mode": "standalone",
     "port": 50088,
     "global_segment_size": "64GB",
     "alloc_strategy": "random",
@@ -38,7 +43,6 @@
       "worker_metaserver_base_port": 12000
     },
     "scheduler_config": {
-      "scheduler_type": "kv_cache_affinity",
       "prefill_scheduler_type": "kv_cache_affinity",
       "decode_scheduler_type": "load_balance",
       "kv_conductor_config": {
@@ -50,10 +54,10 @@
         "block_size": 128,
         "engine_type": "vLLM",
         "model_path": "qwen3-32b",
-        "pool_endpoint": "tcp://178.27.3.1:5599",
+        "pool_endpoint": "tcp://*:5557",
         "npu_endpoint": "tcp://*:5600",
         "replay_endpoint": "tcp://*:6700",
-        "re_register_interval_sec": 10,
+        "re_register_interval_sec": 30,
         "global_hit": true
       },
       "kv_affinity": {
@@ -62,7 +66,7 @@
         "overlap_credit": 1.0,
         "prefill_load_scale": 1.0,
         "w_npu": 1.0,
-        "w_cpu": 0.7,
+        "w_cpu": 1.0,
         "w_disk": 0.0,
         "w_cpu_remote": 0.5,
         "w_disk_remote": 0.0,
@@ -77,8 +81,7 @@
     "engine_type": "vllm",
     "env": {
       "PYTHONHASHSEED": "0",
-      "VLLM_USE_V1": "1",
-      "MMC_LOCAL_CONFIG_PATH": "/tmp/l2_mmc_conf/local_client.conf"
+      "VLLM_USE_V1": "1"
     },
     "engine_config": {
       "model": "/mnt/weight/home-weights/Qwen3-32B",
@@ -100,12 +103,24 @@
         "topic": "kv-events"
       },
       "kv-transfer-config": {
-        "kv_connector": "AscendStoreConnector",
-        "kv_role": "kv_both",
+        "kv_connector": "MultiConnector",
+        "kv_role": "kv_producer",
         "kv_connector_extra_config": {
-          "backend": "memcache",
-          "lookup_rpc_port": "0",
-          "use_layerwise": false
+          "connectors": [
+            {
+              "kv_connector": "MooncakeConnectorV2",
+              "kv_role": "kv_producer",
+              "kv_port": "30000"
+            },
+            {
+              "kv_connector": "AscendStoreConnector",
+              "kv_role": "kv_producer",
+              "kv_connector_extra_config": {
+                "backend": "memcache",
+                "use_layerwise": false
+              }
+            }
+          ]
         }
       }
     }
@@ -114,8 +129,7 @@
     "engine_type": "vllm",
     "env": {
       "PYTHONHASHSEED": "0",
-      "VLLM_USE_V1": "1",
-      "MMC_LOCAL_CONFIG_PATH": "/tmp/l2_mmc_conf/local_client.conf"
+      "VLLM_USE_V1": "1"
     },
     "engine_config": {
       "model": "/mnt/weight/home-weights/Qwen3-32B",
@@ -137,12 +151,24 @@
         "topic": "kv-events"
       },
       "kv-transfer-config": {
-        "kv_connector": "AscendStoreConnector",
-        "kv_role": "kv_both",
+        "kv_connector": "MultiConnector",
+        "kv_role": "kv_consumer",
         "kv_connector_extra_config": {
-          "backend": "memcache",
-          "lookup_rpc_port": "0",
-          "use_layerwise": false
+          "connectors": [
+            {
+              "kv_connector": "MooncakeConnectorV2",
+              "kv_role": "kv_consumer",
+              "kv_port": "30100"
+            },
+            {
+              "kv_connector": "AscendStoreConnector",
+              "kv_role": "kv_consumer",
+              "kv_connector_extra_config": {
+                "backend": "memcache",
+                "use_layerwise": false
+              }
+            }
+          ]
         }
       }
     }

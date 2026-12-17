@@ -55,7 +55,7 @@
 | 页面类型 | 标题 | 在线访问 |
 | :---: | :--- | :---: |
 | 🎬 **交互演示** | **5 大真实生产事故黑匣子（零点击 5 案一页全览 · 每案一张专属证据图）** | [打开交互演示](https://studioaower.github.io/pr-reviewer/reports/kv-incidents-forensics-demo/) |
-| 📖 **深度白皮书** | L2 DRAM 共享池 KV 亲和性断链根治：统一 P/D/U 架构 × 10-Bug 实机复现 | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/) · [📄 28 页 A4 PDF](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/l2_dram_pdu_kv_affinity_whitepaper.pdf) |
+| 📖 **深度白皮书** | L2 DRAM 共享池统一 P/D/U × **PR #2133/#2139 真实本地块守恒（413+387=800）与 3 文件清单** | [在线阅读](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/) · [🎬 交互演播](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity-demo/) · [📄 A4 PDF](https://studioaower.github.io/pr-reviewer/reports/l2-dram-pdu-kv-affinity/l2_dram_pdu_kv_affinity_whitepaper.pdf) |
 | 📖 **深度白皮书 v2** | **MindIE-Motor & MemCache 全仓 14 项实锤 Bug（F01~F14）审计白皮书 v2**（总-分-总 · Py/Rust/C++17 5×P0 + 加固折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/repo-bug-optimization-audit/repo_bug_optimization_audit.pdf) |
 | 🚀 **前沿规划 v2** | **下一代 5 大深水盲区实证与 14 项核心需求白皮书 v2**（总-分-总 · 控制面+数据面全套折叠配置） | [在线阅读 v2](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements-v2/) · [v1 保留](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/) · [PDF](https://studioaower.github.io/pr-reviewer/reports/kv-pool-nextgen-optimizations-and-requirements/kv_pool_nextgen_exploration_report.pdf) |
 
