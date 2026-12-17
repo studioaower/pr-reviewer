@@ -68,13 +68,23 @@
           "href": "./reports/pr1622-scheme2-summary/"
         },
         {
+          "kind": "repro",
+          "label": "🧪 【A3 / A5 缺陷实战复现手册】16 项存活缺陷一击必杀 · 10 分钟演示剧本 · 真配置 0 注释复制 · 一键取证脚本",
+          "href": "./reports/pr1622-bug-repro-playbook/"
+        },
+        {
+          "kind": "pdf",
+          "label": "📑 A3/A5 缺陷复现手册 A4 PDF (33 页 · 6.6 MB)",
+          "href": "./reports/pr1622-bug-repro-playbook/pr1622_bug_repro_playbook.pdf"
+        },
+        {
           "kind": "docx",
           "label": "📄 合入测试与审计 Word 报告 (.docx · 13 页 · 3.3 MB ↓)",
           "href": "./reports/pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx"
         },
         {
           "kind": "pdf",
-          "label": "📑 执行总结 26 页 A4 矢量 PDF (9.4 MB)",
+          "label": "📑 执行总结 27 页 A4 矢量 PDF (9.5 MB)",
           "href": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf"
         },
         {

@@ -16,8 +16,8 @@
     "duration_min": 145.0,
     "requests_total": 1240,
     "hbm_tb": 1.9,
-    "scale_summary": "3,000 字导读 + L1→L4 镜像 + 6 模型含 DeepSeek-V4.1-Flash + 生产代码必要性模块 + 42 文件/UT 详解 + Word (13 页) & 26 页 A4 PDF",
-    "summary": "PR #1622+#1847 vs 方案二++ 顶层执行总结与合入审查总览：涵盖 3,000 字真实组件全景导读、L1→L4 四层镜像对照、11 幅定制矢量图、6 大跨架构模型实测（新增 552B DeepSeek-V4.1-Flash 8×910B3 在线缩容 1.038s / 99.58% 零损命中 & 65,536 键 2.14× 新峰值 + 编译态 c602c110 全特性闭环）、专题讲解模块「生产级代码多了什么 · 为什么必须多」、双仓 4 PR 全部 42 文件 (+3,854/-585) 与精简 UT (-37.0%) 逐项详解，以及可一键下载的 13 页 Word (.docx) 测试报告与 26 页 A4 矢量 PDF。",
+    "scale_summary": "3,000 字导读 + L1→L4 镜像 + 6 模型含 DeepSeek-V4.1-Flash + 生产代码必要性模块 + 42 文件/UT 详解 + Word (13 页) & 27 页 A4 PDF",
+    "summary": "PR #1622+#1847 vs 方案二++ 顶层执行总结与合入审查总览：涵盖 3,000 字真实组件全景导读、L1→L4 四层镜像对照、11 幅定制矢量图、6 大跨架构模型实测（新增 552B DeepSeek-V4.1-Flash 8×910B3 在线缩容 1.038s / 99.58% 零损命中 & 65,536 键 2.14× 新峰值 + 编译态 c602c110 全特性闭环）、专题讲解模块「生产级代码多了什么 · 为什么必须多」、双仓 4 PR 全部 42 文件 (+3,854/-585) 与精简 UT (-37.0%) 逐项详解，以及可一键下载的 13 页 Word (.docx) 测试报告与 27 页 A4 矢量 PDF。",
     "report_path": "./reports/pr1622-scheme2-summary/",
     "pdf_path": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf",
     "remediation_anchor": "./reports/pr1622-scheme2-summary/#sec-layers",
@@ -40,7 +40,7 @@
         "href": "./reports/pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx"
       },
       {
-        "label": "📑 26 页总结 PDF",
+        "label": "📑 27 页总结 PDF",
         "href": "./reports/pr1622-scheme2-summary/pr1622_scheme2_executive_summary.pdf"
       }
     ],
@@ -50,6 +50,61 @@
       "生产代码详解",
       "42 文件 & UT 精简",
       "Word 测试报告",
+      "A4 PDF"
+    ],
+    "category": "pr"
+  },
+  {
+    "id": "pr1622-bug-repro-playbook",
+    "repo": "Ascend/MindIE-Motor (@163d57c5) + Ascend/memcache (@55d17626)",
+    "pr_number": "PR #1622+#1847 · A3/A5 复现手册",
+    "badge_text": "🧪 【A3 / A5 实战复现手册】16 项存活缺陷（Motor 12 + MemCache 4）· 10 分钟一击必杀 · 零注释真配置 · 取证脚本",
+    "pr_url": "https://gitcode.com/aower/MindIE-Motor/pulls",
+    "title": "PR #1622 + #1847 全量缺陷实战复现手册（A3 / A5 双环境 · 16 项存活缺陷一击必杀）",
+    "date": "2026-12-17",
+    "verdict": "16/16 Live Verified (Motor@163d57c5 12/12 + MemCache@55d17626 4/4 · 已剔除 d9183c8f 已修 2 项)",
+    "verdict_type": "changes",
+    "p0_count": 12,
+    "p1_count": 4,
+    "ut_summary": "run_motor_repro.py 12/12 FAIL→方案二++ PASS · MemCache 4/4 基线实跑复现 · 全量 user_config.json 通过 json.loads 校验",
+    "hardware": "Atlas 800I A2/A3 (HCCS) + Ascend 950 / A5 (Device UB) + 任意 CPU 机 1 秒确定性复现",
+    "duration_min": 10.0,
+    "requests_total": 16,
+    "hbm_tb": 0.0,
+    "scale_summary": "16 项存活缺陷端到端复现包 + 10 分钟 A5/A3 快打顺序 + 2 幅矢量诊断图 + collect_repro_evidence.sh + A4 PDF",
+    "summary": "面向原 PR 开发者与 QA 的 A3/A5 双环境实战复现操作手册：覆盖当前上游主干 MindIE-Motor@163d57c5（12 项）与 memcache@55d17626（4 项）全部 16 项有效缺陷，主动剔除 d9183c8f 已修复的 #1847 #2/#3。每项缺陷均含 QA 漏检盲区归因、精确源码位点、默认折叠且按钮/划选双去注释的 Schema 合法配置、真机 K8s/REST 与 1 秒确定性双轨命令、红底标注核心截图行的失败实录 vs 方案二++ 修复对照、以及可直接复制发送的客观工程沟通话术，并附 10 分钟 A5/A3 一击必杀顺序与一键脱敏取证脚本 collect_repro_evidence.sh。",
+    "report_path": "./reports/pr1622-bug-repro-playbook/",
+    "pdf_path": "./reports/pr1622-bug-repro-playbook/pr1622_bug_repro_playbook.pdf",
+    "remediation_anchor": "./reports/pr1622-bug-repro-playbook/#sec-killshot",
+    "data_anchor": "./reports/pr1622-bug-repro-playbook/#sec-env",
+    "quick_links": [
+      {
+        "label": "⚡ 10 分钟快打路线",
+        "href": "./reports/pr1622-bug-repro-playbook/#sec-killshot"
+      },
+      {
+        "label": "🔎 QA 6 大盲区图",
+        "href": "./reports/pr1622-bug-repro-playbook/#sec-diagrams"
+      },
+      {
+        "label": "🐍 Motor 12 缺陷",
+        "href": "./reports/pr1622-bug-repro-playbook/#sec-motor"
+      },
+      {
+        "label": "⚙️ MemCache 4 缺陷",
+        "href": "./reports/pr1622-bug-repro-playbook/#sec-memcache"
+      },
+      {
+        "label": "📑 A4 PDF (33页·6.6MB)",
+        "href": "./reports/pr1622-bug-repro-playbook/pr1622_bug_repro_playbook.pdf"
+      }
+    ],
+    "tags": [
+      "A3/A5 复现手册",
+      "16 项存活缺陷",
+      "10 分钟必杀剧本",
+      "零注释真配置",
+      "取证脚本",
       "A4 PDF"
     ],
     "category": "pr"
