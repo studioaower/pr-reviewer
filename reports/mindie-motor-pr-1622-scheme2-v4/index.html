@@ -67,8 +67,9 @@
   }
   .doc-id {
     font-size: 12.8px; font-weight: 800; color: var(--ink);
-    display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0; overflow: hidden;
   }
+  .doc-id > span:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .toolbar-acts { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
   .toolbar-acts a { font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
 
@@ -410,13 +411,12 @@
 <header class="toolbar">
   <div class="toolbar-in">
     <div class="doc-id">
-      <a href="../../" style="color:var(--accent);text-decoration:none;font-weight:900;">← 返回专题门户</a>
-      <span style="opacity:.35">/</span>
-      <span>MindIE-Motor · PR #1622+#1847 对比方案二自治缩容深度技术白皮书 v4</span>
+      <a href="../../" style="color:var(--accent);text-decoration:none;font-weight:900;flex-shrink:0;">← 返回专题门户</a>
+      <span style="opacity:.35;flex-shrink:0;">/</span>
+      <span>PR #1622+#1847 方案二深度技术白皮书 v4</span>
     </div>
     <div class="toolbar-acts">
-      <a href="../pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download style="color:#fff;background:#047857;padding:4px 10px;border-radius:6px;">📄 下载 Word 测试报告 (.docx) ↓</a>
-      <a href="../pr1622-scheme2-summary/#sec-prod-why" style="color:#1D4ED8;">📋 生产代码 &amp; UT 详解 ↗</a>
+      <a href="../pr1622-scheme2-summary/#sec-prod-why" style="color:#1D4ED8;">📋 执行总结 &amp; 代码/UT ↗</a>
       <a href="../pr1622-migration-demo-v2/" style="color:#0284C7;">🎬 风格 B · 暗夜动画台 v2 ↗</a>
       <a href="../mindie-motor-pr-1622-scheme2-editorial-v4/" style="color:#B45309;">📰 风格 C · 瑞士网格版 ↗</a>
       <a href="./pr1622_scheme2_v4_complete_report.pdf" target="_blank" style="color:var(--emerald);">⬇ A4 PDF 完整版 ↗</a>
@@ -2391,16 +2391,16 @@
 
     <h3 class="sub-h">5.5 原始数据与可复现证据墙（全部可点击核验）</h3>
     <div class="dl-grid">
-      <a class="dl-card" href="../pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download style="border-color:#059669;background:#ECFDF5;">
-        <strong style="color:#047857;">NEW · 合入测试与代码审计 Word 报告 (.docx ↓)</strong>
-        <span>3.3 MB · 13 页 · 含 DeepSeek-V4.1-Flash + 生产代码拆解 + 24 缺陷审计</span>
+      <a class="dl-card" href="../pr1622-scheme2-summary/MindIE-Motor_PR1622_Scheme2_Merge_Test_Report.docx" download style="border-left:3.5px solid #047857;">
+        <strong style="color:#047857;">📄 合入测试与代码审计 Word 报告 (.docx ↓)</strong>
+        <span>3.3 MB · 13 页正文 · 含 DeepSeek-V4.1-Flash + 生产代码拆解 + 24 项审计缺陷</span>
       </a>
-      <a class="dl-card" href="../pr1622-scheme2-summary/#bench-dsv41" style="border-color:#2563EB;background:#EFF6FF;">
-        <strong style="color:#1D4ED8;">NEW · DeepSeek-V4.1-Flash (552B MoE) 真机闭环 ↗</strong>
+      <a class="dl-card" href="../pr1622-scheme2-summary/#bench-dsv41" style="border-left:3.5px solid #1D4ED8;">
+        <strong style="color:#1D4ED8;">DeepSeek-V4.1-Flash (552B MoE) 真机闭环 ↗</strong>
         <span>8×910B3 在线排空 1.038s (-47.9%) · 65K 键 2.14× 新峰值 · 0 溢出</span>
       </a>
-      <a class="dl-card" href="../pr1622-scheme2-summary/#sec-prod-why" style="border-color:#D97706;background:#FFFBEB;">
-        <strong style="color:#B45309;">NEW · 生产级代码多了什么 &amp; 42 文件逐项详解 ↗</strong>
+      <a class="dl-card" href="../pr1622-scheme2-summary/#sec-prod-why" style="border-left:3.5px solid #B45309;">
+        <strong style="color:#B45309;">生产级代码多了什么 &amp; 42 文件逐项详解 ↗</strong>
         <span>五大职责精确行账本 + UT 精简 -37.0% + 24 缺陷修复明细</span>
       </a>
       <a class="dl-card" href="./data/exp_m1_4node_256gib_concurrent_dual_retire.json" target="_blank">
