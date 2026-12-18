@@ -340,6 +340,27 @@ table.atlas-tbl a.bug-link:hover { text-decoration: underline; }
   background: #EEF2FF; border: 1px solid #C7D2FE; padding: 3px 9px; border-radius: 6px;
   word-break: break-all;
 }
+.bug-hdr-right {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 100%;
+}
+.bug-md-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-family: var(--sans); font-size: 11.3px; font-weight: 800; text-decoration: none;
+  padding: 3px 10px; border-radius: 7px; white-space: nowrap;
+  background: var(--l1-bg); color: var(--l1); border: 1px solid var(--l1-bd);
+  transition: all 0.14s ease;
+}
+.bug-md-link:hover { background: var(--l1); color: #FFFFFF; border-color: var(--l1); }
+.dl-hero-card.is-blue { border-left: 4px solid var(--l1); }
+.dl-hero-card.is-blue:hover { border-color: var(--l1); }
+.dl-hero-card.is-blue .dl-k { color: var(--l1); }
+.dl-hero-card.is-blue .dl-cta { background: var(--l1-bg); color: var(--l1); border: 1px solid var(--l1-bd); }
+.dl-hero-card.is-blue:hover .dl-cta { background: var(--l1); color: #FFFFFF; border-color: var(--l1); }
+.dl-hero-card.is-violet { border-left: 4px solid var(--l2); }
+.dl-hero-card.is-violet:hover { border-color: var(--l2); }
+.dl-hero-card.is-violet .dl-k { color: var(--l2); }
+.dl-hero-card.is-violet .dl-cta { background: var(--l2-bg); color: var(--l2); border: 1px solid var(--l2-bd); }
+.dl-hero-card.is-violet:hover .dl-cta { background: var(--l2); color: #FFFFFF; border-color: var(--l2); }
 .bug-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
 
 /* 2-Col Diagnostic Strip */
@@ -1210,112 +1231,112 @@ kubectl -n &quot;$NS&quot; exec &quot;$KVS_POD&quot; -- bash -c &#x27;
   <td><span class="b-pill b-both">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">fault_tolerance/kv_migration_service.py:225-242</td>
   <td style="font-size:11.8px">把热 KV 迁向 L3 故障 / 已隔离 Decode 节点导致二次失联</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/01_bug1622_1_l3_fault_target.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#02</strong> ★</td>
   <td><a class="bug-link" href="#bug-02">!1622 #2</a><br><span style="font-size:11.3px;color:var(--ink-3)">并发缩容缺乏排空互斥租约（Pod A 与 Pod B 互相把对方选成迁出目标）</span></td>
   <td><span class="b-pill b-both">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">fault_tolerance/kv_migration_service.py:245-294</td>
   <td style="font-size:11.8px">双 Pod 同时缩容互相选对方做目标，30s 超时热 KV 清零</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/02_bug1622_2_concurrent_mutual_drain.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#03</strong></td>
   <td><a class="bug-link" href="#bug-03">!1622 #3</a><br><span style="font-size:11.3px;color:var(--ink-3)">Headless 多机实例单删从 Pod 死等健康主 Pod 退出（硬卡 30s 被 SIGKILL）</span></td>
   <td><span class="b-pill b-both">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">fault_tolerance/scale_in_migration.py:90-107 · fault_tolerance/kv_migration_service.py:257-259</td>
   <td style="font-size:11.8px">多机无头 Slave 节点空轮询卡锁 30s 拖垮缩容宽限期</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/03_bug1622_3_headless_slave_30s_deadlock.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#04</strong></td>
   <td><a class="bug-link" href="#bug-04">!1622 #4</a><br><span style="font-size:11.3px;color:var(--ink-3)">PD 分离缩容 Decode 时未按角色隔离，健康 Prefill 首轮短路截胡</span></td>
   <td><span class="b-pill b-both">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">fault_tolerance/scale_in_migration.py:261-271</td>
   <td style="font-size:11.8px">选宿仅滤 ACTIVE 不分角色，Prefill 缩容劫持 Decode 池</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/04_bug1622_4_pd_role_hijack.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#05</strong></td>
   <td><a class="bug-link" href="#bug-05">!1622 #5</a><br><span style="font-size:11.3px;color:var(--ink-3)">轮询循环宽泛 except Exception 吞掉确定性 UUID 协议错，空转满 30s</span></td>
   <td><span class="b-pill b-both">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">utils/kv_migration.py:46-63</td>
   <td style="font-size:11.8px">并发冲突触发 UUID 异常被吞，静默返回空目标丢失热 KV</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/05_bug1622_5_uuid_exception_swallow.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#06</strong> ★</td>
   <td><a class="bug-link" href="#bug-06">!1622 #6</a><br><span style="font-size:11.3px;color:var(--ink-3)">正常去重/过期的 skipped_keys &gt; 0 被误判为 migration_failed（假失败）</span></td>
   <td><span class="b-pill b-both">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">memcache/migration.py:326-335</td>
   <td style="font-size:11.8px">status=done 且 failed_keys=0 仍因 skipped_keys&gt;0 误报失败</td>
-  <td class="mono" style="white-space:nowrap">1s / 1m</td>
+  <td class="mono" style="white-space:nowrap">1s / 1m<br><a class="bug-link" href="./bugs/06_bug1622_6_skipped_keys_false_fail.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#07</strong></td>
   <td><a class="bug-link" href="#bug-07">!1622 #7</a><br><span style="font-size:11.3px;color:var(--ink-3)">非 standalone 模式收到 HTTP 503 仍死睡耗尽 30s 宽限期并 exit(1)</span></td>
   <td><span class="b-pill b-both">A2 / A3 / A5</span></td>
   <td class="mono" style="font-size:11px">prestop/prestop.py:402-428</td>
   <td style="font-size:11.8px">非 Standalone 收 HTTP 503 仍硬睡 30s 并 exit(1) 触发 K8s 告警</td>
-  <td class="mono" style="white-space:nowrap">1s / 35s</td>
+  <td class="mono" style="white-space:nowrap">1s / 35s<br><a class="bug-link" href="./bugs/07_bug1622_7_http503_sleep_30s.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#08</strong> ★</td>
   <td><a class="bug-link" href="#bug-08">Bug C5</a><br><span style="font-size:11.3px;color:var(--ink-3)">开启缩容热排空未默认配置 kv_load_failure_policy=&#x27;recompute&#x27;（-3106 级联雪崩）</span></td>
   <td><span class="b-pill b-both">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">generator/kv_cache_store.py:215-226 · A5/user_config.json:58-62</td>
   <td style="font-size:11.8px">未注入 recompute 护盾，缩容撞 -3106 致批量在线推理 500 崩盘</td>
-  <td class="mono" style="white-space:nowrap">1s / 3m</td>
+  <td class="mono" style="white-space:nowrap">1s / 3m<br><a class="bug-link" href="./bugs/08_bug_c5_3106_no_recompute_guard.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#09</strong> ★</td>
   <td><a class="bug-link" href="#bug-09">!1847 #1</a><br><span style="font-size:11.3px;color:var(--ink-3)">A5 standalone 校验三连杀：拦截 K8s UBG 必需 env、拒 <code>#</code> 行尾注释、拒 <code>64GiB</code></span></td>
   <td><span class="b-pill b-a5">A5 专属</span></td>
   <td class="mono" style="font-size:11px">memcache/standalone.py:96-125</td>
   <td style="font-size:11.8px">K8s 必配 ub_rtp:device + # 注释 + 64GiB 均直接抛 ValueError 启动失败</td>
-  <td class="mono" style="white-space:nowrap">1s / 10s</td>
+  <td class="mono" style="white-space:nowrap">1s / 10s<br><a class="bug-link" href="./bugs/09_bug1847_1_a5_k8s_env_comment_gib.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#10</strong></td>
   <td><a class="bug-link" href="#bug-10">!1847 #4</a><br><span style="font-size:11.3px;color:var(--ink-3)">MultiConnector 配置渲染原地 pop 篡改调用方共享 engine_config 字典</span></td>
   <td><span class="b-pill b-both">A5 / A3</span></td>
   <td class="mono" style="font-size:11px">vllm/config.py:108-113,152-155</td>
   <td style="font-size:11.8px">MultiConnector 原地 pop() 破坏原字典，二次渲染缺失 kv_connector</td>
-  <td class="mono" style="white-space:nowrap">1s / 1m</td>
+  <td class="mono" style="white-space:nowrap">1s / 1m<br><a class="bug-link" href="./bugs/10_bug1847_4_a5_multiconnector_inplace_pop.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#11</strong></td>
   <td><a class="bug-link" href="#bug-11">!1847 #5</a><br><span style="font-size:11.3px;color:var(--ink-3)">worker.py <code>status != 0</code> 踩 Python <code>False == 0</code> 陷阱，初始化失败变僵尸进程占锁</span></td>
   <td><span class="b-pill b-a5">A5 专属</span></td>
   <td class="mono" style="font-size:11px">memcache/worker.py:37-40</td>
   <td style="font-size:11.8px">Python False==0 误入 0 分支，导致 A5 Standalone 僵尸进程残留</td>
-  <td class="mono" style="white-space:nowrap">1s / 1m</td>
+  <td class="mono" style="white-space:nowrap">1s / 1m<br><a class="bug-link" href="./bugs/11_bug1847_5_a5_false_eq_zero_zombie.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#12</strong></td>
   <td><a class="bug-link" href="#bug-12">!1847 #6</a><br><span style="font-size:11.3px;color:var(--ink-3)">worker.py rank 范围校验踩 Python <code>True == 1</code> 陷阱，写入 <code>&lt;pid&gt; True</code> 致下游崩溃</span></td>
   <td><span class="b-pill b-a5">A5 专属</span></td>
   <td class="mono" style="font-size:11px">memcache/worker.py:42-47</td>
   <td style="font-size:11.8px">Python True==1 被误当 rank=1，直接引发索引越界或非法 rank 崩溃</td>
-  <td class="mono" style="white-space:nowrap">1s / 1m</td>
+  <td class="mono" style="white-space:nowrap">1s / 1m<br><a class="bug-link" href="./bugs/12_bug1847_6_a5_true_eq_one_rank_crash.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#13</strong> ★</td>
   <td><a class="bug-link" href="#bug-13">MC-1</a><br><span style="font-size:11.3px;color:var(--ink-3)">无冷热区分全量搬运与拓扑盲区导致跨超节点溢流及排空耗时翻倍</span></td>
   <td><span class="b-pill b-mc">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">meta_service/mmc_meta_manager.cpp:4075-4103 · meta_service/mmc_meta_manager.cpp:4105-4132, 4159-4161 · meta_service/mmc_http_server.cpp:716-749 · meta_service/mmc_meta_manager.h:116</td>
   <td style="font-size:11.8px">全量搬冷尾打爆同超节点余量，跨 SP 溢流 +8~14 GiB 且排空慢 2×</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/13_mc1_cold_flood_cross_sp_overflow.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#14</strong></td>
   <td><a class="bug-link" href="#bug-14">MC-2</a><br><span style="font-size:11.3px;color:var(--ink-3)">纯随机抽签打碎 TP 分片且高水位 kDrainDstMaxAttempts=10 触发 37% 假 OOM</span></td>
   <td><span class="b-pill b-mc">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">meta_service/mmc_meta_manager.cpp:119 · meta_service/mmc_meta_manager.cpp:4154-4182</td>
   <td style="font-size:11.8px">TP4 原子前缀打散为 0.02% + 85% 水位 37.45% 假 MMC_NOT_ENOUGH_MEMORY</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/14_mc2_tp_shatter_and_fake_oom.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#15</strong></td>
   <td><a class="bug-link" href="#bug-15">MC-3</a><br><span style="font-size:11.3px;color:var(--ink-3)">MoveBlob 先发 REMOVED 后发 STORED 造成路由黑洞 &amp; 多模型池缺失 model_name</span></td>
   <td><span class="b-pill b-mc">A3 / A5</span></td>
   <td class="mono" style="font-size:11px">meta_service/mmc_meta_manager.cpp:3792-3797 · kv_event/mmc_kv_event_publisher.cpp:208-224</td>
   <td style="font-size:11.8px">MoveBlob 先发 REMOVED 后发 STORED 造成路由盲窗 + 静态单 model_name</td>
-  <td class="mono" style="white-space:nowrap">1s / 2m</td>
+  <td class="mono" style="white-space:nowrap">1s / 2m<br><a class="bug-link" href="./bugs/15_mc3_zmq_removed_before_stored_and_nomodel.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr><tr>
   <td class="mono"><strong>#16</strong> ★</td>
   <td><a class="bug-link" href="#bug-16">MC-4</a><br><span style="font-size:11.3px;color:var(--ink-3)">A5 UnifiedBus 协议被拒（-3000）、复合协议 1GB 对齐退化与 SuperPod 拓扑盲区</span></td>
   <td><span class="b-pill b-mc">A5 专属</span></td>
   <td class="mono" style="font-size:11px">config/mmc_configuration.h:56-57 · common/mmc_smem_bm_helper.h:28-89 · config/mmc_configuration.cpp:1321-1331 · meta_service/mmc_meta_manager.cpp:4105-4132</td>
   <td style="font-size:11.8px">device_ub_rtp 报 -3000 拒认 + 1GB 对齐退化为 2MB + superpod 拓扑盲</td>
-  <td class="mono" style="white-space:nowrap">1s / 30s</td>
+  <td class="mono" style="white-space:nowrap">1s / 30s<br><a class="bug-link" href="./bugs/16_mc4_a5_ub_proto_align_and_superpod_blind.md" target="_blank" style="white-space:nowrap;">▸ 独立 MD ↗</a></td>
 </tr>
             </tbody>
           </table>
@@ -1352,7 +1373,10 @@ kubectl -n &quot;$NS&quot; exec &quot;$KVS_POD&quot; -- bash -c &#x27;
       </div>
       <h3 class="bug-title">选宿漏查 FaultManager L3 坏卡与已隔离节点（把热 KV 搬向故障机）</h3>
     </div>
-    <div class="bug-loc">fault_tolerance/kv_migration_service.py:225-242</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">fault_tolerance/kv_migration_service.py:225-242</div>
+      <a class="bug-md-link" href="./bugs/01_bug1622_1_l3_fault_target.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -1566,7 +1590,10 @@ kubectl -n &quot;$NS&quot; exec &quot;$KVS_POD&quot; -- bash -c &#x27;
       </div>
       <h3 class="bug-title">并发缩容缺乏排空互斥租约（Pod A 与 Pod B 互相把对方选成迁出目标）</h3>
     </div>
-    <div class="bug-loc">fault_tolerance/kv_migration_service.py:245-294</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">fault_tolerance/kv_migration_service.py:245-294</div>
+      <a class="bug-md-link" href="./bugs/02_bug1622_2_concurrent_mutual_drain.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -1783,7 +1810,10 @@ kubectl -n &quot;$NS&quot; exec &quot;$KVS_POD&quot; -- bash -c &#x27;
       </div>
       <h3 class="bug-title">Headless 多机实例单删从 Pod 死等健康主 Pod 退出（硬卡 30s 被 SIGKILL）</h3>
     </div>
-    <div class="bug-loc">fault_tolerance/scale_in_migration.py:90-107 · fault_tolerance/kv_migration_service.py:257-259</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">fault_tolerance/scale_in_migration.py:90-107 · fault_tolerance/kv_migration_service.py:257-259</div>
+      <a class="bug-md-link" href="./bugs/03_bug1622_3_headless_slave_30s_deadlock.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -2002,7 +2032,10 @@ if headless and not ready:
       </div>
       <h3 class="bug-title">PD 分离缩容 Decode 时未按角色隔离，健康 Prefill 首轮短路截胡</h3>
     </div>
-    <div class="bug-loc">fault_tolerance/scale_in_migration.py:261-271</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">fault_tolerance/scale_in_migration.py:261-271</div>
+      <a class="bug-md-link" href="./bugs/04_bug1622_4_pd_role_hijack.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -2218,7 +2251,10 @@ if targets or not unsettled:
       </div>
       <h3 class="bug-title">轮询循环宽泛 except Exception 吞掉确定性 UUID 协议错，空转满 30s</h3>
     </div>
-    <div class="bug-loc">utils/kv_migration.py:46-63</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">utils/kv_migration.py:46-63</div>
+      <a class="bug-md-link" href="./bugs/05_bug1622_5_uuid_exception_swallow.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -2434,7 +2470,10 @@ except Exception as exc:  # 第 56 行直接吞掉第 50 行抛出的 ValueError
       </div>
       <h3 class="bug-title">正常去重/过期的 skipped_keys &gt; 0 被误判为 migration_failed（假失败）</h3>
     </div>
-    <div class="bug-loc">memcache/migration.py:326-335</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">memcache/migration.py:326-335</div>
+      <a class="bug-md-link" href="./bugs/06_bug1622_6_skipped_keys_false_fail.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -2683,7 +2722,10 @@ if incomplete:
       </div>
       <h3 class="bug-title">非 standalone 模式收到 HTTP 503 仍死睡耗尽 30s 宽限期并 exit(1)</h3>
     </div>
-    <div class="bug-loc">prestop/prestop.py:402-428</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">prestop/prestop.py:402-428</div>
+      <a class="bug-md-link" href="./bugs/07_bug1622_7_http503_sleep_30s.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -2929,7 +2971,10 @@ return False  # main() 执行 sys.exit(1)</pre></div>
       </div>
       <h3 class="bug-title">开启缩容热排空未默认配置 kv_load_failure_policy=&#x27;recompute&#x27;（-3106 级联雪崩）</h3>
     </div>
-    <div class="bug-loc">generator/kv_cache_store.py:215-226 · A5/user_config.json:58-62</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">generator/kv_cache_store.py:215-226 · A5/user_config.json:58-62</div>
+      <a class="bug-md-link" href="./bugs/08_bug_c5_3106_no_recompute_guard.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -3205,7 +3250,10 @@ return False  # main() 执行 sys.exit(1)</pre></div>
       </div>
       <h3 class="bug-title">A5 standalone 校验三连杀：拦截 K8s UBG 必需 env、拒 <code>#</code> 行尾注释、拒 <code>64GiB</code></h3>
     </div>
-    <div class="bug-loc">memcache/standalone.py:96-125</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">memcache/standalone.py:96-125</div>
+      <a class="bug-md-link" href="./bugs/09_bug1847_1_a5_k8s_env_comment_gib.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -3507,7 +3555,10 @@ return False  # main() 执行 sys.exit(1)</pre></div>
       </div>
       <h3 class="bug-title">MultiConnector 配置渲染原地 pop 篡改调用方共享 engine_config 字典</h3>
     </div>
-    <div class="bug-loc">vllm/config.py:108-113,152-155</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">vllm/config.py:108-113,152-155</div>
+      <a class="bug-md-link" href="./bugs/10_bug1847_4_a5_multiconnector_inplace_pop.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -3730,7 +3781,10 @@ for connector in connectors:
       </div>
       <h3 class="bug-title">worker.py <code>status != 0</code> 踩 Python <code>False == 0</code> 陷阱，初始化失败变僵尸进程占锁</h3>
     </div>
-    <div class="bug-loc">memcache/worker.py:37-40</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">memcache/worker.py:37-40</div>
+      <a class="bug-md-link" href="./bugs/11_bug1847_5_a5_false_eq_zero_zombie.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -3971,7 +4025,10 @@ if (check_init or identity_path is not None) and status != 0:  # False != 0 为 
       </div>
       <h3 class="bug-title">worker.py rank 范围校验踩 Python <code>True == 1</code> 陷阱，写入 <code>&lt;pid&gt; True</code> 致下游崩溃</h3>
     </div>
-    <div class="bug-loc">memcache/worker.py:42-47</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">memcache/worker.py:42-47</div>
+      <a class="bug-md-link" href="./bugs/12_bug1847_6_a5_true_eq_one_rank_crash.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -4222,7 +4279,10 @@ pending.write_text(f&quot;{os.getpid()} {rank}\n&quot;, encoding=&quot;ascii&quo
       </div>
       <h3 class="bug-title">无冷热区分全量搬运与拓扑盲区导致跨超节点溢流及排空耗时翻倍</h3>
     </div>
-    <div class="bug-loc">meta_service/mmc_meta_manager.cpp:4075-4103 · meta_service/mmc_meta_manager.cpp:4105-4132, 4159-4161 · meta_service/mmc_http_server.cpp:716-749 · meta_service/mmc_meta_manager.h:116</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">meta_service/mmc_meta_manager.cpp:4075-4103 · meta_service/mmc_meta_manager.cpp:4105-4132, 4159-4161 · meta_service/mmc_http_server.cpp:716-749 · meta_service/mmc_meta_manager.h:116</div>
+      <a class="bug-md-link" href="./bugs/13_mc1_cold_flood_cross_sp_overflow.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -4363,7 +4423,10 @@ pending.write_text(f&quot;{os.getpid()} {rank}\n&quot;, encoding=&quot;ascii&quo
       </div>
       <h3 class="bug-title">纯随机抽签打碎 TP 分片且高水位 kDrainDstMaxAttempts=10 触发 37% 假 OOM</h3>
     </div>
-    <div class="bug-loc">meta_service/mmc_meta_manager.cpp:119 · meta_service/mmc_meta_manager.cpp:4154-4182</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">meta_service/mmc_meta_manager.cpp:119 · meta_service/mmc_meta_manager.cpp:4154-4182</div>
+      <a class="bug-md-link" href="./bugs/14_mc2_tp_shatter_and_fake_oom.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -4475,7 +4538,10 @@ pending.write_text(f&quot;{os.getpid()} {rank}\n&quot;, encoding=&quot;ascii&quo
       </div>
       <h3 class="bug-title">MoveBlob 先发 REMOVED 后发 STORED 造成路由黑洞 &amp; 多模型池缺失 model_name</h3>
     </div>
-    <div class="bug-loc">meta_service/mmc_meta_manager.cpp:3792-3797 · kv_event/mmc_kv_event_publisher.cpp:208-224</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">meta_service/mmc_meta_manager.cpp:3792-3797 · kv_event/mmc_kv_event_publisher.cpp:208-224</div>
+      <a class="bug-md-link" href="./bugs/15_mc3_zmq_removed_before_stored_and_nomodel.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -4586,7 +4652,10 @@ pending.write_text(f&quot;{os.getpid()} {rank}\n&quot;, encoding=&quot;ascii&quo
       </div>
       <h3 class="bug-title">A5 UnifiedBus 协议被拒（-3000）、复合协议 1GB 对齐退化与 SuperPod 拓扑盲区</h3>
     </div>
-    <div class="bug-loc">config/mmc_configuration.h:56-57 · common/mmc_smem_bm_helper.h:28-89 · config/mmc_configuration.cpp:1321-1331 · meta_service/mmc_meta_manager.cpp:4105-4132</div>
+    <div class="bug-hdr-right">
+      <div class="bug-loc">config/mmc_configuration.h:56-57 · common/mmc_smem_bm_helper.h:28-89 · config/mmc_configuration.cpp:1321-1331 · meta_service/mmc_meta_manager.cpp:4105-4132</div>
+      <a class="bug-md-link" href="./bugs/16_mc4_a5_ub_proto_align_and_superpod_blind.md" target="_blank">▸ Agent 独立复现 MD ↗</a>
+    </div>
   </div>
   <div class="bug-body">
     <div class="diag-grid">
@@ -4712,7 +4781,7 @@ pending.write_text(f&quot;{os.getpid()} {rank}\n&quot;, encoding=&quot;ascii&quo
           <div>
             <div class="dl-k">OFFLINE A4 VECTOR PDF · PRINT-READY</div>
             <div class="dl-t">📑 下载全量缺陷实战复现手册（A4 矢量 PDF）</div>
-            <div class="dl-d">33 页 · 6.6 MB · 含全部 16 项缺陷复现步骤、红底失败实录与方案二++ 验收对照</div>
+            <div class="dl-d">29 页 · 6.9 MB · 含全部 16 项缺陷复现步骤、红底失败实录与方案二++ 验收对照</div>
           </div>
           <span class="dl-cta">打开 / 下载 PDF ↗</span>
         </a>
@@ -4724,6 +4793,72 @@ pending.write_text(f&quot;{os.getpid()} {rank}\n&quot;, encoding=&quot;ascii&quo
           </div>
           <span class="dl-cta">下载脚本 (.sh) ↓</span>
         </a>
+        <a class="dl-hero-card is-blue" href="./bugs/README.md" target="_blank">
+          <div>
+            <div class="dl-k">AUTONOMOUS AGENT RUNBOOKS · 16 SELF-CONTAINED MDS</div>
+            <div class="dl-t">📋 自主 Agent 单 Bug 复现手册总索引（bugs/README.md）</div>
+            <div class="dl-d">收录全部 16 份独立可执行 Markdown（含纯 JSON/CONF heredoc、Track A/B 命令、3 态 Oracle 与清理步骤），供 Claude Code / Codex / Antigravity 单文件直接执行</div>
+          </div>
+          <span class="dl-cta">打开总索引 (.md) ↗</span>
+        </a>
+        <a class="dl-hero-card is-violet" href="./bugs/AGENT_HANDOFF.md" target="_blank">
+          <div>
+            <div class="dl-k">★ PATH B DEFAULT · NO GIT PUSH · TWO-WAY HTTPS RELAY</div>
+            <div class="dl-t">📄 外部 Agent 卡壳升级与联络协议（bugs/AGENT_HANDOFF.md）</div>
+            <div class="dl-d">目标 A3/A5 机禁 <code>git push</code> 时，默认走<strong>方式 B · GitCode PR 评论纯 HTTPS 双向接力</strong>（零依赖 python3 发评/拉回复）+ 2 条断网备选路径</div>
+          </div>
+          <span class="dl-cta">查看联络协议 (.md) ↗</span>
+        </a>
+      </div>
+
+      <div class="notice-box" style="background:linear-gradient(90deg, #F5F3FF, #FFFFFF);border-color:var(--l2-bd);border-left-color:var(--l2);">
+        <strong>◆ 另一台 Agent 复现卡壳时如何联系主 Agent？（<code>禁止尝试 git push 外推，阻塞一律走纯 HTTPS PR 评论双向接力</code>，详见 <code>bugs/AGENT_HANDOFF.md</code>）：</strong>
+        <ul style="margin:6px 0 0;padding-left:18px;line-height:1.72;">
+          <li><strong>★ 首选默认 · 方式 B：GitCode PR 评论双向接力（目标机禁 <code>git push</code> · 纯 HTTPS API，零 <code>gitcode_cli.py</code> 依赖）：</strong>远端 Agent 生成 6 字段脱敏阻塞单后，使用下方零依赖 <code>python3</code> 标准库脚本以纯 HTTPS 发评至个人 Fork PR（Bug 01–12 → <a class="bug-link" href="https://gitcode.com/aower/MindIE-Motor/pull/11" target="_blank"><code>aower/MindIE-Motor!11</code> ↗</a>；Bug 13–16 → <a class="bug-link" href="https://gitcode.com/aower/memcache/pull/5" target="_blank"><code>aower/memcache!5</code> ↗</a>，首行标 <code>[AGENT-ESCALATION][BUG-&lt;XX&gt;]</code>），主 Agent 回复 <code>[PRIMARY-AGENT-REPLY]</code> 后远端再用 GET 脚本拉取指令，全程 0 <code>git push</code>。</li>
+          <li><strong>备选路径 2 · 断网 / 无 Token 时的 Copy-Back + <code>scp</code>：</strong>运行 <code>collect_repro_evidence.sh</code> 与 6 字段脱敏阻塞单，打印 <code>escalation_&lt;bug&gt;_&lt;ts&gt;.md</code> 交由用户复制回主会话或 <code>scp</code> 回传证据包。</li>
+          <li><strong>备选路径 3 · 同机本地协同 / 授权接管：</strong>写入共享目录 <code>repro-playbook-2026-12-17/escalations/</code> 并关联主会话 ID <code>a4f2b99d-22cd-4a97-b7ad-dd083a35c9af</code>，或经用户明确批准后移交排查。</li>
+        </ul>
+      </div>
+
+      <div class="cmd-box" style="margin-bottom:14px;">
+        <div class="cmd-hdr">
+          <span>★ 方式 B 速查 · 零依赖 python3 纯 HTTPS PR 评论双向接力（禁 git push · 从 ~/.config/gitcode/token.env 读凭据且绝不打印）</span>
+          <button type="button" class="cmd-copy" onclick="copyElText(this, 'cmd_pr_relay', '✓ 已复制 PR 接力命令')">📋 复制接力脚本</button>
+        </div>
+        <pre class="cmd-pre" id="cmd_pr_relay"># Bugs 01-12 用 MindIE-Motor / 11；Bugs 13-16 用 memcache / 5（仅允许个人 Fork，严禁 Ascend/*）
+export RELAY_REPO="MindIE-Motor" RELAY_PR="11" RELAY_FILE="/tmp/repro_escalation/escalation_latest.md"
+
+# 1) POST 脱敏阻塞单至 Fork PR 评论区（0 git push，0 外部依赖）
+python3 - "$RELAY_REPO" "$RELAY_PR" "$RELAY_FILE" &lt;&lt;'PYEOF'
+import json, os, pathlib, re, sys, urllib.request
+repo, pr, body_file = sys.argv[1], sys.argv[2], sys.argv[3]
+assert repo in ("MindIE-Motor", "memcache"), f"Unsupported repo: {repo}"
+env_key = "GITCODE" + "_TOKEN"
+tok = os.environ.get(env_key, "").strip()
+if not tok and (p := pathlib.Path.home() / ".config/gitcode/token.env").exists():
+    m = re.search(r'^\s*(?:export\s+)?' + env_key + r'\s*=\s*["\']?([^"\'\s]+)["\']?', p.read_text(), re.M)
+    tok = m.group(1) if m else ""
+assert tok, "Missing token in env or ~/.config/gitcode/token.env"
+req = urllib.request.Request(
+    f"https://api.gitcode.com/api/v5/repos/aower/{repo}/pulls/{pr}/comments",
+    data=json.dumps({"body": pathlib.Path(body_file).read_text(encoding="utf-8")}).encode(),
+    method="POST", headers={"Content-Type": "application/json", "PRIVATE-TOKEN": tok},
+)
+with urllib.request.urlopen(req, timeout=20) as r:
+    print("RELAY_POST_OK id=", json.loads(r.read()).get("id"))
+PYEOF
+
+# 2) GET 拉取主 Agent 的 [PRIMARY-AGENT-REPLY] 最新诊断回复（双向接力）
+python3 - "$RELAY_REPO" "$RELAY_PR" &lt;&lt;'PYEOF'
+import json, sys, urllib.request
+repo, pr = sys.argv[1], sys.argv[2]
+assert repo in ("MindIE-Motor", "memcache")
+url = f"https://api.gitcode.com/api/v5/repos/aower/{repo}/pulls/{pr}/comments?per_page=20"
+with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept": "application/json"}), timeout=20) as r:
+    for c in json.loads(r.read())[-5:]:
+        who = (c.get("user") or {}).get("login", "?")
+        print(f"=== id={c.get('id')} [{who}] ===\n{c.get('body','')}\n")
+PYEOF</pre>
       </div>
 
       <div class="cmd-box" style="margin-bottom:14px;">
@@ -5213,13 +5348,13 @@ cat &quot;${WORK_DIR}/SUMMARY.txt&quot;</pre>
             </thead>
             <tbody>
               <tr>
-                <td><strong>Ascend/MindIE-Motor</strong></td>
+                <td><strong>Ascend/MindIE-Motor</strong><br><a class="bug-link" href="https://gitcode.com/aower/MindIE-Motor/pull/11" target="_blank">aower/MindIE-Motor!11 ↗</a></td>
                 <td class="mono"><code>docs/repro-playbook-pr1622-pr1847-a3-a5</code></td>
                 <td class="mono"><code>163d57c5</code></td>
                 <td class="mono"><code>examples/repro_pr1622_pr1847/</code> · <code>python3 run_motor_repro.py --env all --bug all</code></td>
               </tr>
               <tr>
-                <td><strong>Ascend/memcache</strong></td>
+                <td><strong>Ascend/memcache</strong><br><a class="bug-link" href="https://gitcode.com/aower/memcache/pull/5" target="_blank">aower/memcache!5 ↗</a></td>
                 <td class="mono"><code>docs/repro-playbook-memcache-drain-a3-a5</code></td>
                 <td class="mono"><code>55d17626</code></td>
                 <td class="mono"><code>tools/repro_drain_baseline/</code> · <code>python3 run_memcache_repro.py --env all --bug all --validate-configs</code></td>
