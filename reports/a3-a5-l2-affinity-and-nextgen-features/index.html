@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Ascend A3/A5 L2 KV 亲和性上游主干审计 × DeepSeek-V4-Flash 64K 实测 × 跨仓下一代特性白皮书</title>
+<style>
+:root {
+  --canvas: #F5F7FB;
+  --surface: #FFFFFF;
+  --surface-soft: #F8FAFC;
+  --ink: #0F172A;
+  --ink-2: #334155;
+  --ink-3: #64748B;
+  --line: #E2E8F0;
+  --line-strong: #CBD5E1;
+  --l1: #2563EB; --l1-bg: #EFF6FF; --l1-bd: #BFDBFE;
+  --l2: #7C3AED; --l2-bg: #F5F3FF; --l2-bd: #DDD6FE;
+  --l3: #059669; --l3-bg: #ECFDF5; --l3-bd: #A7F3D0;
+  --l4: #D97706; --l4-bg: #FFFBEB; --l4-bd: #FDE68A;
+  --rose: #E11D48; --rose-bg: #FFF1F2; --rose-bd: #FECDD3;
+  --emerald: #047857; --emerald-bg: #ECFDF5; --emerald-bd: #A7F3D0;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Inter", "Segoe UI", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--canvas); color: var(--ink);
+  font-family: var(--sans); font-size: 14px; line-height: 1.72;
+  -webkit-font-smoothing: antialiased;
+}
+code {
+  font-family: var(--mono); font-size: 0.87em;
+  background: #EEF2FF; color: #1E3A8A;
+  padding: 1px 5px; border-radius: 4px;
+}
+.mono { font-family: var(--mono); font-size: 11.8px; }
+
+/* Top Glass Navbar */
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(11, 17, 32, 0.92);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.topbar-in {
+  max-width: 1320px; margin: 0 auto; padding: 10px 22px;
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.tb-left { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; color: #CBD5E1; flex-wrap: wrap; }
+.tb-home {
+  color: #38BDF8; text-decoration: none; padding: 4px 10px; border-radius: 7px;
+  background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.30);
+}
+.tb-home:hover { background: rgba(56, 189, 248, 0.22); color: #fff; }
+.tb-badge {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em;
+  padding: 3px 8px; border-radius: 99px;
+  background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.22));
+  color: #6EE7B7; border: 1px solid rgba(16,185,129,0.40);
+}
+.tb-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tb-nav a {
+  text-decoration: none; font-size: 11.8px; font-weight: 700; color: #CBD5E1;
+  padding: 5px 10px; border-radius: 7px; border: 1px solid transparent; transition: all 0.14s;
+}
+.tb-nav a:hover { color: #fff; background: rgba(255,255,255,0.08); border-color: rgba(148,163,184,0.25); }
+.tb-nav a.is-hi { color: #6EE7B7; border-color: rgba(16,185,129,0.38); background: rgba(16,185,129,0.10); }
+
+/* Executive Hero */
+.hero-wrap {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(37, 99, 235, 0.28), transparent 42%),
+    radial-gradient(circle at 86% 24%, rgba(16, 185, 129, 0.22), transparent 44%),
+    radial-gradient(circle at 55% 95%, rgba(124, 58, 237, 0.18), transparent 45%),
+    linear-gradient(135deg, #090F1E 0%, #101B34 55%, #0D233B 100%);
+  color: #F8FAFC;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  position: relative;
+}
+.hero-wrap::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px; opacity: 0.5;
+}
+.hero-in { position: relative; max-width: 1320px; margin: 0 auto; padding: 36px 24px 32px; }
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+  color: #7DD3FC; background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.30); border-radius: 99px; padding: 4px 13px;
+  margin-bottom: 14px;
+}
+.hero-in h1 {
+  margin: 0 0 14px; font-size: 29.5px; font-weight: 900; line-height: 1.25; letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+.hero-thesis {
+  background: rgba(15, 23, 42, 0.64); border: 1px solid rgba(56, 189, 248, 0.30);
+  border-left: 4px solid #10B981; border-radius: 12px; padding: 15px 18px;
+  font-size: 14.1px; color: #E2E8F0; line-height: 1.76; margin-bottom: 22px;
+}
+.hero-thesis strong { color: #FFFFFF; }
+.hero-thesis code { background: rgba(56,189,248,0.16); color: #7DD3FC; }
+
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; margin-bottom: 20px;
+}
+.kpi {
+  background: rgba(15, 23, 42, 0.66); border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px; padding: 13px 13px 12px; border-top: 3px solid #38BDF8;
+}
+.kpi.is-emerald { border-top-color: #10B981; }
+.kpi.is-violet { border-top-color: #A78BFA; }
+.kpi.is-amber { border-top-color: #F59E0B; }
+.kpi.is-rose { border-top-color: #FB7185; }
+.kpi-l { font-size: 11px; font-weight: 700; color: #94A3B8; margin-bottom: 4px; }
+.kpi-v { font-family: var(--mono); font-size: 17px; font-weight: 900; color: #FFFFFF; line-height: 1.2; }
+.kpi-s { font-size: 10.6px; color: #CBD5E1; margin-top: 5px; line-height: 1.45; }
+.kpi code { background: rgba(56,189,248,0.16); color: #7DD3FC; }
+
+.layer-ribbon { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.lr-card {
+  text-decoration: none; display: block;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 11px; padding: 11px 14px; transition: all 0.16s ease;
+}
+.lr-card:hover { transform: translateY(-2px); background: rgba(255,255,255,0.11); border-color: #7DD3FC; }
+.lr-tag { font-family: var(--mono); font-size: 10.6px; font-weight: 900; letter-spacing: 0.04em; }
+.lr-card.c-l1 .lr-tag { color: #60A5FA; }
+.lr-card.c-l2 .lr-tag { color: #34D399; }
+.lr-card.c-l3 .lr-tag { color: #C4B5FD; }
+.lr-card.c-l4 .lr-tag { color: #FCD34D; }
+.lr-title { font-size: 13.2px; font-weight: 800; color: #F8FAFC; margin: 3px 0 3px; }
+.lr-desc { font-size: 11.2px; color: #CBD5E1; line-height: 1.45; }
+.lr-card code { background: rgba(56,189,248,0.18); color: #7DD3FC; }
+
+/* Main Layout */
+.layout {
+  max-width: 1320px; margin: 26px auto 54px; padding: 0 22px;
+  display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start;
+}
+.rail {
+  position: sticky; top: 64px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 15px 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+.rail-head {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 900; letter-spacing: 0.08em;
+  color: var(--ink-3); text-transform: uppercase; margin: 0 0 9px; padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
+.rail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.rail-list a {
+  display: flex; align-items: center; gap: 7px; text-decoration: none;
+  font-size: 12.1px; font-weight: 700; color: var(--ink-2);
+  padding: 6px 9px; border-radius: 8px; transition: all 0.14s;
+}
+.rail-list a:hover { background: #F1F5F9; color: var(--ink); }
+.r-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.rail-sep { height: 1px; background: var(--line); margin: 10px 0; }
+.rail-mini { font-size: 11px; color: var(--ink-3); line-height: 1.55; }
+.rail-mini strong { color: var(--ink); }
+
+.content { min-width: 0; display: flex; flex-direction: column; gap: 26px; }
+.card-sec {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 26px; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
+  scroll-margin-top: 66px;
+}
+.sec-eyebrow {
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.07em;
+  color: var(--l1); text-transform: uppercase; margin-bottom: 4px;
+}
+.sec-h2 {
+  margin: 0 0 10px; font-size: 21px; font-weight: 900; color: var(--ink); letter-spacing: -0.015em;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.sec-lead { margin: 0 0 16px; font-size: 13.8px; color: var(--ink-2); line-height: 1.72; }
+
+.sub-h3 {
+  margin: 22px 0 10px; font-size: 16px; font-weight: 900; color: var(--ink);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.sub-chip {
+  font-family: var(--mono); font-size: 10.6px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: var(--l1-bg); color: var(--l1); border: 1px solid var(--l1-bd);
+}
+.sub-chip.is-green { background: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-bd); }
+.sub-chip.is-amber { background: var(--l4-bg); color: var(--l4); border-color: var(--l4-bd); }
+.sub-chip.is-violet { background: var(--l2-bg); color: var(--l2); border-color: var(--l2-bd); }
+
+/* Evidence Tier Badges (Strict Separation: Real-HW vs Host/Sim vs Source-Verified) */
+.ev-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.ev-badge {
+  display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono);
+  font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 7px;
+}
+.ev-hw { background: #ECFDF5; color: #047857; border: 1px solid #6EE7B7; }
+.ev-ut { background: #EFF6FF; color: #1D4ED8; border: 1px solid #93C5FD; }
+.ev-sim { background: #F5F3FF; color: #6D28D9; border: 1px solid #C4B5FD; }
+.ev-live { background: #FFFBEB; color: #B45309; border: 1px solid #FCD34D; }
+
+/* Figure Box + 3-Line Guide */
+.fig-box {
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface);
+  padding: 14px 16px; margin: 14px 0; break-inside: avoid;
+}
+.fig-hdr {
+  display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 10px;
+}
+.fig-title { font-size: 13.8px; font-weight: 900; color: var(--ink); }
+.fig-sub { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+.fig-img { width: 100%; height: auto; border-radius: 10px; border: 1px solid #CBD5E1; display: block; }
+.atlas-guide {
+  margin-top: 11px; padding: 10px 13px; border-radius: 9px;
+  background: #F8FAFC; border: 1px solid var(--line); border-left: 3.5px solid var(--l1);
+  font-size: 12.2px; color: var(--ink-2); line-height: 1.66;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.ag-lbl { font-weight: 800; }
+.ag-lbl.is-blue { color: var(--l1); }
+.ag-lbl.is-violet { color: var(--l2); }
+.ag-lbl.is-emerald { color: var(--emerald); }
+
+/* Tables */
+.tbl-box {
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface);
+  padding: 12px 14px; margin: 10px 0 14px; break-inside: avoid;
+}
+.tbl-scroll { overflow-x: auto; }
+table.atlas-tbl { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+table.atlas-tbl th {
+  text-align: left; padding: 8px 9px; background: #F1F5F9; color: var(--ink);
+  font-weight: 800; border-bottom: 1.8px solid var(--line-strong); white-space: nowrap;
+}
+table.atlas-tbl td {
+  padding: 8px 9px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top;
+}
+table.atlas-tbl tr:last-child td { border-bottom: none; }
+table.atlas-tbl tr:hover td { background: #F8FAFC; }
+.c-bad { color: var(--rose) !important; font-weight: 800; background: rgba(255, 241, 242, 0.7); }
+.c-good { color: var(--emerald) !important; font-weight: 800; background: rgba(236, 253, 245, 0.72); }
+.c-warn { color: var(--l4) !important; font-weight: 800; background: rgba(255, 251, 235, 0.85); }
+.c-blue { color: var(--l1) !important; font-weight: 800; }
+
+.tag-v {
+  display: inline-block; font-family: var(--mono); font-size: 10.3px; font-weight: 900;
+  padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+}
+.tv-conf { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-bd); }
+.tv-part { background: var(--l4-bg); color: var(--l4); border: 1px solid var(--l4-bd); }
+.tv-pass { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-bd); }
+.tv-blue { background: var(--l1-bg); color: var(--l1); border: 1px solid var(--l1-bd); }
+
+.why-box {
+  margin: 10px 0 16px; padding: 12px 15px; border-radius: 10px;
+  background: linear-gradient(90deg, #EFF6FF, #F8FAFC);
+  border: 1px solid var(--l1-bd); border-left: 4px solid var(--l1);
+  font-size: 13px; color: var(--ink-2); line-height: 1.7;
+}
+.why-box strong { color: var(--ink); }
+.why-box.is-emerald { background: linear-gradient(90deg, #ECFDF5, #F8FAFC); border-color: var(--emerald-bd); border-left-color: var(--emerald); }
+.why-box.is-amber { background: linear-gradient(90deg, #FFFBEB, #F8FAFC); border-color: var(--l4-bd); border-left-color: var(--l4); }
+
+.audit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0 14px; }
+.audit-card {
+  border: 1.3px solid var(--line-strong); border-radius: 12px; padding: 14px 16px;
+  background: var(--surface); break-inside: avoid;
+}
+.audit-card.is-cpp { border-top: 3.5px solid var(--l3); background: #FBFFFD; }
+.audit-card.is-py { border-top: 3.5px solid var(--l1); background: #FBFDFF; }
+.audit-card.is-live { border-top: 3.5px solid var(--l4); background: #FFFEFA; }
+.ac-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-bottom: 8px; margin-bottom: 9px; border-bottom: 1px solid var(--line);
+}
+.ac-title { font-size: 13.4px; font-weight: 900; color: var(--ink); }
+.ac-badge {
+  font-family: var(--mono); font-size: 10.4px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-bd);
+}
+.ac-badge.is-amber { background: var(--l4-bg); color: var(--l4); border-color: var(--l4-bd); }
+.ac-list { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 6px; font-size: 12.3px; line-height: 1.62; color: var(--ink-2); }
+.ac-list li strong { color: var(--ink); }
+
+.log-pre {
+  margin: 10px 0 0; padding: 12px 15px; border-radius: 10px;
+  background: #0F172A; color: #E2E8F0; border: 1px solid #334155;
+  font-family: var(--mono); font-size: 11.4px; line-height: 1.6;
+  overflow-x: auto; white-space: pre;
+}
+.log-pre .hl-g { color: #6EE7B7; font-weight: 700; }
+.log-pre .hl-b { color: #7DD3FC; font-weight: 700; }
+.log-pre .hl-y { color: #FCD34D; font-weight: 700; }
+
+details.fold-box {
+  margin-top: 14px; background: #FFFFFF; border: 1px solid #CBD5E1;
+  border-radius: 12px; padding: 13px 17px;
+}
+details.fold-box > summary {
+  cursor: pointer; font-weight: 900; font-size: 13.6px; color: var(--ink);
+}
+
+.hub-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-top: 12px; }
+.hub-card {
+  text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  border: 1.3px solid var(--line-strong); border-radius: 12px; padding: 13px 14px;
+  background: var(--surface); transition: all 0.15s;
+}
+.hub-card:hover { transform: translateY(-2px); border-color: var(--l1); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.10); }
+.hub-card.is-cur { background: #EFF6FF; border-color: var(--l1); }
+.hub-k { font-family: var(--mono); font-size: 10.5px; font-weight: 800; color: var(--l1); }
+.hub-t { font-size: 13.2px; font-weight: 900; color: var(--ink); }
+.hub-d { font-size: 11.6px; color: var(--ink-3); line-height: 1.5; }
+
+.atlas-foot {
+  margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+}
+
+@media screen and (max-width: 1060px) {
+  .layout { grid-template-columns: 1fr; }
+  .rail { display: none; }
+  .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .layer-ribbon, .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 760px) {
+  .audit-grid, .kpi-strip, .layer-ribbon, .hub-grid { grid-template-columns: 1fr; }
+}
+@page { size: A4 portrait; margin: 10mm 11mm; }
+@media print {
+  .topbar, .rail { display: none !important; }
+  body { background: #fff !important; font-size: 10.5px; line-height: 1.54; }
+  .layout { display: block !important; margin: 0 !important; padding: 0 !important; max-width: 100%; }
+  .card-sec { box-shadow: none; padding: 14px 16px; margin-bottom: 12px; }
+  .fig-box, .tbl-box, .why-box, .audit-card { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="tb-left">
+      <a class="tb-home" href="../../">← 返回总库</a>
+      <span>A3/A5 L2 亲和与下一代特性</span>
+      <span class="tb-badge">870/870 UTs · 真 A3 PASS</span>
+    </div>
+    <nav class="tb-nav">
+      <a href="#part-audit">一、主干审计</a>
+      <a href="#part-big6" class="is-hi">★ 二、A3 64K</a>
+      <a href="#part-turbo">三、V41-Turbo</a>
+      <a href="#part-topo" class="is-hi">★ 四、Tiered-L2-Topo</a>
+      <a href="#part-index">五、门禁与导航</a>
+      <a href="../pr1622-scheme2-summary/">方案二总览 ↗</a>
+      <a href="../l2-dram-pdu-kv-affinity/">L2 白皮书 ↗</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero-wrap">
+  <div class="hero-in">
+    <div class="hero-eyebrow">ASCEND A3 (910_9382) &amp; A5 (950DT) · UPSTREAM MASTER AUDIT × REAL-HW 64K L2 PROOF × NEXT-GEN CROSS-REPO FEATURES</div>
+    <h1>Ascend A3 / A5 L2 KV 亲和性上游主干深度审计、<br>DeepSeek-V4-Flash 64K 真机实证与下一代跨仓特性白皮书</h1>
+    <div class="hero-thesis">
+      <strong>执行摘要（严守“源码核验 / Host 微基准 / 真机 ARM64 实测”三层边界零混标）：</strong>
+      我们对官方最新上游主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong> 与 <strong><code>Ascend/memcache @ b1b85868</code></strong> 进行了只读源码逐行交叉审计（独立核验 <strong>9/10 CONFIRMED + 1 PARTIALLY</strong>，0 误判）；在真实 <strong>Ascend A3 Node-2（4×<code>Ascend910_9382</code> TP=4）</strong> 拉起完整 43 层 <strong>158.07 GiB <code>DeepSeek-V4-Flash</code></strong> 64K <code>vllm serve</code>，清零 HBM 前缀缓存后纯 L2 <code>device_sdma</code> MemCache 回拉实测 <strong><code>30,971.2 → 2,286.4 ms</code>（提速 13.55×）</strong>；并同步实现与独立门禁验证了跨仓两大旗舰特性——<strong><code>V41-SmallBlock-Turbo</code></strong>（3 独立正交提交，<code>22/22 -Werror</code> UTs，Host 小块吞吐 <code>+64%</code>、租约唤醒 <code>675×</code>）与 <strong><code>Tiered-L2-Topo</code> + Motor P0-3/P0-4</strong>（跨仓 5 提交 + <strong><code>216/216</code> 真 ARM64 Linux <code>cargo test</code></strong> + <strong>真 Ascend A3 Node-2 ARM64 实机 PASS</strong>：写入跨 SP 溢流 <code>0.3371 → 0.0000 GiB</code>，读取同域局部性 <code>49% → 100%</code>，G1/G2 协议与 1GB 对齐全面修复）。
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi is-rose">
+        <div class="kpi-l">上游主干源码交叉核验</div>
+        <div class="kpi-v">9/10 CONFIRMED</div>
+        <div class="kpi-s">+1 PARTIALLY（启动竞态）· 覆盖 <code>Motor@83e4cdd6</code> 与 <code>memcache@b1b85868</code></div>
+      </div>
+      <div class="kpi is-emerald">
+        <div class="kpi-l">真 A3 V4-Flash 64K 纯 L2</div>
+        <div class="kpi-v">30.97s → 2.29s</div>
+        <div class="kpi-s"><strong>13.55×</strong> 提速 · <code>reset_prefix_cache</code> 后 <code>0.0% HBM</code> 纯回拉 49,152 tokens</div>
+      </div>
+      <div class="kpi is-emerald">
+        <div class="kpi-l">真 A3 Tiered-L2-Topo 实机</div>
+        <div class="kpi-v">0.0000 GiB 溢流</div>
+        <div class="kpi-s">写入同域 <code>48.67% → 100%</code> · 读局部性 <code>49% → 100%</code> · G1/G2 1024MB</div>
+      </div>
+      <div class="kpi is-violet">
+        <div class="kpi-l">V41-SmallBlock-Turbo (Host)</div>
+        <div class="kpi-v">+64% / 675×</div>
+        <div class="kpi-s">200K×459 KiB <code>767K ops/s</code> · LeaseWait <code>204→0.30 ms</code> · ARM64 .so 已编</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l">Motor 3 级路由仿真 (64K)</div>
+        <div class="kpi-v">240 → 52 ms</div>
+        <div class="kpi-s">P50/P99 <strong>-78.3%</strong> · 均值 <code>3.07×</code> · 跨 SP 溢流 <code>534G → 0G</code></div>
+      </div>
+      <div class="kpi is-amber">
+        <div class="kpi-l">跨栈独立门禁测试总账</div>
+        <div class="kpi-v">870 / 870 PASS</div>
+        <div class="kpi-s">216 ARM64 Rust + 622 Py + 32 C++17 <code>-Werror</code> · Lizard 0 违规</div>
+      </div>
+    </div>
+
+    <div class="layer-ribbon">
+      <a class="lr-card c-l1" href="#part-audit">
+        <div class="lr-tag">PART 01 · UPSTREAM AUDIT</div>
+        <div class="lr-title">主干 <code>83e4cdd6</code> / <code>b1b85868</code> 审计</div>
+        <div class="lr-desc">P0-1..P2-11 与 G1..G4 逐行核验账本，严分源码确证与实机状态</div>
+      </a>
+      <a class="lr-card c-l2" href="#part-big6">
+        <div class="lr-tag">PART 02 · REAL A3 64K L2 PROOF</div>
+        <div class="lr-title">真 A3 158 GiB V4-Flash 64K 实测</div>
+        <div class="lr-desc"><code>reset_prefix_cache</code> 清零 HBM 后纯 L2 回拉 13.55× 与 16384 块对齐解密</div>
+      </a>
+      <a class="lr-card c-l3" href="#part-turbo">
+        <div class="lr-tag">PART 03 · V41-SMALLBLOCK-TURBO</div>
+        <div class="lr-title">超小块 459 KiB 三层正交加速</div>
+        <div class="lr-desc">分桶 Free-List + 批量 G2G + 256 分片 Condvar · 22/22 UTs + A3 A/B 槽位</div>
+      </a>
+      <a class="lr-card c-l4" href="#part-topo">
+        <div class="lr-tag">PART 04 · TIERED-L2-TOPO + P0-3/4</div>
+        <div class="lr-title">A3/A5 三级拓扑感知全栈闭环</div>
+        <div class="lr-desc">真 A3 ARM64 实测 PASS + 216/216 Rust 门禁 + 跨仓 ZMQ 透传协同</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="layout">
+  <aside class="rail">
+    <div class="rail-head">报告章节导航</div>
+    <ul class="rail-list">
+      <li><a href="#part-audit"><span class="r-dot" style="background:var(--rose)"></span>一、上游主干深度交叉审计</a></li>
+      <li><a href="#audit-motor" style="padding-left:20px;font-weight:600;">1.1 Motor @ 83e4cdd6</a></li>
+      <li><a href="#audit-mc" style="padding-left:20px;font-weight:600;">1.2 MemCache @ b1b85868</a></li>
+      <li><a href="#part-big6"><span class="r-dot" style="background:var(--emerald)"></span>二、真 A3 V4-Flash 64K 实证</a></li>
+      <li><a href="#part-turbo"><span class="r-dot" style="background:var(--l2)"></span>三、V41-SmallBlock-Turbo</a></li>
+      <li><a href="#part-topo"><span class="r-dot" style="background:var(--l1)"></span>四、Tiered-L2-Topo + P0-3/4</a></li>
+      <li><a href="#topo-a3-live" style="padding-left:20px;font-weight:600;">4.1 真 A3 ARM64 实测 PASS</a></li>
+      <li><a href="#topo-motor" style="padding-left:20px;font-weight:600;">4.2 Motor 三提交与 216 Rust</a></li>
+      <li><a href="#part-index"><span class="r-dot" style="background:var(--l4)"></span>五、门禁总账与专题互联</a></li>
+    </ul>
+    <div class="rail-sep"></div>
+    <div class="rail-mini">
+      <strong>验证口径声明：</strong><br>
+      🟢 <strong>真机 ARM64 实测</strong>：Ascend A3 Node-2 实卡/容器实跑（含 BIG-EXP-6、Tiered-L2-Topo、216 Rust）。<br>
+      🔵 <strong>源码 / 单测门禁</strong>：只读源码逐行核验 + C++17 <code>-Werror</code> + pytest。<br>
+      🟣 <strong>Host 微基准 / 仿真</strong>：明确标注非 NPU 数据，绝不混标。<br>
+      🟡 <strong>实机在途槽位</strong>：保留给正在跑的 A3 Turbo A/B 与 L2 实机套件。
+    </div>
+  </aside>
+
+  <main class="content">
+
+    <!-- ==================== PART 1: UPSTREAM MASTER AUDIT ==================== -->
+    <section class="card-sec" id="part-audit">
+      <div class="sec-eyebrow">PART 01 · OFFICIAL UPSTREAM MASTER AUDIT (MINDIE-MOTOR@83E4CDD6 + MEMCACHE@B1B85868)</div>
+      <h2 class="sec-h2">一、官方上游主干 A3 / A5 L2 亲和性与池化内核深度交叉审计</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-ut">🔵 只读逐行核验：9/10 CONFIRMED · 1 PARTIALLY · 0 误判</span>
+        <span class="ev-badge ev-hw">🟢 G1 / G2 / G3 已在真 Ascend A3 ARM64 实机验证闭环</span>
+      </div>
+      <p class="sec-lead">
+        截至 <code>2026-12-19</code>，官方 <code>Ascend/MindIE-Motor</code> 主干（<code>83e4cdd6</code>）已合入 <code>!1759</code>（<code>global_hit</code>）、IPv6、<code>identity_mode=v1</code>、<code>!1847</code>（A5 standalone provider）、<code>!2152</code>（仅删 1 处 <code>ASCEND_GLOBAL_RESOURCE_CONFIG</code> 校验）与 <code>!2105</code>（V4.1-Flash A3 Prefill MultiConnector），但本地/派生仓的全部 L2 亲和修复（<code>PR1..PR5</code>）与方案二（<code>!3/!4</code>）<strong>尚未合入主干</strong>。通过逐行源码交叉核验，我们定位了影响 Ascend A3 与 A5 生产的 <strong>10 类真实缺陷与性能瓶颈</strong>。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 1 · 官方上游主干（MindIE-Motor@83e4cdd6 + MemCache@b1b85868）A3/A5 缺陷与内核缺口全景图</span>
+          <span class="fig-sub">独立源码核验 9/10 CONFIRMED + 1 PARTIALLY · 严格区分「代码/单测确证」与「真机硬件验证」</span>
+        </div>
+        <img class="fig-img" src="./data/pub_a3a5_audit_matrix.png" alt="官方上游主干 A3/A5 源码交叉审计全景图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>一图厘清官方最新主干在 Ascend A3 / A5 上线 L2 KV 亲和性与 MemCache 池化时真实存在的阻塞缺陷，全部经第三方只读源码逐行核验无虚报。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左栏为 <code>MindIE-Motor@83e4cdd6</code> 六大核心缺陷（P0-1..P1-9），右栏为 <code>Ascend/memcache@b1b85868</code> 四大内核缺口（G1..G4），每条均标出独立核验标签。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>重点盯住跨仓强耦合链条：Motor <code>P0-3 + P1-7</code> 与 MemCache <code>G1 + G2 + G3</code> 共同构成 A3/A5 三级拓扑感知的根因闭环，已在第四节双仓协同根治。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3" id="audit-motor">1.1 <code>Ascend/MindIE-Motor @ 83e4cdd6</code> 核验明细账本 <span class="sub-chip">P0-1 ~ P2-11</span></h3>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:9%">编号</th>
+                <th style="width:12%">独立核验</th>
+                <th style="width:24%">精确源码位置</th>
+                <th style="width:35%">缺陷机制与 A3/A5 线上影响</th>
+                <th style="width:20%">修复状态 &amp; 验证层次</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><strong>P0-1</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">conductor_api_client.py:29,69-74,81,183-206<br>events/pool.rs:106,263</td>
+                <td><code>_KVA_ROLES</code> 遗漏 <code>ROLE_D</code>，导致 100% Decode 侧 MemCache 事件被丢弃（<code>no_target_worker</code>）；<code>conductor_instance_id</code> 冲突；<code>_pool_registered</code> 重启永不重同步；<code>model_path=""</code> 落入 <code>"default"</code> 树。</td>
+                <td>已有修复补丁 <code>PR1</code>（待合入）；A3/A5 实机套件 <code>Kit 1</code> 已通过审查待跑。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>P0-2</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">indexer/mod.rs:360-366,689-703<br>kv_cache_affinity.py:465-470,569-573</td>
+                <td><code>global_hit=true</code> 下 <code>lower_tier_lookup</code> 仅从 Block 0 或同 DP HBM 断点起算；节点 A 若缺 Block 0 但本地持有 Blocks 1..99，仍得 <code>cpu_blocks=0</code>，与完全冷节点同分。</td>
+                <td>已有修复补丁 <code>PR4</code>（待合入）；A3/A5 实机套件 <code>Kit 4</code> 已通过审查。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>P0-3</strong></td>
+                <td><span class="tag-v tv-part">PARTIALLY</span></td>
+                <td class="mono">standalone.py:56-94<br>common.sh:293-298<br>backend.rs:161-185</td>
+                <td><strong>兄弟 Prefill 饥饿（CONFIRMED）</strong>：单 A5 宿主机多 Prefill Pod 各自持有不同 K8s <code>POD_IP</code>，但 <code>provider.lock</code> 胜者把整机 DRAM 事件打上自身 <code>POD_IP</code>，兄弟 Pod 永远 <code>cpu_blocks=0</code>。<strong>Decode 赢锁（启动竞态）</strong>：若 Decode 先于 Prefill 启动或独占宿主机则赢锁导致全丢。</td>
+                <td><span class="tag-v tv-pass">已落码验证</span> Motor Commit 1 (<code>85b9c449</code>) 以 <code>NODE_IP/HOST_IP</code> 归属，622 Py + 216 ARM64 Rust PASS。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>P0-4</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">common.sh:305-314<br>standalone.py:98-113,136<br>vllm/config.py:152-153 · worker.py:37-44</td>
+                <td><code>common.sh</code> 无条件删除用户 <code>protocol</code> 强写 <code>device_urma</code>，且把默认模板 DRAM 锁死 <code>2GB</code>（1M 上下文瞬间抖动）；上游 <code>!2152</code> 后仍有 4 项 <code>!1847</code> 遗留 Bug（行内 <code>#</code> 注释、<code>64GiB</code> 报 <code>ValueError</code>、MultiConnector 原地 <code>.pop()</code>、<code>bool</code> 误当 <code>int</code>）。</td>
+                <td><span class="tag-v tv-pass">已落码验证</span> Motor Commit 2 (<code>94b6dd1d</code>) 全部清零，含 <code>copy.deepcopy</code> 回归单测。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>P0-5 / P0-6</strong></td>
+                <td><span class="tag-v tv-blue">AUDITED</span></td>
+                <td class="mono">indexer/mod.rs:804-810,922-951<br>registry.rs:46-66,276-286 · zmq_subscriber.rs</td>
+                <td><code>evict_pending_blocks</code> 漏检 <code>worker.medium</code> 导致 HBM 淘汰误删在途 L2 元数据并留幽灵块；<code>hbm_ip_index</code> 泄漏重复 IP；持写锁跨越 5s <code>shutdown()</code>；多 DP 回放漏 DP 1..N-1。</td>
+                <td>已有修复补丁 <code>PR2+PR3</code>（待合入）；A3/A5 实机套件 <code>Kit 5</code> 已通过审查。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>P1-7</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">protocols.rs:102-129 · events/pool.rs:244<br>kv_cache_affinity.py:445-574</td>
+                <td>二元权重 <code>w_cpu / w_cpu_remote</code> 无视 3 级物理拓扑（A5 SHM &gt; UB &gt;&gt; RoCE；A3 本机 &gt; HCCS &gt;&gt; RDMA）；<code>StorageMedium::parse</code> 把 <code>"dram"/"ub"</code> 丢弃为 <code>Unknown</code>。</td>
+                <td><span class="tag-v tv-pass">已落码验证</span> Motor Commit 3 (<code>c91013e4</code>) 与 MemCache <code>Tiered-L2-Topo</code> 1:1 协同。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>P1-9(a)(b)(c)</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">deepseek_v4.1_flash/A5/user_config.json:62,134<br>kvcache_affinity.md:195 · events/vllm.rs:816-824</td>
+                <td>(a) A5 模板硬编码 <code>kv_load_failure_policy: "fail"</code>（Bug C5）；(b) 开启 <code>mxfp8</code> 对齐 <code>block_size=512</code>，若 Conductor 仍默认 <code>128</code> 则 100% 静默丢弃（注：默认模板未开 <code>mxfp8</code>）；(c) 缺 <code>vllm</code> 时 <code>deepseek_v41</code> 分词器静默回退 <code>AutoTokenizer</code>。</td>
+                <td>方案二 <code>!3</code> 已强注入 <code>recompute</code>；实机套件 <code>Kit 3</code> 已覆盖 512/128 与分词器检测。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3 class="sub-h3" id="audit-mc">1.2 <code>Ascend/memcache @ b1b85868</code> 内核四大缺口核验明细 <span class="sub-chip is-green">G1 ~ G4 · 全部已落码</span></h3>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:9%">缺口</th>
+                <th style="width:12%">独立核验</th>
+                <th style="width:26%">精确源码位置</th>
+                <th style="width:33%">根因与影响</th>
+                <th style="width:20%">解决特性 &amp; 实机状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><strong>G1</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">mmc_configuration.h:56-57<br>mmc_configuration.cpp:1321-1331</td>
+                <td>部署文档推荐 A5 <code>device_uboe</code>，但枚举白名单直接拒单 <code>-3000</code>；且进程内 <code>host_shm:device_*</code> 退化为 <code>2MB</code> 对齐。</td>
+                <td class="c-good"><code>Tiered-L2-Topo</code> Commit 1 已修，<strong>真 A3 ARM64 实机验证 PASS</strong>（<code>-3000→0</code>，<code>2MB→1024MB</code>）。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>G2</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">mmc_smem_bm_helper.h:98,107-109</td>
+                <td><code>5bb39d74</code> 使用精确 <code>opType == SMEMB_DATA_OP_SDMA</code> 而非位掩码，破坏 A3 复合 <code>host_shm:device_sdma</code> 标志位。</td>
+                <td class="c-good"><code>Tiered-L2-Topo</code> Commit 1 已修，<strong>真 A3 ARM64 实机验证 PASS</strong>（<code>0x1000→0x0</code>，<code>2MB→1024MB</code>）。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>G3</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">mmc_global_allocator.h<br>mmc_meta_manager.cpp:209,377,668</td>
+                <td><code>ALLOC_LOCAL_FIRST</code> 缺同超节点二级回退；<code>ClassifyBlobs</code> 遇首个 <code>READABLE</code> 即 break，约半数读请求盲跨超节点。</td>
+                <td class="c-good"><code>Tiered-L2-Topo</code> Commit 2 已修，<strong>真 A3 ARM64 实机 0.0000 GiB 跨 SP 溢流 · 100% 同域读</strong>。</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>G4(a/b/c)</strong></td>
+                <td><span class="tag-v tv-conf">CONFIRMED</span></td>
+                <td class="mono">mmc_blob_allocator.cpp<br>mmc_local_service_default.cpp:965-973<br>entities/mmc_meta_lease_manager.cpp:62-74</td>
+                <td>(a) 459 KiB 超小块红黑树锁争用；(b) 非 SSD G2G 拷贝逐键循环 <code>CopyBlob()</code> 未用 <code>SmemBmCopyBatch</code>；(c) 租约等待纯 <code>sleep_for(200–1000ms)</code> 轮询无 condvar。</td>
+                <td><code>V41-SmallBlock-Turbo</code> 3 正交提交已全修（22/22 UTs + ARM64 .so 已编，实机 A/B 在途）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 2: BIG-EXP-6 REAL A3 64K ==================== -->
+    <section class="card-sec" id="part-big6">
+      <div class="sec-eyebrow">PART 02 · REAL ASCEND A3 4-DIE DEEPSEEK-V4-FLASH 64K L2 MEMCACHE PROOF (BIG-EXP-6)</div>
+      <h2 class="sec-h2">二、真 Ascend A3 4-Die <code>DeepSeek-V4-Flash</code>（158 GiB · 64K）纯 L2 MemCache 回拉实证</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-hw">🟢 真机 Ascend A3 Node-2（4×Ascend910_9382 空闲 Die · TP=4）实跑 PASS</span>
+        <span class="ev-badge ev-ut">🔵 独立日志与零 HBM 污染核验 PASS</span>
+      </div>
+      <p class="sec-lead">
+        为在真实 Ascend A3 硬件上端到端验证最新 43 层 <strong><code>DeepSeek-V4-Flash-0731-w4a8</code>（158.07 GiB）</strong> 超长 64K 上下文与 L2 MemCache DRAM 池的真实收益，我们在 4 颗空闲物理 Die 上拉起真实 <code>vllm serve</code>（TP=4）并接入 32 GiB <code>device_sdma</code> 独立 MemCache 池。在冷推理与 120s HBM 复测后，显式调用 <code>POST /reset_prefix_cache</code> 将 HBM 前缀缓存彻底归零，实证纯 L2 DRAM 回拉将 64K 首字延迟由 <strong><code>30,971.2 ms</code></strong> 压降至 <strong><code>2,286.4 ms</code>（提速 13.55×）</strong>。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 2 · BIG-EXP-6：真 Ascend A3 4-Die DeepSeek-V4-Flash 64K 三阶段 TTFT 与 Hybrid 6-Group 块对齐解密</span>
+          <span class="fig-sub">Ascend A3 Node-2 (4×910_9382 TP=4) · 65,467 tokens · reset_prefix_cache 后 0.0% HBM 纯 L2 回拉 49,152 tokens</span>
+        </div>
+        <img class="fig-img" src="./data/pub_big6_a3_dsv4_flash_64k.png" alt="BIG-EXP-6 真 A3 DeepSeek-V4-Flash 64K 纯 L2 MemCache 实测图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>在真实 158.07 GiB 大模型 64K 在线推理中，彻底清空 NPU HBM 前缀缓存后，仅靠 <code>device_sdma</code> L2 MemCache DRAM 回拉即可实现 <strong>13.55× 首字提速（-92.6%）</strong>，与 HBM 热命中几乎持平。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>上方三色条对照冷启（30,971.2 ms）、120s 后 HBM 命中（2,324.6 ms）与清空 HBM 后纯 L2 回拉（2,286.4 ms）；中栏揭示 Hybrid 6-Group <code>lcm_block_size=16384</code> 整步对齐与双日志零污染闭环。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对 <code>Prefix cache hit rate: 0.0%</code> 与 <code>kvpool hit tokens: 49152, need to load: 49152</code>——这证明全部 49,152 个命中的 Token（<code>3×16,384 = 75.1%</code>）均为真实 L2 回拉，尾部 16,315 Token 由 NPU 补算。</div>
+        </div>
+      </div>
+
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:22%">请求阶段（65,467 tokens）</th>
+                <th style="width:14%">实测 TTFT</th>
+                <th style="width:14%">总耗时</th>
+                <th style="width:12%">相对冷推加速</th>
+                <th style="width:38%">逐字日志与物理机制核验</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>REQ1_COLD</strong>（首次冷推）</td>
+                <td class="c-bad mono">30,971.2 ms</td>
+                <td class="mono">34,726.1 ms</td>
+                <td class="mono">1.00× (基线)</td>
+                <td>全量 65,467 tokens Prefill，同时将 3 步对齐的 49,152 tokens KV 异步落入 32 GiB <code>device_sdma</code> MemCache 池（<code>keys=106, evict=0</code>）。</td>
+              </tr>
+              <tr>
+                <td><strong>REQ2_AFTER_GAP</strong>（120s 后）</td>
+                <td class="c-blue mono">2,324.6 ms</td>
+                <td class="mono">6,109.7 ms</td>
+                <td class="c-blue mono">13.32×</td>
+                <td>NPU HBM 前缀缓存仍在，<code>need to load: 0</code>（HBM 命中对照基线，尾部 16,315 tokens 重算）。</td>
+              </tr>
+              <tr>
+                <td><strong>POST /reset_prefix_cache</strong></td>
+                <td class="mono">—</td>
+                <td class="mono">HTTP 200</td>
+                <td class="mono">清零 HBM</td>
+                <td>返回 <code>{"success":true}</code>，日志确认 <code>Successfully reset prefix cache</code>，下一次推理 HBM 命中率严格归 <code>0.0%</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>REQ3_L2_MEMCACHE_RELOAD</strong></td>
+                <td class="c-good mono">2,286.4 ms</td>
+                <td class="c-good mono">5,990.4 ms</td>
+                <td class="c-good mono">13.55× (-92.6%)</td>
+                <td><strong>纯 L2 MemCache 回拉铁证</strong>：<code>Prefix cache hit rate: 0.0%</code> 且 <code>kvpool hit tokens: 49152, need to load: 49152</code>，耗时与 HBM 命中（2.32 s）一致！</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <pre class="log-pre"><span class="hl-b"># Ascend A3 Node-2 · 4×Ascend910_9382 TP=4 · DeepSeek-V4-Flash-0731-w4a8 (158.07 GiB) · 脱敏关键逐字日志</span>
+FR_MEMCACHE_SELECTED=device_sdma:none  <span class="hl-y"># 32 GiB standalone DRAM pool, keys=106, evict=0</span>
+pool_worker.py:274  <span class="hl-b">use_hybrid: True, num_kv_cache_groups: 6, hash_block_size: 8, lcm_block_size: 16384</span>
+REQ1_COLD                     prompt_tokens=65467  ttft_ms=30971.2  total_ms=34726.1
+REQ2_SAME_PROMPT_AFTER_GAP    prompt_tokens=65467  ttft_ms=2324.6   total_ms=6109.7   (13.32x, HBM hit)
+POST /reset_prefix_cache      HTTP 200 {"success":true}  ->  Successfully reset prefix cache
+pool_scheduler.py:323  <span class="hl-g">Total tokens 65467, kvpool hit tokens: 49152, need to load: 49152  (Prefix cache hit rate: 0.0%)</span>
+REQ3_L2_MEMCACHE_RELOAD       prompt_tokens=65467  <span class="hl-g">ttft_ms=2286.4   total_ms=5990.4   (13.55x pure L2 reload!)</span>
+meta_service.cpp:785          Metrics summary: keys=106 evict=0  |  Post-run NPU cleanup: 0 processes</pre>
+    </section>
+
+    <!-- ==================== PART 3: V41-SMALLBLOCK-TURBO ==================== -->
+    <section class="card-sec" id="part-turbo">
+      <div class="sec-eyebrow">PART 03 · FEATURE #1 — V41-SMALLBLOCK-TURBO (ASCEND/MEMCACHE @ B1B85868)</div>
+      <h2 class="sec-h2">三、旗舰特性一：<code>V41-SmallBlock-Turbo</code>（面向 V4.1-Flash 459 KiB 超小块三层正交加速）</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-ut">🔵 3 独立正交提交 · 22/22 C++17 -Werror UTs PASS · Lizard CCN≤10 0 违规</span>
+        <span class="ev-badge ev-sim">🟣 Host C++17 微基准：+64% 吞吐 · 675× LeaseWait 唤醒提速</span>
+        <span class="ev-badge ev-hw">🟢 真 A3 ARM64 69 MB libmf_memcache.so (ABI 1.5.0) 已编译通过</span>
+        <span class="ev-badge ev-live">🟡 真 A3 NPU A/B 微基准（含 1,024 块 G2G）实机运行槽位</span>
+      </div>
+      <p class="sec-lead">
+        <code>DeepSeek-V4.1-Flash</code> 采用 40 层 MLA/CED 压缩 KV，单个 128-token 块仅 <strong><code>459 KiB</code></strong>（较 Qwen2.5-72B 小 91×），使同等池容量下的元数据键密度暴增近两个数量级。<code>V41-SmallBlock-Turbo</code> 在不触碰上游 <code>5bb39d74</code> 的前提下，以 <strong>3 个 100% 文件集正交、可独立 <code>git revert</code> 的提交</strong>，逐一打通小块分配器、G2G 批量迁移与租约等待唤醒三大瓶颈。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 3 · V41-SmallBlock-Turbo 三层独立提交架构与 Host C++17 同机 A/B 微基准对比</span>
+          <span class="fig-sub">Commits 595a78fe / ce609592 / b50ccda8 · 22/22 UTs PASS · 透明标注：Host C++17 微基准 + ARM64 .so 已编</span>
+        </div>
+        <img class="fig-img" src="./data/pub_v41_smallblock_turbo.png" alt="V41-SmallBlock-Turbo 架构与 Host 微基准对比图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明面向 459 KiB 超小块的 3 项优化相互解耦（文件零交集、3/3 独立 revert 通过），在 Host C++17 高压微基准下分别取得 <code>+64%</code> 分配吞吐与 <code>675×</code> 租约唤醒加速，且零破坏 <code>DefragEvict</code> 与 <code>MmcMemBlob</code> 紧凑内存布局。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>顶部三卡片对应 3 个正交提交的精准改动范围；中部双组进度条为基线 <code>b1b85868</code> vs Turbo 的 200K×459 KiB 8 线程吞吐与 <code>LeaseWait</code> P99 延迟对比。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对审校闭环细节：Commit 1 已补齐 <code>ReuseEmptySizeClassBucketLocked</code> 防止 16 类排空后的第 17 类饥饿（6/6 回归 UT）；Commit 3 用 256 分片池仅让 <code>MmcMemBlob</code> 增加 +4B 计数器，无每块锁膨胀。</div>
+        </div>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-card is-cpp">
+          <div class="ac-head">
+            <span class="ac-title">3 个正交提交与独立门禁验证账本</span>
+            <span class="ac-badge">22/22 UTs · Lizard 0 违规</span>
+          </div>
+          <ul class="ac-list">
+            <li><strong>Commit 1 (<code>595a78fe</code> · <code>+620/-49</code>)</strong>：<code>MmcBlobAllocator</code> 有界分桶 Free-List（≤2 MiB、≤16 类、≤64K 块）+ 零 malloc <code>CachedOffsetSet</code> + 空桶回收（6/6 UTs）。</li>
+            <li><strong>Commit 2 (<code>ce609592</code> · <code>+370/-3</code>)</strong>：<code>MmcBmProxy::BatchCopyG2G</code> + 256 块分批 <code>SmemBmCopyBatch(SMEMB_COPY_G2G)</code> + 单键 <code>CopyBlob</code> 故障隔离回退（5/5 UTs）。</li>
+            <li><strong>Commit 3 (<code>b50ccda8</code> · <code>+211/-43</code>)</strong>：<code>MmcMetaLeaseManager::Wait()</code> 256 分片缓存行对齐 <code>(mutex, cv)</code> 即时唤醒，保留精确超时与续租语义（11/11 UTs）。</li>
+            <li><strong>共存与兼容</strong>：与 <code>Tiered-L2-Topo</code> 全部 5 份 MemCache 补丁合并 <code>git am</code> 零冲突；真 A3 ARM64 已编译出 69 MB <code>libmf_memcache.so</code>（全 4 导出符号核验通过）。</li>
+          </ul>
+        </div>
+        <div class="audit-card is-live">
+          <div class="ac-head">
+            <span class="ac-title">Live Ascend A3 / A5 Real-HW A/B 实机状态槽位</span>
+            <span class="ac-badge is-amber">真 A3 实机 A/B 在途</span>
+          </div>
+          <ul class="ac-list">
+            <li><strong>已完成真机前置</strong>：Ascend A3 Node-1 容器（openEuler ARM64 · <code>ABI 1.5.0</code>）已现场编出基线 <code>b1b85868</code> 与 Turbo 两版 <code>69 MB libmf_memcache.so</code>，验证 <code>BatchCopyG2G</code> / <code>TryPopFromSizeClassCacheLocked</code> / <code>GetStripe</code> 符号完整。</li>
+            <li><strong>本轮在途实测项</strong>：同卡 A/B 200K×459 KiB 85% 驱逐压测、<code>LeaseWait</code> (<code>ttl=2s/10s</code>) 实机 P50/P99、以及 <strong>1,024 块 × 459 KiB <code>device_sdma</code> 实卡 G2G 批量带宽（GB/s）与逐字节校验</strong>。</li>
+            <li><strong>A5 排期</strong>：待 Ascend A5 节点空闲卡释放后，以同口径补充 <code>device_urma</code> G2G 批量吞吐实测并回填此卡片。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 4: TIERED-L2-TOPO + P0-3/P0-4 ==================== -->
+    <section class="card-sec" id="part-topo">
+      <div class="sec-eyebrow">PART 04 · FEATURE #2 — TIERED-L2-TOPO + MOTOR P0-3/P0-4 CROSS-REPO SOLUTION</div>
+      <h2 class="sec-h2">四、旗舰特性二：<code>Tiered-L2-Topo</code> 三级拓扑感知 + Motor P0-3/P0-4 跨仓全栈实证</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-hw">🟢 真 Ascend A3 Node-2 ARM64 实机 A/B + G1/G2 PASS</span>
+        <span class="ev-badge ev-hw">🟢 真 ARM64 Linux cargo test 216/216 PASS + 4.3 MB GLIBC≤2.38 二进制</span>
+        <span class="ev-badge ev-ut">🔵 622/622 Motor Python UTs + 10/10 MemCache C++17 UTs · 57 函数 Lizard 0 违规</span>
+        <span class="ev-badge ev-sim">🟣 Motor 64K 500-Req 三级路由仿真：240 → 52 ms (-78.3%)</span>
+      </div>
+      <p class="sec-lead">
+        面向 Ascend A5 SuperPod（UB/URMA）与 Ascend A3 SuperNode（HCCS），原有 L2 KV 池化与调度器只有“本机 vs 远端”二元视角。我们以 <strong>MemCache 2 提交（<code>599279a9 / f39a61c6</code>）+ MindIE-Motor 3 提交（<code>85b9c449 / 94b6dd1d / c91013e4</code>）</strong> 建立端到端三级拓扑契约：MemCache 写分配按 <code>本机 → 同超节点 → 跨超节点</code> 三级回退、读副本按局部性打分优选、ZMQ <code>KvEvent</code> 零破坏追加可选 <code>topology_domain</code> 与 <code>host_ip</code>；Motor <code>kv_conductor</code> 与 <code>KvCacheAffinityPolicy</code> 原生消费该字段，实现 <code>w_cpu &gt; w_cpu_superpod &gt; w_cpu_remote</code> 三级打分并同步根治 P0-3/P0-4。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 4 · Tiered-L2-Topo + P0-3/P0-4 跨仓三级拓扑架构、真 A3 ARM64 实机数据与 Motor 路由实证</span>
+          <span class="fig-sub">左面板：真 Ascend A3 Node-2 ARM64 实机 A/B PASS · 右面板：Motor 64K 路由仿真 + 216/216 ARM64 Rust 门禁</span>
+        </div>
+        <img class="fig-img" src="./data/pub_tiered_l2_topo_arch.png" alt="Tiered-L2-Topo 与 P0-3/P0-4 跨仓架构与真 A3 实机数据图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明三级拓扑感知并非纸上构想——MemCache 侧已在真实 Ascend A3 Node-2 ARM64 容器实机跑出 <strong>0.0000 GiB 跨 SP 溢流、100% 同域读取与 G1/G2 1024MB 修复</strong>，Motor 侧已完成 216/216 ARM64 Rust 与 622/622 Python 全绿闭环。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>顶栏展示三级互联优先级（SHM → A5 UB / A3 HCCS → RoCE/TCP）；左下绿框为真 A3 实机数据与 G1/G2 修复实证；右下蓝框为 Motor P0-3/P0-4/P1-7 仿真收益与 ARM64 Rust 门禁。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对两项零回归兼容设计：MemCache 在未配置拓扑域时保持原 16/14/11 RFC 事件字段字节不变；Motor 默认 <code>w_cpu_superpod=0.0</code> 保持 100% 老配置零行为偏移。</div>
+        </div>
+      </div>
+
+      <h3 class="sub-h3" id="topo-a3-live">4.1 真 Ascend A3 Node-2 ARM64 实机 A/B 实测与 G1/G2 逐字证据 <span class="sub-chip is-green">REAL-HW PASS · ABI 1.5.0</span></h3>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:24%">真 A3 ARM64 实测维度</th>
+                <th style="width:28%">❌ 基线（<code>memcache @ b1b85868</code>）</th>
+                <th style="width:32%">✅ <code>Tiered-L2-Topo</code>（<code>599279a9 + f39a61c6</code>）</th>
+                <th style="width:16%">实测收益</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>写入跨超节点溢流</strong><br><span class="mono">85% 水位 · 1,500×459 KiB V4.1 块</span></td>
+                <td class="c-bad"><code>tier0=150 · tier1=580 · tier2=770</code><br>同域 <strong>48.67%</strong> · 跨 SP 溢 <strong>0.3371 GiB</strong> · Tier-2 退化 <strong>1,350</strong></td>
+                <td class="c-good"><code>tier0=150 · tier1=1,350 · tier2=0</code><br>同域 <strong>100.00%</strong> · 跨 SP 溢 <strong>0.0000 GiB</strong> · Tier-2 退化 <strong>0</strong></td>
+                <td class="c-good"><strong>跨 SP 溢流归零</strong><br><span class="mono">-100.0%</span></td>
+              </tr>
+              <tr>
+                <td><strong>多副本读取局部性</strong><br><span class="mono">1,000 双副本键 · Get &amp; BatchGet</span></td>
+                <td class="c-bad">首个 <code>READABLE</code> 即 break：同域读仅 <strong>49.00%</strong></td>
+                <td class="c-good">局部性排序优选：单键 <code>Get</code> <strong>100.00%</strong> · 批量 <code>BatchGet</code> <strong>100.00%</strong></td>
+                <td class="c-good"><strong>+51.0 pp</strong><br><span class="mono">49% → 100%</span></td>
+              </tr>
+              <tr>
+                <td><strong>G2 · A3 复合 SDMA 位掩码与对齐</strong><br><span class="mono">host_shm:device_sdma</span></td>
+                <td class="c-bad"><code>comp(rc=0, flags=0x1000)</code> 错置角色位<br>进程内对齐退化 <code>2 MB</code></td>
+                <td class="c-good"><code>comp(rc=0, flags=0x0)</code> 位掩码精确匹配<br>进程内对齐恢复 <strong><code>1024 MB (1 GB)</code></strong></td>
+                <td class="c-good"><strong>G2 真机根治</strong></td>
+              </tr>
+              <tr>
+                <td><strong>G1 · A5 UBoE 规范化与对齐</strong><br><span class="mono">device_uboe / host_shm:device_uboe</span></td>
+                <td class="c-bad"><code>uboe(rc=-3000)</code> · <code>comp_uboe(rc=-3000)</code><br>对齐退化 <code>2 MB</code></td>
+                <td class="c-good"><code>uboe(rc=0)</code> · <code>comp_uboe(rc=0, tag=host_shm:device_urma)</code><br>对齐恢复 <strong><code>1024 MB (1 GB)</code></strong></td>
+                <td class="c-good"><strong>G1 真机根治</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <pre class="log-pre"><span class="hl-b"># Ascend A3 Node-2 ARM64 (Card 4 dies 8,9 · ABI_VER=1.5.0) · 脱敏逐字实测输出</span>
+BENCH_WRITE_SPILL[baseline_flat_random] writes=1500 tier0_local=150 tier1_same_sp=580 tier2_cross_sp=770 intra_domain_pct=48.67 cross_sp_spill_gib=0.3371 alloc_tier2_fallbacks=1350
+<span class="hl-g">BENCH_WRITE_SPILL[tiered_l2_topo]       writes=1500 tier0_local=150 tier1_same_sp=1350 tier2_cross_sp=0  intra_domain_pct=100.00 cross_sp_spill_gib=0.0000 alloc_tier2_fallbacks=0</span>
+<span class="hl-g">BENCH_READ_LOCALITY keys=1000 baseline_first_readable_intra_pct=49.00 tiered_get_intra_pct=100.00 tiered_batch_get_intra_pct=100.00</span>
+G2_CHECK[base] sdma(rc=0,f=0x0) comp(rc=0,f=0x1000) inproc_align_sdma_mb=2  ->  <span class="hl-g">G2_CHECK[topo] sdma(rc=0,f=0x0) comp(rc=0,f=0x0) inproc_align_sdma_mb=1024</span>
+G1_CHECK[base] uboe(rc=-3000) comp_uboe(rc=-3000,tag=) align_uboe_mb=2     ->  <span class="hl-g">G1_CHECK[topo] uboe(rc=0) comp_uboe(rc=0,tag=host_shm:device_urma) align_uboe_mb=1024</span></pre>
+
+      <h3 class="sub-h3" id="topo-motor">4.2 <code>MindIE-Motor</code> 跨仓三提交（P0-3 + P0-4 + P1-7）与实机套件状态 <span class="sub-chip">216/216 ARM64 Rust + 622 Py</span></h3>
+      <div class="audit-grid">
+        <div class="audit-card is-py">
+          <div class="ac-head">
+            <span class="ac-title">Motor 3 独立提交（基线 <code>83e4cdd6</code>）与 64K 路由仿真</span>
+            <span class="ac-badge">216 Rust + 622 Py PASS</span>
+          </div>
+          <ul class="ac-list">
+            <li><strong>Commit 1 (<code>85b9c449</code> · P0-3)</strong>：<code>common.sh</code> 以 <code>NODE_IP/HOST_IP</code>（回退 <code>POD_IP</code>）作为 A5 standalone <code>backend_id</code>；全链路透传可选 <code>host_ip</code> 至 <code>kv-conductor</code> 去重别名索引，彻底消除同宿主机兄弟 Prefill <code>cpu_blocks=0</code>。</li>
+            <li><strong>Commit 2 (<code>94b6dd1d</code> · P0-4)</strong>：保留用户 <code>protocol</code>，按宿主内存安全自动扩展默认 DRAM（<code>clamp(avail/4, 2, 64) GB</code>），并清零全部 4 项 <code>!1847</code> 遗留 Bug（含 <code>copy.deepcopy</code> 防嵌套字典原地修改）。</li>
+            <li><strong>Commit 3 (<code>c91013e4</code> · P1-7)</strong>：<code>StorageMedium::parse</code> 兼容 <code>dram/ub/ub_dram</code>；<code>kv-conductor</code> 消费 <code>topology_domain</code> 并严格满足 HBM-only 前缀可达性守恒（绝不虚构冷节点命中）；Coordinator 启用 <code>w_cpu_superpod</code> 三级评分。</li>
+            <li><strong>64K 路由仿真（500 请求 · 85% 本机溢流）</strong>：同超节点路由 <code>46.6% → 100.0%</code>，跨 SP 溢流 <code>534.0 → 0.0 GiB</code>，KV 加载 P50/P99 <strong><code>240.0 → 52.0 ms (-78.3%)</code></strong>，均值 <code>148.79 → 48.40 ms (3.07×)</code>。</li>
+          </ul>
+        </div>
+        <div class="audit-card is-live">
+          <div class="ac-head">
+            <span class="ac-title">Live Ascend A3 / A5 L2 亲和实机套件槽位（Kit 1–6）</span>
+            <span class="ac-badge is-amber">6 套已审清 · 预编译二进制就绪</span>
+          </div>
+          <ul class="ac-list">
+            <li><strong>预编译无网直跑二进制</strong>：已独立验证 ARM64 <code>kv-conductor-83e4cdd6</code> 与 <code>kv-conductor-patched</code>（4.3 MB，静态 <code>libzmq</code>，<code>GLIBC≤2.38</code>），彻底摆脱绿区无 <code>crates.io</code> 编译阻塞。</li>
+            <li><strong>6 套实机套件全部通过独立审查</strong>：<code>Kit 1</code>（2P2D Decode 丢事件）、<code>Kit 2</code>（<code>global_hit</code> 非连续本地块）、<code>Kit 3</code>（V4.1 512/128 与分词器）、<code>Kit 4</code>（单机 <code>provider.lock</code>）、<code>Kit 5</code>（多 DP 淘汰与回放）、<code>Kit 6</code>（方案二变基兼容 + <code>identity_mode=v1</code> + <code>HW-L2-07</code> 三级延迟实测标定）。</li>
+            <li><strong>当前排期</strong>：<code>Kit 6</code> 已在释放后的 Ascend A3 Node-2 发起实跑，结果核验后将同步回填至本栏与总表。</li>
+          </ul>
+        </div>
+      </div>
+
+      <details class="fold-box">
+        <summary>🔍 展开查看：A3 / A5 L2 亲和性与跨仓特性 5 列排障与验收日志速查表</summary>
+        <div class="tbl-scroll" style="margin-top:12px;">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:15%">场景</th>
+                <th style="width:20%">关键日志 / 指标字段</th>
+                <th style="width:21%">含义</th>
+                <th style="width:22%">❌ 异常 / 基线状态</th>
+                <th style="width:22%">✅ 修复 / 特性健康态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>A3 V4-Flash 64K</strong><br><span class="mono">BIG-EXP-6</span></td>
+                <td><code>kvpool hit tokens</code><br><code>Prefix cache hit rate</code><br><code>lcm_block_size</code></td>
+                <td>清空 HBM 后确认 64K 首字加速 100% 来自 L2 回拉与 Hybrid 块对齐</td>
+                <td class="c-bad">冷推 <code>30,971.2 ms</code>；旧镜像 <code>host_shm</code> 零容量报 <code>RC=-1</code></td>
+                <td class="c-good"><code>Prefix hit: 0.0%</code> + <code>kvpool hit: 49152, need to load: 49152</code> · <code>2,286.4 ms (13.55×)</code> · <code>evict=0</code></td>
+              </tr>
+              <tr>
+                <td><strong>三级拓扑写/读</strong><br><span class="mono">Tiered-L2-Topo</span></td>
+                <td><code>cross_sp_spill_gib</code><br><code>tiered_get_intra_pct</code></td>
+                <td>85% 高水位写溢流与多副本读是否锁在同超节点内</td>
+                <td class="c-bad">跨 SP 溢流 <code>0.3371 GiB</code>，同域读仅 <code>49.00%</code></td>
+                <td class="c-good"><code>cross_sp_spill_gib=0.0000</code>，单键/批量同域读均 <code>100.00%</code></td>
+              </tr>
+              <tr>
+                <td><strong>A3/A5 协议与对齐</strong><br><span class="mono">G1 &amp; G2</span></td>
+                <td><code>G2_CHECK</code> / <code>G1_CHECK</code><br><code>inproc_align_*_mb</code></td>
+                <td>复合 SDMA 标志位、<code>device_uboe</code> 规范化及 1GB 对齐是否生效</td>
+                <td class="c-bad"><code>comp(f=0x1000)</code> · <code>uboe(rc=-3000)</code> · 对齐 <code>2 MB</code></td>
+                <td class="c-good"><code>comp(f=0x0)</code> · <code>uboe(rc=0, tag=host_shm:device_urma)</code> · 对齐 <code>1024 MB</code></td>
+              </tr>
+              <tr>
+                <td><strong>A5 兄弟 Pod 归属</strong><br><span class="mono">Motor P0-3</span></td>
+                <td><code>backend_id</code> / <code>host_ip</code><br><code>cpu_blocks</code></td>
+                <td>同宿主机多个 Prefill Pod 能否共享单 provider 的 DRAM 亲和评分</td>
+                <td class="c-bad">仅锁胜者 <code>POD_IP</code> 命中，兄弟 Pod 永远 <code>cpu_blocks=0</code></td>
+                <td class="c-good"><code>NODE_IP</code> 别名注册命中全部兄弟 Pod，<code>test_host_ip_alias_*</code> PASS</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== PART 5: GATE LEDGER & CROSS-LINKS ==================== -->
+    <section class="card-sec" id="part-index">
+      <div class="sec-eyebrow">PART 05 · VERIFICATION LEDGER &amp; RELATED REPORTS HUB</div>
+      <h2 class="sec-h2">五、跨栈质量门禁总账与关联专题直达</h2>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th>仓库 / 模块</th>
+                <th>提交序列与基线</th>
+                <th>独立验证门禁结果</th>
+                <th>Lizard / 卫生 / 共存核验</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>MemCache · V41-SmallBlock-Turbo</strong></td>
+                <td class="mono">b1b85868 → 595a78fe / ce609592 / b50ccda8</td>
+                <td class="c-good"><strong>22/22</strong> C++17 <code>-Werror</code> UTs PASS · ARM64 69 MB <code>.so</code> 已编</td>
+                <td>3/3 正交 revert OK · <code>5bb39d74</code> 0 改动 · 0 违规</td>
+              </tr>
+              <tr>
+                <td><strong>MemCache · Tiered-L2-Topo</strong></td>
+                <td class="mono">b1b85868 → 599279a9 / f39a61c6</td>
+                <td class="c-good"><strong>10/10</strong> C++17 UTs PASS · <strong>真 Ascend A3 ARM64 A/B + G1/G2 PASS</strong></td>
+                <td>57/57 函数 Lizard 0 违规 · 与 Turbo 5 补丁合并零冲突</td>
+              </tr>
+              <tr>
+                <td><strong>MindIE-Motor · P0-3/P0-4/P1-7</strong></td>
+                <td class="mono">83e4cdd6 → 85b9c449 / 94b6dd1d / c91013e4</td>
+                <td class="c-good"><strong>622/622</strong> Python pytest + <strong>216/216</strong> 真 ARM64 Linux <code>cargo test</code> PASS</td>
+                <td><code>git am</code> 0 警告 · 4.3 MB <code>GLIBC≤2.38</code> 预编译二进制</td>
+              </tr>
+              <tr>
+                <td><strong>真 A3 DeepSeek-V4-Flash 64K</strong></td>
+                <td class="mono">Ascend A3 Node-2 · 4×910_9382 TP=4</td>
+                <td class="c-good"><strong>BIG-EXP-6 PASS</strong> · <code>30,971.2 → 2,286.4 ms</code> (<code>13.55×</code>)</td>
+                <td><code>0.0% HBM</code> 零污染 + <code>keys=106 evict=0</code> + 0 进程残留</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="hub-grid">
+        <a class="hub-card is-cur" href="./">
+          <div>
+            <div class="hub-k">CURRENT · A3/A5 FLAGSHIP</div>
+            <div class="hub-t">A3/A5 主干审计与下一代特性</div>
+          </div>
+          <div class="hub-d">9/10 主干核验 · BIG-EXP-6 64K · V41-Turbo &amp; Tiered-L2-Topo</div>
+        </a>
+        <a class="hub-card" href="../pr1622-scheme2-summary/">
+          <div>
+            <div class="hub-k">TOPIC-02 · EXECUTIVE HUB</div>
+            <div class="hub-t">PR #1622 方案二全栈总览</div>
+          </div>
+          <div class="hub-d">L1→L4 图谱 · 6 场三代真机全栈实战（含 BIG-EXP-1..6）· 42 文件详解</div>
+        </a>
+        <a class="hub-card" href="../l2-dram-pdu-kv-affinity/">
+          <div>
+            <div class="hub-k">TOPIC-04 · L2 WHITE PAPER</div>
+            <div class="hub-t">L2 DRAM 共享池统一 P/D/U 白皮书</div>
+          </div>
+          <div class="hub-d">PR #2133/#2139 真实本地块守恒 · 10-Bug 拆解 · 128K V4.1 实测</div>
+        </a>
+        <a class="hub-card" href="../pr1622-bug-repro-playbook/">
+          <div>
+            <div class="hub-k">PLAYBOOK · REPRO MANUAL</div>
+            <div class="hub-t">A3 / A5 16 项缺陷复现手册</div>
+          </div>
+          <div class="hub-d">16 项存活缺陷一击必杀 · 0 注释真配置复制 · 29 页 A4 PDF</div>
+        </a>
+      </div>
+
+      <div class="atlas-foot">
+        <span>studioaower / pr-reviewer · reports/a3-a5-l2-affinity-and-nextgen-features/</span>
+        <span>Updated 2026-12-19 (America/Los_Angeles PST) · Zero internal IPs / aliases / secrets verified</span>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

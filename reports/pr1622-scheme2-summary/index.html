@@ -1256,10 +1256,10 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
         <strong>DeepSeek-V4.1-Flash 物理归因与 Bug C5 关联实证：</strong><code>DeepSeek-V4.1-Flash</code> 采用 40 层 CED（CSA2/MLA 混合注意力），单 128-token 块仅 <strong><code>0.438 MiB</code></strong>（比 <code>Qwen2.5-72B</code> 小 91×），同等 28 GiB 水位下键数激增至 <strong><code>65,536</code></strong>；得益于 <code>DRAIN_POOL_BASE=64</code> 与 <code>D-N03 auto</code> 原地裁冷，方案二++ 吞吐达 <code>4,015.1 keys/s</code>（<strong>快 2.14×</strong>），彻底消除元数据锁瓶颈。同时在 GAP 2 4 线程无间隔压读 + 强杀实验中，真机日志直接捕获到高争用下的 <code>Lease wait timeout (10,001 ms)</code> 等待（最终 123,568/123,568 全零错），进一步从底层印证了 <code>MindIE-Motor !3</code> 为 K8s/RBG 双部署器强制补齐 <strong>Bug C5 <code>kv_load_failure_policy="recompute"</code></strong> 纵深护盾的必要性。
       </div>
 
-      <!-- 3.7 三代昇腾真机全栈实战补测（A5 / A3 / 8卡 DeepSeek-V4.1-Flash 104K · 2026-12-19 全量闭环） -->
-      <h3 class="sub-h3" id="bench-realhw">3.7 三代昇腾真机全栈实战补测：Ascend A5 实卡/双机/35.4K 真 vLLM + Ascend A3 4-Die 高压 + 8 卡 DeepSeek-V4.1-Flash 104K 实战 <span class="sub-chip">2026-12-19 真机 5/5 PASS · 零模拟</span></h3>
+      <!-- 3.7 三代昇腾真机全栈实战补测（A5 / A3 / 8卡 DeepSeek-V4.1-Flash 104K + A3 DeepSeek-V4-Flash 64K · 2026-12-19 全量闭环） -->
+      <h3 class="sub-h3" id="bench-realhw">3.7 三代昇腾真机全栈实战补测：Ascend A5 实卡/双机/35.4K 真 vLLM + Ascend A3 4-Die 高压 &amp; 64K V4-Flash + 8 卡 V4.1-Flash 104K <span class="sub-chip">2026-12-19 真机 6/6 PASS · 零模拟</span></h3>
       <div class="why-box" style="background:linear-gradient(135deg,#EFF6FF 0%,#ECFDF5 100%);border-color:#93C5FD;color:#0F172A;margin-bottom:16px;">
-        <strong>为什么补做这 5 场跨三代实卡大模型实战？</strong>除前期 16 卡与 192 GiB Stage-1/Stage-2 基准外，为彻底消除评审对“单元测试/小模型/单代硬件”的疑虑，我们在 <strong>Ascend A5（<code>Ascend950DT_9572</code> 单机 4 卡 + 跨物理双机）</strong>、<strong>Ascend A3（<code>Ascend910_9382</code> 4 物理 Die）</strong> 及 <strong>Ascend A2（8×<code>910B3</code> 94.7% HBM ≈ 500 GB 满载）</strong> 上，拉起<strong>完整真实权重与真实 <code>vllm serve</code> 在线服务</strong>（覆盖 36 层 <code>Qwen3-8B</code> 35.4K 与 40 层 <code>DeepSeek-V4.1-Flash-1017-w4a8</code> 104K 跨 DP 0% HBM 严苛隔离），以<strong>原方案基线 vs 方案二++（<code>MindIE-Motor@496ad41d</code> + <code>memcache@c602c110</code>）</strong>同场双臂对质，全部 5 场一次通过 <strong><code>5/5 PASS</code></strong>。
+        <strong>为什么补做这 6 场跨三代实卡大模型实战？</strong>除前期 16 卡与 192 GiB Stage-1/Stage-2 基准外，为彻底消除评审对“单元测试/小模型/单代硬件”的疑虑，我们在 <strong>Ascend A5（<code>Ascend950DT_9572</code> 单机 4 卡 + 跨物理双机）</strong>、<strong>Ascend A3（<code>Ascend910_9382</code> 4 物理 Die · 高压排空 + 158.07 GiB <code>DeepSeek-V4-Flash</code> 64K <code>vllm serve</code>）</strong> 及 <strong>Ascend A2（8×<code>910B3</code> 94.7% HBM ≈ 500 GB 满载）</strong> 上，拉起<strong>完整真实权重与真实 <code>vllm serve</code> 在线服务</strong>（覆盖 36 层 <code>Qwen3-8B</code> 35.4K、43 层 <code>DeepSeek-V4-Flash</code> 64K 零 HBM 重置回拉与 40 层 <code>DeepSeek-V4.1-Flash-1017-w4a8</code> 104K 跨 DP 0% HBM 严苛隔离），以<strong>原方案基线 vs 方案二++（<code>MindIE-Motor@496ad41d</code> + <code>memcache@c602c110</code>）</strong>同场双臂对质，全部 6 场一次通过 <strong><code>6/6 PASS</code></strong>。（更多 A3/A5 上游主干审计与跨仓新特性详见全新旗舰报告：<a href="../a3-a5-l2-affinity-and-nextgen-features/" style="color:#1D4ED8;font-weight:800;">Ascend A3/A5 L2 亲和性与下一代特性白皮书 ↗</a>）
       </div>
 
       <div class="tbl-box tbl-fit">
@@ -1310,12 +1310,19 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
                 <td class="c-good">① 2,825 块跨机迁移+杀源后 <code>DP3</code> 0% HBM 命中 <strong>3,004.9 ms (降 84.3% / 快 6.4×)</strong>；② 免目标自治排空 1,745 块仅 <strong>1.007s · 0 B 残留 · 0 失败</strong>，杀源后 <code>DP2</code> 命中 <strong>6,617.2 ms (降 65.4% / 快 2.9×)</strong>；③ 理想无损 100GbE 上界 <strong>1,502.8 ms (12.9×)</strong></td>
                 <td class="c-good"><strong>PASS ✅</strong><br><span class="mono">104K -84.3%</span></td>
               </tr>
+              <tr>
+                <td><strong>BIG-EXP-6</strong><br><span class="mono">Ascend A3 Node-2<br>4×Ascend910_9382</span></td>
+                <td>真实 43 层 <strong>158.07 GiB</strong> <code>DeepSeek-V4-Flash-0731-w4a8</code> (TP=4) <strong>65,467-token (64K)</strong> <code>vllm serve</code> + 32 GiB <code>device_sdma</code> L2<br><span class="mono">纯 L2 回拉 / Hybrid 6-Group</span></td>
+                <td class="c-bad"><code>REQ1_COLD</code>（65,467 tokens 无缓存）TTFT 高达 <strong>30,971.2 ms</strong>（总耗时 <code>34.73 s</code>）；<code>host_shm</code> 零容量客户端遇旧版驱动报 <code>RC=-1</code></td>
+                <td class="c-good">120s 后 <code>REQ2</code> HBM 命中 <strong>2,324.6 ms (13.32×)</strong>；执行 <code>POST /reset_prefix_cache</code>（<code>Prefix cache hit rate: 0.0%</code>）后 <code>REQ3</code> 纯 L2 MemCache 回拉 <code>49,152</code> tokens（<code>lcm_block_size=16384</code>）：TTFT <strong>2,286.4 ms（提速 13.55× · 总耗时 5.99 s · 0 驱逐）</strong></td>
+                <td class="c-good"><strong>PASS ✅</strong><br><span class="mono">64K 13.55×</span></td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- 图 11A ~ 图 11E：5 张 2× Retina 脱敏真机实测全景图 -->
+      <!-- 图 11A ~ 图 11F：6 张 2× Retina 脱敏真机实测全景图 -->
       <div class="fig-box">
         <div class="fig-hdr">
           <span class="fig-title">图 11A · BIG-EXP-2：真 A5（4×Ascend950DT）真 <code>vllm serve</code> 35.4K 长上下文在线缩容 TTFT 实测</span>
@@ -1381,9 +1388,22 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
         </div>
       </div>
 
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 11F · BIG-EXP-6：真 A3 4-Die <code>DeepSeek-V4-Flash</code>（158.07 GiB · 64K 长上下文）纯 L2 MemCache 回拉实测</span>
+          <span class="fig-sub">43 层 TP=4 实跑 · 32 GiB device_sdma 池 · reset_prefix_cache 清零 HBM 后纯 L2 回拉 49,152 tokens：30,971.2 → 2,286.4 ms (13.55×)</span>
+        </div>
+        <img src="./data/real_hw_20261219/pub_big6_a3_dsv4_flash_64k.png" alt="BIG-EXP-6 真 A3 4-Die DeepSeek-V4-Flash 64K 纯 L2 MemCache 实测图" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid #CBD5E1;display:block;"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>在真实 Ascend A3 4-Die 上运行完整 43 层 158.07 GiB <code>DeepSeek-V4-Flash</code> 64K <code>vllm serve</code>，通过 <code>POST /reset_prefix_cache</code> 将 HBM 前缀缓存彻底归零，确证 <strong>13.55×（30.97 s → 2.29 s）</strong> 首字加速 100% 来自 <code>device_sdma</code> L2 MemCache DRAM 回拉。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>顶部三色柱对照冷推理（30,971.2 ms）、静置 120s HBM 命中（2,324.6 ms）与清空 HBM 后纯 L2 回拉（2,286.4 ms）；中栏双卡片解析 Hybrid 6-Group <code>lcm_block_size=16384</code> 整步对齐机制与零 HBM 污染日志闭环。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对关键日志证据：<code>Prefix cache hit rate: 0.0%</code> 叠加 <code>kvpool hit tokens: 49152, need to load: 49152</code>（<code>3 × 16,384 = 75.1%</code> 精准回拉）且 <code>keys=106, evict=0</code>，证明无 HBM 残留作弊。</div>
+        </div>
+      </div>
+
       <!-- 生产排障与验收速查：5 列关键日志对照表（默认折叠展开即查） -->
       <details style="margin-top:16px;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:14px 18px;">
-        <summary style="cursor:pointer;font-weight:900;font-size:14px;color:#0F172A;">🔍 展开查看：5 场三代真机实战生产排障关键日志速查表（5 列实操版 · 一眼分清故障日志 vs 健康日志）</summary>
+        <summary style="cursor:pointer;font-weight:900;font-size:14px;color:#0F172A;">🔍 展开查看：6 场三代真机实战生产排障关键日志速查表（5 列实操版 · 一眼分清故障日志 vs 健康日志）</summary>
         <div class="tbl-scroll" style="margin-top:12px;">
           <table class="atlas-tbl">
             <thead>
@@ -1430,6 +1450,13 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
                 <td>真实 V4.1 重复块去重统计、免目标自治路由及 104K 杀源后跨机命中</td>
                 <td class="c-bad">104K 冷推理 <code>19,143.6 ms</code>；原 PR 把 <code>skipped_keys=312</code> 误判为失败</td>
                 <td class="c-good"><code>autonomous_target_selection=true</code> · <code>failed_keys=0</code> · <code>0 B</code> 残留；104K 命中 <code>3,004.9–6,617.2 ms (-84.3% / -65.4%)</code></td>
+              </tr>
+              <tr>
+                <td><strong>A3 V4-Flash 64K</strong><br><span class="mono">BIG-EXP-6</span></td>
+                <td><code>kvpool hit tokens</code><br><code>Prefix cache hit rate</code><br><code>lcm_block_size</code></td>
+                <td>清空 HBM 后确认 64K 首字加速 100% 来自 L2 MemCache 回拉及 Hybrid 块对齐</td>
+                <td class="c-bad">冷推 <code>30,971.2 ms</code>；旧镜像 <code>host_shm</code> 零容量客户端初始化失败 <code>RC=-1</code></td>
+                <td class="c-good"><code>Prefix cache hit rate: 0.0%</code> + <code>kvpool hit tokens: 49152, need to load: 49152</code> · <code>lcm=16384</code> · <code>2,286.4 ms (13.55×)</code> · <code>evict=0</code></td>
               </tr>
             </tbody>
           </table>
