@@ -6,14 +6,14 @@
       "id": "topic-a3-a5-l2-nextgen",
       "code": "TOPIC-00 · 最新旗舰 · A3/A5 主干审计与下一代特性",
       "title": "Ascend A3 / A5 L2 KV 亲和性上游主干审计 × DeepSeek-V4-Flash 64K 真机实证 × 跨仓下一代特性",
-      "verdict": "真 A3 全栈 PASS · 64K 纯 L2 13.55× · V41-Turbo 3.59×/+37.4% G2G/14,692× · Tiered-L2-Topo 0 溢流 · HCCS 12.29 GB/s",
+      "verdict": "真 A5 + 真 A3 双代全栈 PASS · 6/6 主干 L2 实锤 · A5 URMA +104.7% · 64K 13.55× · 双代 0 溢流",
       "verdict_type": "approved",
-      "hardware": "Ascend A3 Node-1/Node-2 (Ascend910_9382 · 158 GiB V4-Flash + 预编译 ARM64 kv-conductor) & Ascend A5 (Ascend950DT) · 870/870 全栈门禁",
-      "problem": "逐行核验官方主干（MindIE-Motor@83e4cdd6 + MemCache@b1b85868）并在真 Ascend A3 全链路实锤 P0-2 (0→6502)、P0-5/P0-6、P2-11 与 HCCS 12.29 GB/s (8.48× TCP)；实证 158.07 GiB DeepSeek-V4-Flash 64K 清零 HBM 后纯 L2 回拉 13.55×；两大自研跨仓旗舰特性 V41-SmallBlock-Turbo（3.59× 小块 / +37.4% G2G / 14,692× 唤醒）与 Tiered-L2-Topo（0.0000 GiB 跨 SP 溢流 / 100% 读局部性 / 216/216 Rust）均已完成真 A3 ARM64 A/B 闭环。",
+      "hardware": "Ascend A5 Node-1 (Ascend950DT · URMA 15.62 GB/s + SHM 17.02 GB/s) & Ascend A3 Node-1/Node-2 (Ascend910_9382 · 158 GiB V4-Flash + 6/6 L2 实锤) · 870/870 全栈门禁",
+      "problem": "逐行核验官方主干（MindIE-Motor@83e4cdd6 + MemCache@b1b85868）并在真 Ascend A5 & A3 完成 6/6 L2 亲和全矩阵实锤（P0-1 no_target_worker 2→0、P0-2 0→6502、P0-3 ZMQ 误归属、P0-4/P1-9 分词 0/16 + 64K 3.68×、P0-5/6、双代 Kit 6 P2-11 HTTP 400 + A5 SHM 17.02 GB/s / A3 HCCS 12.29 GB/s）；实证 158.07 GiB DeepSeek-V4-Flash 64K 清零 HBM 后纯 L2 回拉 13.55×；两大自研跨仓旗舰特性 V41-SmallBlock-Turbo（真 A5 device_urma 7.63→15.62 GB/s +104.7% / P50 2.42× / P99 -58.6% + 真 A3 3.59× / +37.4% G2G + 双代 14,479×/14,692× 唤醒）与 Tiered-L2-Topo（真 A5 & 真 A3 双代 0.0000 GiB 溢流 / 100% 读局部性 / G1&G2 1024MB / 216/216 Rust）全部闭环。",
       "pages": [
         {
           "kind": "summary",
-          "label": "🚀 【最新旗舰白皮书 · 2026-12-19】A3/A5 主干审计 × BIG-EXP-6 64K 纯 L2 × V41-Turbo & Tiered-L2-Topo 全景",
+          "label": "🚀 【最新旗舰白皮书 · 2026-12-19】真 A5 + 真 A3 双代全景：6/6 主干实锤 × BIG-EXP-6 13.55× × V41-Turbo & Tiered-L2-Topo",
           "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/"
         },
         {
