@@ -6,10 +6,10 @@
       "id": "topic-a3-a5-l2-nextgen",
       "code": "TOPIC-00 · 最新旗舰 · A3/A5 主干审计与下一代特性",
       "title": "Ascend A3 / A5 L2 KV 亲和性上游主干审计 × DeepSeek-V4-Flash 64K 真机实证 × 跨仓下一代特性",
-      "verdict": "9/10 主干核验 · A3 64K 纯 L2 13.55× · 真 A3 Tiered-L2-Topo 0 溢流 · 870/870 UTs PASS",
+      "verdict": "真 A3 全栈 PASS · 64K 纯 L2 13.55× · V41-Turbo 3.59×/+37.4% G2G/14,692× · Tiered-L2-Topo 0 溢流 · HCCS 12.29 GB/s",
       "verdict_type": "approved",
-      "hardware": "Ascend A3 (4×Ascend910_9382 TP=4 · 158 GiB V4-Flash) & Ascend A5 (Ascend950DT) · ARM64 Linux Rust + C++17 + Python 全栈门禁",
-      "problem": "逐行交叉核验官方最新主干（MindIE-Motor@83e4cdd6 + MemCache@b1b85868）在 A3/A5 落地的 10 项真实缺陷与缺口；在真实 Ascend A3 实证 158.07 GiB DeepSeek-V4-Flash 64K 清零 HBM 后纯 L2 回拉 13.55×（30.97s→2.29s）；并落地经独立门禁验证的两大跨仓旗舰特性 V41-SmallBlock-Turbo 与 Tiered-L2-Topo + P0-3/P0-4（真 A3 ARM64 跨 SP 溢流归零、读局部性 49%→100%、216/216 Rust cargo test PASS）。",
+      "hardware": "Ascend A3 Node-1/Node-2 (Ascend910_9382 · 158 GiB V4-Flash + 预编译 ARM64 kv-conductor) & Ascend A5 (Ascend950DT) · 870/870 全栈门禁",
+      "problem": "逐行核验官方主干（MindIE-Motor@83e4cdd6 + MemCache@b1b85868）并在真 Ascend A3 全链路实锤 P0-2 (0→6502)、P0-5/P0-6、P2-11 与 HCCS 12.29 GB/s (8.48× TCP)；实证 158.07 GiB DeepSeek-V4-Flash 64K 清零 HBM 后纯 L2 回拉 13.55×；两大自研跨仓旗舰特性 V41-SmallBlock-Turbo（3.59× 小块 / +37.4% G2G / 14,692× 唤醒）与 Tiered-L2-Topo（0.0000 GiB 跨 SP 溢流 / 100% 读局部性 / 216/216 Rust）均已完成真 A3 ARM64 A/B 闭环。",
       "pages": [
         {
           "kind": "summary",

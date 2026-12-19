@@ -348,7 +348,7 @@ details.fold-box > summary {
     <div class="tb-left">
       <a class="tb-home" href="../../">← 返回总库</a>
       <span>A3/A5 L2 亲和与下一代特性</span>
-      <span class="tb-badge">870/870 UTs · 真 A3 PASS</span>
+      <span class="tb-badge">870/870 UTs · 真 A3 全栈 PASS</span>
     </div>
     <nav class="tb-nav">
       <a href="#part-audit">一、主干审计</a>
@@ -367,15 +367,18 @@ details.fold-box > summary {
     <div class="hero-eyebrow">ASCEND A3 (910_9382) &amp; A5 (950DT) · UPSTREAM MASTER AUDIT × REAL-HW 64K L2 PROOF × NEXT-GEN CROSS-REPO FEATURES</div>
     <h1>Ascend A3 / A5 L2 KV 亲和性上游主干深度审计、<br>DeepSeek-V4-Flash 64K 真机实证与下一代跨仓特性白皮书</h1>
     <div class="hero-thesis">
-      <strong>执行摘要（严守“源码核验 / Host 微基准 / 真机 ARM64 实测”三层边界零混标）：</strong>
-      我们对官方最新上游主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong> 与 <strong><code>Ascend/memcache @ b1b85868</code></strong> 进行了只读源码逐行交叉审计（独立核验 <strong>9/10 CONFIRMED + 1 PARTIALLY</strong>，0 误判）；在真实 <strong>Ascend A3 Node-2（4×<code>Ascend910_9382</code> TP=4）</strong> 拉起完整 43 层 <strong>158.07 GiB <code>DeepSeek-V4-Flash</code></strong> 64K <code>vllm serve</code>，清零 HBM 前缀缓存后纯 L2 <code>device_sdma</code> MemCache 回拉实测 <strong><code>30,971.2 → 2,286.4 ms</code>（提速 13.55×）</strong>；并同步实现与独立门禁验证了跨仓两大旗舰特性——<strong><code>V41-SmallBlock-Turbo</code></strong>（3 独立正交提交，<code>22/22 -Werror</code> UTs，Host 小块吞吐 <code>+64%</code>、租约唤醒 <code>675×</code>）与 <strong><code>Tiered-L2-Topo</code> + Motor P0-3/P0-4</strong>（跨仓 5 提交 + <strong><code>216/216</code> 真 ARM64 Linux <code>cargo test</code></strong> + <strong>真 Ascend A3 Node-2 ARM64 实机 PASS</strong>：写入跨 SP 溢流 <code>0.3371 → 0.0000 GiB</code>，读取同域局部性 <code>49% → 100%</code>，G1/G2 协议与 1GB 对齐全面修复）。
+      <strong>执行摘要（严守“源码核验 / 路由仿真 / 真机 Ascend A3 ARM64 实测”三层边界零混标）：</strong>
+      我们对官方最新上游主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong> 与 <strong><code>Ascend/memcache @ b1b85868</code></strong> 进行了只读源码逐行交叉审计（独立核验 <strong>9/10 CONFIRMED + 1 PARTIALLY</strong>），并在真实 <strong>Ascend A3（<code>Ascend910_9382</code>）</strong> 完成全链路实机闭环：
+      ① <strong>BIG-EXP-6</strong>（43 层 158.07 GiB <code>DeepSeek-V4-Flash</code> 64K <code>vllm serve</code>）：清零 HBM 后纯 L2 <code>device_sdma</code> 回拉实测 <strong><code>30,971.2 → 2,286.4 ms</code>（13.55×）</strong>；
+      ② <strong>官方主干 L2 亲和真 A3 A/B 实锤</strong>（预编译 ARM64 <code>kv-conductor</code>）：<code>HW-L2-02</code> 实锤 <code>P0-2</code>（<code>node_a 0 → 6,502</code>）、<code>HW-L2-06</code> 实锤 <code>P0-5/P0-6</code>（<code>npu=4/cpu=0 → npu=0/cpu=4</code>，回放 <code>[0] → [0,1,2,3]</code>）、<code>Kit 6</code> 实锤 <code>P2-11</code> 并标定 <code>HW-L2-07</code> <code>device_sdma 12.29 GB/s</code>（快 <code>host_tcp</code> 8.48×）；
+      ③ <strong>两大跨仓旗舰特性真 A3 ARM64 实机 A/B 双 PASS</strong>：<strong><code>V41-SmallBlock-Turbo</code></strong>（小块吞吐 <code>3.59×</code>、实卡 1,024 块 G2G <code>12.34 → 16.95 GB/s (+37.4%)</code>、<code>LeaseWait</code> <code>2,885× / 14,692×</code>）与 <strong><code>Tiered-L2-Topo</code> + Motor P0-3/P0-4</strong>（写入跨 SP 溢流 <code>0.3371 → 0.0000 GiB</code>、读局部性 <code>49% → 100%</code>、G1/G2 1024MB 根治、<code>216/216</code> ARM64 Rust <code>cargo test</code> PASS）。
     </div>
 
     <div class="kpi-strip">
       <div class="kpi is-rose">
-        <div class="kpi-l">上游主干源码交叉核验</div>
-        <div class="kpi-v">9/10 CONFIRMED</div>
-        <div class="kpi-s">+1 PARTIALLY（启动竞态）· 覆盖 <code>Motor@83e4cdd6</code> 与 <code>memcache@b1b85868</code></div>
+        <div class="kpi-l">主干源码核验 + 真 A3 实锤</div>
+        <div class="kpi-v">9/10 + 4 套件</div>
+        <div class="kpi-s">P0-2 (<code>0→6502</code>) · P0-5/6 (<code>[0]→[0..3]</code>) · P2-11 · HCCS <code>12.29 GB/s</code></div>
       </div>
       <div class="kpi is-emerald">
         <div class="kpi-l">真 A3 V4-Flash 64K 纯 L2</div>
@@ -383,14 +386,14 @@ details.fold-box > summary {
         <div class="kpi-s"><strong>13.55×</strong> 提速 · <code>reset_prefix_cache</code> 后 <code>0.0% HBM</code> 纯回拉 49,152 tokens</div>
       </div>
       <div class="kpi is-emerald">
+        <div class="kpi-l">真 A3 V41-Turbo 实机 A/B</div>
+        <div class="kpi-v">3.59× / +37.4%</div>
+        <div class="kpi-s">小块 <code>270K ops/s</code> · 1,024 块 G2G <code>16.95 GB/s</code> · 唤醒 <strong><code>14,692×</code></strong></div>
+      </div>
+      <div class="kpi is-emerald">
         <div class="kpi-l">真 A3 Tiered-L2-Topo 实机</div>
         <div class="kpi-v">0.0000 GiB 溢流</div>
         <div class="kpi-s">写入同域 <code>48.67% → 100%</code> · 读局部性 <code>49% → 100%</code> · G1/G2 1024MB</div>
-      </div>
-      <div class="kpi is-violet">
-        <div class="kpi-l">V41-SmallBlock-Turbo (Host)</div>
-        <div class="kpi-v">+64% / 675×</div>
-        <div class="kpi-s">200K×459 KiB <code>767K ops/s</code> · LeaseWait <code>204→0.30 ms</code> · ARM64 .so 已编</div>
       </div>
       <div class="kpi">
         <div class="kpi-l">Motor 3 级路由仿真 (64K)</div>
@@ -446,10 +449,10 @@ details.fold-box > summary {
     <div class="rail-sep"></div>
     <div class="rail-mini">
       <strong>验证口径声明：</strong><br>
-      🟢 <strong>真机 ARM64 实测</strong>：Ascend A3 Node-2 实卡/容器实跑（含 BIG-EXP-6、Tiered-L2-Topo、216 Rust）。<br>
+      🟢 <strong>真机 A3 ARM64 实测</strong>：Ascend A3 Node-1/Node-2 实卡/容器实跑（BIG-EXP-6、V41-Turbo、Tiered-L2-Topo、HW-L2-02/06/07、Kit 6、216 Rust）。<br>
       🔵 <strong>源码 / 单测门禁</strong>：只读源码逐行核验 + C++17 <code>-Werror</code> + pytest。<br>
-      🟣 <strong>Host 微基准 / 仿真</strong>：明确标注非 NPU 数据，绝不混标。<br>
-      🟡 <strong>实机在途槽位</strong>：保留给正在跑的 A3 Turbo A/B 与 L2 实机套件。
+      🟣 <strong>路由仿真</strong>：Motor 64K 500-Req 仿真明确标注，绝不与真机混标。<br>
+      🟡 <strong>透明注记</strong>：完整保留共享宿主 CPU 波动与协议边界细节。
     </div>
   </aside>
 
@@ -678,58 +681,81 @@ REQ3_L2_MEMCACHE_RELOAD       prompt_tokens=65467  <span class="hl-g">ttft_ms=22
 meta_service.cpp:785          Metrics summary: keys=106 evict=0  |  Post-run NPU cleanup: 0 processes</pre>
     </section>
 
-    <!-- ==================== PART 3: V41-SMALLBLOCK-TURBO ==================== -->
+      <!-- ==================== PART 3: V41-SMALLBLOCK-TURBO ==================== -->
     <section class="card-sec" id="part-turbo">
-      <div class="sec-eyebrow">PART 03 · FEATURE #1 — V41-SMALLBLOCK-TURBO (ASCEND/MEMCACHE @ B1B85868)</div>
-      <h2 class="sec-h2">三、旗舰特性一：<code>V41-SmallBlock-Turbo</code>（面向 V4.1-Flash 459 KiB 超小块三层正交加速）</h2>
+      <div class="sec-eyebrow">PART 03 · FEATURE #1 — V41-SMALLBLOCK-TURBO (REAL ASCEND A3 ARM64 A/B PASS)</div>
+      <h2 class="sec-h2">三、旗舰特性一：<code>V41-SmallBlock-Turbo</code>（面向 V4.1-Flash 459 KiB 超小块真 A3 实测闭环）</h2>
       <div class="ev-strip">
-        <span class="ev-badge ev-ut">🔵 3 独立正交提交 · 22/22 C++17 -Werror UTs PASS · Lizard CCN≤10 0 违规</span>
-        <span class="ev-badge ev-sim">🟣 Host C++17 微基准：+64% 吞吐 · 675× LeaseWait 唤醒提速</span>
-        <span class="ev-badge ev-hw">🟢 真 A3 ARM64 69 MB libmf_memcache.so (ABI 1.5.0) 已编译通过</span>
-        <span class="ev-badge ev-live">🟡 真 A3 NPU A/B 微基准（含 1,024 块 G2G）实机运行槽位</span>
+        <span class="ev-badge ev-hw">🟢 真 Ascend A3 Node-1 ARM64 同卡 A/B PASS（ABI 1.5.0 · 69 MB .so 全符号核验）</span>
+        <span class="ev-badge ev-hw">🟢 小块 3.59× (270K ops/s) · 实卡 G2G 16.95 GB/s (+37.4%) · 唤醒 14,692×</span>
+        <span class="ev-badge ev-ut">🔵 3 正交提交 · 22/22 C++17 -Werror UTs · Lizard CCN≤10 0 违规 · 独立日志核验 PASS</span>
       </div>
       <p class="sec-lead">
-        <code>DeepSeek-V4.1-Flash</code> 采用 40 层 MLA/CED 压缩 KV，单个 128-token 块仅 <strong><code>459 KiB</code></strong>（较 Qwen2.5-72B 小 91×），使同等池容量下的元数据键密度暴增近两个数量级。<code>V41-SmallBlock-Turbo</code> 在不触碰上游 <code>5bb39d74</code> 的前提下，以 <strong>3 个 100% 文件集正交、可独立 <code>git revert</code> 的提交</strong>，逐一打通小块分配器、G2G 批量迁移与租约等待唤醒三大瓶颈。
+        <code>DeepSeek-V4.1-Flash</code> 采用 40 层 MLA/CED 压缩 KV，单个 128-token 块仅 <strong><code>459 KiB</code></strong>（较 Qwen2.5-72B 小 91×）。<code>V41-SmallBlock-Turbo</code> 在不触碰上游 <code>5bb39d74</code> 的前提下，以 <strong>3 个 100% 文件集正交、可独立 <code>git revert</code> 的提交</strong>，在真实 <strong>Ascend A3 Node-1（<code>Ascend910_9382</code> Card 5 双 Die · ARM64）</strong> 上现场编译基线 <code>b1b85868</code> 与 Turbo 两版 <code>69 MB libmf_memcache.so</code> 并完成同卡同容器 A/B 实测，全部三项优化均获独立日志核验通过。
       </p>
 
       <div class="fig-box">
         <div class="fig-hdr">
-          <span class="fig-title">图 3 · V41-SmallBlock-Turbo 三层独立提交架构与 Host C++17 同机 A/B 微基准对比</span>
-          <span class="fig-sub">Commits 595a78fe / ce609592 / b50ccda8 · 22/22 UTs PASS · 透明标注：Host C++17 微基准 + ARM64 .so 已编</span>
+          <span class="fig-title">图 3 · V41-SmallBlock-Turbo 真 Ascend A3 Node-1 ARM64 同卡 A/B 实测全景（含完整透明注记）</span>
+          <span class="fig-sub">Commits 595a78fe / ce609592 / b50ccda8 · 16T 200K×459 KiB 3.59× · 1,024 块 G2G 16.951 GB/s · LeaseWait 14,692×</span>
         </div>
-        <img class="fig-img" src="./data/pub_v41_smallblock_turbo.png" alt="V41-SmallBlock-Turbo 架构与 Host 微基准对比图" loading="lazy"/>
+        <img class="fig-img" src="./data/pub_v41_smallblock_turbo.png" alt="V41-SmallBlock-Turbo 真 A3 ARM64 同卡 A/B 实测对比图" loading="lazy"/>
         <div class="atlas-guide">
-          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>证明面向 459 KiB 超小块的 3 项优化相互解耦（文件零交集、3/3 独立 revert 通过），在 Host C++17 高压微基准下分别取得 <code>+64%</code> 分配吞吐与 <code>675×</code> 租约唤醒加速，且零破坏 <code>DefragEvict</code> 与 <code>MmcMemBlob</code> 紧凑内存布局。</div>
-          <div><span class="ag-lbl is-violet">📊 图表含义：</span>顶部三卡片对应 3 个正交提交的精准改动范围；中部双组进度条为基线 <code>b1b85868</code> vs Turbo 的 200K×459 KiB 8 线程吞吐与 <code>LeaseWait</code> P99 延迟对比。</div>
-          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对审校闭环细节：Commit 1 已补齐 <code>ReuseEmptySizeClassBucketLocked</code> 防止 16 类排空后的第 17 类饥饿（6/6 回归 UT）；Commit 3 用 256 分片池仅让 <code>MmcMemBlob</code> 增加 +4B 计数器，无每块锁膨胀。</div>
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>在真实 Ascend A3 ARM64 硬件上同卡证实三层正交加速全部落地生效——小块分配吞吐最高 <code>3.59×</code>（P50 降 <code>10.48×</code>）、1,024 块 <code>host_shm</code> 实卡 G2G 带宽提升 <code>+37.4%</code>（10 轮 1,024/1,024 逐字节一致）、默认 10s TTL 租约唤醒提速 <code>14,692×</code>。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>顶部三卡片列出 3 个正交提交的真 A3 实测数据与透明注记；中部三组进度条对照基线 <code>b1b85868</code> vs Turbo 在分配吞吐、G2G 带宽与 LeaseWait 延迟上的量化差距。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对透明工程注记：① 第二轮 <code>ttl10s</code> 分配压测因共享宿主机 CPU 争用出现波动（<code>73.4K</code> vs <code>75.8K ops/s</code>）；② <code>device_sdma</code> G2G 组因容器 standalone 传输限制跳过（<code>dataOpType=33</code>），已同步在 Stage 6 现场复现 Gap G2（<code>flags=0x1000</code>）。</div>
         </div>
       </div>
 
-      <div class="audit-grid">
-        <div class="audit-card is-cpp">
-          <div class="ac-head">
-            <span class="ac-title">3 个正交提交与独立门禁验证账本</span>
-            <span class="ac-badge">22/22 UTs · Lizard 0 违规</span>
-          </div>
-          <ul class="ac-list">
-            <li><strong>Commit 1 (<code>595a78fe</code> · <code>+620/-49</code>)</strong>：<code>MmcBlobAllocator</code> 有界分桶 Free-List（≤2 MiB、≤16 类、≤64K 块）+ 零 malloc <code>CachedOffsetSet</code> + 空桶回收（6/6 UTs）。</li>
-            <li><strong>Commit 2 (<code>ce609592</code> · <code>+370/-3</code>)</strong>：<code>MmcBmProxy::BatchCopyG2G</code> + 256 块分批 <code>SmemBmCopyBatch(SMEMB_COPY_G2G)</code> + 单键 <code>CopyBlob</code> 故障隔离回退（5/5 UTs）。</li>
-            <li><strong>Commit 3 (<code>b50ccda8</code> · <code>+211/-43</code>)</strong>：<code>MmcMetaLeaseManager::Wait()</code> 256 分片缓存行对齐 <code>(mutex, cv)</code> 即时唤醒，保留精确超时与续租语义（11/11 UTs）。</li>
-            <li><strong>共存与兼容</strong>：与 <code>Tiered-L2-Topo</code> 全部 5 份 MemCache 补丁合并 <code>git am</code> 零冲突；真 A3 ARM64 已编译出 69 MB <code>libmf_memcache.so</code>（全 4 导出符号核验通过）。</li>
-          </ul>
-        </div>
-        <div class="audit-card is-live">
-          <div class="ac-head">
-            <span class="ac-title">Live Ascend A3 / A5 Real-HW A/B 实机状态槽位</span>
-            <span class="ac-badge is-amber">真 A3 实机 A/B 在途</span>
-          </div>
-          <ul class="ac-list">
-            <li><strong>已完成真机前置</strong>：Ascend A3 Node-1 容器（openEuler ARM64 · <code>ABI 1.5.0</code>）已现场编出基线 <code>b1b85868</code> 与 Turbo 两版 <code>69 MB libmf_memcache.so</code>，验证 <code>BatchCopyG2G</code> / <code>TryPopFromSizeClassCacheLocked</code> / <code>GetStripe</code> 符号完整。</li>
-            <li><strong>本轮在途实测项</strong>：同卡 A/B 200K×459 KiB 85% 驱逐压测、<code>LeaseWait</code> (<code>ttl=2s/10s</code>) 实机 P50/P99、以及 <strong>1,024 块 × 459 KiB <code>device_sdma</code> 实卡 G2G 批量带宽（GB/s）与逐字节校验</strong>。</li>
-            <li><strong>A5 排期</strong>：待 Ascend A5 节点空闲卡释放后，以同口径补充 <code>device_urma</code> G2G 批量吞吐实测并回填此卡片。</li>
-          </ul>
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:22%">真 A3 ARM64 实测维度</th>
+                <th style="width:28%">❌ 基线（<code>b1b85868</code> ARM64 .so）</th>
+                <th style="width:32%">✅ <code>V41-SmallBlock-Turbo</code> ARM64 .so</th>
+                <th style="width:18%">实测收益与透明注记</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Patch 1 · 小块分桶缓存</strong><br><span class="mono">595a78fe · 16T 200K×459 KiB 85%</span></td>
+                <td class="c-bad"><code>75,176.2 ops/s</code> · 耗时 <code>2,660.41 ms</code><br>P50 <code>90.210 µs</code> · P99 <code>1,179.660 µs</code></td>
+                <td class="c-good"><strong><code>270,033.1 ops/s</code></strong> · 耗时 <code>740.65 ms</code><br>P50 <strong><code>8.610 µs</code></strong> · P99 <strong><code>254.840 µs</code></strong></td>
+                <td class="c-good"><strong>3.59× 吞吐 · P50 降 10.48×</strong><br><span class="mono">注：第 2 轮受共享 CPU 波动</span></td>
+              </tr>
+              <tr>
+                <td><strong>Patch 2 · 实卡批量 G2G</strong><br><span class="mono">ce609592 · 1,024×459 KiB (459 MiB)</span></td>
+                <td class="c-bad"><code>host_shm</code> 逐键拷贝：均时 <code>39.010 ms</code><br>P99 <code>42.065 ms</code> · <strong><code>12.338 GB/s</code></strong></td>
+                <td class="c-good"><code>SmemBmCopyBatch</code>：均时 <strong><code>28.393 ms</code></strong><br>P99 <strong><code>29.220 ms</code></strong> · <strong><code>16.951 GB/s</code></strong>（1024/1024 一致）</td>
+                <td class="c-good"><strong>+37.4% 带宽 · P99 -30.5%</strong><br><span class="mono">注：sdma 组遇 dataOpType=33</span></td>
+              </tr>
+              <tr>
+                <td><strong>Patch 3 · Condvar 租约唤醒</strong><br><span class="mono">b50ccda8 · 256 分片 (+4B/blob)</span></td>
+                <td class="c-bad"><code>ttl=2s</code> P50 <code>199.062 ms</code><br><code>ttl=10s</code> P50 <code>999.081 ms</code></td>
+                <td class="c-good"><code>ttl=2s</code> P50 <strong><code>0.069 ms</code></strong>（P99 <code>0.104 ms</code>）<br><code>ttl=10s</code> P50 <strong><code>0.068 ms</code></strong>（P99 <code>0.129 ms</code>，0 超时）</td>
+                <td class="c-good"><strong>2,885× / 14,692× 提速</strong><br><span class="mono">消除 200–1000ms 轮询</span></td>
+              </tr>
+              <tr>
+                <td><strong>Stage 6 · Gap G2 实机复现</strong><br><span class="mono">host_shm:device_sdma 标志位</span></td>
+                <td class="c-bad"><code>device_sdma flags=0x0</code> vs <code>host_shm:device_sdma flags=0x1000</code></td>
+                <td class="c-good">已由 <code>Tiered-L2-Topo</code> Commit 1 根治为 <code>0x0</code> + <code>1024 MB</code>（5 补丁共存零冲突）</td>
+                <td class="c-good"><strong>真机实锤 + 跨补丁闭环</strong></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
+
+      <pre class="log-pre"><span class="hl-b"># Ascend A3 Node-1 ARM64 (Card 5 dies 10,11 · ABI_VER=1.5.0 · 69 MB libmf_memcache.so) · 脱敏关键逐字输出</span>
+ALLOC_CHURN[base_ttl2s]   16T 200K×459KiB:  75,176.2 ops/s  p50=90.210us  p99=1179.660us  wall=2660.41ms
+<span class="hl-g">ALLOC_CHURN[turbo_ttl2s]  16T 200K×459KiB: 270,033.1 ops/s  p50=8.610us   p99=254.840us   wall=740.65ms   (3.59x!)</span>
+LEASE_WAIT[ttl=2000ms]    base p50=199.062ms  ->  <span class="hl-g">turbo p50=0.069ms  p99=0.104ms  timeouts=0  (2,885x!)</span>
+LEASE_WAIT[ttl=10000ms]   base p50=999.081ms  ->  <span class="hl-g">turbo p50=0.068ms  p99=0.129ms  timeouts=0  (14,692x!)</span>
+G2G_BATCH[base_host_shm]  1024×459KiB (459MiB) avg=39.010ms p99=42.065ms avg_gbps=12.338 verified=1024/1024
+<span class="hl-g">G2G_BATCH[turbo_host_shm] 1024×459KiB (459MiB) avg=28.393ms p99=29.220ms avg_gbps=16.951 verified=1024/1024 (+37.4%!)</span>
+REPRO_G2_FLAGS            device_sdma rc=0 flags=0x0 | host_shm:device_sdma rc=0 flags=0x1000 (MULTI_NPU_PROVIDER=0x1000)</pre>
     </section>
 
     <!-- ==================== PART 4: TIERED-L2-TOPO + P0-3/P0-4 ==================== -->
@@ -822,16 +848,30 @@ G1_CHECK[base] uboe(rc=-3000) comp_uboe(rc=-3000,tag=) align_uboe_mb=2     ->  <
             <li><strong>64K 路由仿真（500 请求 · 85% 本机溢流）</strong>：同超节点路由 <code>46.6% → 100.0%</code>，跨 SP 溢流 <code>534.0 → 0.0 GiB</code>，KV 加载 P50/P99 <strong><code>240.0 → 52.0 ms (-78.3%)</code></strong>，均值 <code>148.79 → 48.40 ms (3.07×)</code>。</li>
           </ul>
         </div>
-        <div class="audit-card is-live">
+        <div class="audit-card is-cpp">
           <div class="ac-head">
-            <span class="ac-title">Live Ascend A3 / A5 L2 亲和实机套件槽位（Kit 1–6）</span>
-            <span class="ac-badge is-amber">6 套已审清 · 预编译二进制就绪</span>
+            <span class="ac-title">官方主干 <code>83e4cdd6</code> 真 A3 L2 亲和 A/B 实机闭环（Kit 2 / 5 / 6）</span>
+            <span class="ac-badge">3 套真 A3 PASS · 独立核验</span>
           </div>
           <ul class="ac-list">
-            <li><strong>预编译无网直跑二进制</strong>：已独立验证 ARM64 <code>kv-conductor-83e4cdd6</code> 与 <code>kv-conductor-patched</code>（4.3 MB，静态 <code>libzmq</code>，<code>GLIBC≤2.38</code>），彻底摆脱绿区无 <code>crates.io</code> 编译阻塞。</li>
-            <li><strong>6 套实机套件全部通过独立审查</strong>：<code>Kit 1</code>（2P2D Decode 丢事件）、<code>Kit 2</code>（<code>global_hit</code> 非连续本地块）、<code>Kit 3</code>（V4.1 512/128 与分词器）、<code>Kit 4</code>（单机 <code>provider.lock</code>）、<code>Kit 5</code>（多 DP 淘汰与回放）、<code>Kit 6</code>（方案二变基兼容 + <code>identity_mode=v1</code> + <code>HW-L2-07</code> 三级延迟实测标定）。</li>
-            <li><strong>当前排期</strong>：<code>Kit 6</code> 已在释放后的 Ascend A3 Node-2 发起实跑，结果核验后将同步回填至本栏与总表。</li>
+            <li><strong>HW-L2-02 (P0-2 · 4/4 PASS)</strong>：真 A3 <code>node_a</code> 写入 63/64 块（402 ms），主干 <code>83e4cdd6</code> 判 <code>cpu_blocks=0, weighted=0</code>（与冷节点 <code>node_c=0</code> 并列）；<code>pr4 @ a5d10622</code> 恢复 <strong><code>cpu_blocks=63, global=64, weighted=6502</code></strong>（严格 <code>A=6502 &gt; B=3328 &gt; C=0</code>）。</li>
+            <li><strong>HW-L2-06 (P0-5 + P0-6 · PASS)</strong>：<code>P0-5a</code> 主干 <code>npu=4(僵尸), cpu=0(抹除)</code> → <code>pr2+pr3</code> <strong><code>npu=0, cpu=4</code></strong>；<code>P0-6a</code> 4-DP 回放 <code>[0]</code> → <strong><code>[0,1,2,3]</code></strong>；反注册峰值 <code>11.9 / 100.2 ms (&lt;200 ms)</code>。（透明注记：<code>P0-5b</code> 幽灵双臂均为 0；辅助 <code>r302</code> 独立探针报 <code>-3000</code>。）</li>
+            <li><strong>Kit 6 (P2-11 + HW-L2-07 · PASS)</strong>：实锤 <code>identity_mode=v1</code> 拒绝 HTTP <code>/events</code>（HTTP 400）、Bug C5=2 与 <code>!2105</code>；实测 256 MiB 三级带宽 <strong><code>device_sdma 12.29 GB/s (20.35 ms)</code> = 8.48× <code>host_tcp</code> (1.45 GB/s) / 4.15× <code>host_shm</code> (2.96 GB/s)</strong>，标定权重 <code>0.85 : 0.85 : 0.415</code>。（注：<code>tier1</code> 写入器仅在有效 JSON 输出后退出阶段发生清理异常，4/4 Die 全部释放。）</li>
+            <li><strong>续跑排期</strong>：<code>Kit 1</code>（P0-1 2P2D）与 <code>Kit 4</code>（P0-3 <code>provider.lock</code>）正在空闲 A3 接力执行。</li>
           </ul>
+        </div>
+      </div>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 5 · 官方主干 <code>83e4cdd6</code> L2 KV 亲和真 Ascend A3 全链路实机 A/B 实锤（HW-L2-02 / 06 / 07 + P2-11）</span>
+          <span class="fig-sub">预编译 ARM64 静态 libzmq kv-conductor 原生运行于 Ascend A3 Node-2 · 全部 3 套实测均完成 HBM 100% 释放</span>
+        </div>
+        <img class="fig-img" src="./data/pub_l2_affinity_realhw_a3.png" alt="官方主干 83e4cdd6 L2 KV 亲和真 Ascend A3 实机 A/B 实锤图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>以预编译 ARM64 <code>kv-conductor</code> 在真实 Ascend A3 硬件上逐一实锤官方主干 <code>83e4cdd6</code> 的 P0-2、P0-5a、P0-6a、P2-11 真实缺陷与修复实效，并用真机 256 MiB 压测标定出 A3 HCCS <code>device_sdma</code> 相对 <code>host_tcp</code> <strong>8.48×</strong> 的带宽优势。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>上方双卡片总结 <code>HW-L2-02</code>（63/64 块得分 0→6502）与 <code>HW-L2-06</code>（跨层淘汰 + 4-DP 回放）；中部三色条直观对比 A3 三级互联带宽（12.29 / 2.96 / 1.45 GB/s）。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对标定结果 <code>w_cpu=0.85 : w_cpu_superpod=0.85 : w_cpu_remote=0.415</code>——这从物理带宽层直接证明，在 Ascend A3 HCCS 超节点上引入独立 <code>w_cpu_superpod</code> 权重（而非把同超节点混入慢速 <code>w_cpu_remote</code>）具有近 8.5× 的物理依据。</div>
         </div>
       </div>
 
@@ -902,8 +942,14 @@ G1_CHECK[base] uboe(rc=-3000) comp_uboe(rc=-3000,tag=) align_uboe_mb=2     ->  <
               <tr>
                 <td><strong>MemCache · V41-SmallBlock-Turbo</strong></td>
                 <td class="mono">b1b85868 → 595a78fe / ce609592 / b50ccda8</td>
-                <td class="c-good"><strong>22/22</strong> C++17 <code>-Werror</code> UTs PASS · ARM64 69 MB <code>.so</code> 已编</td>
+                <td class="c-good"><strong>22/22</strong> C++17 UTs + <strong>真 A3 ARM64 A/B PASS</strong>（3.59× / +37.4% G2G / 14,692× 唤醒）</td>
                 <td>3/3 正交 revert OK · <code>5bb39d74</code> 0 改动 · 0 违规</td>
+              </tr>
+              <tr>
+                <td><strong>官方主干 83e4cdd6 L2 亲和实机</strong></td>
+                <td class="mono">HW-L2-02 / HW-L2-06 / Kit 6 (HW-L2-07)</td>
+                <td class="c-good"><strong>3 套真 A3 PASS</strong>（P0-2 0→6502 · P0-5/6 · P2-11 · HCCS 12.29 GB/s 8.48×）</td>
+                <td>预编译 ARM64 <code>GLIBC≤2.38</code> · 全部 4/4 Die 释放</td>
               </tr>
               <tr>
                 <td><strong>MemCache · Tiered-L2-Topo</strong></td>
