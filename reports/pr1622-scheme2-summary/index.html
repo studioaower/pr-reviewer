@@ -597,6 +597,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
       <a href="#sec-panorama">全景图</a>
       <a href="#sec-layers">L1~L4 镜像</a>
       <a href="#bench-dsv41">DS-V4.1 实测</a>
+      <a href="#bench-realhw" style="color:#6EE7B7;border-color:rgba(16,185,129,0.38);">★ A5/A3/104K 实战</a>
       <a href="#sec-prod-why">生产代码多了什么</a>
       <a href="#sec-code-ut">逐文件 &amp; UT 详解</a>
       <a href="#sec-patches">配置与交付</a>
@@ -696,6 +697,7 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
       <li><a href="#bench-scale" style="padding-left:20px;font-weight:600;">3.4 64/128-Pod &amp; 100K 压测</a></li>
       <li><a href="#bench-bonus" style="padding-left:20px;font-weight:600;">3.5 最新 Exp-M1~M6 延伸</a></li>
       <li><a href="#bench-dsv41" style="padding-left:20px;font-weight:800;color:var(--emerald);">★ 3.6 DeepSeek-V4.1-Flash 实测</a></li>
+      <li><a href="#bench-realhw" style="padding-left:20px;font-weight:800;color:var(--l1);">★ 3.7 三代真机全栈实战 (A5/A3/104K)</a></li>
       <li class="rail-sep"></li>
       <li><a href="#sec-prod-why"><span class="r-dot" style="background:var(--rose)"></span>★ 四、生产代码多了什么·为什么多</a></li>
       <li><a href="#sec-code-ut"><span class="r-dot" style="background:var(--l4)"></span>★ 五、新增代码与 UT 逐文件详解</a></li>
@@ -1253,6 +1255,186 @@ table.atlas-tbl tr:hover td { background: #F8FAFC; }
       <div class="why-box">
         <strong>DeepSeek-V4.1-Flash 物理归因与 Bug C5 关联实证：</strong><code>DeepSeek-V4.1-Flash</code> 采用 40 层 CED（CSA2/MLA 混合注意力），单 128-token 块仅 <strong><code>0.438 MiB</code></strong>（比 <code>Qwen2.5-72B</code> 小 91×），同等 28 GiB 水位下键数激增至 <strong><code>65,536</code></strong>；得益于 <code>DRAIN_POOL_BASE=64</code> 与 <code>D-N03 auto</code> 原地裁冷，方案二++ 吞吐达 <code>4,015.1 keys/s</code>（<strong>快 2.14×</strong>），彻底消除元数据锁瓶颈。同时在 GAP 2 4 线程无间隔压读 + 强杀实验中，真机日志直接捕获到高争用下的 <code>Lease wait timeout (10,001 ms)</code> 等待（最终 123,568/123,568 全零错），进一步从底层印证了 <code>MindIE-Motor !3</code> 为 K8s/RBG 双部署器强制补齐 <strong>Bug C5 <code>kv_load_failure_policy="recompute"</code></strong> 纵深护盾的必要性。
       </div>
+
+      <!-- 3.7 三代昇腾真机全栈实战补测（A5 / A3 / 8卡 DeepSeek-V4.1-Flash 104K · 2026-12-19 全量闭环） -->
+      <h3 class="sub-h3" id="bench-realhw">3.7 三代昇腾真机全栈实战补测：Ascend A5 实卡/双机/35.4K 真 vLLM + Ascend A3 4-Die 高压 + 8 卡 DeepSeek-V4.1-Flash 104K 实战 <span class="sub-chip">2026-12-19 真机 5/5 PASS · 零模拟</span></h3>
+      <div class="why-box" style="background:linear-gradient(135deg,#EFF6FF 0%,#ECFDF5 100%);border-color:#93C5FD;color:#0F172A;margin-bottom:16px;">
+        <strong>为什么补做这 5 场跨三代实卡大模型实战？</strong>除前期 16 卡与 192 GiB Stage-1/Stage-2 基准外，为彻底消除评审对“单元测试/小模型/单代硬件”的疑虑，我们在 <strong>Ascend A5（<code>Ascend950DT_9572</code> 单机 4 卡 + 跨物理双机）</strong>、<strong>Ascend A3（<code>Ascend910_9382</code> 4 物理 Die）</strong> 及 <strong>Ascend A2（8×<code>910B3</code> 94.7% HBM ≈ 500 GB 满载）</strong> 上，拉起<strong>完整真实权重与真实 <code>vllm serve</code> 在线服务</strong>（覆盖 36 层 <code>Qwen3-8B</code> 35.4K 与 40 层 <code>DeepSeek-V4.1-Flash-1017-w4a8</code> 104K 跨 DP 0% HBM 严苛隔离），以<strong>原方案基线 vs 方案二++（<code>MindIE-Motor@496ad41d</code> + <code>memcache@c602c110</code>）</strong>同场双臂对质，全部 5 场一次通过 <strong><code>5/5 PASS</code></strong>。
+      </div>
+
+      <div class="tbl-box tbl-fit">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:15%">实战编号 &amp; 硬件</th>
+                <th style="width:18%">真实负载 &amp; 覆盖缺陷</th>
+                <th style="width:28%">❌ Arm 0/1（无排空 / 原 PR #1622+#1847）</th>
+                <th style="width:29%">✅ Arm 2（方案二++ <code>c602c110 + 496ad41d</code>）</th>
+                <th style="width:10%">结论</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>BIG-EXP-1</strong><br><span class="mono">Ascend A5 Node-1<br>4×Ascend950DT</span></td>
+                <td>6.25 GiB 高压排空 + A5 专属 <code>ub_rtp</code> 协议实卡校验<br><span class="mono">Bug #16 / #19 / D-N03</span></td>
+                <td class="c-bad">官方 1.6.0 在 <code>mmc.cpp:273</code> 直接拒单 <code>host_shm:device_ub_rtp</code>（<code>RC=-3000</code>）；静态 <code>host_shm</code> 搬 6.25 GiB 耗时 0.263s，须手填目标且无自动裁冷</td>
+                <td class="c-good">放行 <code>ub_rtp</code> 配置校验 + 1GB 对齐；免目标 + <code>cold=auto</code> 在 75% 满池自动解算 <code>0.064</code> 原地裁冷 12 块，搬 188 热块 (5.875 GiB) 仅 <strong>0.255s (23.08 GB/s)</strong>，<code>failed=0</code></td>
+                <td class="c-good"><strong>PASS ✅</strong><br><span class="mono">23.08 GB/s</span></td>
+              </tr>
+              <tr>
+                <td><strong>BIG-EXP-2</strong><br><span class="mono">Ascend A5 Node-2<br>4×Ascend950DT</span></td>
+                <td>真实 2×TP=2 <code>vllm serve</code> 完整 36 层 <code>Qwen3-8B</code>（85% HBM · <strong>35.4K token</strong> 在线缩容）<br><span class="mono">端到端 TTFT / 源卡清零</span></td>
+                <td class="c-bad">Arm 0 无排空强杀退服实例（HBM 回收至 5.09 GB，2.765 GB 真实 KV 蒸发）；重发 35,378 token 至留守实例，TTFT 飙升至 <strong>2,722.8 ms</strong>（总耗时 3,722.7 ms）</td>
+                <td class="c-good">在线排空 <strong>259 块真 vLLM KV (2.444 GB) 仅 0.254s (9.62 GB/s)</strong>，退服双卡 <code>rank-4/5</code> 均归 <strong>0 B</strong>；强杀源组后重发 35,378 token，TTFT 仅 <strong>689.5 ms</strong>（总耗时 1,541.8 ms，<strong>降 74.7% / 快 4.0×</strong>）</td>
+                <td class="c-good"><strong>PASS ✅</strong><br><span class="mono">TTFT -74.7%</span></td>
+              </tr>
+              <tr>
+                <td><strong>BIG-EXP-3</strong><br><span class="mono">Ascend A5 双物理机<br>Node-1 ↔ Node-2</span></td>
+                <td>真跨物理机（RTT 0.076 ms）<code>Barrier(2)</code> 同毫秒并发双缩容 4.00 GiB<br><span class="mono">Bug #2 (A↔B 互搬碰撞)</span></td>
+                <td class="c-bad">实机调用 <code>163d57c5</code> 真实 <code>cross_instance_targets</code> 证实 <code>HAS_DRAINING_LEASE=False</code>，双将死节点互选对方当目标：<strong><code>MUTUAL_AB_COLLISION=True</code></strong>，双死蒸发</td>
+                <td class="c-good"><code>MetaService</code> C++ 原子锁定 <code>drainingRanks_={0,1}</code>，双物理机并发排空全部汇聚唯一留守 <code>Pod-C</code>（精确 <strong>4.00 GiB</strong>），双源均归 <strong>0 B</strong>，跨机抽检 <strong>64/64 逐字节一致</strong></td>
+                <td class="c-good"><strong>PASS ✅</strong><br><span class="mono">64/64 无损</span></td>
+              </tr>
+              <tr>
+                <td><strong>BIG-EXP-4</strong><br><span class="mono">Ascend A3 Node-1<br>4×Ascend910_9382</span></td>
+                <td>32 GiB 池、3 同伴预填 75% 高压水位下强排 6.25 GiB<br><span class="mono">Bug #4/#5 (爆池卡死)</span></td>
+                <td class="c-bad">随镜基线把 <code>rank-2</code> 塞至 <strong>100% OOM (<code>remaining=0</code>)</strong>，仅搬 149/200 块，导致源卡 <code>rank-0</code> 残留 <strong>1.275 GB 卡死排不掉</strong></td>
+                <td class="c-good"><code>cold=auto</code> 解算 <code>0.064</code> 裁冷 12 块，<strong>0.514s (11.42 GB/s)</strong> 搬完 188 热块；源卡 <strong>0 B 清零</strong>，0 节点爆池（各留 <strong>9.4%–23.4%</strong> 安全余量），<strong>40/40 逐字节一致</strong></td>
+                <td class="c-good"><strong>PASS ✅</strong><br><span class="mono">1.275G→0B</span></td>
+              </tr>
+              <tr>
+                <td><strong>BIG-EXP-5</strong><br><span class="mono">Ascend A2 集群<br>8×910B3 + 3×100GbE</span></td>
+                <td>真实 40 层 <code>DeepSeek-V4.1-Flash-1017-w4a8</code> (DP4×TP2 EP8, <strong>~500 GB HBM</strong>) <strong>104K 超长上下文</strong>跨 DP 0% HBM 缩容<br><span class="mono">Bug #13 (真实去重误判)</span></td>
+                <td class="c-bad">104K 冷推理基线 <strong>19,143.6–19,887.9 ms (~19.2 s)</strong>；实机捕获真实 V4.1 块中含 <strong><code>skipped_keys=312/2,825 (11.0%)</code></strong> 正常去重块（原 PR 粗暴判失败）</td>
+                <td class="c-good">① 2,825 块跨机迁移+杀源后 <code>DP3</code> 0% HBM 命中 <strong>3,004.9 ms (降 84.3% / 快 6.4×)</strong>；② 免目标自治排空 1,745 块仅 <strong>1.007s · 0 B 残留 · 0 失败</strong>，杀源后 <code>DP2</code> 命中 <strong>6,617.2 ms (降 65.4% / 快 2.9×)</strong>；③ 理想无损 100GbE 上界 <strong>1,502.8 ms (12.9×)</strong></td>
+                <td class="c-good"><strong>PASS ✅</strong><br><span class="mono">104K -84.3%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 图 11A ~ 图 11E：5 张 2× Retina 脱敏真机实测全景图 -->
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 11A · BIG-EXP-2：真 A5（4×Ascend950DT）真 <code>vllm serve</code> 35.4K 长上下文在线缩容 TTFT 实测</span>
+          <span class="fig-sub">完整 36 层 Qwen3-8B (2×TP=2 · 85% HBM 拉满) · 0.254s 排空 2.444 GB · 缩容后 TTFT 2,722.8 → 689.5 ms (-74.7%)</span>
+        </div>
+        <img src="./data/real_hw_20261219/pub_big2_a5_vllm_35k_ttft.png" alt="BIG-EXP-2 真 A5 35.4K vllm serve 在线缩容 TTFT 实测对比图" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid #CBD5E1;display:block;"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>在真实 Ascend A5 实卡上拉起两套完整 36 层 <code>vllm serve</code>（TP=2，每套占 2 张卡 85% HBM），直接对比“无排空强杀 Pod”与“方案二++ 在线排空后强杀 Pod”对真实 35,378 token 长上下文首字延迟的影响。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>上方 4 条横向进度条同口径呈现首次冷启（13,181.9 ms）、预热冷基线（3,062.7 ms）、Arm 0 无排空退化（2,722.8 ms）与 Arm 2 方案二在线排空（689.5 ms）；底部四张卡片展示核心量化指标。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对排空日志 <code>hot_migrated_keys=259</code>、<code>moved_bytes=2,444,230,656</code>、<code>0.254 s</code> 与强杀前双卡 <code>rank-4/5 used_bytes=0</code>——留守实例 <code>rank-2/3</code> 精确净增 <code>+2.444 GB</code>，彻底消灭无排空 4.0× 首字退化。</div>
+        </div>
+      </div>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 11B · BIG-EXP-5：真 8 卡 <code>DeepSeek-V4.1-Flash</code>（104K 超长上下文 · ~500 GB HBM 拉满）+ 3 节点 100GbE 缩容实战</span>
+          <span class="fig-sub">40 层 MoE+MLA+Engram (DP4×TP2 EP8 · 94.7% HBM) · 跨 DP 0% HBM 严格隔离 · 捕获 312/2,825 (11%) 真实去重块</span>
+        </div>
+        <img src="./data/real_hw_20261219/pub_big5_dsv41_flash_104k_combat.png" alt="BIG-EXP-5 真 8 卡 DeepSeek-V4.1-Flash 104K 超长上下文缩容实战图" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid #CBD5E1;display:block;"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>在 8×910B3 满载 ~500 GB HBM 的前沿 <code>DeepSeek-V4.1-Flash</code> 104K 超长上下文在线服务上，用“写 DP1 → 杀源节点 → 读零 HBM 前缀缓存的 DP2/DP3”的零作弊跨 DP 方法，验证 100GbE MemCache 迁移与方案二免目标自治排空的真实收益，并在实机上首次捕获到 <strong>11.0% 真实重复去重块（<code>skipped_keys=312</code>）</strong>。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>顶部 4 条色条直观呈现 104K 冷基线（19.14 s）→ 自治排空杀源后（6.62 s，-65.4%）→ 跨机迁移杀源后（3.00 s，-84.3%）→ 理想无损跨 DP 上界（1.50 s，12.9×）；下方双栏分别剖析 Bug #13 实锤与方案二自治排空细目。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>注意 312/2,825 真实去重块的意义——原 PR 仅靠 <code>moved &lt; total</code> 会把这 11% 的正常去重块误判为迁移失败；方案二精准区分 <code>skipped_keys</code> 与 <code>failed_keys=0</code>，避免线上大规模误报与重复重试。</div>
+        </div>
+      </div>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 11C · BIG-EXP-3：真 A5 双物理机（Node-1 ↔ Node-2）同毫秒并发双缩容实战对比（终结 Bug #2 A↔B 互搬）</span>
+          <span class="fig-sub">Ascend950DT 跨物理机 RTT 0.076 ms · threading.Barrier(2) 同毫秒发枪 · 4.00 GiB 精准汇聚唯一留守 Pod-C</span>
+        </div>
+        <img src="./data/real_hw_20261219/pub_big3_a5_2node_concurrent_ab.png" alt="BIG-EXP-3 真 A5 双物理机同毫秒并发双缩容对比图" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid #CBD5E1;display:block;"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>跨两台真实 Ascend A5 物理机同时缩容 <code>Pod-A</code> 与 <code>Pod-B</code>，用真实 <code>163d57c5</code> 函数复现 A↔B 互相选对方当“救生艇”的致命碰撞，同时用方案二实证 C++ <code>MetaService</code> 单权威原子 Cordon 的零碰撞汇聚能力。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左侧红框展示原 PR 无 <code>DrainingLease</code> 时的双向死锁选宿路径（<code>MUTUAL_AB_COLLISION=True</code>）；右侧绿框展示方案二 <code>drainingRanks_={0,1}</code> 封禁后，两台物理机的 2.00 + 2.00 GiB 全部零损耗汇入唯一留守 <code>Pod-C</code>。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对三枚绿卡：双源卡残留 <code>0 B / 0 B</code>、留守节点精确 <code>4.00 GiB (4,294,967,296 B)</code>、跨物理机回读抽检 <code>32/32 + 32/32 = 64/64</code> 逐字节一致。</div>
+        </div>
+      </div>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 11D · BIG-EXP-1：真 A5（4×Ascend950DT）6.25 GiB 高压排空 + A5 专属 <code>ub_rtp</code> 协议校验实卡对比</span>
+          <span class="fig-sub">32 GiB 池同伴均预占 75% · 官方 1.6.0 -3000 拒单 vs 方案二放行 ub_rtp 并以 23.08 GB/s 0.255s 自动裁冷排空</span>
+        </div>
+        <img src="./data/real_hw_20261219/pub_big1_a5_4card_drain.png" alt="BIG-EXP-1 真 A5 4卡 6.25 GiB 高压排空与 ub_rtp 协议实卡对比图" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid #CBD5E1;display:block;"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>在真 A5 实卡上同时验证 L4 硬件适配（<code>host_shm:device_ub_rtp</code> 校验与 1GB 对齐）与 L3 高压自治排空（<code>cold_evict_ratio="auto"</code> 在同伴 75% 满池下自动裁冷不爆池）。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左栏列出官方 1.6.0 在 <code>mmc.cpp:273</code> 直接抛 <code>RC=-3000</code> 拒单及静态排空缺陷；右栏列出方案二放行 <code>ub_rtp</code> 后在 <code>0.255 s</code> 内以 <code>23.08 GB/s</code> 搬完 188 热块并自动裁冷 12 块的全链路指标。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>底栏 4 指标一眼确认：<code>-3000 → 放行</code>、<code>0.255 s</code>、<code>23.08 GB/s</code>、<code>188 热 + 12 冷 (6.4%) · 0 失败</code>。</div>
+        </div>
+      </div>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 11E · BIG-EXP-4：真 A3（4 颗物理 <code>Ascend910_9382</code> Die）32 GiB 高压水位 6.25 GiB 双臂排空实测</span>
+          <span class="fig-sub">3 同伴均已预占 75%（总空闲不足源量）· 基线把 rank-2 塞至 100% OOM 残留 1.275 GB vs 方案二 0.514s 源卡归 0 B</span>
+        </div>
+        <img src="./data/real_hw_20261219/pub_big4_a3_4die_highwatermark.png" alt="BIG-EXP-4 真 A3 4-Die 高压水位双臂排空实测图" loading="lazy" style="width:100%;height:auto;border-radius:10px;border:1px solid #CBD5E1;display:block;"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>在真实 Ascend A3 四颗物理 Die 上复现高水位缩容的经典线上事故：当幸存池总空闲略小于退服源容量时，无自适应裁冷的基线不仅把同伴打爆至 0 字节可用，还会反噬源卡导致大量 KV 卡死排不掉。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左栏红橙进度条显示基线将 <code>rank-2</code> 打爆至 <code>8.00/8.00 GiB (remaining=0)</code> 并遗留 <code>1.275 GB</code> 源卡死数据；右栏绿蓝进度条显示方案二自动裁冷 <code>6.4%</code> 后，源卡清零至 <code>0 B</code> 且全部同伴稳守 <code>9.4%–23.4%</code> 健康余量。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>重点盯住两个数字反差：源卡残留 <code>1.275 GB → 0 B</code>、A3 实卡有效带宽 <code>11.423 GB/s (0.514 s)</code> 且抽检 <code>40/40</code> 逐字节精确一致。</div>
+        </div>
+      </div>
+
+      <!-- 生产排障与验收速查：5 列关键日志对照表（默认折叠展开即查） -->
+      <details style="margin-top:16px;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:14px 18px;">
+        <summary style="cursor:pointer;font-weight:900;font-size:14px;color:#0F172A;">🔍 展开查看：5 场三代真机实战生产排障关键日志速查表（5 列实操版 · 一眼分清故障日志 vs 健康日志）</summary>
+        <div class="tbl-scroll" style="margin-top:12px;">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:14%">实战场景</th>
+                <th style="width:20%">必盯日志关键字 / 字段</th>
+                <th style="width:22%">通俗含义</th>
+                <th style="width:22%">❌ 异常/故障长啥样</th>
+                <th style="width:22%">✅ 方案二健康长啥样</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>A5 协议与对齐</strong><br><span class="mono">BIG-EXP-1</span></td>
+                <td><code>mmc.cpp:273</code><br><code>LIVE_REAL_NPU_UB_RTP_INIT_RC</code></td>
+                <td>MemCache 校验 A5 <code>ub_rtp</code> 传输协议是否合法</td>
+                <td class="c-bad"><code>Invalid value for protocol</code><br><code>RC=-3000</code>（直接拒单）</td>
+                <td class="c-good">通过校验进入 HYBM 实体阶段；<code>resolved_cold_evict_ratio=0.064</code> · <code>failed_keys=0</code></td>
+              </tr>
+              <tr>
+                <td><strong>A5 35.4K 真 LLM</strong><br><span class="mono">BIG-EXP-2</span></td>
+                <td><code>hot_migrated_keys</code><br><code>rank-4/5 used_bytes</code><br><code>TTFT_MS</code></td>
+                <td>真 vLLM 缩容前排空块数、退服卡清零及缩容后首字延迟</td>
+                <td class="c-bad">无排空直接杀 Pod → 2.765 GB 蒸发，<code>TTFT_MS=2722.8</code>（退化 4.0×）</td>
+                <td class="c-good"><code>259</code> 块 (<code>2.444 GB</code>) / <code>0.254s</code>；双退服卡 <code>used_bytes=0</code>；<code>TTFT_MS=689.5 (-74.7%)</code></td>
+              </tr>
+              <tr>
+                <td><strong>A5 双机并发缩容</strong><br><span class="mono">BIG-EXP-3</span></td>
+                <td><code>MUTUAL_AB_COLLISION</code><br><code>HAS_DRAINING_LEASE</code><br><code>cordoned</code></td>
+                <td>同毫秒双缩容是否互相选对方当目标、退服节点是否被原子封禁</td>
+                <td class="c-bad"><code>HAS_DRAINING_LEASE=False</code><br><code>MUTUAL_AB_COLLISION=True</code></td>
+                <td class="c-good"><code>cordoned=true</code>；双源均 <code>0 B</code>；唯一留守精确 <code>4,294,967,296 B</code>；跨机 <code>64/64</code> 一致</td>
+              </tr>
+              <tr>
+                <td><strong>A3 高压水位排空</strong><br><span class="mono">BIG-EXP-4</span></td>
+                <td><code>remaining_bytes</code><br><code>rank-0 used_bytes</code><br><code>cold_dropped_keys</code></td>
+                <td>幸存同伴剩余安全水位、源卡是否彻底清零、冷块自动剪枝量</td>
+                <td class="c-bad"><code>rank-2 remaining_bytes=0</code>（100% OOM）；源卡残留 <code>1.275 GB</code></td>
+                <td class="c-good"><code>cold_dropped_keys=12</code>；源卡 <code>used_bytes=0</code>；同伴均留 <code>9.4%–23.4%</code>；<code>40/40</code> 一致</td>
+              </tr>
+              <tr>
+                <td><strong>V4.1-Flash 104K</strong><br><span class="mono">BIG-EXP-5</span></td>
+                <td><code>skipped_keys</code><br><code>autonomous_target_selection</code><br><code>TTFT_MS</code> (跨 DP 0% HBM)</td>
+                <td>真实 V4.1 重复块去重统计、免目标自治路由及 104K 杀源后跨机命中</td>
+                <td class="c-bad">104K 冷推理 <code>19,143.6 ms</code>；原 PR 把 <code>skipped_keys=312</code> 误判为失败</td>
+                <td class="c-good"><code>autonomous_target_selection=true</code> · <code>failed_keys=0</code> · <code>0 B</code> 残留；104K 命中 <code>3,004.9–6,617.2 ms (-84.3% / -65.4%)</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
 
     </section>
 
