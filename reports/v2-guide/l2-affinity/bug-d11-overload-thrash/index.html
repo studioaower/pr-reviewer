@@ -192,6 +192,7 @@ pre.code-pre {
   padding: 15px 17px; margin: 12px 0 16px; font-family: var(--mono); font-size: 12px;
   line-height: 1.72; overflow-x: auto; border: 1px solid #1E293B;
 }
+pre.log-pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.78; white-space: pre; overflow-x: auto; color: #CBD5E1; }
 .log-hdr {
   font-family: var(--sans); font-size: 12.2px; font-weight: 800; color: #94A3B8;
   margin-bottom: 9px; padding-bottom: 6px; border-bottom: 1px solid rgba(148,163,184,0.22);
@@ -432,15 +433,12 @@ class VirtualClockConfig:
     eviction_queue_threshold_s: float = 4.0
     queue_wait_weight: float = 0.20
 <span class="c-del">    uncached_dispatch_ttl_s: float = 45.0   # ❌ 坑1：超过 45 秒还没吐首字，记录被自动删光 → 80% 丢账失忆！</span>
-
 <span class="c-cmt"># 【Bug 代码点 2 · L245–279】逐个独立打分，完全没看“是不是 4 台机器全都在堵车”！</span>
 def rescore_candidates(self, raw, *, isl, overlap_credit):
     scored, decays = [], 0
     for load_cost, matched_tokens, _prefill_cost, instance, ep, tier_hit, _unweighted in raw:
         eff_load, stripped = self._effective_uncached_load(...)
-<span class="c-del">        # ❌ 坑2：只要单机排队 >= 4.0s，不管别的机器是不是一样堵，机械触发 _survival() 把热缓存分砍掉！</span>
-<span class="c-del">        est = self.estimate_candidate(isl=isl, load_cost=eff_load, matched_tokens=matched_tokens, ...)</span>
-        decays += int(matched_tokens > 0 and est.survival_prob &lt; 0.999)
+<span class="c-del">        # ❌ 坑2：只要单机排队 >= 4.0s，不管别的机器是不是一样堵，机械触发 _survival() 把热缓存分砍掉！</span><span class="c-del">        est = self.estimate_candidate(isl=isl, load_cost=eff_load, matched_tokens=matched_tokens, ...)</span>        decays += int(matched_tokens > 0 and est.survival_prob &lt; 0.999)
         scored.append((est.predicted_ttft_ms, instance, ep, est.effective_matched_tokens))
     return scored</pre>
       <div class="code-explain">
@@ -457,42 +455,20 @@ def rescore_candidates(self, raw, *, isl, overlap_credit):
         <span class="code-badge cb-grn">commit 9155183a · 3 文件 +494/-0 · Lizard 0 告警</span>
       </div>
       <pre class="code-pre"><span class="c-cmt"># === 修改点 1 · virtual_clock_scorer.py (L63 &amp; L119)：拉长记账有效期 + 加监控计数 ===</span>
-<span class="c-del">-    uncached_dispatch_ttl_s: float = 45.0</span>
-<span class="c-add">+    uncached_dispatch_ttl_s: float = 180.0   # ✅ 兜住 64c/80c 极限排队 97~118 秒，彻底告别失忆</span>
-<span class="c-del">-    self._stats = {..., "cached_load_stripped_calls": 0}</span>
-<span class="c-add">+    self._stats = {..., "cached_load_stripped_calls": 0, "universal_overload_guards": 0}</span>
-
+<span class="c-del">-    uncached_dispatch_ttl_s: float = 45.0</span><span class="c-add">+    uncached_dispatch_ttl_s: float = 180.0   # ✅ 兜住 64c/80c 极限排队 97~118 秒，彻底告别失忆</span><span class="c-del">-    self._stats = {..., "cached_load_stripped_calls": 0}</span><span class="c-add">+    self._stats = {..., "cached_load_stripped_calls": 0, "universal_overload_guards": 0}</span>
 <span class="c-cmt"># === 修改点 2 · virtual_clock_scorer.py (L226–287)：新增全员过载门控开关 ===</span>
-<span class="c-add">+    def _wait_and_survival(self, wait_s: float, suppress_cliff: bool):</span>
-<span class="c-add">+        cfg = self._config</span>
-<span class="c-add">+        raw_ms = wait_s * 1000.0</span>
-<span class="c-add">+        if suppress_cliff or wait_s &lt; cfg.eviction_queue_threshold_s:</span>
-<span class="c-add">+            return cfg.queue_wait_weight * raw_ms, 1.0, 1.0  # ✅ 没越崖或全员过载时：热缓存不打折(1.0)！</span>
-<span class="c-add">+        return raw_ms, self._survival(wait_s, cfg.kv_half_life_s), self._survival(...)</span>
-
+<span class="c-add">+    def _wait_and_survival(self, wait_s: float, suppress_cliff: bool):</span><span class="c-add">+        cfg = self._config</span><span class="c-add">+        raw_ms = wait_s * 1000.0</span><span class="c-add">+        if suppress_cliff or wait_s &lt; cfg.eviction_queue_threshold_s:</span><span class="c-add">+            return cfg.queue_wait_weight * raw_ms, 1.0, 1.0  # ✅ 没越崖或全员过载时：热缓存不打折(1.0)！</span><span class="c-add">+        return raw_ms, self._survival(wait_s, cfg.kv_half_life_s), self._survival(...)</span>
      def rescore_candidates(self, raw, *, isl, overlap_credit):
          resolved = [(eff_load, matched_tokens, instance, ep, tier_hit) for ... in raw]
-<span class="c-add">+        # ✅ 关键两行：打分前先扫一眼全局，检查是不是“所有候选机器全都在堵车”！</span>
-<span class="c-add">+        thresh_tok = self._config.eviction_queue_threshold_s * self._config.service_rate_tok_per_s</span>
-<span class="c-add">+        all_overloaded = len(resolved) &gt; 1 and thresh_tok &gt; 0.0 and all(eff &gt;= thresh_tok for eff, *_ in resolved)</span>
-         for eff_load, matched_tokens, instance, ep, tier_hit in resolved:
+<span class="c-add">+        # ✅ 关键两行：打分前先扫一眼全局，检查是不是“所有候选机器全都在堵车”！</span><span class="c-add">+        thresh_tok = self._config.eviction_queue_threshold_s * self._config.service_rate_tok_per_s</span><span class="c-add">+        all_overloaded = len(resolved) &gt; 1 and thresh_tok &gt; 0.0 and all(eff &gt;= thresh_tok for eff, *_ in resolved)</span>         for eff_load, matched_tokens, instance, ep, tier_hit in resolved:
              est = self.estimate_candidate(
                  isl=isl, load_cost=eff_load, matched_tokens=matched_tokens,
-<span class="c-add">+                suppress_eviction_cliff=all_overloaded,      # ✅ 全堵就锁死热亲和；只要有1台空闲就照常泄洪！</span>
-             )
+<span class="c-add">+                suppress_eviction_cliff=all_overloaded,      # ✅ 全堵就锁死热亲和；只要有1台空闲就照常泄洪！</span>             )
 <span class="c-add">+        self._stats["universal_overload_guards"] += int(all_overloaded)</span>
-
 <span class="c-cmt"># === 修改点 3 · kv_cache_affinity.py (仅 +24/-0 行零侵入挂钩，默认关闭零回归) ===</span>
-<span class="c-add">+        if KvCacheAffinityPolicy._virtual_clock_scorer.enabled:   # 默认 False，不开开关完全走原版</span>
-<span class="c-add">+            candidates = KvCacheAffinityPolicy._virtual_clock_scorer.rescore_candidates(</span>
-<span class="c-add">+                raw, isl=isl, overlap_credit=overlap_credit</span>
-<span class="c-add">+            )</span>
-         ranked = sorted(candidates, key=lambda c: (c[0], random.random()))[: max(1, top_k)]
+<span class="c-add">+        if KvCacheAffinityPolicy._virtual_clock_scorer.enabled:   # 默认 False，不开开关完全走原版</span><span class="c-add">+            candidates = KvCacheAffinityPolicy._virtual_clock_scorer.rescore_candidates(</span><span class="c-add">+                raw, isl=isl, overlap_credit=overlap_credit</span><span class="c-add">+            )</span>         ranked = sorted(candidates, key=lambda c: (c[0], random.random()))[: max(1, top_k)]
          top_score, top_inst, top_ep, top_matched = ranked[0]
-<span class="c-add">+        if KvCacheAffinityPolicy._virtual_clock_scorer.enabled:</span>
-<span class="c-add">+            KvCacheAffinityPolicy._virtual_clock_scorer.record_dispatch(</span>
-<span class="c-add">+                instance_id=top_inst.id, dp_rank=top_ep.id, isl=isl, matched_tokens=top_raw_m, req_id=...</span>
-<span class="c-add">+            )</span></pre>
+<span class="c-add">+        if KvCacheAffinityPolicy._virtual_clock_scorer.enabled:</span><span class="c-add">+            KvCacheAffinityPolicy._virtual_clock_scorer.record_dispatch(</span><span class="c-add">+                instance_id=top_inst.id, dp_rank=top_ep.id, isl=isl, matched_tokens=top_raw_m, req_id=...</span><span class="c-add">+            )</span></pre>
       <div class="code-explain">
         <strong>✅ 为什么说这是一个教科书级的高质量小 PR？</strong><br />
         • <strong>精准收敛：</strong>整个 PR 只动 3 个文件（<code>virtual_clock_scorer.py +288</code>、<code>kv_cache_affinity.py +24</code>、<code>test_d11_virtual_clock.py +182</code>，合计 <strong>+494 / -0 行</strong>），圈复杂度 <code>Lizard</code> <strong>0 告警</strong>。<br />
@@ -516,7 +492,7 @@ def rescore_candidates(self, raw, *, isl, overlap_credit):
     <h3>3.1 日志流 ①：集群启动、4 实例注册、真实业务数据集指纹 &amp; ZMQ 缓存账本闭环</h3>
     <div class="log-box">
       <div class="log-hdr"><span>来源：64 并发真机实测原始日志（174051/digest.md L4–L14）</span><span>用途：证实 4 实例就绪 + ZMQ 缓存事件真实打通</span></div>
-M9AX_MOTOR_9PATCH_APPLY_OK=<span class="hl-grn">1</span>  |  M9AX_PREFLIGHT_9PATCH_API=<span class="hl-grn">PASS</span>  |  M9AX_KVC_HEALTH=<span class="hl-grn">1</span>
+<pre class="log-pre">M9AX_MOTOR_9PATCH_APPLY_OK=<span class="hl-grn">1</span>  |  M9AX_PREFLIGHT_9PATCH_API=<span class="hl-grn">PASS</span>  |  M9AX_KVC_HEALTH=<span class="hl-grn">1</span>
 M9AX_4WORKERS_READY=<span class="hl-grn">1</span> elapsed_s=<span class="hl-blue">261</span>
 M9AX_REGISTER_W0 cid=vllm-prefill-0 status=<span class="hl-grn">201</span> resp={'status': 'ok'}
 M9AX_REGISTER_W1 cid=vllm-prefill-1 status=<span class="hl-grn">201</span> resp={'status': 'ok'}
@@ -529,7 +505,7 @@ M9AX_DATASET_SUMMARY={
 M9AX_ZMQ_CLOSED_LOOP={
   "cid0": "vllm-prefill-0", <span class="hl-grn">"kvc_scores": {"vllm-prefill-0": 2048}</span>, "prompt_tokens": 2048,
   <span class="hl-grn">"verified_real_zmq_hit": true</span>, "warmup_ttft_ms": 23315.29
-}
+}</pre>
     </div>
     <div class="tbl-wrap">
       <table>
@@ -548,7 +524,7 @@ M9AX_ZMQ_CLOSED_LOOP={
     <h3>3.2 日志流 ②：压测中每 30 秒真实 NPU 硬件遥测 &amp; 退场显存 100% 归零日志</h3>
     <div class="log-box">
       <div class="log-hdr"><span>来源：8 张昇腾 910B3 实时硬件采样（174051/digest.md L28–L37 &amp; L64）</span><span>用途：铁证真机 100% 满载干活 + 无显存泄漏</span></div>
-M9AX_NPU[REAL_PATCH_E08v3_D11v5_64C]={"t_s":   0.6, <span class="hl-blue">"aicore_avg": 57.1</span>, <span class="hl-blue">"aicore_max":  69</span>, <span class="hl-amber">"hbm_max_mb": 61280</span>, <span class="hl-amber">"hbm_max_pct": 93.5</span>, <span class="hl-purp">"power_max_w": 187.5</span>, "temp_max_c": 51}
+<pre class="log-pre">M9AX_NPU[REAL_PATCH_E08v3_D11v5_64C]={"t_s":   0.6, <span class="hl-blue">"aicore_avg": 57.1</span>, <span class="hl-blue">"aicore_max":  69</span>, <span class="hl-amber">"hbm_max_mb": 61280</span>, <span class="hl-amber">"hbm_max_pct": 93.5</span>, <span class="hl-purp">"power_max_w": 187.5</span>, "temp_max_c": 51}
 M9AX_NPU[REAL_PATCH_E08v3_D11v5_64C]={"t_s":  34.0, <span class="hl-grn">"aicore_avg": 98.6</span>, <span class="hl-grn">"aicore_max": 100</span>, <span class="hl-amber">"hbm_max_mb": 61280</span>, <span class="hl-amber">"hbm_max_pct": 93.5</span>, <span class="hl-purp">"power_max_w": 362.9</span>, "temp_max_c": 72}
 M9AX_NPU[REAL_PATCH_E08v3_D11v5_64C]={"t_s": 100.9, <span class="hl-grn">"aicore_avg": 79.5</span>, <span class="hl-grn">"aicore_max": 100</span>, <span class="hl-amber">"hbm_max_mb": 61280</span>, <span class="hl-amber">"hbm_max_pct": 93.5</span>, <span class="hl-purp">"power_max_w": 342.4</span>, "temp_max_c": 71}
 M9AX_NPU[REAL_PATCH_E08v3_D11v5_64C]={"t_s": 167.9, <span class="hl-grn">"aicore_avg": 96.5</span>, <span class="hl-grn">"aicore_max": 100</span>, <span class="hl-amber">"hbm_max_mb": 61280</span>, <span class="hl-amber">"hbm_max_pct": 93.5</span>, <span class="hl-purp">"power_max_w": 359.2</span>, "temp_max_c": 75}
@@ -560,7 +536,7 @@ HBM_CHECK_1=<span class="hl-grn">RELEASED</span> {
   "2": {"pre_mb": 3465, "post_mb": 3464, <span class="hl-grn">"released": true</span>}, "3": {"pre_mb": 3464, "post_mb": 3464, <span class="hl-grn">"released": true</span>},
   "4": {"pre_mb": 3469, "post_mb": 3468, <span class="hl-grn">"released": true</span>}, "5": {"pre_mb": 3465, "post_mb": 3465, <span class="hl-grn">"released": true</span>},
   "6": {"pre_mb": 3464, "post_mb": 3463, <span class="hl-grn">"released": true</span>}, "7": {"pre_mb": 3464, "post_mb": 3464, <span class="hl-grn">"released": true</span>}
-}
+}</pre>
     </div>
     <div class="tbl-wrap">
       <table>
@@ -579,7 +555,7 @@ HBM_CHECK_1=<span class="hl-grn">RELEASED</span> {
 
     <div class="log-box">
       <div class="log-hdr"><span>❌ 修复前 · 旧版 D11 v4 (171609/digest.md L40–L42) — 每一处红框都是灾难信号！</span><span>同场官方基线：47.43% / 69.5 tok/s / 54.3s</span></div>
-M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v4_64C] = {
+<pre class="log-pre">M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v4_64C] = {
   "completed_requests": <span class="hl-red">155</span>,  "error_requests": 0,  "empty_outputs": 0,  "wall_s": <span class="hl-red">375.77</span>,
   "gen_tok_per_s": <span class="hl-red">56.8</span>,  "prompt_tok_per_s": 11221.5,
   "ttft_mean_ms": <span class="hl-red">68332.51</span>,  "ttft_p50_ms": <span class="hl-red">73450.05</span>,  "ttft_p95_ms": 109893.98,  "ttft_p99_ms": 114749.17,
@@ -599,12 +575,12 @@ M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v4_64C] = {
 }
 M9AX_FINAL_AB_SUMMARY = {
   <span class="hl-red">"hit_rate_delta_pp": -13.61</span>,  <span class="hl-red">"prefill_compute_per_req_saved_pct": -24.42</span>,  <span class="hl-red">"ttft_p50_speedup_x": 0.74</span>
-}
+}</pre>
     </div>
 
     <div class="log-box">
       <div class="log-hdr"><span>✅ 修复后 · 新版 D11 v5 (174051/digest.md L38–L40) — 同等 64 并发，全线翻红转绿！</span><span>同场官方基线：43.98% / 65.8 tok/s / 57.7s</span></div>
-M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v5_64C] = {
+<pre class="log-pre">M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v5_64C] = {
   "completed_requests": <span class="hl-grn">182</span>,  "error_requests": 0,  "empty_outputs": 0,  "wall_s": <span class="hl-grn">312.86</span>,
   "gen_tok_per_s": <span class="hl-grn">80.6</span>,  "prompt_tok_per_s": <span class="hl-grn">16116.9</span>,
   "ttft_mean_ms": <span class="hl-grn">44562.59</span>,  "ttft_p50_ms": <span class="hl-grn">47536.12</span>,  "ttft_p95_ms": 83881.56,  "ttft_p99_ms": <span class="hl-grn">97698.12</span>,
@@ -625,7 +601,7 @@ M9AX_ARM_RESULT[REAL_PATCH_E08v3_D11v5_64C] = {
 }
 M9AX_FINAL_AB_SUMMARY = {
   <span class="hl-grn">"hit_rate_delta_pp": +12.14</span>,  <span class="hl-grn">"prefill_compute_per_req_saved_pct": +20.78</span>,  <span class="hl-grn">"ttft_p50_speedup_x": 1.21</span>
-}
+}</pre>
     </div>
 
     <h3>3.4 逐个属性拆解说明书（上面日志里 15 个核心属性，一个个讲明白！）</h3>
@@ -740,8 +716,8 @@ M9AX_FINAL_AB_SUMMARY = {
     <h3>3.5 日志流 ④：运行期 <code>kv-conductor</code> 瞬态 <code>WARN</code> 日志（透明披露，教你分辨真假报错）</h3>
     <div class="log-box">
       <div class="log-hdr"><span>来源：kv-conductor 运行日志（174051/digest.md L42–L45）</span><span>定性：非致命瞬态告警（0 请求失败）</span></div>
-M9AX_KVC_ERR: 22:2026-12-20T17:47:38.108Z  <span class="hl-amber">WARN</span> <span class="hl-blue">kv_event apply_error</span> backend=vllm: <span class="hl-amber">parent block not found</span> <span class="hl-purp">backend_id=vllm-prefill-0 dp_rank=0</span>
-M9AX_KVC_ERR: 23:2026-12-20T17:47:39.989Z  <span class="hl-amber">WARN</span> <span class="hl-blue">kv_event apply_error</span> backend=vllm: <span class="hl-amber">parent block not found</span> <span class="hl-purp">backend_id=vllm-prefill-2 dp_rank=0</span>
+<pre class="log-pre">M9AX_KVC_ERR: 22:2026-12-20T17:47:38.108Z  <span class="hl-amber">WARN</span> <span class="hl-blue">kv_event apply_error</span> backend=vllm: <span class="hl-amber">parent block not found</span> <span class="hl-purp">backend_id=vllm-prefill-0 dp_rank=0</span>
+M9AX_KVC_ERR: 23:2026-12-20T17:47:39.989Z  <span class="hl-amber">WARN</span> <span class="hl-blue">kv_event apply_error</span> backend=vllm: <span class="hl-amber">parent block not found</span> <span class="hl-purp">backend_id=vllm-prefill-2 dp_rank=0</span></pre>
     </div>
     <p style="font-size:13.5px;margin-top:-6px;">
       <strong>属性解读：</strong><span class="chip ch-amber">WARN</span> 代表告警而非崩溃；<span class="chip ch-amber">parent block not found</span> 是高并发下 ZMQ 淘汰父块事件比写入子块快一步到达导致的瞬态乱序（上游 <code>concurrent_tree.rs:289-302</code> 尚缺运行期按需重放）；<span class="chip ch-purp">backend_id / dp_rank</span> 精确标出了是哪台实例的哪张卡。全程 <code>error_requests=0</code>、不影响业务正确性。
