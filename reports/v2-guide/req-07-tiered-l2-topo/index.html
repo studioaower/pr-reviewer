@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>REQ-07 总结页 · 超节点三级拓扑存储与协议修复（Tiered-L2-Topo 2 PR，配套 Motor P1-7）</title>
+<style>
+:root {
+  --bg: #F6F8FB;
+  --card: #FFFFFF;
+  --soft: #F8FAFC;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --line2: #CBD5E1;
+
+  --blue: #2563EB;   --blue-bg: #EFF6FF;   --blue-bd: #BFDBFE;
+  --green: #059669;  --green-bg: #ECFDF5;  --green-bd: #A7F3D0;
+  --red: #DC2626;    --red-bg: #FEF2F2;    --red-bd: #FECACA;
+  --amber: #D97706;  --amber-bg: #FFFBEB;  --amber-bd: #FDE68A;
+  --purple: #7C3AED; --purple-bg: #F5F3FF; --purple-bd: #DDD6FE;
+
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--sans); font-size: 14.8px; line-height: 1.76;
+  -webkit-font-smoothing: antialiased;
+}
+code {
+  font-family: var(--mono); font-size: 0.86em;
+  background: #EEF2FF; color: #1E3A8A; padding: 1.5px 6px; border-radius: 5px;
+}
+a { color: var(--blue); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+  max-width: 1120px; margin: 0 auto; padding: 11px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.crumb a { color: var(--blue); text-decoration: none; font-weight: 700; }
+.crumb a:hover { text-decoration: underline; }
+.crumb .sep { color: var(--line2); font-weight: 700; }
+.crumb .cur { color: var(--ink); font-weight: 800; }
+.nav-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+.npill {
+  text-decoration: none; font-size: 12.2px; font-weight: 750; padding: 4px 11px; border-radius: 99px;
+  background: var(--soft); color: var(--ink2); border: 1px solid var(--line2);
+}
+.npill:hover { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
+
+.page { max-width: 1120px; margin: 24px auto 80px; padding: 0 20px; }
+
+.hero {
+  background: var(--card); border: 1px solid var(--line);
+  border-top: 5px solid var(--blue); border-radius: 16px;
+  padding: 26px 30px; margin-bottom: 22px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+.hero.is-t1 { border-top-color: var(--green); }
+.hero.is-t2 { border-top-color: var(--blue); }
+.hero.is-t3 { border-top-color: var(--purple); }
+.tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
+.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+.t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.t-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+.t-purp  { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
+.t-gray  { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+
+.hero h1 { margin: 0 0 10px; font-size: 25.5px; font-weight: 850; line-height: 1.35; color: var(--ink); }
+.hero-lead {
+  font-size: 14.8px; color: var(--ink2); margin: 0 0 18px;
+  background: var(--soft); border-left: 4px solid var(--blue);
+  padding: 13px 17px; border-radius: 0 10px 10px 0;
+}
+.hero.is-t1 .hero-lead { border-left-color: var(--green); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.kpi { border-radius: 12px; padding: 13px 14px; border: 1px solid var(--line); background: var(--soft); }
+.kpi.k-grn { background: var(--green-bg); border-color: var(--green-bd); }
+.kpi.k-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
+.kpi-l { font-size: 11.8px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.kpi-v { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+.kpi.k-grn .kpi-v { color: var(--green); }
+.kpi.k-blue .kpi-v { color: var(--blue); }
+.kpi-s { font-size: 11.8px; color: var(--ink2); margin-top: 4px; line-height: 1.45; }
+
+.sec {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 28px; margin-bottom: 22px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  scroll-margin-top: 66px;
+}
+.sec-k { font-size: 11.8px; font-weight: 800; color: var(--blue); letter-spacing: 0.03em; margin-bottom: 4px; }
+.sec h2 {
+  margin: 0 0 14px; font-size: 20px; font-weight: 850; color: var(--ink);
+  padding-bottom: 10px; border-bottom: 2px solid var(--line);
+}
+.sec h3 { margin: 20px 0 9px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.sec p { margin: 0 0 12px; color: var(--ink2); }
+
+/* Track & Requirement Cards (Hub Page) */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.fbtn {
+  appearance: none; cursor: pointer; font-family: var(--sans);
+  font-size: 13px; font-weight: 750; padding: 7px 14px; border-radius: 99px;
+  border: 1.5px solid var(--line2); background: var(--card); color: var(--ink2);
+}
+.fbtn:hover { border-color: var(--blue); color: var(--blue); }
+.fbtn.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+
+.track-band { margin-bottom: 28px; }
+.track-hd {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line2);
+}
+.track-hd h2 { margin: 0; font-size: 19px; font-weight: 850; color: var(--ink); }
+.track-hd span { font-size: 12.8px; color: var(--muted); }
+
+.req-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rcard {
+  background: var(--card); border: 1.5px solid var(--line); border-left: 5px solid var(--blue);
+  border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); transition: transform 0.14s, border-color 0.14s;
+}
+.rcard:hover { transform: translateY(-2px); border-color: var(--blue-bd); }
+.rcard.t1 { border-left-color: var(--green); }
+.rcard.t3 { border-left-color: var(--purple); }
+.rc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-id { font-family: var(--mono); font-size: 12px; font-weight: 900; color: var(--blue); }
+.rcard.t1 .rc-id { color: var(--green); }
+.rcard.t3 .rc-id { color: var(--purple); }
+.rc-title { font-size: 16.5px; font-weight: 850; color: var(--ink); margin: 4px 0 6px; line-height: 1.38; }
+.rc-desc { font-size: 13.3px; color: var(--ink2); margin: 0; line-height: 1.6; }
+.rc-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.rc-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+.go-btn {
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 9px;
+  background: var(--blue); color: #FFFFFF;
+}
+.go-btn:hover { background: #1D4ED8; }
+.rcard.t1 .go-btn { background: var(--green); }
+.rcard.t1 .go-btn:hover { background: #047857; }
+.rcard.t3 .go-btn { background: var(--purple); }
+.rcard.t3 .go-btn:hover { background: #6D28D9; }
+
+/* Figures, Tables, PR Diffs, Highlighted Logs, Bug Cards */
+.fig { margin: 15px 0 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #FFF; }
+.fig img { display: block; width: 100%; height: auto; }
+.fig-cap { padding: 10px 15px; background: var(--soft); border-top: 1px solid var(--line); font-size: 12.8px; color: var(--ink2); }
+
+.tbl-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+th { background: #F1F5F9; color: var(--ink); font-weight: 800; text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line2); }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); line-height: 1.6; }
+tr:last-child td { border-bottom: none; }
+
+.pr-wall { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.pr-pill {
+  text-decoration: none; font-size: 12.5px; font-weight: 750; padding: 6px 12px; border-radius: 9px;
+  border: 1px solid var(--green-bd); background: var(--green-bg); color: #047857;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.pr-pill:hover { background: var(--green); color: #FFF; }
+.pr-pill.is-open { border-color: var(--blue-bd); background: var(--blue-bg); color: var(--blue); }
+.pr-pill.is-open:hover { background: var(--blue); color: #FFF; }
+
+.code-card { border: 1.5px solid var(--line2); border-radius: 13px; overflow: hidden; margin: 12px 0 16px; background: #0F172A; }
+.code-hd { background: #1E293B; padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.code-file { font-family: var(--mono); font-size: 12.2px; font-weight: 700; color: #E2E8F0; }
+pre.code-pre { margin: 0; padding: 13px 15px; font-family: var(--mono); font-size: 12px; line-height: 1.66; color: #CBD5E1; overflow-x: auto; white-space: pre; }
+.c-del { display: block; background: rgba(239,68,68,0.24); color: #FECACA; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #F87171; }
+.c-add { display: block; background: rgba(16,185,129,0.22); color: #A7F3D0; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #34D399; }
+.c-cmt { color: #94A3B8; font-style: italic; }
+.code-note { background: #F8FAFC; padding: 11px 15px; border-top: 1px solid #334155; font-size: 13.2px; color: var(--ink2); }
+
+.log-box { background: #0B1120; color: #CBD5E1; border-radius: 12px; padding: 14px 16px; margin: 12px 0 14px; border: 1px solid #1E293B; }
+.log-hdr { font-size: 12px; font-weight: 800; color: #94A3B8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(148,163,184,0.22); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-height: 1.76; white-space: pre; overflow-x: auto; color: #CBD5E1; }
+.hl-red   { background: rgba(239,68,68,0.32);  color: #FECACA; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-grn   { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-blue  { background: rgba(56,189,248,0.24); color: #BAE6FD; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-amber { background: rgba(245,158,11,0.26); color: #FDE68A; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+
+.chip { display: inline-block; font-family: var(--mono); font-size: 11.4px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+.ch-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.ch-grn { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.ch-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.ch-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+
+.bug-card {
+  border: 1.5px solid var(--line2); border-left: 5px solid var(--red);
+  border-radius: 13px; padding: 16px 18px; margin-bottom: 14px; background: #FFF;
+}
+.bug-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.bug-t { font-size: 15.2px; font-weight: 850; color: var(--ink); margin: 0; }
+.bug-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.bc { border-radius: 9px; padding: 10px 12px; font-size: 12.8px; line-height: 1.58; }
+.bc.b-why { background: #FFF7F7; border: 1px solid #FECACA; }
+.bc.b-imp { background: #FFFBEB; border: 1px solid #FDE68A; }
+.bc.b-fix { background: #F0FDF4; border: 1px solid #BBF7D0; }
+.bc strong { display: block; margin-bottom: 3px; font-size: 12px; }
+
+.callout { border-radius: 12px; padding: 14px 17px; margin: 14px 0; border: 1px solid var(--blue-bd); background: var(--blue-bg); font-size: 13.6px; color: var(--ink2); }
+.callout.is-grn { border-color: var(--green-bd); background: var(--green-bg); }
+.callout.is-amber { border-color: var(--amber-bd); background: var(--amber-bg); }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.btn-sub {
+  text-decoration: none; font-size: 13px; font-weight: 750; padding: 8px 14px; border-radius: 9px;
+  border: 1px solid var(--blue-bd); background: var(--blue-bg); color: var(--blue);
+}
+.btn-sub:hover { background: var(--blue); color: #FFF; }
+.btn-sub.is-grn { border-color: var(--green-bd); background: var(--green-bg); color: var(--green); }
+.btn-sub.is-grn:hover { background: var(--green); color: #FFF; }
+
+.pager {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+}
+.pager a { text-decoration: none; font-weight: 800; font-size: 13.5px; color: var(--blue); }
+.pager a:hover { text-decoration: underline; }
+
+.metric-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mm { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.6px; color: var(--ink2); }
+.mm strong { display: block; color: var(--ink); font-size: 13.2px; margin-bottom: 2px; }
+
+@media (max-width: 820px) {
+  .kpi-grid, .req-grid, .bug-cols, .metric-mini { grid-template-columns: 1fr; }
+  .hero, .sec { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <nav class="crumb">
+      <a href="../">🏛️ 所有需求总览页</a>
+      <span class="sep">›</span>
+      <span class="cur">REQ-07 · 超节点三级拓扑存储与协议修复（Tiered-L2-Topo 2 PR，配…</span>
+    </nav>
+    <div class="nav-pills">
+      <a class="npill" href="#routes">多路线/版本筛选</a>
+      
+      <a class="npill" href="#logs">高亮日志拆解</a>
+      <a class="npill" href="#bugs">逐 Bug 讲解</a>
+      <a class="npill" href="#issues">对应 Issue</a>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero is-t3">
+    <div class="tags">
+      <span class="tag t-blue">T3-LOCAL-STORAGE</span>
+      <span class="tag t-gray">仓库：Ascend/memcache</span>
+      <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+    </div>
+    <h1>REQ-07 · 超节点三级拓扑存储与协议修复（Tiered-L2-Topo 2 PR，配套 Motor P1-7）</h1>
+    <div class="hero-lead"><strong>30 秒看懂本需求：</strong>修掉 A5 UB 协议启动拒单 -3000 与复合 SDMA 掩码退化 2MB 对齐两个真 Bug，并实现本机→同超节点→跨超节点三级拓扑写读亲和（跨超节点溢流归零）。</div>
+    <div class="kpi-grid"><div class="kpi k-blue"><div class="kpi-l">官方 PR 状态</div><div class="kpi-v">暂无（本地新需求）</div><div class="kpi-s">Ascend/memcache 2 个小 PR (#04~#05)</div></div><div class="kpi k-grn"><div class="kpi-l">A5 UB 启动报错</div><div class="kpi-v">rc -3000 → 0</div><div class="kpi-s">放行 device_uboe/ub_rtp，对齐 2MB→1024MB</div></div><div class="kpi k-grn"><div class="kpi-l">跨超节点溢流</div><div class="kpi-v">0.0000 GiB (-100%)</div><div class="kpi-s">3 级拓扑写分配（本机→同超节点→跨 SP）</div></div><div class="kpi "><div class="kpi-l">同域读取命中</div><div class="kpi-v">49% → 100%</div><div class="kpi-s">多副本自动挑最近拓扑层读取，配套 Motor P1-7</div></div></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-k">PART 1 · 官方 PR 链接与需求原理讲解</div>
+    <h2>关联官方 PR &amp; 原理图解</h2>
+    <p style="font-size:13.2px;color:var(--muted);margin-bottom:8px;">所属主线定义：全新本地扩展需求 · Ascend/memcache 存储池 + vllm-ascend + 三代真机压测红线（暂无官方 PR，供筛选后再提）</p>
+    <div class="callout is-amber"><strong>📌 PR 状态明确标注：</strong>本需求属于本地新开发的扩展优化需求，<strong>目前尚无官方 GitCode PR 链接</strong>；代码与补丁已全部在本地验证通过并保存在工作区，等您筛选决定哪些值得提交后再逐一提上游 PR。</div>
+    
+  </section>
+
+  <section class="sec" id="routes">
+    <div class="sec-k">PART 2 · 多版本 / 多技术路线对比（全部保留供您筛选）</div>
+    <h2>本需求下保留的全部技术路线、版本演进与本地补丁清单</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:16%">角色标签</th><th style="width:32%">版本 / 技术路线（分支与提交）</th><th style="width:52%">包含补丁 / 实测收益与选型说明</th></tr></thead>
+        <tbody><tr><td><span class="tag t-grn">★ 当前主推</span></td><td><strong>★ 2 个小 PR（真 A5 + 真 A3 双代编译实测通过）</strong><br/><span style='font-size:12px;color:var(--muted);'>feat/a3-a5-tiered-l2-topo · f39a61c6</span></td><td><code>MC-04</code> (599279a9, 5 files, +133/-5)：Tiered-Topo #1：修 A5 device_uboe/ub_rtp -3000 与复合 SDMA 掩码 — <strong>真 A5+A3：rc -3000→0、flags 0x1000→0x0、对齐 2→1024 MB</strong><br/><code>MC-05</code> (f39a61c6, 12 files, +994/-80)：Tiered-Topo #2：3 级超节点拓扑写分配与本地优先读 — <strong>真 A5+A3：跨 SP 溢流 0.0000 GiB (-100%)、同域读 49%→100%</strong></td></tr></tbody>
+      </table>
+    </div>
+    
+  </section>
+
+  
+  
+        <section class="sec" id="logs">
+          <div class="sec-k">PART 4 · 真实压测日志高亮 &amp; 逐个属性拆解</div>
+          <h2>真实日志长什么样？关键属性一个个讲明白</h2>
+          <div class="log-box">
+            <div class="log-hdr"><span>真 A5 + 真 A3 双代编译实测日志：修 G1/G2 协议报错与 3 级拓扑亲和（Issue #12）</span><span>彩色高亮与下表属性一一对应</span></div>
+<pre class="log-pre">[官方 1.6.0 报错] <span class="hl-red">ERROR [MMC mmc.cpp:273 LoadAndValidateConfig] Invalid value for protocol (host_shm:device_ub_rtp) -> ret=-3000</span>
+[修补 PR #04 后]  <span class="hl-grn">LoadAndValidateConfig: PASSED (rc=0) | flags 0x1000->0x0 | Align: 1GB (1073741824 B, NOT degraded to 2MB!)</span>
+[修补 PR #05 后]  <span class="hl-grn">cross_superpod_overflow = 0.0000 GiB (-100%) | same_domain_read_hit: 49% -> 100%</span></pre>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th style="width:26%">日志属性名</th><th style="width:22%">实测对比值</th><th style="width:52%">这个属性代表什么？怎么看正不正常？</th></tr></thead>
+              <tbody><tr><td><span class="chip ch-red">mmc.cpp:273 ret=-3000</span></td><td><strong>修复前拒单 → 修复后 rc=0</strong></td><td>上游协议白名单漏了 A5 device_uboe/device_ub_rtp，补齐并修复复合 SDMA 位掩码后恢复 1GB 对齐。</td></tr><tr><td><span class="chip ch-grn">same_domain_read_hit</span></td><td><strong>49% → 100%</strong></td><td>读取多副本时优先选同机或同超节点（UB/HCCS），彻底消除跨超节点无谓走慢网。</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+  
+        <section class="sec" id="bugs">
+          <div class="sec-k">PART 5 · 本需求抓出的全部 Bug 挨个拆解（每条均标对应 Issue）</div>
+          <h2>本需求真机实测抓出了哪些 Bug？（现象 → 后果 → 解决 → 对应 Issue）</h2>
+          
+            <article class="bug-card">
+              <div class="bug-hd"><h3 class="bug-t">TOPO-BUG-1 · A5 device_ub_rtp / device_uboe 被 mmc.cpp:273 拒单 -3000 且复合协议对齐退化 2MB</h3><span class="tag t-purp">对应 Issue #12</span></div>
+              <p style="margin:6px 0 0;font-size:13.4px;"><strong>✅ 修复与对策：</strong>MC-04</p>
+            </article>
+          
+        </section>
+
+  <section class="sec" id="issues">
+    <div class="sec-k">PART 6 · 对应工单档案（与 GitCode Issue 职责解耦）</div>
+    <h2>本需求关联的 Issue 清单</h2>
+    <div class="callout">
+      <strong>★ 有效主闭环 Issue：</strong><code>Issue #12</code><br />
+      <strong>📜 前置 / 历史过程 Issue：</strong>无<br />
+      <span style="font-size:12.5px;color:var(--muted);">注：为保护公网隐私，本页仅列出脱敏后的 Issue 编号；对应原始完整日志与一键复现命令均归档在您的 GitCode Issue 工单及本地 <code>kv_product/INDEX.md</code> 总账本中。</span>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="../req-06-v41-smallblock-turbo/">← 上一个需求：REQ-06</a>
+    <a href="../">🏛️ 返回所有需求总览页</a>
+    <a href="../req-08-e07-zmq-events/">下一个需求：REQ-08 →</a>
+  </nav>
+</main>
+</body>
+</html>

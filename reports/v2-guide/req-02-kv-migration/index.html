@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>REQ-02 总结页 · KV 迁移与节点缩容排空（PR #1622 + #1847 · 3 套路线 + 19 个 Bug 全拆解）</title>
+<style>
+:root {
+  --bg: #F6F8FB;
+  --card: #FFFFFF;
+  --soft: #F8FAFC;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --line2: #CBD5E1;
+
+  --blue: #2563EB;   --blue-bg: #EFF6FF;   --blue-bd: #BFDBFE;
+  --green: #059669;  --green-bg: #ECFDF5;  --green-bd: #A7F3D0;
+  --red: #DC2626;    --red-bg: #FEF2F2;    --red-bd: #FECACA;
+  --amber: #D97706;  --amber-bg: #FFFBEB;  --amber-bd: #FDE68A;
+  --purple: #7C3AED; --purple-bg: #F5F3FF; --purple-bd: #DDD6FE;
+
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--sans); font-size: 14.8px; line-height: 1.76;
+  -webkit-font-smoothing: antialiased;
+}
+code {
+  font-family: var(--mono); font-size: 0.86em;
+  background: #EEF2FF; color: #1E3A8A; padding: 1.5px 6px; border-radius: 5px;
+}
+a { color: var(--blue); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+  max-width: 1120px; margin: 0 auto; padding: 11px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.crumb a { color: var(--blue); text-decoration: none; font-weight: 700; }
+.crumb a:hover { text-decoration: underline; }
+.crumb .sep { color: var(--line2); font-weight: 700; }
+.crumb .cur { color: var(--ink); font-weight: 800; }
+.nav-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+.npill {
+  text-decoration: none; font-size: 12.2px; font-weight: 750; padding: 4px 11px; border-radius: 99px;
+  background: var(--soft); color: var(--ink2); border: 1px solid var(--line2);
+}
+.npill:hover { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
+
+.page { max-width: 1120px; margin: 24px auto 80px; padding: 0 20px; }
+
+.hero {
+  background: var(--card); border: 1px solid var(--line);
+  border-top: 5px solid var(--blue); border-radius: 16px;
+  padding: 26px 30px; margin-bottom: 22px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+.hero.is-t1 { border-top-color: var(--green); }
+.hero.is-t2 { border-top-color: var(--blue); }
+.hero.is-t3 { border-top-color: var(--purple); }
+.tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
+.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+.t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.t-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+.t-purp  { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
+.t-gray  { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+
+.hero h1 { margin: 0 0 10px; font-size: 25.5px; font-weight: 850; line-height: 1.35; color: var(--ink); }
+.hero-lead {
+  font-size: 14.8px; color: var(--ink2); margin: 0 0 18px;
+  background: var(--soft); border-left: 4px solid var(--blue);
+  padding: 13px 17px; border-radius: 0 10px 10px 0;
+}
+.hero.is-t1 .hero-lead { border-left-color: var(--green); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.kpi { border-radius: 12px; padding: 13px 14px; border: 1px solid var(--line); background: var(--soft); }
+.kpi.k-grn { background: var(--green-bg); border-color: var(--green-bd); }
+.kpi.k-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
+.kpi-l { font-size: 11.8px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.kpi-v { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+.kpi.k-grn .kpi-v { color: var(--green); }
+.kpi.k-blue .kpi-v { color: var(--blue); }
+.kpi-s { font-size: 11.8px; color: var(--ink2); margin-top: 4px; line-height: 1.45; }
+
+.sec {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 28px; margin-bottom: 22px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  scroll-margin-top: 66px;
+}
+.sec-k { font-size: 11.8px; font-weight: 800; color: var(--blue); letter-spacing: 0.03em; margin-bottom: 4px; }
+.sec h2 {
+  margin: 0 0 14px; font-size: 20px; font-weight: 850; color: var(--ink);
+  padding-bottom: 10px; border-bottom: 2px solid var(--line);
+}
+.sec h3 { margin: 20px 0 9px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.sec p { margin: 0 0 12px; color: var(--ink2); }
+
+/* Track & Requirement Cards (Hub Page) */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.fbtn {
+  appearance: none; cursor: pointer; font-family: var(--sans);
+  font-size: 13px; font-weight: 750; padding: 7px 14px; border-radius: 99px;
+  border: 1.5px solid var(--line2); background: var(--card); color: var(--ink2);
+}
+.fbtn:hover { border-color: var(--blue); color: var(--blue); }
+.fbtn.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+
+.track-band { margin-bottom: 28px; }
+.track-hd {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line2);
+}
+.track-hd h2 { margin: 0; font-size: 19px; font-weight: 850; color: var(--ink); }
+.track-hd span { font-size: 12.8px; color: var(--muted); }
+
+.req-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rcard {
+  background: var(--card); border: 1.5px solid var(--line); border-left: 5px solid var(--blue);
+  border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); transition: transform 0.14s, border-color 0.14s;
+}
+.rcard:hover { transform: translateY(-2px); border-color: var(--blue-bd); }
+.rcard.t1 { border-left-color: var(--green); }
+.rcard.t3 { border-left-color: var(--purple); }
+.rc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-id { font-family: var(--mono); font-size: 12px; font-weight: 900; color: var(--blue); }
+.rcard.t1 .rc-id { color: var(--green); }
+.rcard.t3 .rc-id { color: var(--purple); }
+.rc-title { font-size: 16.5px; font-weight: 850; color: var(--ink); margin: 4px 0 6px; line-height: 1.38; }
+.rc-desc { font-size: 13.3px; color: var(--ink2); margin: 0; line-height: 1.6; }
+.rc-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.rc-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+.go-btn {
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 9px;
+  background: var(--blue); color: #FFFFFF;
+}
+.go-btn:hover { background: #1D4ED8; }
+.rcard.t1 .go-btn { background: var(--green); }
+.rcard.t1 .go-btn:hover { background: #047857; }
+.rcard.t3 .go-btn { background: var(--purple); }
+.rcard.t3 .go-btn:hover { background: #6D28D9; }
+
+/* Figures, Tables, PR Diffs, Highlighted Logs, Bug Cards */
+.fig { margin: 15px 0 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #FFF; }
+.fig img { display: block; width: 100%; height: auto; }
+.fig-cap { padding: 10px 15px; background: var(--soft); border-top: 1px solid var(--line); font-size: 12.8px; color: var(--ink2); }
+
+.tbl-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+th { background: #F1F5F9; color: var(--ink); font-weight: 800; text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line2); }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); line-height: 1.6; }
+tr:last-child td { border-bottom: none; }
+
+.pr-wall { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.pr-pill {
+  text-decoration: none; font-size: 12.5px; font-weight: 750; padding: 6px 12px; border-radius: 9px;
+  border: 1px solid var(--green-bd); background: var(--green-bg); color: #047857;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.pr-pill:hover { background: var(--green); color: #FFF; }
+.pr-pill.is-open { border-color: var(--blue-bd); background: var(--blue-bg); color: var(--blue); }
+.pr-pill.is-open:hover { background: var(--blue); color: #FFF; }
+
+.code-card { border: 1.5px solid var(--line2); border-radius: 13px; overflow: hidden; margin: 12px 0 16px; background: #0F172A; }
+.code-hd { background: #1E293B; padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.code-file { font-family: var(--mono); font-size: 12.2px; font-weight: 700; color: #E2E8F0; }
+pre.code-pre { margin: 0; padding: 13px 15px; font-family: var(--mono); font-size: 12px; line-height: 1.66; color: #CBD5E1; overflow-x: auto; white-space: pre; }
+.c-del { display: block; background: rgba(239,68,68,0.24); color: #FECACA; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #F87171; }
+.c-add { display: block; background: rgba(16,185,129,0.22); color: #A7F3D0; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #34D399; }
+.c-cmt { color: #94A3B8; font-style: italic; }
+.code-note { background: #F8FAFC; padding: 11px 15px; border-top: 1px solid #334155; font-size: 13.2px; color: var(--ink2); }
+
+.log-box { background: #0B1120; color: #CBD5E1; border-radius: 12px; padding: 14px 16px; margin: 12px 0 14px; border: 1px solid #1E293B; }
+.log-hdr { font-size: 12px; font-weight: 800; color: #94A3B8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(148,163,184,0.22); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-height: 1.76; white-space: pre; overflow-x: auto; color: #CBD5E1; }
+.hl-red   { background: rgba(239,68,68,0.32);  color: #FECACA; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-grn   { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-blue  { background: rgba(56,189,248,0.24); color: #BAE6FD; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-amber { background: rgba(245,158,11,0.26); color: #FDE68A; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+
+.chip { display: inline-block; font-family: var(--mono); font-size: 11.4px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+.ch-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.ch-grn { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.ch-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.ch-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+
+.bug-card {
+  border: 1.5px solid var(--line2); border-left: 5px solid var(--red);
+  border-radius: 13px; padding: 16px 18px; margin-bottom: 14px; background: #FFF;
+}
+.bug-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.bug-t { font-size: 15.2px; font-weight: 850; color: var(--ink); margin: 0; }
+.bug-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.bc { border-radius: 9px; padding: 10px 12px; font-size: 12.8px; line-height: 1.58; }
+.bc.b-why { background: #FFF7F7; border: 1px solid #FECACA; }
+.bc.b-imp { background: #FFFBEB; border: 1px solid #FDE68A; }
+.bc.b-fix { background: #F0FDF4; border: 1px solid #BBF7D0; }
+.bc strong { display: block; margin-bottom: 3px; font-size: 12px; }
+
+.callout { border-radius: 12px; padding: 14px 17px; margin: 14px 0; border: 1px solid var(--blue-bd); background: var(--blue-bg); font-size: 13.6px; color: var(--ink2); }
+.callout.is-grn { border-color: var(--green-bd); background: var(--green-bg); }
+.callout.is-amber { border-color: var(--amber-bd); background: var(--amber-bg); }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.btn-sub {
+  text-decoration: none; font-size: 13px; font-weight: 750; padding: 8px 14px; border-radius: 9px;
+  border: 1px solid var(--blue-bd); background: var(--blue-bg); color: var(--blue);
+}
+.btn-sub:hover { background: var(--blue); color: #FFF; }
+.btn-sub.is-grn { border-color: var(--green-bd); background: var(--green-bg); color: var(--green); }
+.btn-sub.is-grn:hover { background: var(--green); color: #FFF; }
+
+.pager {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+}
+.pager a { text-decoration: none; font-weight: 800; font-size: 13.5px; color: var(--blue); }
+.pager a:hover { text-decoration: underline; }
+
+.metric-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mm { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.6px; color: var(--ink2); }
+.mm strong { display: block; color: var(--ink); font-size: 13.2px; margin-bottom: 2px; }
+
+@media (max-width: 820px) {
+  .kpi-grid, .req-grid, .bug-cols, .metric-mini { grid-template-columns: 1fr; }
+  .hero, .sec { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <nav class="crumb">
+      <a href="../">🏛️ 所有需求总览页</a>
+      <span class="sep">›</span>
+      <span class="cur">REQ-02 · KV 迁移与节点缩容排空（PR #1622 + #1847）</span>
+    </nav>
+    <div class="nav-pills">
+      <a class="npill" href="#routes">3 套方案路线筛选</a>
+      <a class="npill" href="#code">原版 vs 修复代码 Diff</a>
+      <a class="npill" href="#logs">跨机实测高亮日志</a>
+      <a class="npill" href="#bugs">19 个 Bug 挨个讲</a>
+      <a class="npill" href="#issues">对应 Issue 账本</a>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <!-- HERO -->
+  <section class="hero is-t1">
+    <div class="tags">
+      <span class="tag t-grn">T1-UPSTREAM · 已有官方 PR 核心主线</span>
+      <span class="tag t-blue">仓库：Ascend/MindIE-Motor + Ascend/memcache</span>
+      <span class="tag t-grn">3 套技术路线全部保留供筛选</span>
+      <span class="tag t-red">16 历史 Bug + 3 跨机新 Bug = 19 个全拆解</span>
+    </div>
+    <h1>REQ-02 · KV 缓存迁移与节点缩容排空（PR #1622 + #1847）</h1>
+    <div class="hero-lead">
+      <strong>30 秒看懂本需求：</strong>K8s 缩容下线一台推理机器前，只给约 30 秒宽限期；如果直接杀掉，这台机 L2 内存里存着几十 GiB 热上下文缓存会瞬间归零，下一秒所有长对话全部被迫从头重算！<strong>KV 迁移（缩容排空 Drain）</strong>就是在下线前把热缓存安全搬到存活节点并刷新路由。我们对官方已合入的 <strong>PR #1622 + #1847</strong> 逐行体检，复现清零了 <strong>16 个线上致命 Bug</strong>，整理出 <strong>3 套不同技术路线（方案一 / ★ 方案二++ 主推 / 方案三）</strong>供您按需筛选，并在 <strong>2 节点 14 卡 A5（1.34 TB）与 16 卡 A2（1.0 TB）</strong>上跑通真实跨机无损排空、又额外抓出 <strong>3 个跨机新坑</strong>！
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi k-blue"><div class="kpi-l">对应官方 PR 链接</div><div class="kpi-v">#1622 + #1847</div><div class="kpi-s">官方 master 原版已合，但存 16 项真实缺陷</div></div>
+      <div class="kpi k-grn"><div class="kpi-l">保留技术路线供筛选</div><div class="kpi-v">3 套完整方案</div><div class="kpi-s">★ 方案二++ (0 溢出) / 方案一 / 方案三 DaemonSet</div></div>
+      <div class="kpi k-grn"><div class="kpi-l">A5 14 卡跨机无损排空</div><div class="kpi-v">128/128 (100%)</div><div class="kpi-s">0.754s 迁 73 块；同机 URMA 0.996ms (快 8.09×)</div></div>
+      <div class="kpi"><div class="kpi-l">逐一拆解 Bug 与 Issue</div><div class="kpi-v">19 个真实 Bug</div><div class="kpi-s">16 历史 (Issue #13~#28) + 3 跨机 (Issue #71)</div></div>
+    </div>
+  </section>
+
+  <!-- PART 1: Official PRs & Visual Architecture -->
+  <section class="sec">
+    <div class="sec-k">PART 1 · 官方 PR 链接与零基础原理图解</div>
+    <h2>关联官方 GitCode PR 链接 &amp; 缩容迁移全局图解</h2>
+    <div class="pr-wall">
+      <a class="pr-pill" href="https://gitcode.com/Ascend/MindIE-Motor/pull/1622" target="_blank">✅ 官方原版 PR #1622 (master 已合入)：增加池化数据迁移特性 ↗</a>
+      <a class="pr-pill" href="https://gitcode.com/Ascend/MindIE-Motor/pull/1847" target="_blank">✅ 官方原版 PR #1847 (master 已合入)：支持 A5 独立部署 Memcache DRAM 池 ↗</a>
+      <a class="pr-pill is-open" href="../req-01-l2-affinity/">🔗 关联需求：REQ-01 L2 KV 亲和调度（含 P0-4 共修 !1847 遗留坑）→</a>
+    </div>
+    <figure class="fig">
+      <img src="../assets/fig_req02_3schemes_and_xnode.png" alt="KV 迁移 3 套技术路线对比与 A5/A2 跨机 Drain 实战图" />
+      <figcaption class="fig-cap">
+        <strong>一图看懂 REQ-02 全局：</strong>上方对比保留的 3 套技术路线供您筛选；左下方展示双代跨物理机无损 Drain 硬核战绩；右下方列出跨机 A5 现场新抓出的 3 个真缺陷。
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- PART 2: 3 Technical Routes Comparison (for user cherry-picking!) -->
+  <section class="sec" id="routes">
+    <div class="sec-k">PART 2 · 3 套技术路线并排筛选（完整保留，不删任何路线）</div>
+    <h2>三种不同技术路线怎么选？优缺点、适用场景与对应代码/报告入口</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:14%">选型角色</th>
+            <th style="width:20%">路线名称</th>
+            <th style="width:26%">核心技术思路 &amp; 适用场景</th>
+            <th style="width:24%">实测表现 / 配套本地 PR</th>
+            <th style="width:16%">直达深度资料</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background:#F0FDF4;">
+            <td><span class="tag t-grn">★ 当前主推</span></td>
+            <td><strong>路线 B：方案二++<br>存储层自治退役</strong></td>
+            <td>由 MemCache 存储层按水位自适应裁冷（D-N03）+ 热度整链搬运（D08）+ 默认 <code>recompute</code> 护盾 + 插件化收编 A5 UB 独立池。<br/><strong>适合：</strong>当前 K8s 弹性缩容最快落地，改造成本低、最稳。</td>
+            <td><strong>16/16 历史 Bug 全部复现清零</strong>；6 大模型（含 552B V4.1-Flash）<strong>0.00 GiB 溢出</strong>；配套新增小 PR <code>MC-D08 (1a09ff7a, +519/-10)</code> 已编入 74.98 MB <code>.so</code>。</td>
+            <td>
+              <a href="../../pr1622-scheme2-summary/">📋 方案二总结 ↗</a><br/>
+              <a href="../../pr1622-bug-repro-playbook/">🧪 16 Bug 手册 ↗</a><br/>
+              <a href="../../pr1622-migration-demo-v2/">🎬 水箱演示 ↗</a>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="tag t-blue">🔀 备选路线 A</span></td>
+            <td><strong>方案一：<br>Pod 级统一迁移</strong></td>
+            <td>由 MindIE-Motor 控制面统一驱动 Pod 间 KV 迁移编排，数据面变动最小。<br/><strong>适合：</strong>强控制面统一调度、暂不便改 MemCache C++ 数据面的场景。</td>
+            <td>已完整保留设计文档与代码目录（<code>scheme1-motor-unified-pod</code>），供架构对比筛选。</td>
+            <td><a href="../../mindie-motor-pr-1622-scheme2-v4/">📖 方案对比白皮书 ↗</a></td>
+          </tr>
+          <tr>
+            <td><span class="tag t-blue">🔀 远期备选 C</span></td>
+            <td><strong>方案三：<br>宿主机 DaemonSet 常驻池</strong></td>
+            <td>把 MemCache 池独立成宿主机 DaemonSet 常驻进程，与推理 Pod 生命周期彻底解耦——缩容 Pod 时内存池根本不关、<strong>免搬运零迁移</strong>，顺带根治 A5 <code>P0-3</code> 抢锁漂移！<br/><strong>适合：</strong>远期长期演进终极架构。</td>
+            <td>已完成 24 卡 81 分钟长稳与 9-Span 链路验证；待补充 A5 UB 容器挂载与 <code>host_shm</code> 命名空间实机验证。</td>
+            <td><a href="../../mindie-motor-pr-1622-v2/">📖 方案三白皮书 v2 ↗</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="btn-row">
+      <a class="btn-sub is-grn" href="../../pr1622-bug-repro-playbook/">🧪 直达：16 项缺陷 A3/A5 实战复现手册（含一键剧本）↗</a>
+      <a class="btn-sub" href="../../pr1622-scheme2-summary/">📋 直达：PR #1622 方案二执行总结 &amp; Word 测试报告 ↗</a>
+      <a class="btn-sub" href="../../pr1622-migration-demo-v2/">🎬 直达：暗夜指挥舱水箱物理动画演示 ↗</a>
+      <a class="btn-sub" href="../../mindie-motor-pr-1622-scheme2-editorial-v4/">📰 直达：杂志精装架构志 v4 ↗</a>
+    </div>
+  </section>
+
+  <!-- PART 3: Verbatim Before vs After Code Diffs -->
+  <section class="sec" id="code">
+    <div class="sec-k">PART 3 · 官方原版代码 (PR #1622 / #1847) vs 修复版核心代码 Diff</div>
+    <h2>最有代表性的 3 处代码对照（原版哪行埋了坑 → 我们怎么改的）</h2>
+
+    <div class="code-card">
+      <div class="code-hd"><span class="code-file">对照 1 · Python False==0 / True==1 僵尸占锁坑 (worker.py:37-41 · BUG-11 &amp; BUG-12)</span><span class="tag t-grn">方案二++ &amp; MOTOR-P04</span></div>
+      <pre class="code-pre"><span class="c-cmt"># 原版 PR #1847：Python 中 bool 是 int 子类，False == 0 为 True、True == 1 为 True！</span>
+<span class="c-del">- if status != 0:   # ❌ init(0) 失败返回 False 时，False != 0 竟为 False！误认成功进入无限 wait 占死整机文件锁！</span>
+<span class="c-add">+ if isinstance(status, bool) or status != 0:</span>
+<span class="c-add">+     raise RuntimeError(f"Memcache init(0) failed with status {status}")</span>
+<span class="c-del">- if not (0 &lt;= rank &lt; (1 &lt;&lt; 32) - 1):  # ❌ rank 返回 True 时通过校验，把字面量 "True" 写进 rank 文件致下游崩！</span>
+<span class="c-add">+ if isinstance(rank, bool) or not isinstance(rank, int) or not (0 &lt;= rank &lt; (1 &lt;&lt; 32) - 1):</span>
+<span class="c-add">+     raise RuntimeError(f"Invalid local_service_id: {rank!r}")</span></pre>
+      <div class="code-note"><strong>🔍 为什么必看：</strong>在真实 A5/A3 容器复现中，原版一旦初始化返回 <code>False</code>，进程不报错不退出、直接变成僵尸霸占宿主机锁；改完后立即抛异常干净退出。</div>
+    </div>
+
+    <div class="code-card">
+      <div class="code-hd"><span class="code-file">对照 2 · MoveBlob 事件顺序倒置路由黑洞 (mmc_meta_manager.cpp:3794 · BUG-15)</span><span class="tag t-grn">方案二++ &amp; MC-06/#07</span></div>
+      <pre class="code-pre"><span class="c-cmt">// 原版 Ascend/memcache：先删旧路由再建新路由，制造 100% 路由黑洞窗口！</span>
+<span class="c-del">- PublishKvEvent(KvEventType::REMOVED, oldRank, key);  // L3794 ❌ 调度器瞬间以为缓存彻底没了</span>
+<span class="c-del">- PublishKvEvent(KvEventType::STORED,  newRank, key);  // L3797</span>
+<span class="c-add">+ PublishKvEvent(KvEventType::STORED,  newRank, key);  // ✅ Make-Before-Break：先建新路</span>
+<span class="c-add">+ PublishKvEvent(KvEventType::REMOVED, oldRank, key);  // ✅ 再删旧路，切换期间零黑洞！</span></pre>
+      <div class="code-note"><strong>🔍 业务收益：</strong>彻底消灭缩容搬迁瞬间的全缓存失效假象，配合动态提取 <code>model_name</code> 支持多模型共享池。</div>
+    </div>
+
+    <div class="code-card">
+      <div class="code-hd"><span class="code-file">对照 3 · 本轮新增小 PR：D08 按完整前缀链 + 热度/SoftPin 优先排空 (MC-11 @ 1a09ff7a)</span><span class="tag t-grn">11 files, +519/-10 · 已编入 74.98MB .so</span></div>
+      <pre class="code-pre"><span class="c-cmt">// 原版缩容：随机顺序搬块，紧窗口（30s）下把最值钱的共享热前缀留在最后被强杀，或把一条对话的块拆散到不同机器</span>
+<span class="c-add">+ // ✅ D08-HotnessDrain：按 prefix_group 整链聚合，排序优先级 = SoftPin 软锁 &gt; 访问热度 &gt; 最近活跃</span>
+<span class="c-add">+ // 30s K8s 宽限期就算只够搬 60% 数据，也能保证 100% 最热共享前缀整链无损迁出！</span></pre>
+      <div class="code-note"><strong>🔍 工程状态：</strong>默认 <code>opt-in</code> 关闭零回归，已与其余 12 个 MemCache 补丁 0 冲突编入统一 74.98 MB ARM64 <code>libmf_memcache.so</code>。</div>
+    </div>
+  </section>
+
+  <!-- PART 4: Rich Cross-Node A5 & A2 Real Logs + Field-by-Field Glossary -->
+  <section class="sec" id="logs">
+    <div class="sec-k">PART 4 · 跨物理机真机 Drain 高亮日志原文 + 逐个属性拆解</div>
+    <h2>全球首次 2 节点 14 卡 A5（1.34 TB）&amp; 16 卡 A2（1.0 TB）跨机实战日志</h2>
+
+    <div class="log-box">
+      <div class="log-hdr"><span>日志流 ① · 2 节点 14 卡 A5（6+8 卡 · 112 GiB 跨机池 · Issue #71）配对实战原文</span><span>彩色高亮与下表一一对应</span></div>
+<pre class="log-pre"># [配对臂 A · host_tcp 全链路 100% 字节级无损跨机缩容]
+A5S5_TOPOLOGY: <span class="hl-blue">nodes=2, healthy_cards=6+8=14 (1.34 TB HBM), pool=112 GiB, rtt=0.122 ms, join=14/14 rc=0</span>
+TIER1_LOCAL_DRAM (32MiB x16): <span class="hl-blue">P50=8.060 ms (5.77 GB/s)</span> -> TIER2_SAME_HOST: <span class="hl-blue">8.189 ms</span> -> TIER3_CROSS_HOST: <span class="hl-amber">14.044 ms (跨机慢 1.74x!)</span>
+CONCURRENT_DRAIN[HOST2_DRAIN_B]: <span class="hl-grn">ok=true, moved=73/73 keys (0 fail, 0 drop) in 0.754s</span> | rank-6 present=false (平滑摘除!)
+RANK0_BYTES_DELTA: <span class="hl-grn">2,483,027,968 B (+320 MiB = 10 x 32 MiB 净增，反向铁证跨机疏散至 Node 1!)</span>
+SURVIVOR_VERIFY: <span class="hl-grn">from_host1=64/64 + from_host2=64/64 = 128/128 (4.00 GiB, 100.0% ZERO LOSS!)</span>
+
+# [配对臂 B · device_urma 同机暴杀 8.09x，但现场捕获跨非 UB 域真缺陷]
+TIER1_LOCAL_URMA (32MiB x16): <span class="hl-grn">P50=0.996 ms (P95=1.094 ms), 18.49 GB/s (延迟比 TCP 快 8.09x / 带宽高 3.20x!)</span>
+TIER2/TIER3_URMA (跨独立非 UB 域): <span class="hl-red">Tier2=0/16, Tier3=0/16 | SURVIVOR=4/128 (控制面 14/14 rc=0 假成功但跨机数据面不通!)</span>
+
+# [跨协议 2/2 100% 稳定复现的新 Bug：双机屏障并发 HTTP Drain 6.9s 断连]
+CONCURRENT_DRAIN[HOST1_DRAIN_A · URMA]: <span class="hl-red">ok=false, elapsed=6.935s, RemoteDisconnected: Remote end closed connection</span>
+CONCURRENT_DRAIN[HOST1_DRAIN_A · TCP ]: <span class="hl-red">ok=false, elapsed=6.916s, RemoteDisconnected: Remote end closed connection</span>
+POST_CLEANUP: <span class="hl-grn">28/28 卡 HBM_CHECK=RELEASED (残差 &lt;= 2 MB)</span></pre>
+    </div>
+
+    <div class="log-box">
+      <div class="log-hdr"><span>日志流 ② · 2 节点 16 卡 A2（1.0 TB HBM · 100 GbE 128 GiB 跨机池 · Issue #64）实测摘要</span><span>含整机 SIGKILL 硬杀容灾</span></div>
+<pre class="log-pre">EXP-1 (115K 零 HBM 跨机拉回): <span class="hl-grn">14.94s -> 3.66s (提速 4.09x!)</span> | 16 卡双向校验: <span class="hl-grn">14,320/14,320 (0 错)</span>
+EXP-3A (8x48K 优雅缩容 Drain): <span class="hl-grn">TTFT P99 49.11s -> 19.35s (提速 2.54x! 墙钟耗时 -34.0%)</span>
+EXP-3B (SIGKILL 硬杀整台 Node A): <span class="hl-grn">幸存 Node B 8/8 请求全部 OK (0 阻塞、回退本地计算零中断!)</span></pre>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:24%">日志属性名</th><th style="width:22%">真实对比值</th><th style="width:54%">这个属性代表什么？怎么读懂它？</th></tr></thead>
+        <tbody>
+          <tr><td><span class="chip ch-grn">TIER1_LOCAL_URMA P50</span></td><td><strong>0.996 ms / 18.49 GB/s</strong></td><td>A5 同 UB 域走 <code>device_urma</code> 读 32 MiB 块不到 1 毫秒，比 <code>host_tcp</code>（8.06 ms）快整整 <strong>8.09 倍</strong>！</td></tr>
+          <tr><td><span class="chip ch-amber">TIER3_CROSS_HOST P50</span></td><td><strong>14.044 ms (慢 1.74×)</strong></td><td>跨物理机走网卡比本卡慢 1.74 倍，定量说明为什么必须配拓扑亲和路由与 D08 缩容择优。</td></tr>
+          <tr><td><span class="chip ch-grn">SURVIVOR_VERIFY</span></td><td><strong>128/128 (4.00 GiB, 100%)</strong></td><td>被缩容节点彻底关闭后，幸存节点回读两台机写入的全部 128 块，逐字节哈希 100% 一致无损。</td></tr>
+          <tr><td><span class="chip ch-grn">RANK0_BYTES_DELTA</span></td><td><strong>+320 MiB (+10 块)</strong></td><td>Node 1 自身只写了 2.00 GiB，缩容后暴涨到 2.31 GiB，从物理字节层面反向坐实跨机疏散真实发生。</td></tr>
+          <tr><td><span class="chip ch-red">RemoteDisconnected</span></td><td><strong>URMA 6.935s / TCP 6.916s</strong></td><td>双机同时并发调 HTTP Drain 服务端 100% 断连，是上线前必防的 P1 缺陷（当前先用单机串行 Drain 规避）。</td></tr>
+          <tr><td><span class="chip ch-grn">EXP-3B SIGKILL</span></td><td><strong>Node B 8/8 OK</strong></td><td>即便突发整机断电/强杀来不及 Drain，只要配了 <code>recompute</code> 护盾，幸存机 0 阻塞照常服务。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PART 5: ALL 19 BUGS INDIVIDUALLY EXPLAINED WITH INTERACTIVE FILTER -->
+  <section class="sec" id="bugs">
+    <div class="sec-k">PART 5 · 全部 19 个真实 Bug 逐一拆解（点击按钮按组筛选）</div>
+    <h2>本需求 16 项历史缺陷 + 3 项跨机新缺陷逐条讲解（每条带日志与对应 Issue）</h2>
+    <p>下面把 <strong>PR #1622 + PR #1847 + MemCache 数据面 + 跨机 A5 14 卡</strong> 的全部 <strong>19 个真实 Bug</strong> 挨个摊开，每一条都能一眼看清「代码在哪 → 报错前/后日志 → 业务恶果 → 怎么修 → 对应 Issue」。</p>
+
+    <div class="filter-bar" id="b19-filters">
+      <button class="fbtn active" onclick="filterB19('ALL', this)">全部 19 个 Bug</button>
+      <button class="fbtn" onclick="filterB19('A', this)">🔴 A 组：PR #1622 缩容编排 8 坑 (BUG-01~08)</button>
+      <button class="fbtn" onclick="filterB19('B', this)">🟠 B 组：PR #1847 A5 启动 4 坑 (BUG-09~12)</button>
+      <button class="fbtn" onclick="filterB19('C', this)">🔵 C 组：MemCache 数据面 4 坑 (BUG-13~16)</button>
+      <button class="fbtn" onclick="filterB19('D', this)">🟣 D 组：跨机 A5 新抓 3 坑 (XNODE-01~03)</button>
+    </div>
+
+    <div id="b19-list">
+      
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：motor/controller/fault_tolerance/kv_migration_service.py:225</span>
+                <span class="tag t-purp">对应 Issue #13</span>
+              </div>
+              <h3 class="bug-t">BUG-01 · 选宿漏查 FaultManager L3 坏卡与已隔离节点，把热 KV 迁去故障机</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> plan_provider_exit(src) -&gt; targets=[&#x27;lbl-healthy&#x27;, &#x27;lbl-l3-fault&#x27;, &#x27;lbl-separated&#x27;]  # 故障机和已隔离节点全入选！
+<span class="hl-grn">[修复后]</span> plan_provider_exit(src) -&gt; targets=[&#x27;lbl-healthy&#x27;]  # 仅保留健康目标，L3 坏卡与隔离节点全部滤除</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>选目标节点时只看节点列表，未联动 FaultManager 剔除 L3 故障节点与已隔离节点。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>缩容时把珍贵热缓存搬到已经坏卡的机器上，搬完立刻读取失败或再次丢失。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>方案二++ 接入 FaultManager 健康状态过滤，严格只向健康在线目标排空。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：motor/controller/fault_tolerance/kv_migration_service.py:245</span>
+                <span class="tag t-purp">对应 Issue #14</span>
+              </div>
+              <h3 class="bug-t">BUG-02 · 并发缩容缺乏排空互斥租约，Pod A 与 Pod B 互相搬运碰撞</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> Pod A targets=[&#x27;lbl-pod-b&#x27;, &#x27;lbl-pod-c&#x27;] | Pod B targets=[&#x27;lbl-pod-a&#x27;, &#x27;lbl-pod-c&#x27;]  # A 往 B 搬，B 同时往 A 搬！
+<span class="hl-grn">[修复后]</span> Pod A targets=[&#x27;lbl-pod-b&#x27;, &#x27;lbl-pod-c&#x27;] | Pod B targets=[&#x27;lbl-pod-c&#x27;]  # DrainingLeaseRegistry 互斥拦截！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>多个 Pod 同时收到缩容信号时，各自独立选宿，互把对方当作健康接收方。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>缓存来回乒乓搬运直至两台一起下线，数据彻底丢失且带宽白烧。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>引入 DrainingLeaseRegistry 排空互斥租约，已在排空中的节点绝不再被选为接收宿。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：motor/controller/fault_tolerance/scale_in_migration.py:106</span>
+                <span class="tag t-purp">对应 Issue #15</span>
+              </div>
+              <h3 class="bug-t">BUG-03 · Headless 多机实例单删从 Pod 时死等健康主 Pod 退出，硬卡 30s 被强杀</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> ScaleInIngress.resolve(headless=True) -&gt; ready=False, drained=[], ingress=[&#x27;uid-leader-0&#x27;]  # 死等永不退出的主 Pod！
+<span class="hl-grn">[修复后]</span> ScaleInIngress.resolve(headless=True) -&gt; ready=True, drained=[], ingress=[&#x27;uid-leader-0&#x27;]  # 单删从 Pod 立即放行！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>缩容逻辑误以为整个实例都在退场，强制等待主 Pod 也进入 draining 状态。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>只驱逐单个从 Pod 时白等耗尽 K8s 30 秒宽限期，最终被 SIGKILL 强杀导致未排空。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>区分整实例缩容与单 Pod 驱逐，健康主 Pod 存活时不阻塞从 Pod 排空。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：motor/controller/fault_tolerance/scale_in_migration.py:270</span>
+                <span class="tag t-purp">对应 Issue #16</span>
+              </div>
+              <h3 class="bug-t">BUG-04 · PD 分离缩容 Decode 时未按角色隔离，健康 Prefill 首轮短路截胡</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> k8s_polls=1, plan_provider_exit(decode-0) -&gt; targets=[&#x27;lbl-prefill-0&#x27;]  # Decode 缓存被 Prefill 截胡！
+<span class="hl-grn">[修复后]</span> k8s_polls=2, plan_provider_exit(decode-0) -&gt; targets=[&#x27;lbl-decode-1&#x27;, &#x27;lbl-prefill-0&#x27;]  # 优先落同角色 Decode！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>未按 Prefill / Decode 角色分层等待就绪目标，第一轮轮询见到已就绪的 Prefill 直接短路返回。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>Decode 缩容把缓存错迁到 Prefill 节点，后续 Decode 请求依然无法本地命中。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>按角色优先级筛选，优先迁往同角色健康节点，避免跨角色截胡。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：motor/common/utils/kv_migration.py:56</span>
+                <span class="tag t-purp">对应 Issue #17</span>
+              </div>
+              <h3 class="bug-t">BUG-05 · 轮询循环宽泛 except Exception 吞掉确定性 UUID/400 协议错，空转耗满 30s</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> polls=3, elapsed_ms=500.47, TimeoutError: Drain exceeded deadline  # 第 1 次就报 UUID 错却被吞掉死等超时！
+<span class="hl-grn">[修复后]</span> polls=1, elapsed_ms=0.59, ValueError: Memcache returned different drain UUID  # 第 1 轮 0.59ms 立刻快速失败！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>轮询查询排空状态时写了一把大 except Exception: continue，连 400 协议错和 UUID 不匹配都吞掉继续重试。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>遇到不可恢复协议错时硬空转浪费完整 30 秒宽限期，掩盖真实根因。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>拆分瞬态网络异常与确定性协议错误，后者在首轮毫秒级快速暴露退出。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：motor/node_manager/core/services/memcache/migration.py:330</span>
+                <span class="tag t-purp">对应 Issue #18</span>
+              </div>
+              <h3 class="bug-t">BUG-06 · 正常去重/过期的 skipped_keys &gt; 0 被误判为 migration_failed（假失败）</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> MetaService query -&gt; {status:&#x27;done&#x27;, successful_keys:120, failed_keys:0, skipped_keys:3} -&gt; 误判 migration_failed!
+<span class="hl-grn">[修复后]</span> MemcacheMigration.query_drain() -&gt; state=&#x27;migration_completed&#x27;  # 良性 skipped_keys=3 与真实失败解耦！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>判断排空是否成功时把 skipped_keys（目标已有副本去重或已过期块）当成了 failed_keys。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>明明 120 块全部无损搬完、0 失败，却被误判为缩容失败并触发告警与重试风暴。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>仅以 failed_keys &gt; 0 判定失败，良性 skipped_keys 正常计入完成态。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：examples/deployer/prestop/prestop.py:420</span>
+                <span class="tag t-purp">对应 Issue #19</span>
+              </div>
+              <h3 class="bug-t">BUG-07 · 非 standalone 模式收到 HTTP 503 仍死睡耗尽 30s 宽限期并 exit(1)</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> NodeManager 返回 HTTP 503 (Standalone migration not enabled) -&gt; prestop 死睡耗尽 30s 并 exit(1)！
+<span class="hl-grn">[修复后]</span> prestop 识别非 standalone 503 哨兵响应 -&gt; 毫秒级干净 exit(0) 优雅退场！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>PreStop 钩子未识别“未开启独立池迁移”的 503 明确提示，盲目重试到超时报错。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>普通部署模式每次滚动更新/缩容都被迫白卡 30 秒且退出码异常。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>精确识别能力未开启响应并立即 exit(0) 放行退场。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="A">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-red">A 组 · PR #1622 编排</span>
+                <span class="tag t-gray">源码：motor/config/vllm/config.py (ensure_memcache_drain_resilience)</span>
+                <span class="tag t-purp">对应 Issue #20</span>
+              </div>
+              <h3 class="bug-t">BUG-08 · 缩容热排空未默认配置 kv_load_failure_policy=recompute（-3106 级联中断）</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> prefill kv_load_failure_policy=None, decode=None (vLLM 默认 &#x27;fail&#x27;) -&gt; 瞬态 -3106 直接掐断在线请求！
+<span class="hl-grn">[修复后]</span> prefill kv_load_failure_policy=&#x27;recompute&#x27;, decode=&#x27;recompute&#x27; -&gt; 遇瞬态丢失自动回退重算、0 中断！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>缩容搬运期间极短窗口内可能触发缓存读取 -3106，vLLM 默认策略是 fail（直接报错踢掉用户）。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>一次普通缩容就导致线上正在聊天的用户批量报错断流。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>方案二++ 默认注入 kv_load_failure_policy=&#x27;recompute&#x27; 护盾，保障缩容对用户 100% 无感。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="B">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-amber">B 组 · PR #1847 A5 启动</span>
+                <span class="tag t-gray">源码：motor/node_manager/core/services/memcache/standalone.py:25</span>
+                <span class="tag t-purp">对应 Issue #21</span>
+              </div>
+              <h3 class="bug-t">BUG-09 · A5 standalone 校验三连杀：拦截 K8s UBG env、拒 &#x27;#&#x27; 行尾注释、拒 &#x27;64GiB&#x27;</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> [9a] FAIL ValueError (K8s env 被拒) | [9b] FAIL ValueError (行内 &#x27;#&#x27; 注释报错) | [9c] FAIL ValueError (&#x27;64GiB&#x27; 不认)
+<span class="hl-grn">[修复后]</span> [9a/9b/9c] ALL PASS -&gt; endpoints=(&#x27;tcp://mindie-motor-kvs-master:50088&#x27;, ...) 全部正常解析！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>配置文件解析器未剥离行内 # 注释、单位解析只认 GB 不认 IEC 标准的 GiB，且误拦合法 K8s 环境变量。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>运维稍微写一句标准配置（如 64GiB 或加一句 # 注释），A5 缓存池启动即崩。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>方案二++ &amp; MOTOR-P04：剥离注释、支持 KiB/MiB/GiB/TiB、放行合法 A5 独立池传输协议。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="B">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-amber">B 组 · PR #1847 A5 启动</span>
+                <span class="tag t-gray">源码：motor/config/vllm/config.py:152</span>
+                <span class="tag t-purp">对应 Issue #22</span>
+              </div>
+              <h3 class="bug-t">BUG-10 · MultiConnector 配置渲染原地 pop 篡改调用方共享 engine_config 字典</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> 渲染后 caller connectors[0][&#x27;engine_id&#x27;] 被原地 pop 删空 -&gt; caller_dict_mutated=True！
+<span class="hl-grn">[修复后]</span> 使用 copy.deepcopy 隔离嵌套字典 -&gt; caller_dict_mutated=False，调用方共享配置完好无损！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>渲染多连接器子配置时直接对传入字典的嵌套元素调用 .pop(&#x27;engine_id&#x27;)，污染了上层共享对象。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>同一进程反复初始化多 DP/多实例时，第二个实例拿到的配置字段被莫名掏空导致启动失败。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>改为 copy.deepcopy 后再裁剪渲染副本，彻底消除副作用。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="B">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-amber">B 组 · PR #1847 A5 启动</span>
+                <span class="tag t-gray">源码：motor/node_manager/core/services/memcache/worker.py:37</span>
+                <span class="tag t-purp">对应 Issue #23</span>
+              </div>
+              <h3 class="bug-t">BUG-11 · worker.py &#x27;status != 0&#x27; 踩 Python &#x27;False == 0&#x27; 陷阱，初始化失败变僵尸占锁</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> init(0) 返回 False (Python 中 False != 0 为 False!) -&gt; raised=None, entered_infinite_wait=True, 永久占死 A5 锁！
+<span class="hl-grn">[修复后]</span> isinstance(status, bool) 立刻拦截 -&gt; RuntimeError: Memcache init(0) failed with status False (不写假锁文件)</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>Python 里 bool 是 int 子类（False == 0 为 True），底层绑定失败返回 False 时绕过了 status != 0 报错检查。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>A5 MemCache 初始化失败不退出，反倒写出假 rank 文件进入永久等待，锁死整台宿主机！</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>显式检查 isinstance(status, bool) or status != 0，失败立刻抛 RuntimeError 释放锁。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="B">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-amber">B 组 · PR #1847 A5 启动</span>
+                <span class="tag t-gray">源码：motor/node_manager/core/services/memcache/worker.py:41</span>
+                <span class="tag t-purp">对应 Issue #24</span>
+              </div>
+              <h3 class="bug-t">BUG-12 · worker.py rank 校验踩 Python &#x27;True == 1&#x27; 陷阱，写入 &#x27;&lt;pid&gt; True&#x27; 致下游崩</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> get_local_service_id() 返回 True (0 &lt;= True &lt; 2**32 为 True!) -&gt; 写出 rank_file=&#x27;17 True&#x27; 致下游 int 解析崩！
+<span class="hl-grn">[修复后]</span> 显式拒绝 bool -&gt; raised=RuntimeError, rank_file=&#x27;&#x27;, 绝不污染下游！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>同为 Python bool==int 陷阱，True 通过了 0 &lt;= rank &lt; 2**32 范围检查，把字面量 &#x27;True&#x27; 写进了 rank 文件。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>下游组件读取 rank 文件做整数转换时全线崩溃。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>显式拦截 isinstance(rank, bool)，只放行纯 int 合法 rank。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="C">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-blue">C 组 · MemCache 数据面</span>
+                <span class="tag t-gray">源码：Ascend/memcache Drain Planner (BIG-EXP-4 实测)</span>
+                <span class="tag t-purp">对应 Issue #25</span>
+              </div>
+              <h3 class="bug-t">BUG-13 · 无冷热区分全量搬运与拓扑盲区，致高压卡死 1.28 GB / 跨超节点溢流 14 GiB</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> 真 A3 4-Die 基线：source rank-0 排空后仍卡死 1.275 GB 未迁出！rank-2 100% 爆满，moved=149/200 失败！
+<span class="hl-grn">[修复后]</span> 方案二++ (targetless cold=&#x27;auto&#x27;)：source rank-0 used=0 B (100% 排空!)，0 节点爆满，188 热块 100% 保留！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>基线缩容不管冷热全量硬搬，把早已没人用的冷块灌爆目标节点，且不懂同超节点拓扑边界。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>高水位缩容直接卡死、撑爆邻居节点或把 14 GiB 数据溢流到慢速跨超节点链路。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>方案二++ D-N03 自适应裁冷 + 本轮新增 MC-11 (D08) 前缀整链与热度优先排空 + MC-05 拓扑感知。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="C">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-blue">C 组 · MemCache 数据面</span>
+                <span class="tag t-gray">源码：Ascend/memcache Drain Allocator (kDrainDstMaxAttempts)</span>
+                <span class="tag t-purp">对应 Issue #26</span>
+              </div>
+              <h3 class="bug-t">BUG-14 · 随机抽签打碎 TP 分片且高水位 kDrainDstMaxAttempts=10 致 37.23% 假 OOM</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> 100,000 keys / 128 ranks (12 open)：moved=62,770, fake_oom_keys=37,230 (37.23% 假 OOM!)，TP4 分片全碎！
+<span class="hl-grn">[修复后]</span> 方案二++ 确定性余量扫描 + TP 同组亲和：moved=100,000 (100%), fake_oom_keys=0 (0.00%)，TP4 原子对齐！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>128 个节点里只有 12 个有空位时，随机抽签 10 次有 (116/128)^10 ≈ 37% 概率全抽空报假 OOM，还把同一请求的 TP 分片拆散。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>集群明明还有大量空闲内存，高水位缩容却丢掉超过 1/3 的热缓存。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>改用确定性有余量候选轮询 + 前缀/TP 原子同宿搬运，假 OOM 直降为 0.00%。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="C">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-blue">C 组 · MemCache 数据面</span>
+                <span class="tag t-gray">源码：src/memcache/csrc/meta_service/mmc_meta_manager.cpp:3794</span>
+                <span class="tag t-purp">对应 Issue #27</span>
+              </div>
+              <h3 class="bug-t">BUG-15 · MoveBlob 先发 REMOVED 后发 STORED 致路由黑洞 &amp; 多模型池缺 model_name</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> mmc_meta_manager.cpp: KvEventRemoved@L3794 先于 KvEventStored@L3797 -&gt; 100% 路由黑洞；多模型 model_name 为空！
+<span class="hl-grn">[修复后]</span> 方案二++ &amp; MC-07：KvEventStored@L3794 先于 KvEventRemoved@L3797 (Make-Before-Break) + 动态提取 model_name！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>块搬完广播 ZMQ 时先发删除再发新增，且事件发布器只填静态单一 modelName。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>搬迁瞬间调度器误以为缓存全丢、引发一阵冷重算；多模型共用池时互相串味覆盖。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>严格先 STORED 后 REMOVED 消除黑洞，并启用 ResolveDynamicEventModelName (MC-07)。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="C">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-blue">C 组 · MemCache 数据面</span>
+                <span class="tag t-gray">源码：src/memcache/csrc/mmc.cpp:273</span>
+                <span class="tag t-purp">对应 Issue #28</span>
+              </div>
+              <h3 class="bug-t">BUG-16 · A5 UnifiedBus 协议被拒 -3000、复合协议 1GB 对齐退化 2MB 与超节点拓扑盲区</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> 真 A5 官方 1.6.0：ERROR mmc.cpp:273 Invalid value (host_shm:device_ub_rtp) -&gt; ret=-3000；复合协议对齐退化 2MB！
+<span class="hl-grn">[修复后]</span> 真 A5 实编补丁 .so (MC-04)：LoadAndValidateConfig PASSED (rc=0) | After alignment 1GB (1073741824 B) 进入 Start！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>白名单漏掉 device_ub_rtp / device_uboe，且复合协议位掩码解析错把 1GB 大页对齐降成 2MB。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>A5 启用 UnifiedBus 协议启动直接崩退，无法组网。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>MC-04 (599279a9) 放行 UB 协议、修复掩码并恢复 1GB 对齐，真 A5 实编验证通过。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="D">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-purp">D 组 · 跨机 A5 新抓 3 坑</span>
+                <span class="tag t-gray">源码：MetaService HTTP Drain Handler (http_drain_jobs)</span>
+                <span class="tag t-purp">对应 Issue #71</span>
+              </div>
+              <h3 class="bug-t">XNODE-01 · 双机并发提交 HTTP Drain 必在 ~6.9 秒报 RemoteDisconnected（跨协议 2/2 复现）</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> URMA (6.935s) &amp; TCP (6.916s) 双臂屏障并发 Drain：HOST2_DRAIN_B 0.75s 成功，HOST1_DRAIN_A 必报 RemoteDisconnected！
+<span class="hl-grn">[修复后]</span> 单机串行 Drain (HOST2_DRAIN_B)：0.754s 迁出 73/73 块 -&gt; 幸存机校验 128/128 (4.00 GiB) 100% 字节级无损！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>两台物理机同时并发请求 MetaService HTTP Drain 接口时，服务端在约 6.9s 主动断开了第一路连接。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>批量同时缩容多台物理机时，部分节点排空中断，残留 2.31 GiB 热数据未迁出。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>推动服务端加固并发 HTTP Drain 处理；上线前控制面采用单机串行 Drain + 断连退避重试。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="D">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-purp">D 组 · 跨机 A5 新抓 3 坑</span>
+                <span class="tag t-gray">源码：MetaService UB Topology Domain Isolation</span>
+                <span class="tag t-purp">对应 Issue #71</span>
+              </div>
+              <h3 class="bug-t">XNODE-02 · 跨独立非 UB 互联物理机强开 device_urma：控制面 14/14 假成功、数据面 0/16 全败</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> 两台独立 A5 主机 14/14 rc=0 加入 device_urma -&gt; TIER1 0.996ms (快 8.09x)，但 TIER2/3 跨机读写 0/16 全败！
+<span class="hl-grn">[修复后]</span> 同 UB 域用 device_urma (0.996ms / 18.49 GB/s)，跨独立物理机切 host_tcp -&gt; 16/16 全精确 + 128/128 零损！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>控制面未校验两台主机是否同属一个物理 UB 域，盲目跨机分配 URMA 块。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>部署时看到 14/14 加入池全绿以为成功，一跑跨机读取全部失败。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>配合 MC-05 拓扑域感知：同 UB 超节点内用 device_urma，跨独立物理机自动走 host_tcp/RoCE。</div>
+          </div>
+        </article>
+        <article class="bug-card" data-grp="D">
+          <div class="bug-hd">
+            <div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="tag t-purp">D 组 · 跨机 A5 新抓 3 坑</span>
+                <span class="tag t-gray">源码：src/memcache/csrc/mmc.cpp:241</span>
+                <span class="tag t-purp">对应 Issue #71</span>
+              </div>
+              <h3 class="bug-t">XNODE-03 · 跨机节点混布 MemFabric 1.3.1 与 1.5.0 在 LoadAndValidateConfig 直接拒入 (rc=-1)</h3>
+            </div>
+          </div>
+          <div class="log-box" style="margin:8px 0 10px;padding:10px 13px;">
+<pre class="log-pre"><span class="hl-red">[修复前]</span> Node 1 (MF 1.3.1) 加入 Node 2 (MF 1.5.0) 跨机池 -&gt; mmc.cpp:241 LoadAndValidateConfig failed (rc=-1)
+<span class="hl-grn">[修复后]</span> 两台 A5 节点齐步统一至同一 MF 1.5.0 版本 -&gt; 14/14 健康卡顺利组网 112 GiB 跨机池！</pre>
+          </div>
+          <div class="bug-cols">
+            <div class="bc b-why"><strong>❌ 哪里写错了？</strong>不同大版本 MemFabric 配置项与握手字段不兼容，低版本节点直接被拒绝入池。</div>
+            <div class="bc b-imp"><strong>💥 会造成什么线上恶果？</strong>滚动灰度升级一半时新老节点无法互组共享池。</div>
+            <div class="bc b-fix"><strong>✅ 我们怎么改代码/配置解决？</strong>确立跨机池运维门禁：同池跨物理机升级必须严格锁定一致 MemFabric 版本。</div>
+          </div>
+        </article>
+    </div>
+  </section>
+
+  <!-- PART 6: ISSUES & NEXT STEPS -->
+  <section class="sec" id="issues">
+    <div class="sec-k">PART 6 · 对应工单档案与总结</div>
+    <h2>本需求关联的全部 Issue 编号与下一步筛选建议</h2>
+    <div class="callout is-grn">
+      <strong>★ 有效主闭环 Issue：</strong><code>Issue #64</code>（2 节点 16 卡 A2 1.0 TB 跨机 Drain + SIGKILL） · <code>Issue #71</code>（2 节点 14 卡 A5 1.34 TB URMA vs TCP 跨机 Drain + 3 新坑） · <code>Issue #53</code>（D08 热度优先排空编入 13 补丁 .so）<br/>
+      <strong>🧪 16 项单 Bug 独立复现工单：</strong><code>Issue #13 ~ #28</code>（严格 1 Bug = 1 条独立 Issue，每条均已在 A5/A3 真机容器验证修复前 FAIL → 修复后 PASS）<br/>
+      <strong>📜 前置单机/跨机大实验记录：</strong><code>Issue #5 ~ #10</code>（BIG-EXP-1..6）
+    </div>
+    <div class="callout is-amber">
+      <strong>🧭 给您的路线筛选建议：</strong>当前阶段优先把 <strong>路线 B（方案二++）</strong> 与 <strong>D08 (`MC-11`)</strong> 作为短期生产合入主线（零溢出、16 坑全清零）；同时同步推动修复 <code>XNODE-01</code> 并发 HTTP Drain 6.9s 断连；远期再评估演进到 <strong>路线 C（方案三 DaemonSet 常驻池）</strong>彻底免迁移！
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="../req-01-l2-affinity/">← 上一个需求：REQ-01 L2 KV 亲和调度</a>
+    <a href="../">🏛️ 返回所有需求总览页</a>
+    <a href="../req-03-d11-virtual-clock/">下一个需求：REQ-03 D11 双虚拟时钟 →</a>
+  </nav>
+</main>
+
+<script>
+function filterB19(grp, btn) {
+  document.querySelectorAll('#b19-filters .fbtn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('#b19-list .bug-card').forEach(c => {
+    c.style.display = (grp === 'ALL' || c.dataset.grp === grp) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

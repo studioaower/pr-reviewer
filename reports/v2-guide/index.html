@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>所有需求总览页 · 昇腾 A5/A3/A2 KV 缓存实战与多路线知识库</title>
+<style>
+:root {
+  --bg: #F6F8FB;
+  --card: #FFFFFF;
+  --soft: #F8FAFC;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --line2: #CBD5E1;
+
+  --blue: #2563EB;   --blue-bg: #EFF6FF;   --blue-bd: #BFDBFE;
+  --green: #059669;  --green-bg: #ECFDF5;  --green-bd: #A7F3D0;
+  --red: #DC2626;    --red-bg: #FEF2F2;    --red-bd: #FECACA;
+  --amber: #D97706;  --amber-bg: #FFFBEB;  --amber-bd: #FDE68A;
+  --purple: #7C3AED; --purple-bg: #F5F3FF; --purple-bd: #DDD6FE;
+
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--sans); font-size: 14.8px; line-height: 1.76;
+  -webkit-font-smoothing: antialiased;
+}
+code {
+  font-family: var(--mono); font-size: 0.86em;
+  background: #EEF2FF; color: #1E3A8A; padding: 1.5px 6px; border-radius: 5px;
+}
+a { color: var(--blue); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+  max-width: 1120px; margin: 0 auto; padding: 11px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.crumb a { color: var(--blue); text-decoration: none; font-weight: 700; }
+.crumb a:hover { text-decoration: underline; }
+.crumb .sep { color: var(--line2); font-weight: 700; }
+.crumb .cur { color: var(--ink); font-weight: 800; }
+.nav-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+.npill {
+  text-decoration: none; font-size: 12.2px; font-weight: 750; padding: 4px 11px; border-radius: 99px;
+  background: var(--soft); color: var(--ink2); border: 1px solid var(--line2);
+}
+.npill:hover { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
+
+.page { max-width: 1120px; margin: 24px auto 80px; padding: 0 20px; }
+
+.hero {
+  background: var(--card); border: 1px solid var(--line);
+  border-top: 5px solid var(--blue); border-radius: 16px;
+  padding: 26px 30px; margin-bottom: 22px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+.hero.is-t1 { border-top-color: var(--green); }
+.hero.is-t2 { border-top-color: var(--blue); }
+.hero.is-t3 { border-top-color: var(--purple); }
+.tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 11px; }
+.tag { font-size: 11.8px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+.t-blue  { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.t-grn   { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.t-red   { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.t-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+.t-purp  { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd); }
+.t-gray  { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+
+.hero h1 { margin: 0 0 10px; font-size: 25.5px; font-weight: 850; line-height: 1.35; color: var(--ink); }
+.hero-lead {
+  font-size: 14.8px; color: var(--ink2); margin: 0 0 18px;
+  background: var(--soft); border-left: 4px solid var(--blue);
+  padding: 13px 17px; border-radius: 0 10px 10px 0;
+}
+.hero.is-t1 .hero-lead { border-left-color: var(--green); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.kpi { border-radius: 12px; padding: 13px 14px; border: 1px solid var(--line); background: var(--soft); }
+.kpi.k-grn { background: var(--green-bg); border-color: var(--green-bd); }
+.kpi.k-blue { background: var(--blue-bg); border-color: var(--blue-bd); }
+.kpi-l { font-size: 11.8px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.kpi-v { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+.kpi.k-grn .kpi-v { color: var(--green); }
+.kpi.k-blue .kpi-v { color: var(--blue); }
+.kpi-s { font-size: 11.8px; color: var(--ink2); margin-top: 4px; line-height: 1.45; }
+
+.sec {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 24px 28px; margin-bottom: 22px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  scroll-margin-top: 66px;
+}
+.sec-k { font-size: 11.8px; font-weight: 800; color: var(--blue); letter-spacing: 0.03em; margin-bottom: 4px; }
+.sec h2 {
+  margin: 0 0 14px; font-size: 20px; font-weight: 850; color: var(--ink);
+  padding-bottom: 10px; border-bottom: 2px solid var(--line);
+}
+.sec h3 { margin: 20px 0 9px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.sec p { margin: 0 0 12px; color: var(--ink2); }
+
+/* Track & Requirement Cards (Hub Page) */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.fbtn {
+  appearance: none; cursor: pointer; font-family: var(--sans);
+  font-size: 13px; font-weight: 750; padding: 7px 14px; border-radius: 99px;
+  border: 1.5px solid var(--line2); background: var(--card); color: var(--ink2);
+}
+.fbtn:hover { border-color: var(--blue); color: var(--blue); }
+.fbtn.active { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+
+.track-band { margin-bottom: 28px; }
+.track-hd {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--line2);
+}
+.track-hd h2 { margin: 0; font-size: 19px; font-weight: 850; color: var(--ink); }
+.track-hd span { font-size: 12.8px; color: var(--muted); }
+
+.req-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rcard {
+  background: var(--card); border: 1.5px solid var(--line); border-left: 5px solid var(--blue);
+  border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03); transition: transform 0.14s, border-color 0.14s;
+}
+.rcard:hover { transform: translateY(-2px); border-color: var(--blue-bd); }
+.rcard.t1 { border-left-color: var(--green); }
+.rcard.t3 { border-left-color: var(--purple); }
+.rc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-id { font-family: var(--mono); font-size: 12px; font-weight: 900; color: var(--blue); }
+.rcard.t1 .rc-id { color: var(--green); }
+.rcard.t3 .rc-id { color: var(--purple); }
+.rc-title { font-size: 16.5px; font-weight: 850; color: var(--ink); margin: 4px 0 6px; line-height: 1.38; }
+.rc-desc { font-size: 13.3px; color: var(--ink2); margin: 0; line-height: 1.6; }
+.rc-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.rc-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+.go-btn {
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 800; padding: 7px 14px; border-radius: 9px;
+  background: var(--blue); color: #FFFFFF;
+}
+.go-btn:hover { background: #1D4ED8; }
+.rcard.t1 .go-btn { background: var(--green); }
+.rcard.t1 .go-btn:hover { background: #047857; }
+.rcard.t3 .go-btn { background: var(--purple); }
+.rcard.t3 .go-btn:hover { background: #6D28D9; }
+
+/* Figures, Tables, PR Diffs, Highlighted Logs, Bug Cards */
+.fig { margin: 15px 0 18px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #FFF; }
+.fig img { display: block; width: 100%; height: auto; }
+.fig-cap { padding: 10px 15px; background: var(--soft); border-top: 1px solid var(--line); font-size: 12.8px; color: var(--ink2); }
+
+.tbl-wrap { overflow-x: auto; margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+th { background: #F1F5F9; color: var(--ink); font-weight: 800; text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line2); }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); line-height: 1.6; }
+tr:last-child td { border-bottom: none; }
+
+.pr-wall { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.pr-pill {
+  text-decoration: none; font-size: 12.5px; font-weight: 750; padding: 6px 12px; border-radius: 9px;
+  border: 1px solid var(--green-bd); background: var(--green-bg); color: #047857;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.pr-pill:hover { background: var(--green); color: #FFF; }
+.pr-pill.is-open { border-color: var(--blue-bd); background: var(--blue-bg); color: var(--blue); }
+.pr-pill.is-open:hover { background: var(--blue); color: #FFF; }
+
+.code-card { border: 1.5px solid var(--line2); border-radius: 13px; overflow: hidden; margin: 12px 0 16px; background: #0F172A; }
+.code-hd { background: #1E293B; padding: 9px 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.code-file { font-family: var(--mono); font-size: 12.2px; font-weight: 700; color: #E2E8F0; }
+pre.code-pre { margin: 0; padding: 13px 15px; font-family: var(--mono); font-size: 12px; line-height: 1.66; color: #CBD5E1; overflow-x: auto; white-space: pre; }
+.c-del { display: block; background: rgba(239,68,68,0.24); color: #FECACA; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #F87171; }
+.c-add { display: block; background: rgba(16,185,129,0.22); color: #A7F3D0; margin: 0 -15px; padding: 1px 15px; border-left: 3px solid #34D399; }
+.c-cmt { color: #94A3B8; font-style: italic; }
+.code-note { background: #F8FAFC; padding: 11px 15px; border-top: 1px solid #334155; font-size: 13.2px; color: var(--ink2); }
+
+.log-box { background: #0B1120; color: #CBD5E1; border-radius: 12px; padding: 14px 16px; margin: 12px 0 14px; border: 1px solid #1E293B; }
+.log-hdr { font-size: 12px; font-weight: 800; color: #94A3B8; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(148,163,184,0.22); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+pre.log-pre { margin: 0; font-family: var(--mono); font-size: 11.9px; line-height: 1.76; white-space: pre; overflow-x: auto; color: #CBD5E1; }
+.hl-red   { background: rgba(239,68,68,0.32);  color: #FECACA; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-grn   { background: rgba(16,185,129,0.28); color: #A7F3D0; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-blue  { background: rgba(56,189,248,0.24); color: #BAE6FD; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+.hl-amber { background: rgba(245,158,11,0.26); color: #FDE68A; padding: 1px 5px; border-radius: 4px; font-weight: 800; }
+
+.chip { display: inline-block; font-family: var(--mono); font-size: 11.4px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+.ch-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.ch-grn { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+.ch-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.ch-amber { background: var(--amber-bg); color: #B45309; border: 1px solid var(--amber-bd); }
+
+.bug-card {
+  border: 1.5px solid var(--line2); border-left: 5px solid var(--red);
+  border-radius: 13px; padding: 16px 18px; margin-bottom: 14px; background: #FFF;
+}
+.bug-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.bug-t { font-size: 15.2px; font-weight: 850; color: var(--ink); margin: 0; }
+.bug-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.bc { border-radius: 9px; padding: 10px 12px; font-size: 12.8px; line-height: 1.58; }
+.bc.b-why { background: #FFF7F7; border: 1px solid #FECACA; }
+.bc.b-imp { background: #FFFBEB; border: 1px solid #FDE68A; }
+.bc.b-fix { background: #F0FDF4; border: 1px solid #BBF7D0; }
+.bc strong { display: block; margin-bottom: 3px; font-size: 12px; }
+
+.callout { border-radius: 12px; padding: 14px 17px; margin: 14px 0; border: 1px solid var(--blue-bd); background: var(--blue-bg); font-size: 13.6px; color: var(--ink2); }
+.callout.is-grn { border-color: var(--green-bd); background: var(--green-bg); }
+.callout.is-amber { border-color: var(--amber-bd); background: var(--amber-bg); }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+.btn-sub {
+  text-decoration: none; font-size: 13px; font-weight: 750; padding: 8px 14px; border-radius: 9px;
+  border: 1px solid var(--blue-bd); background: var(--blue-bg); color: var(--blue);
+}
+.btn-sub:hover { background: var(--blue); color: #FFF; }
+.btn-sub.is-grn { border-color: var(--green-bd); background: var(--green-bg); color: var(--green); }
+.btn-sub.is-grn:hover { background: var(--green); color: #FFF; }
+
+.pager {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+}
+.pager a { text-decoration: none; font-weight: 800; font-size: 13.5px; color: var(--blue); }
+.pager a:hover { text-decoration: underline; }
+
+.metric-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mm { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.6px; color: var(--ink2); }
+.mm strong { display: block; color: var(--ink); font-size: 13.2px; margin-bottom: 2px; }
+
+@media (max-width: 820px) {
+  .kpi-grid, .req-grid, .bug-cols, .metric-mini { grid-template-columns: 1fr; }
+  .hero, .sec { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <nav class="crumb"><span class="cur">🏛️ 所有需求总览页（第 1 级 · 总）</span></nav>
+    <div class="nav-pills">
+      <a class="npill" href="./req-01-l2-affinity/">★ 重点一：L2 KV 亲和 (REQ-01)</a>
+      <a class="npill" href="./req-02-kv-migration/">★ 重点二：KV 迁移 (REQ-02)</a>
+      <a class="npill" href="./l2-affinity/bug-d11-overload-thrash/">🔬 样板 Bug 深度页</a>
+      <a class="npill" href="../../">🗂️ 旧版总库归档</a>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero is-t1">
+    <div class="tags">
+      <span class="tag t-grn">唯一总账本 REGISTRY.json 自动生成</span>
+      <span class="tag t-blue">3 条主线严格分开 · 绝不混淆官方 PR 与本地新需求</span>
+      <span class="tag t-purp">完整保留多路线 / 多版本供筛选</span>
+    </div>
+    <h1>昇腾 A5 / A3 / A2 KV 缓存实战总览：12 项需求独立总结页大厅</h1>
+    <div class="hero-lead">
+      <strong>怎么逛这个站点（30 秒上手）：</strong>
+      下面把全部工作严格拆成 <strong>3 条互不混淆的主线</strong> —— ① 您已提/已合入的<strong>官方 PR 主线</strong>（<code>REQ-01</code> L2 亲和 5 笔官方 PR、<code>REQ-02</code> KV 迁移 <code>#1622+#1847</code>）；② 本地新开发的 <strong>MindIE-Motor 调度增强</strong>；③ 本地新开发的 <strong>MemCache 存储池、框架适配与三代压测红线</strong>。点进任意一张卡片，都是该需求的<strong>独立总结页</strong>（含需求讲解、多技术路线对比、PR 代码 Diff、高亮日志逐属性拆解、逐 Bug 剖析与对应 Issue 卡片）。
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi k-grn"><div class="kpi-l">T1 官方 PR 核心主线</div><div class="kpi-v">2 项需求 · 12 笔 PR</div><div class="kpi-s">挂真实 GitCode 链接（#2145~#2149 / #1622 / #1847）</div></div>
+      <div class="kpi k-blue"><div class="kpi-l">T2+T3 本地新需求（待筛选）</div><div class="kpi-v">10 项需求 · 23 个小 PR</div><div class="kpi-s">均在本地零冲突验证通过，未推上游</div></div>
+      <div class="kpi"><div class="kpi-l">真机定位 Bug 总数</div><div class="kpi-v">18 组核心缺陷</div><div class="kpi-s">覆盖 A5(14卡) × A3(48Die) × A2(48卡) = 110 芯</div></div>
+      <div class="kpi k-grn"><div class="kpi-l">多路线 / 版本保留</div><div class="kpi-v">19 条路线全部留档</div><div class="kpi-s">清晰标明主推/备选/演进，方便随时筛选</div></div>
+    </div>
+  </section>
+
+  <!-- Beginner Glossary -->
+  <section class="sec">
+    <div class="sec-k">1 分钟零基础扫盲（没深接触过这个项目也能看懂后面所有页面）</div>
+    <h2>先认准这 6 个高频词与核心指标，看所有需求页都不费劲</h2>
+    <div class="metric-mini">
+      <div class="mm"><strong>KV 缓存 &amp; L1/L2 分层</strong>模型读完前文留下的“笔记”；L1 是显卡高速显存 (HBM)，L2 是主机大内存池 (MemCache)。</div>
+      <div class="mm"><strong>L2 亲和调度（REQ-01）</strong>派单员查全局账本 <code>kv-conductor</code>，把追问精准派给存着这份笔记、又不堵车的机器。</div>
+      <div class="mm"><strong>KV 迁移 / 缩容 Drain（REQ-02）</strong>机器要关机缩容前，把内存里的热笔记无损搬去存活机器，不让在线用户重算断流。</div>
+      <div class="mm"><strong>首字等待 TTFT / 吐字 TPOT</strong>TTFT = 发消息到看见第一个字等多久（越低越好）；TPOT = 每多吐一字隔几毫秒（越低越丝滑）。</div>
+      <div class="mm"><strong>整机吞吐 tok/s &amp; 命中率 %</strong>吞吐 = 每秒一共能吐多少字（越高越好）；命中率 = 直接抄作业不用重算的比例（越高越省卡）。</div>
+      <div class="mm"><strong>NPU 算力 AICore &amp; 显存 HBM</strong>算力 80~100% 证明真在满载干活（0% 即卡死）；显存全程锁平 + 退场归零证明零泄漏。</div>
+    </div>
+  </section>
+
+  <!-- Interactive Track Filter -->
+  <div class="filter-bar">
+    <button class="fbtn active" onclick="filterHub('ALL', this)">全部 12 项需求</button>
+    <button class="fbtn" onclick="filterHub('T1-UPSTREAM', this)">🟢 只看 T1 官方 PR 主线 (2)</button>
+    <button class="fbtn" onclick="filterHub('T2-LOCAL-MOTOR', this)">🔵 只看 T2 本地 Motor 调度新需求 (3)</button>
+    <button class="fbtn" onclick="filterHub('T3-LOCAL-STORAGE', this)">🟣 只看 T3 本地存储与压测红线 (7)</button>
+    <button class="fbtn" onclick="filterHub('BUGS', this)">🚨 只看抓出真机 Bug 的需求</button>
+  </div>
+
+  
+        <section class="track-band" data-band="T1-UPSTREAM">
+          <div class="track-hd">
+            <h2>🟢 主线一（T1-UPSTREAM）：已有官方 GitCode PR 的核心主线</h2>
+            <span>已有官方 GitCode PR 的核心主线（含已合入 v3.3.0 / master 在审 / 官方代码在 A3·A5 上的补充修补）</span>
+          </div>
+          <div class="req-grid">
+            <article class="rcard t1" data-track="T1-UPSTREAM" data-bug="1">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-01 · Ascend/MindIE-Motor</span>
+                  <span class="tag t-gray">2 条路线/版本</span>
+                </div>
+                <div class="rc-title">L2 KV 亲和调度（您的 5 笔官方 PR + A3/A5 真机体检与 4 项修补）</div>
+                <p class="rc-desc">把多轮长对话精准派给本地显存或 L2 MemCache 内存池存有历史缓存的推理节点；5 笔官方代码已合入 v3.3.0（master 待合），本轮在真 A3/A5 上又抓出并修补了 4 个新缺口。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-grn">官方已合 5 笔 (#2145, #2146, #2147, #2148, #2149)</span> <span class="tag t-blue">master 待合 5 笔</span>
+                  <span class="tag t-purp">本地小 PR × 4</span>
+                  <span class="tag t-red">真机 Bug × 5</span>
+                  <span class="tag t-gray">Issue: #30 #34 #40 #41</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-01-l2-affinity/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t1" data-track="T1-UPSTREAM" data-bug="1">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-02 · Ascend/MindIE-Motor + Ascend/memcache</span>
+                  <span class="tag t-gray">3 条路线/版本</span>
+                </div>
+                <div class="rc-title">KV 缓存迁移与节点缩容排空（PR #1622 + #1847 + 3 套方案路线 + 跨机 Drain）</div>
+                <p class="rc-desc">K8s 缩容下线推理节点前，无损搬出 L2 内存里的热 KV 缓存；保留方案一/二/三供筛选对比，16 个历史 Bug 全部真机复现清零，本轮新增 A5 14 卡与 A2 16 卡跨机实测并抓出 3 个跨机新坑。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-grn">官方已合 2 笔 (#1622, #1847)</span>
+                  <span class="tag t-purp">本地小 PR × 1</span>
+                  <span class="tag t-red">真机 Bug × 4</span>
+                  <span class="tag t-gray">Issue: #64 #71 #53</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-02-kv-migration/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article></div>
+        </section>
+        <section class="track-band" data-band="T2-LOCAL-MOTOR">
+          <div class="track-hd">
+            <h2>🔵 主线二（T2-LOCAL-MOTOR）：全新本地 MindIE-Motor 调度需求（暂无官方 PR）</h2>
+            <span>全新本地扩展需求 · Ascend/MindIE-Motor 智能调度增强（暂无官方 PR，供筛选后再提）</span>
+          </div>
+          <div class="req-grid">
+            <article class="rcard t2" data-track="T2-LOCAL-MOTOR" data-bug="1">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-03 · Ascend/MindIE-Motor</span>
+                  <span class="tag t-gray">3 条路线/版本</span>
+                </div>
+                <div class="rc-title">D11 双虚拟时钟 TTFT 预测与全员过载保护（本地新调度需求）</div>
+                <p class="rc-desc">用物理毫秒统一权衡“排队等待 vs 缓存收益”，防止热点深队列挤掉缓存，并在全员过载时自动锁死热亲和；32c~80c 四档全胜（暂无官方 PR，本地就绪）。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 1</span>
+                  <span class="tag t-red">真机 Bug × 1</span>
+                  <span class="tag t-gray">Issue: #75</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-03-d11-virtual-clock/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t2" data-track="T2-LOCAL-MOTOR" data-bug="1">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-04 · Ascend/MindIE-Motor</span>
+                  <span class="tag t-gray">1 条路线/版本</span>
+                </div>
+                <div class="rc-title">E08 v3 长冷请求热卡保护盾 + D02 冷启动并发惊群聚合（本地新调度需求）</div>
+                <p class="rc-desc">D02 把同时涌入的几十条相同冷长前缀合并到同一节点省算力 -73.75%；E08 v3 拦住冷长请求洗劫热卡，且对 90% 已命中热续写 100% 豁免（混布架构下即可单独全线反超基线）。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 2</span>
+                  <span class="tag t-red">真机 Bug × 1</span>
+                  <span class="tag t-gray">Issue: #67 #43</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-04-e08-d02-hot-shield/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t2" data-track="T2-LOCAL-MOTOR" data-bug="0">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-05 · Ascend/MindIE-Motor</span>
+                  <span class="tag t-gray">1 条路线/版本</span>
+                </div>
+                <div class="rc-title">D01 短请求条件直通 + D05 防 128K 饿死短请求排队器（本地新调度需求）</div>
+                <p class="rc-desc">D01 让短问题或 Decode 95% 热命中免跨机搬运；D05 用 WSPT+KV 温度排队，根治三代真机抓到的 128K 大任务把短请求堵等 31~91 秒的队头阻塞。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 2</span>
+                  
+                  <span class="tag t-gray">Issue: #44 #45</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-05-d01-d05-queue-gate/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article></div>
+        </section>
+        <section class="track-band" data-band="T3-LOCAL-STORAGE">
+          <div class="track-hd">
+            <h2>🟣 主线三（T3-LOCAL-STORAGE）：全新本地 MemCache / vllm-ascend 与三代压测红线（暂无官方 PR）</h2>
+            <span>全新本地扩展需求 · Ascend/memcache 存储池 + vllm-ascend + 三代真机压测红线（暂无官方 PR，供筛选后再提）</span>
+          </div>
+          <div class="req-grid">
+            <article class="rcard t3" data-track="T3-LOCAL-STORAGE" data-bug="0">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-06 · Ascend/memcache</span>
+                  <span class="tag t-gray">1 条路线/版本</span>
+                </div>
+                <div class="rc-title">面向 DeepSeek-V4.1 超小块（459 KiB）MemCache 三连加速（3 PR）</div>
+                <p class="rc-desc">V4.1-Flash 单块仅 459 KiB（比传统模型小 13 倍），块数暴涨后打爆分配器锁、逐块拷贝与 200ms 轮询等待；3 个正交小 PR 在真 A5/A3 上实测带宽翻倍、等锁快 1.45 万倍。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 3</span>
+                  
+                  <span class="tag t-gray">Issue: #12 #54</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-06-v41-smallblock-turbo/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t3" data-track="T3-LOCAL-STORAGE" data-bug="1">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-07 · Ascend/memcache</span>
+                  <span class="tag t-gray">1 条路线/版本</span>
+                </div>
+                <div class="rc-title">超节点三级拓扑存储与协议修复（Tiered-L2-Topo 2 PR，配套 Motor P1-7）</div>
+                <p class="rc-desc">修掉 A5 UB 协议启动拒单 -3000 与复合 SDMA 掩码退化 2MB 对齐两个真 Bug，并实现本机→同超节点→跨超节点三级拓扑写读亲和（跨超节点溢流归零）。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 2</span>
+                  <span class="tag t-red">真机 Bug × 1</span>
+                  <span class="tag t-gray">Issue: #12</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-07-tiered-l2-topo/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t3" data-track="T3-LOCAL-STORAGE" data-bug="0">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-08 · Ascend/memcache</span>
+                  <span class="tag t-gray">1 条路线/版本</span>
+                </div>
+                <div class="rc-title">E07-Turbo + R06：ZMQ 事件因果双队列防丢与批合并压缩（2 PR）</div>
+                <p class="rc-desc">让 REMOVED 淘汰通知插队抢占 STORED 队头（驱逐通知快 452.9×），并把同流哈希批合并压缩 80.1% 流量，顺带支持多模型动态 model_name。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 2</span>
+                  
+                  <span class="tag t-gray">Issue: #31</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-08-e07-zmq-events/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t3" data-track="T3-LOCAL-STORAGE" data-bug="0">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-09 · Ascend/memcache</span>
+                  <span class="tag t-gray">2 条路线/版本</span>
+                </div>
+                <div class="rc-title">存储池四重护盾：D04 准入过滤 / E02 多租户配额 / R03 热点多副本 / E06 硬件校验 (+ E03 压缩)</div>
+                <p class="rc-desc">全部已 0 冲突合体实编进单一 74.98 MB ARM64 生产 .so：防冷扫表洗 SSD（写放大降 98.17%）、多租户防抢占、热点自动多副本均衡、ARMv8 CRC32C 硬件防静默坏块（21/21 拦截）。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 4</span>
+                  
+                  <span class="tag t-gray">Issue: #33 #39 #53 #62</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-09-pool-guard-suite/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t3" data-track="T3-LOCAL-STORAGE" data-bug="1">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-10 · Ascend/memcache</span>
+                  <span class="tag t-gray">2 条路线/版本</span>
+                </div>
+                <div class="rc-title">R01 v4：Agent 根前缀软锁（含 256 核多核锁风暴 Bug → 153.39× 反杀）</div>
+                <p class="rc-desc">给编程 Agent 共享仓库根前缀加带 TTL 与 50% 上限的软锁防误删；在 256 核鲲鹏压测中抓出 v3 持锁扫全表负扩展 Bug，改 v4 后 16 线程提速 153.39×（47.4s → 309ms）。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 1</span>
+                  <span class="tag t-red">真机 Bug × 1</span>
+                  <span class="tag t-gray">Issue: #62</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-10-r01-agent-hint/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t3" data-track="T3-LOCAL-STORAGE" data-bug="0">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-11 · vllm-ascend</span>
+                  <span class="tag t-gray">1 条路线/版本</span>
+                </div>
+                <div class="rc-title">vllm-ascend G7：A5 URMA 协议识别与 V4.1 超多小块分批防超时（1 PR）</div>
+                <p class="rc-desc">解除连接器只认 device_sdma/host_tcp 的硬编码限制以支持 A5 device_urma/ub_rtp，并按 128 块切分 V4.1 584 小块拉取防止超时。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  <span class="tag t-purp">本地小 PR × 1</span>
+                  
+                  <span class="tag t-gray">Issue: #32</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-11-vllm-ascend-g7/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article>
+            <article class="rcard t3" data-track="T3-LOCAL-STORAGE" data-bug="1">
+              <div>
+                <div class="rc-top">
+                  <span class="rc-id">REQ-12 · 全栈联合实战（A5 14 卡 × A3 48 Die × A2 48 卡 = 110 芯）</span>
+                  <span class="tag t-gray">1 条路线/版本</span>
+                </div>
+                <div class="rc-title">三代昇腾（A5 / A3 / A2）AgentX 极限压测、长稳零泄漏与 7 条生产运维红线</div>
+                <p class="rc-desc">用开源真实 AI 编程助手轨迹把三代昇腾压到 90~100% 满载连续跑 30 分钟~2 小时，创下 75.50% 自然 L2 / A5 195.68·344.46 tok/s / 2 小时 1 MB 零泄漏纪录，并现场抓出 4 大生产级硬件/框架致命 Bug。</p>
+              </div>
+              <div>
+                <div class="rc-meta" style="margin-bottom:10px;">
+                  <span class="tag t-amber">本地新需求 · 暂无官方 PR</span>
+                  
+                  <span class="tag t-red">真机 Bug × 5</span>
+                  <span class="tag t-gray">Issue: #57 #58 #60 #62 #65…</span>
+                </div>
+                <div class="rc-foot">
+                  <span style="font-size:12px;color:var(--muted);">含原理讲解 + 多路线对比 + 日志与 Issue</span>
+                  <a class="go-btn" href="./req-12-3gen-stress-redlines/">进入本需求总结页 →</a>
+                </div>
+              </div>
+            </article></div>
+        </section>
+
+  <section class="sec">
+    <div class="sec-k">双端职责分工 &amp; 历史页面归档</div>
+    <h2>GitCode Issue 与 GitHub Pages 怎么配合使用？</h2>
+    <div class="callout is-grn">
+      <strong>🌐 本站（GitHub Pages）：</strong>面向人看懂的多级可视化说明书——所有需求总览页 → 12 个需求独立总结页 → 核心 Bug 深度子页，保留多路线供您筛选，并挂出对应 Issue 卡片。<br />
+      <strong>🧾 GitCode Issue：</strong>精简研发工单与原始溯源档案——只放复现参数、完整原始日志、精确 <code>file:line</code> Diff 与验收结果，顶部一行直达对应 GitHub Pages 讲解页。<br />
+      <strong>🗂️ 历史页面（只读归档，不 404）：</strong>早期积累的 60+ 专项白皮书、水箱交互演示与单波次详录均保留在 <a href="../../">旧版专题总库 ↗</a>。
+    </div>
+  </section>
+
+  <footer style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--muted);padding:8px 4px;">
+    <span>更新时间：2026-12-20 05:40 PST · 数据源：REGISTRY.json（64/64 本地路径 0 死链）</span>
+    <span><a href="../../">返回旧版专题总库 ↗</a></span>
+  </footer>
+</main>
+
+<script>
+function filterHub(mode, btn) {
+  document.querySelectorAll('.filter-bar .fbtn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.track-band').forEach(band => {
+    let visible = 0;
+    band.querySelectorAll('.rcard').forEach(card => {
+      const show = (mode === 'ALL')
+        || (mode === 'BUGS' && card.dataset.bug === '1')
+        || (card.dataset.track === mode);
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    band.style.display = visible > 0 ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
