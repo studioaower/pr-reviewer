@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bug 拆解样板页：L2 KV 亲和调度 64 并发过载雪崩 → D11 v5 修复四档全胜</title>
+<style>
+:root {
+  --bg: #F6F8FB;
+  --card: #FFFFFF;
+  --soft: #F8FAFC;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --line2: #CBD5E1;
+
+  --blue: #2563EB;   --blue-bg: #EFF6FF;   --blue-bd: #BFDBFE;
+  --green: #059669;  --green-bg: #ECFDF5;  --green-bd: #A7F3D0;
+  --red: #DC2626;    --red-bg: #FEF2F2;    --red-bd: #FECACA;
+  --amber: #D97706;  --amber-bg: #FFFBEB;  --amber-bd: #FDE68A;
+  --purple: #7C3AED; --purple-bg: #F5F3FF; --purple-bd: #DDD6FE;
+
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--sans); font-size: 15px; line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+code {
+  font-family: var(--mono); font-size: 0.87em;
+  background: #EEF2FF; color: #1E3A8A;
+  padding: 2px 6px; border-radius: 5px;
+}
+
+/* Breadcrumb Topbar */
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+  max-width: 1020px; margin: 0 auto; padding: 11px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.crumb a { color: var(--blue); text-decoration: none; font-weight: 700; }
+.crumb a:hover { text-decoration: underline; }
+.crumb .sep { color: var(--line2); font-weight: 700; }
+.crumb .cur { color: var(--ink); font-weight: 800; }
+.pilot-pill {
+  font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 99px;
+  background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-bd);
+}
+
+/* Main Narrow Reading Column (Editorial Comfort!) */
+.page { max-width: 1020px; margin: 26px auto 80px; padding: 0 20px; }
+
+/* Hero (总 — 30 Second Executive Summary) */
+.hero {
+  background: var(--card); border: 1px solid var(--line);
+  border-top: 5px solid var(--blue); border-radius: 16px;
+  padding: 28px 32px; margin-bottom: 24px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+.hero-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tag {
+  font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px;
+}
+.t-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+.t-red  { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+.t-grn  { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+
+.hero h1 { margin: 0 0 12px; font-size: 26px; font-weight: 850; line-height: 1.35; color: var(--ink); }
+.hero-lead {
+  font-size: 15.2px; color: var(--ink2); margin: 0 0 20px;
+  background: var(--soft); border-left: 4px solid var(--green);
+  padding: 14px 18px; border-radius: 0 10px 10px 0;
+}
+.hero-lead strong { color: var(--ink); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kpi {
+  border-radius: 12px; padding: 14px 15px; border: 1px solid var(--line); background: var(--soft);
+}
+.kpi.k-green { background: var(--green-bg); border-color: var(--green-bd); }
+.kpi.k-blue  { background: var(--blue-bg); border-color: var(--blue-bd); }
+.kpi-l { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.kpi-v { font-size: 20px; font-weight: 900; color: var(--ink); line-height: 1.25; }
+.kpi.k-green .kpi-v { color: var(--green); }
+.kpi.k-blue  .kpi-v { color: var(--blue); }
+.kpi-s { font-size: 12px; color: var(--ink2); margin-top: 4px; line-height: 1.45; }
+
+/* Mini Anchor Strip */
+.jump-strip {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px;
+  padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+}
+.jump-strip span { font-size: 12.5px; font-weight: 800; color: var(--muted); align-self: center; margin-right: 4px; }
+.jump-strip a {
+  text-decoration: none; font-size: 13px; font-weight: 700; color: var(--ink2);
+  padding: 5px 12px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line);
+}
+.jump-strip a:hover { background: var(--blue-bg); border-color: var(--blue-bd); color: var(--blue); }
+
+/* Content Sections */
+.sec {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 26px 30px; margin-bottom: 24px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  scroll-margin-top: 68px;
+}
+.sec-kicker { font-size: 12px; font-weight: 800; color: var(--blue); letter-spacing: 0.03em; margin-bottom: 4px; }
+.sec h2 {
+  margin: 0 0 14px; font-size: 21px; font-weight: 850; color: var(--ink);
+  padding-bottom: 12px; border-bottom: 2px solid var(--line);
+}
+.sec h3 { margin: 22px 0 10px; font-size: 16.5px; font-weight: 800; color: var(--ink); }
+.sec p { margin: 0 0 14px; color: var(--ink2); }
+
+/* Figure Showcase */
+.fig {
+  margin: 18px 0 20px; border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden; background: #FFFFFF;
+}
+.fig img { display: block; width: 100%; height: auto; }
+.fig-cap {
+  padding: 11px 16px; background: var(--soft); border-top: 1px solid var(--line);
+  font-size: 13px; color: var(--ink2);
+}
+.fig-cap strong { color: var(--ink); }
+
+/* Beginner Metric Cards (7 Metrics Explained) */
+.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin: 14px 0 18px; }
+.mc {
+  background: var(--soft); border: 1px solid var(--line); border-radius: 11px;
+  padding: 13px 15px; display: flex; flex-direction: column; gap: 4px;
+}
+.mc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mc-name { font-size: 14.5px; font-weight: 850; color: var(--ink); }
+.mc-dir { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
+.d-up { background: var(--green-bg); color: var(--green); }
+.d-dn { background: var(--blue-bg); color: var(--blue); }
+.d-ok { background: var(--purple-bg); color: var(--purple); }
+.mc-desc { font-size: 13.2px; color: var(--ink2); line-height: 1.6; }
+
+/* Callout */
+.callout {
+  border-radius: 12px; padding: 15px 18px; margin: 16px 0;
+  border: 1px solid var(--blue-bd); background: var(--blue-bg);
+}
+.callout.is-red   { border-color: var(--red-bd); background: var(--red-bg); }
+.callout.is-green { border-color: var(--green-bd); background: var(--green-bg); }
+.callout.is-amber { border-color: var(--amber-bd); background: var(--amber-bg); }
+.callout-t { font-size: 14.5px; font-weight: 850; color: var(--ink); margin-bottom: 5px; }
+.callout p { margin: 0; font-size: 13.8px; color: var(--ink2); }
+
+/* Annotated Terminal Log Block */
+.log-wrap {
+  background: #0F172A; color: #E2E8F0; border-radius: 12px;
+  padding: 16px 18px; margin: 14px 0 18px; font-family: var(--mono); font-size: 12.6px;
+  line-height: 1.7; overflow-x: auto; border: 1px solid #1E293B;
+}
+.log-title {
+  font-family: var(--sans); font-size: 12px; font-weight: 800; color: #94A3B8;
+  margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+}
+.l-err {
+  display: block; background: rgba(239, 68, 68, 0.22); border-left: 3px solid #F87171;
+  color: #FECACA; padding: 3px 10px; margin: 4px -10px 2px; font-weight: 700;
+}
+.l-ok {
+  display: block; background: rgba(16, 185, 129, 0.20); border-left: 3px solid #34D399;
+  color: #A7F3D0; padding: 3px 10px; margin: 4px -10px 2px; font-weight: 700;
+}
+.l-note {
+  display: block; font-family: var(--sans); font-size: 12.8px;
+  color: #FDE68A; padding: 2px 0 8px 10px;
+}
+
+/* Tables */
+.tbl-wrap { overflow-x: auto; margin: 14px 0 18px; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th {
+  background: #F1F5F9; color: var(--ink); font-weight: 800; text-align: left;
+  padding: 11px 13px; border-bottom: 2px solid var(--line2);
+}
+td { padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); line-height: 1.65; }
+tr:last-child td { border-bottom: none; }
+.bad-val { color: var(--red); font-weight: 850; }
+.good-val { color: var(--green); font-weight: 850; }
+
+/* Code Fix Comparison (2 Clean Boxes) */
+.fix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+.fix-box { border-radius: 12px; padding: 16px 18px; border: 1.5px solid var(--green-bd); background: var(--green-bg); }
+.fix-box h4 { margin: 0 0 6px; font-size: 15px; font-weight: 850; color: #047857; }
+.fix-box p { margin: 0; font-size: 13.6px; color: var(--ink2); }
+
+/* Proposed Multi-Level Architecture Preview */
+.sitemap {
+  background: var(--soft); border: 1.5px dashed var(--line2); border-radius: 14px;
+  padding: 18px 22px; margin-top: 18px;
+}
+.sitemap h3 { margin: 0 0 10px; font-size: 15.5px; color: var(--ink); }
+.tree { font-family: var(--mono); font-size: 13px; line-height: 1.85; color: var(--ink2); margin: 0; white-space: pre-wrap; }
+.tree .hi { background: #DBEAFE; color: #1D4ED8; font-weight: 800; padding: 1px 6px; border-radius: 4px; }
+
+.foot {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  font-size: 12.8px; color: var(--muted); padding: 14px 4px;
+}
+.foot a { color: var(--blue); text-decoration: none; font-weight: 700; }
+
+@media (max-width: 780px) {
+  .kpi-grid, .metric-grid, .fix-grid { grid-template-columns: 1fr; }
+  .hero, .sec { padding: 20px 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- BREADCRUMB NAVIGATION (Showing Future 3-Level Structure) -->
+<header class="topbar">
+  <div class="topbar-in">
+    <nav class="crumb">
+      <a href="../../../../">所有需求总览页</a>
+      <span class="sep">›</span>
+      <span>需求总结页：L2 KV 亲和调度</span>
+      <span class="sep">›</span>
+      <span class="cur">Bug 深度子页：64 并发过载误踢热对话（D11 v5 · Issue #75）</span>
+    </nav>
+    <span class="pilot-pill">✨ 多级改版 · 样板子页 Review 版</span>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ================================================================= -->
+  <!-- 总 · 30 秒先看结论                                                  -->
+  <!-- ================================================================= -->
+  <section class="hero">
+    <div class="hero-tags">
+      <span class="tag t-blue">所属需求：L2 KV 亲和调度（MindIE-Motor）</span>
+      <span class="tag t-blue">对应复盘 Issue：#75（关联前置 #67 / #69）</span>
+      <span class="tag t-red">修复前：64 并发命中暴跌 -13.6%</span>
+      <span class="tag t-grn">修复后：32 / 48 / 64 / 80 四档全胜</span>
+    </div>
+    <h1>64 并发高峰期，旧版调度器「失忆 + 瞎踢热对话」导致性能暴跌 → D11 v5 修复后四档全胜</h1>
+    <div class="hero-lead">
+      <strong>30 秒总结论：</strong>我们在 8 张昇腾 910B3 真机上模拟 <strong>64 人同时用 AI 写代码</strong>的高峰压力时，发现旧版智能调度算法（<code>D11 v4</code>）反而比官方原版<strong>更慢、更废算力</strong>（命中率暴跌 13.6 个百分点、吞吐跌 18.3%、首字多等 19.2 秒）。查清根因后，我们只用了一个 <strong>494 行的小 PR（<code>D11 v5</code>）</strong>，就把 64 并发逆转成<strong>命中率 +12.1 个百分点、吞吐暴涨 +22.5%</strong>，并且同一套默认代码直接横扫 <strong>32 / 48 / 64 / 80 并发四档全绿</strong>！
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi k-green">
+        <div class="kpi-l">64 并发缓存命中率</div>
+        <div class="kpi-v">33.8% → 56.1%</div>
+        <div class="kpi-s">从比原版暴跌 -13.6 点逆转为<strong>反超 +12.1 点</strong></div>
+      </div>
+      <div class="kpi k-blue">
+        <div class="kpi-l">64 并发整机生成速度</div>
+        <div class="kpi-v">56.8 → 80.6 字/秒</div>
+        <div class="kpi-s">从掉速 -18.3% 逆转为<strong>反超 +22.5%</strong></div>
+      </div>
+      <div class="kpi k-green">
+        <div class="kpi-l">用户等第一个字（TTFT）</div>
+        <div class="kpi-v">32c 快 3.38 倍</div>
+        <div class="kpi-s">64c 平均<strong>少等 12.6 秒</strong>；32c 中位仅 0.48 秒</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l">对应 PR 与稳定性</div>
+        <div class="kpi-v">1,633 请求 0 错</div>
+        <div class="kpi-s">小 PR <code>D11 v5</code> (+494 行)，默认关闭零风险</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUICK CHAPTER JUMP -->
+  <div class="jump-strip">
+    <span>本页阅读路径（总-分-总）：</span>
+    <a href="#s1">1. 零基础背景与 7 个必懂指标</a>
+    <a href="#s2">2. 实验怎么跑的？</a>
+    <a href="#s3">3. Bug 暴露与具体恶果（指标+日志）</a>
+    <a href="#s4">4. 为什么出错 &amp; 怎么改代码？</a>
+    <a href="#s5">5. 修完四档重测成绩单</a>
+    <a href="#s6">6. 结论、PR 与多级站点规划</a>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 分 1 · 零基础背景课 & 7 大指标辞典                                   -->
+  <!-- ================================================================= -->
+  <section class="sec" id="s1">
+    <div class="sec-kicker">PART 1 · 零基础背景课（没接触过这个项目也能看懂）</div>
+    <h2>1. 先搞懂两件事：什么是 L2 亲和调度？实验到底在测哪些指标？</h2>
+
+    <p>
+      用户用大模型写代码、读长文档时，第 2 轮、第 5 轮提问都会把前面聊过的 <strong>3 万字历史代码</strong>一起再发过来。为了不用每次都从头算一遍，推理机器会把算好的中间记忆（叫 <strong>KV 缓存</strong>）留在自己的显存（L1 HBM）或主机大内存池（L2 MemCache）里。
+      而 <strong>L2 KV 亲和调度（MindIE-Motor）</strong>，就是站在 4 台机器门口的<strong>“聪明派单员”</strong>：把新请求精准派给“手里正好存着这份记忆、而且排队又不堵”的机器！
+    </p>
+
+    <figure class="fig">
+      <img src="./assets/fig_01_what_is_l2_affinity.png" alt="零基础背景图：为什么需要 L2 KV 缓存亲和调度" />
+      <figcaption class="fig-cap">
+        <strong>看图 3 秒懂原理：</strong>没开亲和调度时请求被随机派到空机器 B，3 万字全部白白重算；开启后查账本派给存着记忆的机器 A，只算新增的 3 千字！
+      </figcaption>
+    </figure>
+
+    <h3>实验不能只看日志！看懂本次实验，认准这 7 个核心指标就够了</h3>
+    <p>
+      很多线上性能灾难<strong>不会打印任何 ERROR 报错日志</strong>，但用户已经卡到崩溃了。所以我们每次真机压测，都会同时从「用户体感」「集群效率」「硬件健康」「调度内部」4 个维度盯着下面 7 个指标：
+    </p>
+
+    <div class="metric-grid">
+      <div class="mc">
+        <div class="mc-top"><span class="mc-name">① 首字等待时间（TTFT）</span><span class="mc-dir d-dn">越低越好 ↓</span></div>
+        <div class="mc-desc">用户发完消息到屏幕上蹦出第一个字要干等多久（秒）。最直接决定用户觉得“卡不卡”。</div>
+      </div>
+      <div class="mc">
+        <div class="mc-top"><span class="mc-name">② 吐字流畅度（TPOT）</span><span class="mc-dir d-dn">越低越好 ↓</span></div>
+        <div class="mc-desc">吐出第一个字之后，每多生成一个字隔多少毫秒。越低，回答打字机效果越丝滑。</div>
+      </div>
+      <div class="mc">
+        <div class="mc-top"><span class="mc-name">③ 整机生成速度（tok/s）</span><span class="mc-dir d-up">越高越好 ↑</span></div>
+        <div class="mc-desc">整个集群每秒一共能吐出多少字。决定了买同样 8 张卡、花同样电费能同时服务多少人。</div>
+      </div>
+      <div class="mc">
+        <div class="mc-top"><span class="mc-name">④ 缓存命中率（%）</span><span class="mc-dir d-up">越高越好 ↑</span></div>
+        <div class="mc-desc">发来的几万字背景里，有多少直接“抄作业”复用缓存、不用重算。掉得越惨说明派单越瞎。</div>
+      </div>
+      <div class="mc">
+        <div class="mc-top"><span class="mc-name">⑤ 单请求重算字数</span><span class="mc-dir d-dn">越低越好 ↓</span></div>
+        <div class="mc-desc">平均每条请求实际被迫重算多少字。最防造假的算力指标：真正算得少了才是真省钱。</div>
+      </div>
+      <div class="mc">
+        <div class="mc-top"><span class="mc-name">⑥ 硬件状态（AICore / HBM）</span><span class="mc-dir d-ok">满载且显存不漏</span></div>
+        <div class="mc-desc">看 NPU 算力有没有真在干活（80%~100%）、显存有没有 OOM 或泄漏、跑完有没有归零。</div>
+      </div>
+      <div class="mc" style="grid-column: 1 / -1;">
+        <div class="mc-top"><span class="mc-name">⑦ 调度器内部体检指标（正常释放率 &amp; 误踢热缓存率）</span><span class="mc-dir d-ok">释放 100% · 误踢越低越好</span></div>
+        <div class="mc-desc">专门盯着派单员脑子清不清楚：<code>active_releases</code> 低于 100% 说明派单员记账丢了（失忆）；<code>eviction_decays</code> 飙高说明派单员正在把热对话疯狂踢去冷机器！</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 分 2 · 实验是怎么跑的？                                              -->
+  <!-- ================================================================= -->
+  <section class="sec" id="s2">
+    <div class="sec-kicker">PART 2 · 真实压测环境与方法</div>
+    <h2>2. 这场实验是怎么跑的？（真机满算力，拒绝小玩具测试）</h2>
+
+    <div class="callout">
+      <div class="callout-t">🖥️ 实战压测配置一览</div>
+      <p>
+        <strong>硬件：</strong>真实 8 张昇腾 910B3（拆成 4 个独立推理实例，每实例 2 卡跑 <code>Qwen3-32B-w8a8</code>，显存占用 93.5%，NPU 算力压到 72%~100% 满载）+ 真实 ARM64 <code>kv-conductor</code> 全局缓存账本。<br />
+        <strong>流量：</strong>开源真实 AI 编程助手多轮对话轨迹（28 个真实代码仓库会话、共 2,932 轮来回追问、单轮最长 30,720 字、历史上下文复用率 88.05%）。<br />
+        <strong>打法：</strong>依次施加 <strong>32 人（轻载）/ 48 人（中载）/ 64 人（重载）/ 80 人（极限，每机排 20 人）</strong> 4 档并发，每一档都在同一套硬件上背靠背跑「官方原版 vs 打上补丁」，绝不换题、绝不降压。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 分 3 · Bug 怎么暴露的？后果有多严重？（指标 + 监控 + 日志）             -->
+  <!-- ================================================================= -->
+  <section class="sec" id="s3">
+    <div class="sec-kicker">PART 3 · 故障取证与具体恶果</div>
+    <h2>3. 这个 Bug 怎么暴露出来的？线上后果有多严重？</h2>
+
+    <p>
+      在 32 人轻载和 48 人中载时，旧版算法（<code>D11 v4</code>）表现都很好。但一旦把压力推到 <strong>64 人并发高峰</strong>，虽然服务没有崩溃报错，但各项业务指标却出现了<strong>断崖式倒退——比不开任何优化的官方原版还要差一大截！</strong>
+    </p>
+
+    <h3>3.1 业务恶果有多具体？（用真实数据说话）</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>你最关心的业务指标</th>
+            <th>官方原版（不改代码）</th>
+            <th>❌ 旧版有 Bug（D11 v4）</th>
+            <th>如果直接上线会怎样？</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>缓存命中率</strong></td>
+            <td>47.43%</td>
+            <td class="bad-val">33.82%（暴跌 -13.61 点）</td>
+            <td>大量存好的历史笔记作废，白白重算</td>
+          </tr>
+          <tr>
+            <td><strong>整机生成速度</strong></td>
+            <td>69.5 字/秒</td>
+            <td class="bad-val">56.8 字/秒（掉速 -18.3%）</td>
+            <td>8 张卡干不出 7 张卡的活，集群容量白丢近 1/5</td>
+          </tr>
+          <tr>
+            <td><strong>用户等首字（TTFT 中位）</strong></td>
+            <td>54.3 秒</td>
+            <td class="bad-val">73.5 秒（多干等 +19.2 秒!）</td>
+            <td>一半以上用户每次提问都要多盯屏幕转圈近 20 秒</td>
+          </tr>
+          <tr>
+            <td><strong>长尾总耗时（E2E P95）</strong></td>
+            <td>148.0 秒</td>
+            <td class="bad-val">174.6 秒（拖慢 +26.6 秒）</td>
+            <td>慢请求被拖得更慢，客户端超时风险暴增</td>
+          </tr>
+          <tr>
+            <td><strong>单请求重算工作量</strong></td>
+            <td>基准 1.00×</td>
+            <td class="bad-val">+24.42%（多算近 1/4!）</td>
+            <td>NPU 算力飙到 80%~100%，却全烧在重复算老代码上</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>3.2 原始日志里到底哪几行露了馅？（逐行直白翻译）</h3>
+    <div class="log-wrap">
+      <div class="log-title">真实 64 并发压测日志摘录（红框 = 异常信号，黄字 = 一句直白翻译）</div>
+      <span class="l-err">[M9AX_FINAL_AB_SUMMARY] kv_hit_rate: base=47.43% -&gt; patch=33.82% (delta=-13.61pp)</span>
+      <span class="l-note">↳ 翻译：开了旧补丁后，缓存命中率不升反降，比官方原版暴跌了 13.61 个百分点！</span>
+
+      <span class="l-err">[M9AX_ARM_RESULT] gen_tok_per_s: base=69.5 -&gt; patch=56.8 (-18.3%) | ttft_p50: 54.3s -&gt; 73.5s</span>
+      <span class="l-note">↳ 翻译：每秒生成的字数跌了 18.3%，用户等第一个字的中位数从 54.3 秒暴涨到 73.5 秒！</span>
+
+      <span class="l-err">[p9_d11_stats] active_releases=31/155 (20.0%) | eviction_decays=210/620 (33.9%)</span>
+      <span class="l-note">↳ 翻译（一枪抓到真凶！）：在途请求 80% 丢账失忆（释放率只剩 20%），同时调度器疯了一样把 33.9% 的热对话强行踢去了冷机器！</span>
+
+      <span class="l-ok">[消融对照 · 关掉 D11 只留 D02+E08 v3] kv_hit_rate: 42.57% -&gt; 48.43% (+5.86pp) | gen_tok_per_s: +12.2%</span>
+      <span class="l-note">↳ 翻译（100% 坐实根因）：一关掉旧版 D11，性能立刻反超官方 +12.2%，彻底证明翻车就是旧版 D11 这两个 Bug 害的！</span>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 分 4 · 为什么会出 Bug？我们怎么改代码修好的？                          -->
+  <!-- ================================================================= -->
+  <section class="sec" id="s4">
+    <div class="sec-kicker">PART 4 · 根因解剖与外科级代码修复</div>
+    <h2>4. 为什么会出这个 Bug？我们怎么改代码修好的？</h2>
+
+    <figure class="fig">
+      <img src="./assets/fig_02_why_bug_happened_and_fix.png" alt="Bug 原理与修复对照图" />
+      <figcaption class="fig-cap">
+        <strong>一图看透根因与解法：</strong>左侧是旧版两个叠加误判如何形成恶性循环；右侧是我们只做 2 个精准改动就彻底逆转局势。
+      </figcaption>
+    </figure>
+
+    <h3>改了哪两处核心代码？（对应小 PR：<code>D11 v5 · commit 9155183a</code>）</h3>
+    <div class="fix-grid">
+      <div class="fix-box">
+        <h4>🔧 改动一：记账有效期 60s → 180s（根治高峰失忆）</h4>
+        <p>在 <code>virtual_clock_scorer.py</code> 里把 <code>uncached_dispatch_ttl_s</code> 扩到 <strong>180 秒</strong>，完全兜住 64/80 并发高峰排队时长（97~118 秒），并且首字吐出立刻精准销账。修完后四档实测 <strong>844/844 请求 100% 零丢账</strong>！</p>
+      </div>
+      <div class="fix-box">
+        <h4>🔧 改动二：加「全员过载保护门控」（全堵车就死守缓存）</h4>
+        <p>在 <code>rescore_candidates()</code> 打分前先扫一眼全局：<strong>只有真发现有空闲机器时才分流泄洪</strong>；一旦 4 台全在堵车，触发 <code>universal_overload_guards</code> 锁住本地热缓存不再乱踢！（同时配合 <code>E08 v3</code> 按未命中增量字数记账，不误踢 90% 热续写）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 分 5 · 修完之后重测：全方位多维度指标验证                              -->
+  <!-- ================================================================= -->
+  <section class="sec" id="s5">
+    <div class="sec-kicker">PART 5 · 修复后全方位实机验证</div>
+    <h2>5. 修完之后重测：不只是日志正常，4 大指标 + 4 档并发全面逆转！</h2>
+
+    <figure class="fig">
+      <img src="./assets/fig_03_all_metrics_before_after.png" alt="64 并发高峰 4 大核心指标对比图" />
+      <figcaption class="fig-cap">
+        <strong>64 并发高峰大逆转：</strong>同一个集群、同样的流量，红柱（旧版 Bug）全面垫底，绿柱（修复后）在命中率、生成速度、首字等待、内部健康度 4 个维度全面碾压官方原版！
+      </figcaption>
+    </figure>
+
+    <div class="log-wrap">
+      <div class="log-title">修复后 64 并发真实日志（与第 3.2 节修复前直接对照）</div>
+      <span class="l-ok">[M9AX_FINAL_AB_SUMMARY] kv_hit_rate: base=43.98% -&gt; patch=56.12% (+12.14pp!)</span>
+      <span class="l-note">↳ 翻译：命中率从倒跌 -13.6 点直接翻盘成反超官方 +12.14 个百分点（单补丁拉回 +25.75 点）！</span>
+
+      <span class="l-ok">[M9AX_ARM_RESULT] gen_tok_per_s: base=65.8 -&gt; patch=80.6 (+22.5%!) | ttft_mean: 57.19s -&gt; 44.56s (-12.6s) | tpot_p50: 399.0 -&gt; 349.2 ms (-12.5%)</span>
+      <span class="l-note">↳ 翻译：生成速度暴涨 +22.5%，首字平均少等 12.6 秒，连吐字间隔也流畅了 12.5%！</span>
+
+      <span class="l-ok">[p9_d11_stats] active_releases=182/182 (100.0%) | universal_overload_guards=79 (43.4%) | eviction_decays=32/728 (4.40%)</span>
+      <span class="l-note">↳ 翻译：记账释放率回到 100.0%！43.4% 高峰瞬间自动启动保护，误踢率从 33.9% 狠砍至 4.4%（降 -87%）！</span>
+    </div>
+
+    <h3>不只赢了 64 并发！同一套默认参数通吃全天 32 / 48 / 64 / 80 四档并发</h3>
+
+    <figure class="fig">
+      <img src="./assets/fig_04_all_4_loads_summary.png" alt="32 / 48 / 64 / 80 四档并发全胜图" />
+      <figcaption class="fig-cap">
+        <strong>全天四档全绿大满贯：</strong>从轻松 32 人到挤爆 80 人，运维不需要半夜调参数，每一档的命中率和生成速度全部稳赢官方原版！
+      </figcaption>
+    </figure>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>并发档位</th>
+            <th>缓存命中率</th>
+            <th>单请求省算力</th>
+            <th>整机生成速度</th>
+            <th>首字等待 TTFT</th>
+            <th>内部体检 &amp; 负载均衡</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>32 人（轻载）</strong></td>
+            <td>80.8% → <span class="good-val">83.0% (+2.2点)</span></td>
+            <td class="good-val">-11.2% (省 10.2万字)</td>
+            <td>116.1 → <span class="good-val">123.2 (+6.1%)</span></td>
+            <td>中位 1.61s → <span class="good-val">0.48s (快 3.38×!)</span></td>
+            <td>释放 100% · 保护触发 7.2% · 0 错</td>
+          </tr>
+          <tr>
+            <td><strong>48 人（中载）</strong></td>
+            <td>77.6% → <span class="good-val">80.0% (+2.3点)</span></td>
+            <td class="good-val">-9.9% (省 5.0万字)</td>
+            <td>132.5 → <span class="good-val">143.0 (+7.9%)</span></td>
+            <td>均值 -18.4% · <span class="good-val">P99 快 1.34×</span></td>
+            <td>释放 100% · 保护触发 15.0% · 误踢仅 0.69%</td>
+          </tr>
+          <tr>
+            <td><strong>64 人（重载）</strong></td>
+            <td>44.0% → <span class="good-val">56.1% (+12.1点)</span></td>
+            <td class="good-val">-20.8% (省 31.9万字)</td>
+            <td>65.8 → <span class="good-val">80.6 (+22.5%)</span></td>
+            <td>均值 <span class="good-val">少等 12.6 秒</span> · TPOT -12.5%</td>
+            <td>释放 100% · 保护触发 43.4% · 0 错</td>
+          </tr>
+          <tr>
+            <td><strong>80 人（极限）</strong></td>
+            <td>48.6% → <span class="good-val">55.1% (+6.5点)</span></td>
+            <td class="good-val">-12.1% (省 11.9万字)</td>
+            <td>71.4 → <span class="good-val">82.0 (+14.9%)</span></td>
+            <td>均值 <span class="good-val">少等 17.5 秒</span> · 中位快 1.36×</td>
+            <td>释放 100% · 保护 63.2% · 均衡度收紧 <strong>3.33×</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 总 · 结论、PR 详情、诚实边界 & 未来多级页面规划                        -->
+  <!-- ================================================================= -->
+  <section class="sec" id="s6">
+    <div class="sec-kicker">PART 6 · 结案总览（总）与多级页面改版规划</div>
+    <h2>6. 结论、对应 PR 信息与诚实边界</h2>
+
+    <div class="callout is-green">
+      <div class="callout-t">✅ 对应本地 PR 清单（已验证就绪，等待您确认后再推上游）</div>
+      <p>
+        <strong>核心修复 PR：</strong><code>Ascend/MindIE-Motor</code> · 分支 <code>feat/d11-virtual-clock-eviction-shield</code>（<code>commit 9155183a</code>，仅改 3 文件 <code>+494/-0</code> 行，<code>Lizard 0</code> 告警，默认 <code>MOTOR_D11_VIRTUAL_CLOCK_ENABLE=0</code> 关闭零回归，9 补丁合体 181 项单测全绿）。<br />
+        <strong>对应复盘 Issue：</strong><code>Issue #75</code>（完整四档闭环；前置五阶段根因定位见 <code>Issue #67</code>，48c 标定见 <code>Issue #69</code>）。<br />
+        <strong>推荐搭配启用：</strong><code>D02</code>（冷启动防惊群）+ <code>E08 v3</code>（热对话免误踢）+ <code>D11 v5</code>（本页主角）。
+      </p>
+    </div>
+
+    <div class="callout is-amber">
+      <div class="callout-t">⚖️ 诚实边界说明（不夸大、不藏着掖着）</div>
+      <p>
+        1. <strong>48 并发细节：</strong>首字中位数基本持平（4.14 → 4.21 秒），但均值降 18.4%、长尾 P99 快 1.34 倍、吐字流畅度快 7.1%。<br />
+        2. <strong>80 并发细节：</strong>因为同一窗口多承载了 +16 个并发解码请求，单字吐字微涨 +3.8%（362 → 376 ms），但端到端总耗时 P95 反而降 12.9%（少花 24 秒）。<br />
+        3. <strong>瞬态告警：</strong>高并发下 <code>kv-conductor</code> 偶发 1~20 条非致命 ZMQ 乱序告警（<code>parent block not found</code>），全程 1,633 请求 0 错误 0 空输出，退场 8 卡显存 100% 归零。
+      </p>
+    </div>
+
+    <!-- Proposed 3-Level Architecture Preview for User Review -->
+    <div class="sitemap">
+      <h3>🗺️ 按您要求规划的「所有需求总览页 → 每个需求一个总结页 → Bug 深度子页」三级架构：</h3>
+      <pre class="tree">【第 1 级 · 所有需求总览页（总）】零基础入门 + 7 大指标辞典 + 所有需求目录卡（含对应 Issue 编号）
+ ├── 【第 2 级 · 需求总结页 01：L2 KV 亲和调度（MindIE-Motor）】
+ │    │  ↳ 需求原理讲解 + 真机实验指标 + 挨个讲解本需求下全部 Bug（每个标注对应 Issue #）
+ │    ├── <span class="hi">【第 3 级 · 本样板子页】Bug：64 并发过载误踢热对话（D11 v5 + E08 v3 · Issue #75/#67/#69）</span>
+ │    ├── 【第 3 级 · Bug 子页】同机多 Pod 缓存归属错乱，兄弟节点全吃白板（P0-3 · Issue #11/#30）
+ │    ├── 【第 3 级 · Bug 子页】DeepSeek-V4.1 分词器崩溃致路由失效（V4.1 Tok · Issue #41）
+ │    └── 【第 3 级 · Bug 子页】ZMQ 双端 Connect 静默 &amp; use_layerwise 丢事件（Issue #34/#40）
+ ├── 【第 2 级 · 需求总结页 02：KV 迁移与节点缩容排空（PR #1622 + 跨机 Drain + D08）】
+ │    │  ↳ 需求原理讲解 + A5/A2 跨机实测指标 + 挨个讲解 16 项历史 Bug 与 3 项跨机新 Bug（均带 Issue #）
+ │    ├── 【第 3 级 · Bug 子页】缩容核心 Bug 组（False==0 僵尸锁死 / 先删后存黑洞 / -3106 中断 · Issue #13~#28）
+ │    └── 【第 3 级 · Bug 子页】A5 14 卡跨机 6.9s 并发断连 &amp; 跨非 UB 域失效（Issue #71/#64）
+ ├── 【第 2 级 · 需求总结页 03：V4.1 超小块三连加速（V41-SmallBlock-Turbo · Issue #12）】
+ ├── 【第 2 级 · 需求总结页 04：超节点三级拓扑存储与路由（Tiered-L2-Topo · Issue #12/#30）】
+ ├── 【第 2 级 · 需求总结页 05：ZMQ 事件双队列防丢与压缩（E07-Turbo + R06 · Issue #31）】
+ ├── 【第 2 级 · 需求总结页 06：防冷刷准入过滤 &amp; 多租户配额（D04-TinyLFU + E02 · Issue #33/#39）】
+ ├── 【第 2 级 · 需求总结页 07：热点多副本 &amp; ARM 硬件防坏块（R03 + E06 · Issue #53/#62）】
+ ├── 【第 2 级 · 需求总结页 08：Agent 根前缀软锁（R01 v4 · 含多核锁风暴 Bug 153× 反杀 · Issue #62）】
+ ├── 【第 2 级 · 需求总结页 09：vllm-ascend A5/V4.1 连接器加固（G7 · Issue #32）】
+ └── 【第 2 级 · 需求总结页 10：三代昇腾满载 AgentX 压测与硬件红线（含 235B -3016 / 60s 死锁 / HYBM 4KB / Reset 假成功 · Issue #57~#77）】</pre>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>更新时间：2026-12-20（America/Los_Angeles PST） · 100% 脱敏真机数据 · 多级改版样板页</span>
+    <span><a href="../../../../">返回旧版总库 ↗</a></span>
+  </footer>
+
+</main>
+</body>
+</html>
