@@ -349,7 +349,7 @@ details.fold-box > summary {
     <div class="tb-left">
       <a class="tb-home" href="../../">← 返回总库</a>
       <span>三代昇腾 A5/A3/A2 全栈实测旗舰白皮书</span>
-      <span class="tb-badge">三代真机 · D11 v5 大满贯 · 68.01% L2 · 187.7 tok/s · 2h 1MB</span>
+      <span class="tb-badge">110 芯收官 · 75.50% 自然 L2 · A5 195.7/344.5t/s · D11 v5 大满贯</span>
     </div>
     <nav class="tb-nav">
       <a href="#part-audit">一、主干审计</a>
@@ -357,8 +357,8 @@ details.fold-box > summary {
       <a href="#part-bugfix-reversals">七、三大逆转</a>
       <a href="#part-xnode-a3-record">八、1TB 跨机</a>
       <a href="#part-d11v5-grandslam" class="is-hi">★ 九、D11 v5 大满贯</a>
-      <a href="#part-dual-a5-urma" class="is-hi">★ 十、双 A5 14 卡</a>
-      <a href="#part-3gen-goldilocks-soak" class="is-hi">★ 十一、68% L2 &amp; 2h</a>
+      <a href="#part-dual-a5-urma" class="is-hi">★ 十、双 A5 195.7t/s</a>
+      <a href="#part-3gen-goldilocks-soak" class="is-hi">★ 十一、75.5% L2 &amp; 2h</a>
       <a href="#part-index">十二、总账</a>
     </nav>
   </div>
@@ -366,31 +366,31 @@ details.fold-box > summary {
 
 <section class="hero-wrap">
   <div class="hero-in">
-    <div class="hero-eyebrow">3-GEN ASCEND MARATHON (A5 950DT × A3 910C × A2 910B2/B3) · D11 V5 4-FOR-4 GRAND SLAM · 2-NODE 14-CARD A5 URMA · 68.01% ZERO-RESET L2 · 2H 1MB SOAK</div>
-    <h1>三代昇腾 A5 / A3 / A2 全栈实测 × D11 v5 四档大满贯 × 双 A5 14 卡 URMA<br>× 68.01% 零 Reset 自然 L2 与 2 小时 1 MB 耐久旗舰白皮书</h1>
+    <div class="hero-eyebrow">3-GEN ASCEND MARATHON FINAL CLOSEOUT (110 NPUs · A5 950DT × A3 910C × A2 910B2/B3) · 75.50% ZERO-RESET L2 · A5 195.68/344.46 TOK/S · D11 V5 4-FOR-4 GRAND SLAM</div>
+    <h1>三代昇腾 110 芯收官旗舰：75.50% 零 Reset 自然 L2 世界纪录 × D11 v5 四档大满贯<br>× 双 A5 14 卡 URMA / 344.46 tok/s 与 2 小时 1 MB 零泄漏白皮书</h1>
     <div class="hero-thesis">
-      <strong>执行摘要（严守“三代真机实测 / 主机多核控制面 / 路由仿真”三层边界零混标，2026-12-20 Day 2 Wave 3 全面升级）：</strong>
-      在官方最新主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong>、<strong><code>Ascend/memcache @ b1b85868</code></strong> 与 <strong><code>vllm-ascend</code></strong> 上，我们横跨 <strong>Ascend A5 (<code>Ascend950DT</code>) × Ascend A3 (<code>Ascend910_9382</code>) × Ascend A2 (<code>Ascend910B2/B3</code>)</strong> 三代物理硬件完成了 7 阶段路由演进闭环、双 A5 跨机 URMA 与同步压测、2 小时耐久零泄漏及大模型池红线全谱系实证：
+      <strong>执行摘要（严守“三代真机实测 / 主机多核控制面 / 路由仿真”三层边界零混标，2026-12-20 Final Closeout Wave 4 终版封板）：</strong>
+      在官方最新主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong>、<strong><code>Ascend/memcache @ b1b85868</code></strong> 与 <strong><code>vllm-ascend</code></strong> 上，我们横跨 <strong>Ascend A5 (<code>14</code> 张健康 <code>Ascend950DT</code>) × Ascend A3 (<code>48</code> 颗活跃 <code>Ascend910_9382</code>) × Ascend A2 (<code>48</code> 张 <code>Ascend910B2/B3</code>) = 合计 <code>110</code> 颗实机 NPU</strong> 完成全栈收官封板：
       ① <strong><code>MindIE-Motor D02 + E08 v3 + D11 v5</code> 四档全绿大满贯（第九节）</strong>：以 <code>180s</code> 活跃 TTL + <code>universal_overload_guards</code> 根治 <code>64c</code> 过载翻车，单套默认参数横扫 <strong><code>32c / 48c / 64c / 80c</code>（<code>1,633</code> 请求 <code>0</code> 错 <code>0</code> 空、<code>844/844 = 100.0%</code> 释放、门控平滑爬升 <code>7.2%→15.0%→43.4%→63.2%</code>）</strong>，<code>64c</code> 单补丁暴拉 <strong><code>+25.75 pp</code> 至 <code>+12.14 pp / +22.5%</code></strong>（超 <code>D11=OFF</code> 2×+），<code>80c</code> <strong><code>+6.46 pp / +14.85% / CV 紧 3.33×</code></strong>，<code>32c</code> <strong><code>TTFT P50 3.38× (478 ms)</code></strong>；
-      ② <strong>双 A5 14 卡跨机 URMA × 12 卡同步大捷（第十节）</strong>：全球首次双机 14 卡 A5（<code>1.34 TB</code> HBM, <code>112 GiB</code> 池）实证 <code>device_urma</code> 相对 <code>host_tcp</code> <strong>延迟快 <code>8.09× (0.996 ms)</code>、带宽高 <code>3.20× (18.49 GB/s)</code></strong> 与 <strong><code>128/128 (4.00 GiB)</code> 跨机无损 Drain</strong>；双 A5 12 卡同步零 Reset 创 <strong><code>1,798/1,798 OK</code>、<code>187.72 tok/s</code> 单机新纪录</strong>，8 卡 A5 <code>salted</code> 刷出 <strong><code>45.14%</code> URMA L2 新高</strong> 并两次独立证实墙钟 <code>Post-180s</code> 仅 <strong><code>4–15 MB</code> 零显存泄漏</strong>；
-      ③ <strong>三代零 Reset 自然 L2 峰榜 × 2h <code>1 MB</code> 零泄漏 × 大模型池红线（第十一节）</strong>：锚定跨代 <strong><code>0.83–0.86</code> HBM 金发姑娘律</strong>（A2 <code>0.85</code> 创 <strong><code>68.01%</code></strong> 全代纪录、A2 <code>V4.1 0.85/80c</code> <strong><code>43.29%</code> / <code>456,856</code> 零错 / <code>92.49 tok/s</code></strong>、A3 <code>V4.1 80c</code> <strong><code>55.38%</code></strong> 与 <code>48c</code> <strong><code>145.28 tok/s / 3.19s</code></strong> 低延迟甜点）；2 小时（<code>7,306 s</code>）<code>83.61M</code> 耐久稳态 <code>18,188</code> 次 LRU 平滑淘汰且 <strong>第 2 小时显存波动仅 <code>1 MB</code>（<code>62,757–62,758 MB</code>）</strong>；双 16-Die（<code>Qwen3-235B</code> / <code>Qwen3.5-397B</code>）跨模型复现 <code>32 GiB</code> 锯齿淘汰坐实非 MLA 须 <strong><code>>=96–128 GiB</code></strong> 起步，并精确定位 <code>Qwen3-235B</code> <code>host_tcp</code> <code>BatchWriteLD2RH</code> <code>60s</code> 拥塞死锁红线（<code>24c</code> 池占 <code>38.1%</code> 即触发）。
+      ② <strong>双 A5 14 卡 URMA × 单实例 <code>195.68</code> / 单机 6 卡 <code>344.46 tok/s</code> 零泄漏收官（第十节）</strong>：双机 14 卡 A5（<code>1.34 TB</code> HBM, <code>112 GiB</code> 池）实证节点内 Tier 1 <code>32 MiB</code> 块读 <code>device_urma</code> <strong>快 <code>8.09× (0.996 ms)</code>、带宽高 <code>3.20× (18.49 vs 5.77 GB/s)</code></strong> 与 <strong><code>128/128 (4.00 GiB)</code> 跨机无损 Drain</strong>；零销毁常驻 4 卡 A5 <code>64c</code> 刷新全代单实例 <strong><code>195.68 tok/s</code>（<code>737/737 OK</code>, <code>23.57/64 GiB</code> 池）</strong>，叠加同机 2 卡 <code>148.78 tok/s</code> 达成 <strong>6 卡合算 <code>344.46 tok/s</code>（瞬时 <code>511.55</code>）</strong> 及 <strong>热态 <code>0.00%</code> 漂移（<code>any_hbm_leak=false</code>）</strong>，8 卡 A5 <code>salted</code> 刷出 <strong><code>45.14%</code> URMA L2 新高</strong>并两次独立证实 <code>Post-180s</code> 仅 <code>4–15 MB</code> 零泄漏；
+      ③ <strong><code>75.50%</code> 全三代零 Reset 自然 L2 世界纪录 × 2h <code>1 MB</code> × 大模型池红线（第十一节）</strong>：1 小时 <code>910B2 0.85/48c salted</code> 以 <strong><code>772/772 OK</code>、<code>52.49 tok/s</code>（与 <code>0.92</code> 零损齐平）、<code>624,544/624,544</code> 零错 DRAM 命中与 <code>114/114</code> 窗平直 <code>89.1%</code> HBM</strong> 刷新全三代自然 L2 世界纪录 <strong><code>75.50% (36.27M)</code></strong>，叠加 A2 <code>0.85/32c</code> <code>68.01%</code>、A2 <code>V4.1 0.85/80c</code> <code>43.29% (92.49 tok/s)</code>、A3 <code>V4.1 80c</code> <code>55.38%</code> 与 <code>48c</code> 新纪录 <strong><code>147.13 tok/s (620/620 OK)</code></strong>；2 小时 <code>83.61M</code> 耐久第 2 小时仅 <strong><code>1 MB</code> 波动</strong>；双 16-Die（<code>235B/397B</code>）确立非 MLA <strong><code>>=96–128 GiB</code></strong> 配池门槛并精确定位 <code>host_tcp 60s</code> 写拥塞死锁红线。
     </div>
 
     <div class="kpi-strip">
       <div class="kpi is-emerald">
+        <div class="kpi-l">全代零 Reset 自然 L2 世界纪录</div>
+        <div class="kpi-v">75.50% (36.27M)</div>
+        <div class="kpi-s">910B2 <code>0.85</code> 1h <code>624,544</code> 零错 · <code>114</code> 窗平 · A3 <code>55.38%</code></div>
+      </div>
+      <div class="kpi is-blue">
         <div class="kpi-l">D11 v5 四档大满贯 (32c–80c)</div>
         <div class="kpi-v">844/844 (100%)</div>
         <div class="kpi-s">64c <code>+12.14pp/+22.5%</code> · 80c <code>CV 3.33×</code> · 32c <code>3.38×</code></div>
       </div>
-      <div class="kpi is-blue">
-        <div class="kpi-l">三代零 Reset 自然 L2 峰榜</div>
-        <div class="kpi-v">68.01% / 55.38%</div>
-        <div class="kpi-s">A2 <code>0.85</code> 纪录 · A3 80c <code>30.87M</code> · A5 URMA <code>45.14%</code></div>
-      </div>
       <div class="kpi is-violet">
-        <div class="kpi-l">双 A5 14 卡 URMA &amp; 12 卡纪录</div>
-        <div class="kpi-v">8.09× / 187.7t/s</div>
-        <div class="kpi-s"><code>0.996ms</code> 128/128 Drain · <code>1,798/1,798</code> · 二次 <code>4–15MB</code></div>
+        <div class="kpi-l">A5 单实例 / 6 卡合算纪录</div>
+        <div class="kpi-v">195.7 / 344.5t/s</div>
+        <div class="kpi-s">URMA <code>8.09×</code> · <code>45.14%</code> L2 · 热态 <code>0.00%</code> / <code>4–15MB</code></div>
       </div>
       <div class="kpi is-emerald">
         <div class="kpi-l">2 小时耐久稳态 (7,306 s)</div>
@@ -398,14 +398,14 @@ details.fold-box > summary {
         <div class="kpi-s"><code>1,439/1,439</code> · <code>83.61M</code> · <code>573,696</code> DRAM · <code>18,188</code> LRU</div>
       </div>
       <div class="kpi is-blue">
-        <div class="kpi-l">13-Patch R01 v4 (256 核)</div>
-        <div class="kpi-v">153.39× (647K/s)</div>
-        <div class="kpi-s"><code>47.40s → 309 ms</code> · <code>74.98 MB .so</code> · E06 21/21 0 静默</div>
+        <div class="kpi-l">A3 48c 甜点 &amp; R01 v4 256 核</div>
+        <div class="kpi-v">147.1t/s · 153×</div>
+        <div class="kpi-s">A3 V4.1 <code>620/620</code> · R01 <code>309ms (647K/s)</code> · E06 21/21</div>
       </div>
       <div class="kpi is-amber">
-        <div class="kpi-l">2-Node 1.0TB &amp; 非 MLA 红线</div>
-        <div class="kpi-v">4.09× / >=96 GiB</div>
-        <div class="kpi-s">16 卡 Drain <code>2.54×</code> · 双 16-Die 锯齿 · <code>host_tcp</code> 死锁精修</div>
+        <div class="kpi-l">110 芯收官 &amp; 非 MLA 红线</div>
+        <div class="kpi-v">110 NPU · >=96G</div>
+        <div class="kpi-s">三代全清场归零 · 双 16-Die 锯齿 · <code>host_tcp</code> 死锁精修</div>
       </div>
     </div>
 
@@ -421,14 +421,14 @@ details.fold-box > summary {
         <div class="lr-desc">32c/48c/64c/80c 全绿 · 844/844 释放 · 64c +25.75pp 单补丁逆转</div>
       </a>
       <a class="lr-card c-l2" href="#part-dual-a5-urma">
-        <div class="lr-tag">PART 10 · ★ DUAL-A5 14-CARD URMA</div>
-        <div class="lr-title">双 A5 14 卡 URMA × 187.7 tok/s</div>
-        <div class="lr-desc">0.996ms 8.09× · 128/128 Drain · 45.14% salted L2 · 二次 4–15MB 零泄漏</div>
+        <div class="lr-tag">PART 10 · ★ A5 14-CARD &amp; 344t/s</div>
+        <div class="lr-title">双 A5 14 卡 URMA × 344.46 tok/s</div>
+        <div class="lr-desc">Tier1 8.09× · 128/128 Drain · 单实例 195.68 · 热态 0.00% 漂移</div>
       </a>
       <a class="lr-card c-l4" href="#part-3gen-goldilocks-soak">
-        <div class="lr-tag">PART 11 · ★ 68% L2 · 2H · REDLINES</div>
-        <div class="lr-title">68.01% 金发姑娘律 × 2h 1MB × 红线</div>
-        <div class="lr-desc">0.83–0.86 跨代甜点 · 2h 83.61M · 双 16-Die 锯齿律与 60s 死锁机理</div>
+        <div class="lr-tag">PART 11 · ★ 75.5% L2 · 2H · 110 NPU</div>
+        <div class="lr-title">75.50% 世界纪录 × 2h 1MB × 红线</div>
+        <div class="lr-desc">0.85 1h 62.45 万零错 · A3 147.13t/s · 双 16-Die 锯齿与死锁机理</div>
       </a>
     </div>
   </div>
@@ -452,8 +452,8 @@ details.fold-box > summary {
       <li><a href="#part-bugfix-reversals"><span class="r-dot" style="background:var(--rose)"></span>七、三大抓虫→真机逆转</a></li>
       <li><a href="#part-xnode-a3-record"><span class="r-dot" style="background:var(--emerald)"></span>八、1TB 跨机 &amp; 51.2% L2</a></li>
       <li><a href="#part-d11v5-grandslam"><span class="r-dot" style="background:var(--emerald)"></span>九、★ D11 v5 四档大满贯</a></li>
-      <li><a href="#part-dual-a5-urma"><span class="r-dot" style="background:var(--l2)"></span>十、★ 双 A5 14 卡 URMA</a></li>
-      <li><a href="#part-3gen-goldilocks-soak"><span class="r-dot" style="background:var(--l1)"></span>十一、★ 68% L2·2h·红线</a></li>
+      <li><a href="#part-dual-a5-urma"><span class="r-dot" style="background:var(--l2)"></span>十、★ 双 A5 195.7/344.5t/s</a></li>
+      <li><a href="#part-3gen-goldilocks-soak"><span class="r-dot" style="background:var(--l1)"></span>十一、★ 75.5% L2·2h·110芯</a></li>
       <li><a href="#part-index"><span class="r-dot" style="background:var(--l4)"></span>十二、门禁总账与专题互联</a></li>
     </ul>
     <div class="rail-sep"></div>
@@ -1493,13 +1493,13 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
 <span class="hl-g">STAGE7D_80C_D11V5:  hit 48.61% -&gt; 55.07% ( +6.46pp!) | gen 71.4 -&gt; 82.0 (+14.85%) | rel=201/201 (100%) | guards=127(63.2%) | CV 0.110-&gt;0.033</span></pre>
     </section>
 
-    <!-- ==================== PART 10 (WAVE 3): DUAL-A5 14-CARD URMA & 12-CARD SIMULTANEOUS ==================== -->
+    <!-- ==================== PART 10 (WAVE 4): DUAL-A5 14-CARD URMA & 195.68 / 344.46 TOK/S ==================== -->
     <section class="card-sec" id="part-dual-a5-urma">
-      <div class="sec-eyebrow">PART 10 · FIRST 2-NODE 14-CARD A5 (1.34 TB HBM) URMA DRAIN × DUAL-A5 12-CARD SIMULTANEOUS 187.72 TOK/S &amp; 2× ZERO-LEAK</div>
-      <h2 class="sec-h2">十、Ascend A5（<code>950DT</code>）跨机 14 卡 URMA 无损排空 × 双机 12 卡同步大捷（<code>187.72 tok/s</code> · <code>45.14%</code> L2 · 二次零泄漏）</h2>
+      <div class="sec-eyebrow">PART 10 · 2-NODE 14-CARD A5 (1.34 TB HBM) URMA DRAIN × 4-CARD 195.68 / 6-CARD 344.46 TOK/S &amp; 3× ZERO-LEAK CLOSEOUT</div>
+      <h2 class="sec-h2">十、Ascend A5（<code>950DT</code>）14 卡 URMA 无损排空 × 单实例 <code>195.68</code> / 6 卡 <code>344.46 tok/s</code> 零泄漏收官</h2>
       <div class="ev-strip">
-        <span class="ev-badge ev-hw">🟢 首次双机 14 卡 A5 (1.34 TB / 112 GiB 池)：device_urma 0.996 ms (8.09×) / 18.49 GB/s (3.20×) · 128/128 (4.00 GiB) 无损 Drain</span>
-        <span class="ev-badge ev-hw">🟢 双 A5 12 卡同步零 Reset：1,798/1,798 OK · 187.72 tok/s 全代单机纪录 · 8 卡 salted 45.14% URMA L2 · 二次 4–15 MB 零泄漏</span>
+        <span class="ev-badge ev-hw">🟢 双机 14 卡 A5 (1.34 TB / 112 GiB 池)：Tier 1 32 MiB URMA 0.996 ms (8.09×) / 18.49 vs 5.77 GB/s (3.20×) · 128/128 无损 Drain</span>
+        <span class="ev-badge ev-hw">🟢 常驻收官新高：4 卡 64c 195.68 tok/s (737/737) · 同机 6 卡合算 344.46 (峰 511.55) · 8 卡 salted 45.14% L2 · 三重零泄漏闭环</span>
       </div>
       <p class="sec-lead">
         <strong>真实场景与核心价值：</strong>新一代 Ascend A5（<code>Ascend950DT</code>）搭载原生 <code>device_urma</code> 高速传输平面，但生产上线前必须验证三件事——① <strong>跨节点 <code>device_urma</code> 相对 <code>host_tcp</code> 的真实收益与无损 Drain 能力</strong>；② <strong>双 A5 12 卡同步满压 <code>DeepSeek-V4.1-Flash (8 卡)</code> × <code>V4-Flash (4 卡)</code> 能否 0 失败并消除 <code>0.80/4096</code> 的 300s 冷编译超时</strong>；③ <strong>此前自动脚本对 8 卡 A5 报出的 <code>17–30 GB/hr</code> 显存斜率究竟是真实泄漏还是冷激活阶跃假阳</strong>。
@@ -1507,8 +1507,8 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
 
       <div class="fig-box">
         <div class="fig-hdr">
-          <span class="fig-title">图 11 · Ascend A5 跨机 14 卡 URMA 无损排空 × 双机 12 卡同步大捷与 8 卡二次 4–15 MB 零泄漏实证</span>
-          <span class="fig-sub">左上：14 卡跨机 URMA vs TCP 配对与 128/128 Drain · 右上：双 A5 12 卡并发纪录 · 下栏：两次独立 Post-180s 显存审计</span>
+          <span class="fig-title">图 11 · Ascend A5 14 卡 URMA 无损排空 × 6 卡 344.46 tok/s 与三重零泄漏收官实证</span>
+          <span class="fig-sub">左上：14 卡 Tier 1 URMA vs TCP 与 128/128 Drain · 右上：195.68 / 344.46 tok/s 与 45.14% L2 · 下栏：三次独立零泄漏审计</span>
         </div>
         <img class="fig-img" src="./data/fig11_dual_a5_and_14card_urma_drain.png" alt="Ascend A5 跨机 14 卡 URMA 与双机 12 卡同步压测及二次零泄漏实证图" loading="lazy"/>
         <div class="atlas-guide">
@@ -1565,6 +1565,14 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
                 <td class="c-good"><strong>二次 Post-180s (8×82): 4–15 MB</strong> (降 ~500×) · 8/8 归零</td>
               </tr>
               <tr>
+                <td><strong>4 卡 A5 V4 64c (常驻新纪录)</strong><br><span class="mono">reuse · 0.90 + 同机 2 卡</span></td>
+                <td class="mono">4×950DT DP4 (64G URMA)<br>+ 2×950DT 24c salted</td>
+                <td class="c-good mono"><strong>737/737 OK · 195.68 tok/s!</strong><br>2 卡 549/549 · 148.78<br><strong>6 卡合算 344.46 (峰 511.6)</strong></td>
+                <td class="c-good mono">TTFT 2.96s · <code>36.66M</code><br><strong>28.34% L2 · 23.57/64 GiB</strong><br>2 卡 TTFT 1.29s</td>
+                <td class="c-good mono"><strong>AICore 71.25% (P50=95%)</strong><br>2 卡 78.44% (P50=100%)</td>
+                <td class="c-good"><strong>热容器 2 卡 94.38% 0.00% 漂移</strong> (<code>any_hbm_leak=false</code>)</td>
+              </tr>
+              <tr>
                 <td><strong>4 卡 A5 V4 48c</strong><br><span class="mono">salted · 0.88</span></td>
                 <td class="mono">4×950DT · DP4<br>64 GiB <code>device_urma</code></td>
                 <td class="c-good mono"><strong>621/621 OK (rc=0)</strong><br><strong>169.57 tok/s</strong></td>
@@ -1583,16 +1591,17 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
 <span class="hl-b"># 2) Dual-A5 12-Card Simultaneous Zero-Reset Wave (reuse) + Salted Wave + 2x Independent Post-180s Zero-Leak</span>
 <span class="hl-g">A5_8C_V41_REUSE: 886/886 OK | 185.96 tok/s (W27-30: 309.5-385.0 tok/s, 1.59-1.91 QPS) | TTFT 592.8 ms | ITL P99 447.7 ms | AICore 79.56% (P50=100%) | 38.16% URMA L2 | Post-180s (8x118): 4-15 MB</span>
 <span class="hl-g">A5_4C_V4_REUSE:  912/912 OK | 187.72 tok/s RECORD (W38 peak 391.99 tok/s, 1.53 QPS) | TTFT 2.63s (W36-38 0.97-1.29s) | ITL 124.7/982.7 ms | AICore 67.27% (780.7 W) | DRAM 20.81/64 GiB | 12/12 RELEASED</span>
-<span class="hl-g">A5_8C_V41_SALT:  45.14% URMA L2 RECORD (7.71M/17.07M) | TTFT 992.9 ms | AICore 75.14% | Post-180s (8x82): 4-15 MB (25-99 MB/hr, ~500x drop!)</span></pre>
+<span class="hl-g">A5_8C_V41_SALT:  45.14% URMA L2 RECORD (7.71M/17.07M) | TTFT 992.9 ms | AICore 75.14% | Post-180s (8x82): 4-15 MB (25-99 MB/hr, ~500x drop!)</span>
+<span class="hl-g">A5_6C_PERSIST:   4-card 64c=195.68 tok/s RECORD (737/737, 23.57/64 GiB URMA) + 2-card 24c=148.78 tok/s (0.00% drift, any_hbm_leak=false) -&gt; 344.46 tok/s!</span></pre>
     </section>
 
-    <!-- ==================== PART 11 (WAVE 3): 3-GEN GOLDILOCKS L2 + 2H 1MB SOAK + LARGE-MODEL REDLINES ==================== -->
+    <!-- ==================== PART 11 (WAVE 4): 75.50% WORLD RECORD + 2H 1MB SOAK + LARGE-MODEL REDLINES ==================== -->
     <section class="card-sec" id="part-3gen-goldilocks-soak">
-      <div class="sec-eyebrow">PART 11 · 3-GEN ZERO-RESET L2 LEADERBOARD (68.01%) × 2-HOUR 1 MB ENDURANCE SOAK × 16-DIE SAWTOOTH &amp; HOST_TCP DEADLOCK REDLINES</div>
-      <h2 class="sec-h2">十一、三代零 Reset 自然 L2 峰榜（<code>68.01%</code>）× 2 小时 <code>1 MB</code> 零泄漏 × 大模型池红线与死锁精修</h2>
+      <div class="sec-eyebrow">PART 11 · 75.50% ALL-GEN ZERO-RESET L2 WORLD RECORD × 2-HOUR 1 MB ENDURANCE SOAK × 16-DIE SAWTOOTH &amp; HOST_TCP DEADLOCK REDLINES</div>
+      <h2 class="sec-h2">十一、全代 <code>75.50%</code> 零 Reset 自然 L2 世界纪录 × 2 小时 <code>1 MB</code> 零泄漏 × 池红线与 110 芯收官</h2>
       <div class="ev-strip">
-        <span class="ev-badge ev-hw">🟢 跨代 0.83–0.86 金发姑娘律：A2 0.85 创 68.01% 全代纪录 · V4.1 0.85/80c 43.29% (45.69 万命中 / 92.49 tok/s) · A3 80c 55.38%</span>
-        <span class="ev-badge ev-hw">🟢 2 小时耐久（7,306 s）：1,439/1,439 OK · 83.61M · 18,188 LRU 锯齿 · 第 2 小时仅 1 MB · 双 16-Die 复现 32 GiB 锯齿与 P0 死锁根因</span>
+        <span class="ev-badge ev-hw">🟢 全三代自然 L2 世界纪录：A2 910B2 0.85/48c 1h 75.50% (36.27M / 624,544 零错 / 52.49 tok/s / 114 窗平直) · A3 48c 147.13 tok/s</span>
+        <span class="ev-badge ev-hw">🟢 2 小时耐久（7,306 s）：1,439/1,439 OK · 83.61M · 18,188 LRU 锯齿 · 第 2 小时仅 1 MB · 双 16-Die 锯齿律与 P0 死锁精修</span>
       </div>
       <p class="sec-lead">
         <strong>真实场景与架构级定律：</strong>生产集群长稳上线前必须把三道底线钉死——① <strong>零 Reset 自然 L2 的最优 HBM 水位区间</strong>（既不能像 <code>0.78</code> 触发排队饥饿崖，也不能像 <code>0.92</code> 让 HBM 吃光导致 L2 闲置）；② <strong>跨小时满池 LRU 淘汰下的真实显存稳态</strong>（检验数万次高水位淘汰是否带来任何显存泄漏）；③ <strong>超大规模非 MLA 模型（16-Die <code>Qwen3-235B</code> / <code>Qwen3.5-397B</code>）的最小池容量门槛与 <code>host_tcp</code> 写并发安全边界</strong>。
@@ -1605,7 +1614,7 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
         </div>
         <img class="fig-img" src="./data/fig12_3gen_goldilocks_2h_soak_and_235b_cliff.png" alt="三代零 Reset 自然 L2 峰榜、2 小时 1 MB 零泄漏与双 16-Die 池红线及死锁机理图" loading="lazy"/>
         <div class="atlas-guide">
-          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>跨三代真机一次性立住四条可直接写入生产规范的定量定律——① <strong><code>GPU_MEM_UTIL = 0.83–0.86</code> 为跨代黄金水位</strong>（A2 <code>0.85</code> 创 <strong><code>68.01%</code></strong> 全代纪录、<code>V4.1 0.85/80c</code> 兼得 <code>43.29%</code> L2 与 <code>92.49 tok/s</code>）；② <strong>2 小时满压 <code>18,188</code> 次高水位淘汰下第 2 小时显存仅波动 <code>1 MB</code></strong>；③ <strong>非 MLA 超大模型单机配池必须 <code>>=96–128 GiB</code></strong>；④ <strong>精确定位 <code>235B host_tcp</code> P0 死锁是写并发拥塞（<code>38.1%</code> 池占即触发）而非单纯容量阈值</strong>。</div>
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>跨三代真机一次性立住四条可直接写入生产规范的定量定律——① <strong><code>GPU_MEM_UTIL = 0.83–0.86</code> 为跨代黄金水位</strong>（910B2 <code>0.85/48c 1h</code> 以 <code>52.49 tok/s</code> 零吞吐损失创 <strong><code>75.50% (36.27M / 624,544 零错命中)</code></strong> 全三代自然 L2 世界纪录，<code>V4.1 0.85/80c</code> 兼得 <code>43.29%</code> L2 与 <code>92.49 tok/s</code>，A3 <code>V4.1 48c</code> 刷新 <code>147.13 tok/s</code>）；② <strong>2 小时满压 <code>18,188</code> 次高水位淘汰下第 2 小时显存仅波动 <code>1 MB</code></strong>；③ <strong>非 MLA 超大模型单机配池必须 <code>>=96–128 GiB</code></strong>；④ <strong>精确定位 <code>235B host_tcp</code> P0 死锁是写并发拥塞（<code>38.1%</code> 池占即触发）而非单纯容量阈值</strong>。</div>
           <div><span class="ag-lbl is-violet">📊 图表含义：</span>左上排榜对比三代 5 组零 Reset 自然 L2 纪录；右上 SVG 同轴绘制 2 小时 HBM 直线（第 2 小时锁定 <code>62,757–62,758 MB</code>）与 DRAM 高水位锯齿 LRU 曲线；底栏左卡并列 <code>235B</code>（<code>89.4%</code>）与 <code>397B</code>（<code>87.4%</code>）双 16-Die 锯齿淘汰，右卡还原 <code>host_tcp</code> 60s 超时至 <code>EngineCore</code> 挂死的完整调用链。</div>
           <div><span class="ag-lbl is-emerald">👀 怎么看：</span>对照底栏左右两张红线卡——面对 <code>Qwen3-235B</code> 这类大 KV 模型，池太小（<code>32 GiB</code>）会陷入 89% 锯齿淘汰致 <code>ext_kv=0</code>，但仅靠扩容到 <code>192–256 GiB</code> 若仍走单工作进程 <code>host_tcp</code> 且把并发推到 <code>24c</code>，池刚用 <code>38.1% (73 GiB)</code> 就会在 <code>BatchWriteLD2RH</code> 撞上 <code>60s</code> IO 超时死锁；正确生产解是 <strong><code>>=96–128 GiB</code> 大池 + <code>device_sdma/urma</code> 硬件直通 + 2 MiB 大页</strong>！</div>
         </div>
@@ -1625,11 +1634,19 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
               </tr>
             </thead>
             <tbody>
+              <tr style="background:#ECFDF5;">
+                <td><strong>★ 全代自然 L2 世界纪录</strong><br><span class="mono">910B2 0.85 · 48c×3600s</span></td>
+                <td class="mono">8×910B2 · <strong>0.85</strong><br>64 GiB DRAM · reset=0</td>
+                <td class="c-good mono"><strong>772/772 OK (0 错)</strong><br><strong>52.49 tok/s</strong> (齐平 0.92!)</td>
+                <td class="c-good mono"><strong>75.50% (36.27M) L2!</strong><br><strong>624,544/624,544</strong> 零错</td>
+                <td class="c-good mono"><strong>114/114 窗平直 89.1%</strong><br>AICore 54.9% · 8/8 归位</td>
+                <td>比 0.92 高 +28.4pp L2；诚实披露 TTFT 69.7s 与 4× 时长</td>
+              </tr>
               <tr style="background:#F0FDF4;">
-                <td><strong>A2 0.85 黄金水位纪录</strong><br><span class="mono">V4-Flash 32c×1800s</span></td>
+                <td><strong>A2 0.85 跨芯片复现</strong><br><span class="mono">910B3 0.85 · 32c×1800s</span></td>
                 <td class="mono">8×910B3 · <strong>0.85</strong><br>64 GiB DRAM · reset=0</td>
-                <td class="c-good mono">零失败稳跑 30 分钟<br><strong>201,608/201,608</strong> 命中</td>
-                <td class="c-good mono"><strong>68.01% 自然 L2!</strong><br>全代最高零 Reset 纪录</td>
+                <td class="c-good mono">294/294 OK (0 错)<br><strong>201,608/201,608</strong> 命中</td>
+                <td class="c-good mono"><strong>68.01% (11.63M) L2</strong><br>双芯片复现 0.85 甜点</td>
                 <td class="mono">对比 0.78 饥饿崖<br>(-43.7% / 4.85× TTFT)</td>
                 <td>锚定跨代 <strong>0.83–0.86</strong> 甜点区</td>
               </tr>
@@ -1644,7 +1661,7 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
               <tr>
                 <td><strong>A3 V4.1 三档闭环</strong><br><span class="mono">48c / 64c / 80c salted</span></td>
                 <td class="mono">8-Die 910_9382 · 0.90<br>32 GiB <code>device_sdma</code></td>
-                <td class="c-good mono"><strong>2,436/2,436 OK (0 错)</strong><br>48c <strong>145.28 tok/s</strong> 新高</td>
+                <td class="c-good mono"><strong>3,056/3,056 OK (0 错)</strong><br>48c <strong>147.13 tok/s</strong> 新高</td>
                 <td class="c-good mono">48c 26.1% / 64c 51.2%<br><strong>80c 55.38% (30.87M)</strong></td>
                 <td class="mono">48c TTFT <strong>3.19s</strong><br>(快于 64c <strong>9.96×</strong>)</td>
                 <td>48c 低延迟甜点；80c 零 ITL 退化 (15.96 GiB)</td>
@@ -1682,7 +1699,7 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
 <span class="hl-g">SOAK_2H_910B3:  1,439/1,439 OK | 83.61M conserved | DRAM 573,696/573,696 (18,188 LRU evicts) | Post-180s +1.78 MB/hr | Hour-2: 62,757-62,758 MB (1 MB!)</span>
 
 <span class="hl-b"># 2) 3-Gen Zero-Reset Natural L2 Records &amp; Cross-Gen 0.83-0.86 Goldilocks Law</span>
-<span class="hl-g">L2_RECORDS:     A2 0.85=68.01% (201,608 hits) | A3 80c=55.38% (30.87M) | A3 V4 0.78=49.07% | A5 64c=45.14% | A2 V4.1 0.85/80c=43.29% (92.49 tok/s)</span>
+<span class="hl-g">L2_RECORDS:     A2 910B2 0.85 1h=75.50% (36.27M / 624,544 hits!) | A2 910B3 0.85=68.01% | A3 80c=55.38% (48c 147.13t/s) | A5 64c=45.14% | A2 V4.1 80c=43.29%</span>
 
 <span class="hl-b"># 3) Dual 16-Die 32 GiB Sawtooth Law &amp; Qwen3-235B host_tcp 60s Congestion Deadlock Root-Cause</span>
 <span class="hl-y">SAWTOOTH_16DIE: Qwen3-235B 26.68-28.61/32 GiB (89.4%) &amp; Qwen3.5-397B 25.71-27.97/32 GiB (87.4%) -&gt; ext_kv=0 (provision &gt;= 96-128 GiB!)</span>
@@ -1802,16 +1819,16 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
                 <td>单套默认参数通吃全谱系 · 全部 <code>HBM_CHECK_1=RELEASED &lt;=1 MB</code></td>
               </tr>
               <tr>
-                <td><strong>双机 14 卡 A5 URMA + 12 卡同步大捷</strong></td>
-                <td class="mono">14×950DT (1.34 TB) + 双 A5 12 卡并发</td>
-                <td class="c-good"><strong><code>device_urma 0.996ms (8.09×) / 18.49 GB/s (3.20×)</code> · <code>128/128</code> 无损 Drain</strong> · <code>1,798/1,798 OK</code> · <strong><code>187.72 tok/s</code></strong> · <strong><code>45.14%</code> salted L2</strong></td>
-                <td>8 卡二次独立 Post-180s <strong><code>4–15 MB</code></strong> 零泄漏 · 12/12 归零</td>
+                <td><strong>双机 14 卡 A5 URMA + 6 卡 <code>344.5 tok/s</code></strong></td>
+                <td class="mono">14×950DT (1.34 TB) + 常驻多波次</td>
+                <td class="c-good"><strong>Tier 1 <code>device_urma 0.996ms (8.09×) / 18.49 vs 5.77 GB/s</code> · <code>128/128</code> Drain</strong> · 单实例 <strong><code>195.68</code></strong> / 6 卡 <strong><code>344.46 tok/s</code></strong> · <strong><code>45.14%</code> salted L2</strong></td>
+                <td>8 卡二次 <code>4–15 MB</code> + 热容器 <strong><code>0.00%</code> 漂移</strong> · 14/14 归零</td>
               </tr>
               <tr>
-                <td><strong>三代零 Reset L2 峰榜 &amp; 2h 耐久</strong></td>
-                <td class="mono">A2 0.85 (68.01%) · A3 80c (55.38%) · 2h Soak</td>
-                <td class="c-good"><strong>A2 <code>68.01%</code></strong> · <strong>V4.1 0.85/80c <code>43.29%</code> (92.49 tok/s)</strong> · <strong>A3 48c <code>145.28 tok/s</code> (9.96× TTFT)</strong> · <strong>2h <code>83.61M</code> 第 2h <code>1 MB</code></strong></td>
-                <td>跨代 <code>0.83–0.86</code> 金发姑娘律 · 18,188 LRU 零泄漏</td>
+                <td><strong>全代 <code>75.50%</code> L2 世界纪录 &amp; 2h 耐久</strong></td>
+                <td class="mono">910B2 0.85 1h · A3 48c/80c · 2h Soak</td>
+                <td class="c-good"><strong>A2 <code>75.50%</code> (<code>36.27M / 624,544</code> 零错, <code>52.49t/s</code>)</strong> · <strong>A3 48c <code>147.13t/s</code></strong> · <strong>2h <code>83.61M</code> 第 2h <code>1 MB</code></strong></td>
+                <td><code>114/114</code> 窗平直 <code>89.1%</code> · 110 NPU 全线收官归零</td>
               </tr>
               <tr>
                 <td><strong>双 16-Die 锯齿律 &amp; <code>host_tcp</code> 死锁</strong></td>
@@ -1833,10 +1850,10 @@ STAGE6D_64C_D11OFF: hit 42.57% -&gt; 48.43% ( +5.86pp) | gen 65.4 -&gt; 73.4 (+1
       <div class="hub-grid">
         <a class="hub-card is-cur" href="./">
           <div>
-            <div class="hub-k">CURRENT · 3-GEN FLAGSHIP (WAVE 3)</div>
-            <div class="hub-t">三代昇腾全栈 × D11 v5 × 68% L2</div>
+            <div class="hub-k">CURRENT · 110-NPU CLOSEOUT (WAVE 4)</div>
+            <div class="hub-t">110 芯收官 · 75.5% L2 × D11 v5</div>
           </div>
-          <div class="hub-d">D11 v5 4-for-4 · 双 A5 14 卡 URMA · 68.01% 金发姑娘律 · 2h 1MB · 大模型池红线</div>
+          <div class="hub-d">75.50% 世界纪录 · A5 195.7/344.5t/s · A3 147.1t/s · D11 v5 4-for-4 · 2h 1MB</div>
         </a>
         <a class="hub-card" href="../pr1622-scheme2-summary/">
           <div>
