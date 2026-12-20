@@ -2,42 +2,42 @@
   {
     "id": "a3-a5-l2-affinity-and-nextgen-features",
     "repo": "Ascend/MindIE-Motor (@83e4cdd6) + Ascend/memcache (@b1b85868)",
-    "pr_number": "A5×A3×A2 · 三代全栈旗舰",
-    "badge_text": "🚀 【2026-12-20 三代旗舰白皮书】A5 中位 100%/555ms · A3 自然 L2 51.20% · 1.0TB 跨机 4.09×/SIGKILL · R01 153.39× · Motor 全绿逆转",
+    "pr_number": "A5×A3×A2 · 三代全栈旗舰 (Wave 3)",
+    "badge_text": "🚀 【2026-12-20 Wave 3 旗舰】D11 v5 四档大满贯 · 双 A5 14 卡 URMA 8.09× / 187.7 tok/s · 68.01% 自然 L2 · 2h 1MB 零泄漏",
     "pr_url": "https://github.com/studioaower/pr-reviewer",
-    "title": "三代昇腾 A5/A3/A2 官方 AgentX 满载实测 × 13/9 补丁真机逆转 × 1.0 TB 跨机 Drain 与 51.20% 自然 L2 旗舰白皮书",
+    "title": "三代昇腾 A5/A3/A2 全栈实测 × D11 v5 四档大满贯 × 双 A5 14 卡 URMA × 68.01% 零 Reset 自然 L2 与 2h 1MB 旗舰白皮书",
     "date": "2026-12-20",
-    "verdict": "3-Gen Real-HW Verified (A5 8-Card V4.1 77.77%/555ms · A3 51.20% Zero-Reset L2 · 2-Node 1.0TB 4.09×/SIGKILL · R01 153.39× · Motor 9-Patch Reversal)",
+    "verdict": "3-Gen Real-HW Verified (D11 v5 4-for-4 844/844 · A5 14-Card URMA 8.09× & 187.72 tok/s · 68.01% Zero-Reset L2 · 2h 1MB Soak · 16-Die & host_tcp Redlines)",
     "verdict_type": "approved",
     "p0_count": 6,
     "p1_count": 4,
-    "ut_summary": "13-Patch MemCache (74.98 MB ARM64 .so · R01 v4 153.39×) + 9-Patch Motor (622 pytest + 216 ARM64 Rust + 8×910B3 ZMQ 闭环) + vllm-ascend G7 70 pytest · Lizard 0",
-    "hardware": "Ascend A5 (8×Ascend950DT ~673 GiB HBM) × Ascend A3 (8-Die 910_9382 · 51.20% 自然 L2 + 30m 零泄漏) × Ascend A2 (2-Node 16×910B3 1.0 TB 跨机 128 GiB) + 256 核 Kunpeng-920",
-    "duration_min": 620.0,
-    "requests_total": 12800,
-    "hbm_tb": 3.55,
-    "scale_summary": "10 张 2× Retina 三代全景图 + 8 卡 A5 V4.1 + 1.0TB 跨机 Drain + A3 51.20% 自然 L2 曲线 + 13-Patch R01 153.39× + 9-Patch Motor 因果逆转",
-    "summary": "横跨 Ascend A5 × A3 × A2 三代真机完成全栈压测与逆转闭环：① 三代官方 AgentX 满载全景（8 卡 A5 V4.1-Flash DP=8 EP=8 凭 0.80/4096 根治 99.84% OOM、AICore 77.77%/中位 100%、TTFT P50 555ms、URMA 37.32%；A3 双机 30m 零泄漏；A2 首通 V4.1 + 64c 65.94 tok/s [+87.9%] / 72.92% AICore / 83,680 DRAM 命中）；② 三大高压抓虫→修复→真机逆转（13-Patch R01 v4 256 核鲲鹏 153.39× 反杀；9-Patch Motor 5 阶段闭环：D02+E08v3 全线胜出、全开首字释放衰减 -99.3% / E2E P95 -5.2%、定位 48c D11 v4 边界；Qwen3-235B 192 GiB 清零 -3016 / L2 暴涨 22.24× / 写放大降 32.9×）；③ 首次 2-Node 16×910B3 (1.0 TB) 128 GiB 跨机池（115K 4.09× / Drain P99 2.54× / SIGKILL 8/8 存活）× A3 零 Reset 自然驱逐 51.20% (21.09M) L2 新纪录与实时 DRAM 曲线。",
+    "ut_summary": "13-Patch MemCache (74.98 MB ARM64 .so · R01 v4 153.39×) + 9-Patch Motor D11 v5 (622 pytest + 216 ARM64 Rust + 32c–80c 4-for-4 实机大满贯) + vllm-ascend G7 70 pytest · Lizard 0",
+    "hardware": "Ascend A5 (双机 14×Ascend950DT 1.34 TB HBM · URMA 8.09× + 12 卡同步) × Ascend A3 (8/16-Die 910_9382 · 55.38% L2 + 1.0 TB 235B/397B) × Ascend A2 (8/16×910B2/B3 · 68.01% L2 + 2h 1MB 稳态)",
+    "duration_min": 960.0,
+    "requests_total": 21500,
+    "hbm_tb": 5.34,
+    "scale_summary": "13 张 2× Retina 三代全景图 + D11 v5 32c–80c 大满贯 + 双 A5 14 卡 URMA & 187.72 tok/s + 68.01% 金发姑娘律 + 2h 1MB 耐久 + 双 16-Die 池红线与死锁精修",
+    "summary": "横跨 Ascend A5 × A3 × A2 三代物理硬件完成 Day 2 Wave 3 全栈实测封板：① MindIE-Motor D02+E08 v3+D11 v5 四档全谱系大满贯（32c/48c/64c/80c 1,633 请求 0 错、844/844 100% 释放，64c 单补丁暴拉 +25.75 pp 至 +12.14 pp/+22.5%，80c +6.46 pp/CV 紧 3.33×，32c TTFT P50 3.38×）；② 首次双机 14 卡 A5 实证 device_urma 0.996 ms (8.09×) / 18.49 GB/s (3.20×) 与 128/128 无损 Drain，双 A5 12 卡同步 1,798/1,798 OK / 187.72 tok/s 新纪录，8 卡 salted 45.14% L2 并二次证实 Post-180s 4–15 MB 零泄漏；③ 锚定跨代 0.83–0.86 金发姑娘律（A2 0.85 68.01% 全代纪录、V4.1 0.85/80c 43.29% / 456,856 零错 / 92.49 tok/s、A3 80c 55.38% & 48c 145.28 tok/s）、2 小时 83.61M 第 2 小时 1 MB 零泄漏，双 16-Die 复现 32 GiB 锯齿律与 host_tcp 60s 拥塞死锁红线精确定位。",
     "report_path": "./reports/a3-a5-l2-affinity-and-nextgen-features/",
     "pdf_path": "",
-    "remediation_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-bugfix-reversals",
-    "data_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-xnode-a3-record",
+    "remediation_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-d11v5-grandslam",
+    "data_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-3gen-goldilocks-soak",
     "quick_links": [
       {
-        "label": "★ 六、三代 AgentX 全景",
-        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-3gen-agentx"
+        "label": "★ 九、D11 v5 四档大满贯",
+        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-d11v5-grandslam"
       },
       {
-        "label": "★ 七、三大真机逆转",
+        "label": "★ 十、双 A5 14 卡 URMA",
+        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-dual-a5-urma"
+      },
+      {
+        "label": "★ 十一、68% L2 & 2h 1MB",
+        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-3gen-goldilocks-soak"
+      },
+      {
+        "label": "七、R01 153× & 1TB 跨机",
         "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-bugfix-reversals"
-      },
-      {
-        "label": "★ 八、1TB 跨机 & 51% L2",
-        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-xnode-a3-record"
-      },
-      {
-        "label": "一、主干审计 & 115K 98×",
-        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-audit"
       }
     ],
     "category": "pr"
