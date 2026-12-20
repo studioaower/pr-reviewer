@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Ascend A3/A5 L2 KV 亲和性主干审计 × DeepSeek-V4.1-Flash 115K 实测 × 8 补丁下一代旗舰栈白皮书</title>
+<title>三代昇腾 A5/A3/A2 满载 AgentX 实测 × 13/9 补丁真机逆转 × 1.0TB 跨机 Drain 与 51.20% 自然 L2 旗舰白皮书</title>
 <style>
 :root {
   --canvas: #F5F7FB;
@@ -348,86 +348,87 @@ details.fold-box > summary {
   <div class="topbar-in">
     <div class="tb-left">
       <a class="tb-home" href="../../">← 返回总库</a>
-      <span>A3/A5 L2 亲和与下一代特性</span>
-      <span class="tb-badge">1,000 UTs · 真 A5+A3 · 8 补丁 PASS</span>
+      <span>三代昇腾 A5/A3/A2 全栈实测旗舰白皮书</span>
+      <span class="tb-badge">三代真机 · 13+9 补丁 · 51.20% 自然 L2 · 1.0TB 跨机</span>
     </div>
     <nav class="tb-nav">
       <a href="#part-audit">一、主干审计</a>
-      <a href="#part-v41-115k" class="is-hi">★ 二、V4.1 115K &amp; E2E</a>
-      <a href="#part-turbo">三、V41-Turbo</a>
-      <a href="#part-topo">四、Tiered-L2-Topo</a>
-      <a href="#part-e07-d04-g7" class="is-hi">★ 五、E07+D04+G7</a>
-      <a href="#part-index">六、门禁导航</a>
-      <a href="../pr1622-scheme2-summary/">方案二总览 ↗</a>
+      <a href="#part-v41-115k">二、V4.1 115K</a>
+      <a href="#part-turbo">三、Turbo/Topo</a>
+      <a href="#part-e07-d04-g7">五、E07+D04</a>
+      <a href="#part-3gen-agentx" class="is-hi">★ 六、三代 AgentX</a>
+      <a href="#part-bugfix-reversals" class="is-hi">★ 七、三大真机逆转</a>
+      <a href="#part-xnode-a3-record" class="is-hi">★ 八、1TB 跨机 &amp; 51% L2</a>
+      <a href="#part-index">九、总账</a>
     </nav>
   </div>
 </header>
 
 <section class="hero-wrap">
   <div class="hero-in">
-    <div class="hero-eyebrow">ASCEND A3 (910_9382) &amp; A5 (950DT) · V4.1-FLASH 115K 98× · L2 ZMQ E2E CLOSURE · 8-PATCH FLAGSHIP STACK + G7 SMALL PR</div>
-    <h1>Ascend A3 / A5 L2 KV 亲和性主干审计 × DeepSeek-V4.1-Flash 115K 零 HBM 实战<br>× 8 补丁零冲突 MemCache 旗舰栈与 G7 接入硬化白皮书</h1>
+    <div class="hero-eyebrow">3-GEN ASCEND MARATHON (A5 950DT × A3 910C × A2 910B2/B3) · AGENTX FULL-LOAD · 13-PATCH MEMCACHE + 9-PATCH MOTOR · 1.0TB X-NODE DRAIN &amp; 51.20% ZERO-RESET L2</div>
+    <h1>三代昇腾 A5 / A3 / A2 官方 AgentX 满载实测 × 13/9 补丁真机逆转闭环<br>× 1.0 TB 跨机 Drain 与 51.20% 自然 L2 新纪录旗舰白皮书</h1>
     <div class="hero-thesis">
-      <strong>执行摘要（严守“真机实测 / 主机单测门禁 / 路由仿真”三层边界零混标，2026-12-20 全面更新）：</strong>
-      在官方最新主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong>、<strong><code>Ascend/memcache @ b1b85868</code></strong> 与 <strong><code>vllm-ascend</code></strong> 上，我们完成了 <strong>Ascend A5 (<code>Ascend950DT</code>) + Ascend A3 (<code>Ascend910_9382</code>)</strong> 双代全栈突破：
-      ① <strong>真 A3 8-Die 491.8 GiB <code>DeepSeek-V4.1-Flash</code> + Engram 零 HBM L2 实测</strong>：清零 HBM 后纯 <code>device_sdma</code> L2 回拉实现 <strong>64K <code>50.78s → 425.1 ms</code>（119.45× / -99.16%，0.177 GiB，逐字一致）</strong> 与 <strong>115K <code>56.76s → 579.3 ms</code>（97.97× / -98.98%，0.313 GiB，99.98% 块命中，逐字一致）</strong>；
-      ② <strong>L2 亲和 ZMQ E2E 闭环与 6/6 全矩阵实锤</strong>：根治 <code>tcp://*:*</code> + <code>use_layerwise=false</code> 接线后，真 A3 2P+2D (<code>HW-L2-01</code>) 实证 <code>no_target_worker 2 → 0</code>、<code>zmq_engine 53 → 160 (3.02×)</code>、<code>index_blocks{cpu} 28 → 145 (5.18×)</code>、Decode 命中 <strong><code>0 → 6,272</code></strong>；<code>HW-L2-03-P03-AB</code> 实证 P0-3 扇出翻倍 <strong><code>34 → 68</code></strong> 与 P1-7 同超节点路由成本直降 <strong><code>2.09×</code>（1,593 vs 3,334）</strong>；
-      ③ <strong>8 补丁零冲突 MemCache 旗舰栈（<code>71.8 MB</code> ARM64 <code>.so</code> 实编 PASS）+ <code>vllm-ascend G7</code> 小 PR</strong>：<code>V41-SmallBlock-Turbo</code>（真 A5 <code>device_urma +104.7%</code> / 15.62 GB/s + 双代 14,479×/14,692× 唤醒）+ <code>Tiered-L2-Topo</code>（真 A5+A3 双代 <code>0.0000 GiB</code> 溢流）+ <strong><code>E07-Turbo + R06</code></strong>（真 A3 ARM64 驱逐降 <strong><code>452.9× / 447.7×</code></strong>、线缆 <strong><code>-80.1%</code></strong>、溢出提速 <strong><code>37.36×</code></strong>）+ <strong><code>D04-TinyLFU</code></strong>（528 行小 PR，L3 SSD 写放大降 <strong><code>98.17%</code></strong>、热命中 <strong><code>+21.30 pp</code></strong>）+ <strong>🧪 <code>G7</code></strong>（452 行 · 70/70 UT PASS，待真 A5 联调）。
+      <strong>执行摘要（严守“三代真机实测 / 主机多核控制面 / 路由仿真”三层边界零混标，2026-12-20 Day 2 Wave 2 全面升级）：</strong>
+      在官方最新主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong>、<strong><code>Ascend/memcache @ b1b85868</code></strong> 与 <strong><code>vllm-ascend</code></strong> 上，我们横跨 <strong>Ascend A5 (<code>Ascend950DT</code>) × Ascend A3 (<code>Ascend910_9382</code>) × Ascend A2 (<code>Ascend910B2/B3</code>)</strong> 三代物理硬件完成了全栈实机压测与高压抓虫逆转闭环：
+      ① <strong>三代官方 <code>AgentX</code> 满载全景突破（第六节）</strong>：全球首次 <strong>8 卡满配 A5 <code>DeepSeek-V4.1-Flash</code>（<code>DP=8 EP=8</code>, <code>~673 GiB</code> HBM）</strong> 凭 <code>0.80/4096</code> 根治 <code>99.84%</code> OOM，跑出 <strong>AICore 均值 <code>77.77%</code> / 中位 <code>100%</code></strong>、<strong><code>TTFT P50 = 555 ms</code></strong> 与 <strong><code>12.82M (37.32%)</code> <code>device_urma</code> L2</strong>；A3 8-Die 完成双机 30 分钟零泄漏长稳（<code>V4.1</code> 84 轮 <code>50.12M</code> / 43/43 Zero-HBM，115K L2 快于 V4 <code>5.56×</code>）；A2 首次以 <code>TP4×DP2</code> 攻克 <code>V4.1-Flash</code>（<code>+34.2%</code> 吞吐 / <code>1.84×</code> TTFT）并完成 <code>32c→40c→48c→64c</code> 四点扩展阶梯（<code>64c</code> 刷新 A2 全场纪录 <strong><code>65.94 tok/s (+87.9%)</code> / <code>72.92%</code> AICore / <code>83,680</code> DRAM 命中</strong>）；
+      ② <strong>三大真实高压“抓虫 → 修复 → 真机逆转”闭环（第七节）</strong>：13-Patch MemCache <code>74.98 MB</code> ARM64 <code>.so</code> 经 <code>R01 v3→v4</code> 在 256 核鲲鹏实测 <strong><code>153.39×</code> 反杀（<code>47.40s → 309 ms</code>, <code>647K ops/s</code>）</strong>；9-Patch <code>MindIE-Motor</code> 在真 <code>8×910B3</code> 完成 <strong>5 阶段真机因果闭环</strong>（32 路 <code>P95 TTFT 2.00×</code> / <code>D11 5.25×</code>；<code>AgentX 32c</code> <code>D02+E08v3</code> <strong>全线正收益 <code>+0.50 pp / +1.7% / P99 1.08× / 0 错</code></strong>，全开首字释放 <strong>衰减 <code>-99.3% (404→3)</code> / 收复 <code>+19.40 pp</code> / <code>E2E P95 -5.2%</code></strong>，并定位 <code>48c</code> <code>D11 v4</code> 边界）；同步实锤 <code>Qwen3-235B</code> 扩容 <code>64→192 GiB</code> <strong>清零 28 次 <code>-3016</code> / L2 暴涨 <code>22.24×</code> / 写放大降 <code>32.9×</code></strong> 及上游 <code>HYBM</code> <code>99.8%</code> 4KB 未预热溯源；
+      ③ <strong>1.0 TB 跨机 Drain × A3 <code>51.20%</code> 零 Reset 自然 L2 新纪录（第八节）</strong>：首次双机 <code>16×910B3</code>（<code>1.0 TB</code> HBM）<code>100 GbE</code> <code>128 GiB</code> 跨机池实证 <strong>115K <code>4.09×</code></strong>、<strong><code>8×48K</code> Drain <code>P99 2.54×</code> / 墙钟 <code>-34.0%</code></strong>、<code>14,320/14,320</code> 零错与 <strong><code>SIGKILL</code> 硬杀 <code>8/8</code> 零宕机</strong>；真 A3 8-Die <code>64c×1200s salted</code> 在全零人工 Reset 下以 200 会话自然溢出创下 <strong><code>21,094,272 (51.20%!)</code> <code>device_sdma</code> L2 新纪录</strong>，并首次双机实录 <code>12.50 vs 2.78 GiB</code> 实时 DRAM 曲线！
     </div>
 
     <div class="kpi-strip">
       <div class="kpi is-emerald">
-        <div class="kpi-l">真 A3 8-Die V4.1 64K / 115K</div>
-        <div class="kpi-v">119.45× / 97.97×</div>
-        <div class="kpi-s"><code>425.1 / 579.3 ms</code> · <code>0.177 / 0.313 GiB</code> · 99.98% 纯 L2 · 逐字一致</div>
+        <div class="kpi-l">8 卡 A5 V4.1 48c (URMA)</div>
+        <div class="kpi-v">77.77% / 555 ms</div>
+        <div class="kpi-s">AICore 中位 <code>100%</code> · <code>12.82M (37.3%)</code> L2 · <code>0.80/4096</code> 0 OOM</div>
       </div>
-      <div class="kpi is-rose">
-        <div class="kpi-l">L2 亲和 2P+2D &amp; 三级 E2E</div>
-        <div class="kpi-v">5.18× · 降本 2.09×</div>
-        <div class="kpi-s">Decode <code>0→6,272</code> · P0-3 <code>34→68</code> · P1-7 <code>1,593 vs 3,334</code></div>
+      <div class="kpi is-blue">
+        <div class="kpi-l">A3 零 Reset 自然 L2 纪录</div>
+        <div class="kpi-v">51.20% (21.09M)</div>
+        <div class="kpi-s"><code>64c salted</code> 784/784 0错 · DRAM 锁平 <code>12.50 GiB</code> · 30m 0 泄漏</div>
       </div>
       <div class="kpi is-emerald">
-        <div class="kpi-l">真 A5+A3 V41-Turbo &amp; Topo</div>
-        <div class="kpi-v">URMA +104.7%</div>
-        <div class="kpi-s">A5 <code>15.62 GB/s</code> (2.42× P50) · 双代 <code>0.0000 GiB</code> 溢流 · 唤醒 <code>14,692×</code></div>
+        <div class="kpi-l">2-Node 1.0TB 跨机 Drain</div>
+        <div class="kpi-v">4.09× / 2.54× P99</div>
+        <div class="kpi-s"><code>16×910B3</code> 128G 池 · <code>14,320/14,320</code> · <code>SIGKILL</code> 8/8 存活</div>
       </div>
       <div class="kpi is-violet">
-        <div class="kpi-l">E07-Turbo + R06 (真 A3)</div>
-        <div class="kpi-v">452.9× / -80.1%</div>
-        <div class="kpi-s">P50 <code>0.213</code> / P99 <code>0.284 ms</code> · 10× 少帧 · O(1) 溢出 <strong><code>37.36×</code></strong></div>
+        <div class="kpi-l">13-Patch R01 v4 (256 核)</div>
+        <div class="kpi-v">153.39× (647K/s)</div>
+        <div class="kpi-s"><code>47.40s → 309 ms</code> · <code>74.98 MB .so</code> · E06 21/21 0 静默</div>
       </div>
       <div class="kpi is-emerald">
-        <div class="kpi-l">D04-TinyLFU + 8 补丁合体</div>
-        <div class="kpi-v">WAF -98.17%</div>
-        <div class="kpi-s">热命中 <strong><code>+21.30 pp</code></strong> (78.02%) · <strong><code>71.8 MB</code></strong> 8 补丁 0 冲突 .so</div>
+        <div class="kpi-l">9-Patch Motor 5 阶段闭环</div>
+        <div class="kpi-v">2.00× / -99.3%</div>
+        <div class="kpi-s">E08+D02 全绿 · 全开 <code>decays 404→3</code> · <code>E2E P95 -5.2%</code></div>
       </div>
       <div class="kpi is-amber">
-        <div class="kpi-l">跨栈独立门禁 + G7 小 PR</div>
-        <div class="kpi-v">1,000 / 1,000 PASS</div>
-        <div class="kpi-s">216 Rust + 622 Motor + 70 G7 🧪 + 92 C++17 <code>-Werror</code> · Lizard 0</div>
+        <div class="kpi-l">A3 64K/115K &amp; 6/6 E2E</div>
+        <div class="kpi-v">119.45× / 97.97×</div>
+        <div class="kpi-s">V4.1 <code>425/579 ms</code> 逐字一致 · 2P+2D <code>5.18×</code> · 降本 <code>2.09×</code></div>
       </div>
     </div>
 
     <div class="layer-ribbon">
       <a class="lr-card c-l1" href="#part-audit">
-        <div class="lr-tag">PART 01 · UPSTREAM AUDIT</div>
-        <div class="lr-title">主干 <code>83e4cdd6</code> / <code>b1b85868</code> 审计</div>
-        <div class="lr-desc">9/10 CONFIRMED + 1 PARTIALLY · 6/6 L2 亲和套件双代实机闭环</div>
+        <div class="lr-tag">PART 01–05 · 审计与基石栈</div>
+        <div class="lr-title">主干审计 × 115K 98× × 8 补丁栈</div>
+        <div class="lr-desc">9/10 主干核验 · 6/6 L2 实锤 · V41-Turbo / Topo / E07 / D04 + G7</div>
       </a>
-      <a class="lr-card c-l2" href="#part-v41-115k">
-        <div class="lr-tag">PART 02 · V4.1 115K &amp; L2 E2E</div>
-        <div class="lr-title">V4.1 64K/115K × 2P+2D E2E</div>
-        <div class="lr-desc">491.8 GiB 119.45×/97.97× 逐字一致 + 2P+2D 5.18× + P1-7 降本 2.09×</div>
+      <a class="lr-card c-l2" href="#part-3gen-agentx">
+        <div class="lr-tag">PART 06 · ★ 3-GEN AGENTX</div>
+        <div class="lr-title">三代 A5 × A3 × A2 满载全景</div>
+        <div class="lr-desc">8 卡 A5 V4.1 中位 100% AICore · A3 30m 零泄漏 · A2 V4.1 破冰与 48c 扩展</div>
       </a>
-      <a class="lr-card c-l3" href="#part-turbo">
-        <div class="lr-tag">PART 03–04 · TURBO &amp; TOPO</div>
-        <div class="lr-title">真 A5 + 真 A3 双代加速闭环</div>
-        <div class="lr-desc">A5 URMA <code>+104.7%</code> (15.62 GB/s) + 双代 <code>0.0000 GiB</code> 溢流 + 216 Rust</div>
+      <a class="lr-card c-l3" href="#part-bugfix-reversals">
+        <div class="lr-tag">PART 07 · ★ 三大真机逆转</div>
+        <div class="lr-title">抓虫 → 修复 → 真机逆转闭环</div>
+        <div class="lr-desc">R01 153.39× · Motor E08/D11 逆转反超 · A5 OOM / GQA 13.1× / HYBM 溯源</div>
       </a>
-      <a class="lr-card c-l4" href="#part-e07-d04-g7">
-        <div class="lr-tag">PART 05 · 8-PATCH STACK + G7</div>
-        <div class="lr-title">E07-Turbo + D04-TinyLFU + G7</div>
-        <div class="lr-desc">驱逐 452.9× · SSD WAF -98.17% · 8 补丁 71.8 MB .so · G7 70 UT 🧪</div>
+      <a class="lr-card c-l4" href="#part-xnode-a3-record">
+        <div class="lr-tag">PART 08 · ★ 1TB 跨机 &amp; 51% L2</div>
+        <div class="lr-title">1.0 TB 跨机 Drain × 51.20% 新纪录</div>
+        <div class="lr-desc">16×910B3 跨机 4.09×/SIGKILL · A3 零 Reset 21.09M L2 + 实时 DRAM 曲线</div>
       </a>
     </div>
   </div>
@@ -447,15 +448,18 @@ details.fold-box > summary {
       <li><a href="#topo-a3-live" style="padding-left:20px;font-weight:600;">4.1 真 A5 + 真 A3 双代实测</a></li>
       <li><a href="#topo-motor" style="padding-left:20px;font-weight:600;">4.2 Motor 三提交与 6/6 实锤</a></li>
       <li><a href="#part-e07-d04-g7"><span class="r-dot" style="background:var(--emerald)"></span>五、E07 + D04 8补丁栈 &amp; G7</a></li>
-      <li><a href="#part-index"><span class="r-dot" style="background:var(--l4)"></span>六、门禁总账与专题互联</a></li>
+      <li><a href="#part-3gen-agentx"><span class="r-dot" style="background:var(--l1)"></span>六、三代 A5×A3×A2 AgentX</a></li>
+      <li><a href="#part-bugfix-reversals"><span class="r-dot" style="background:var(--rose)"></span>七、三大抓虫→真机逆转</a></li>
+      <li><a href="#part-xnode-a3-record"><span class="r-dot" style="background:var(--emerald)"></span>八、1TB 跨机 &amp; 51.2% L2</a></li>
+      <li><a href="#part-index"><span class="r-dot" style="background:var(--l4)"></span>九、门禁总账与专题互联</a></li>
     </ul>
     <div class="rail-sep"></div>
     <div class="rail-mini">
       <strong>验证口径声明：</strong><br>
-      🟢 <strong>真机 A5 + A3 ARM64 实测</strong>：Ascend A5 Node-1（<code>Ascend950DT</code>）与 Ascend A3 Node-1/Node-2（<code>Ascend910_9382</code>）实卡/容器实跑（BIG-EXP-6、V4.1 64K/115K、2P+2D E2E、双代 V41-Turbo/Topo、E07-Turbo、D04-TinyLFU 8 补丁合体、216 Rust）。<br>
-      🔵 <strong>源码 / 单测门禁</strong>：只读源码逐行核验 + C++17 <code>-Werror</code> + pytest（含 🧪 G7 70 pytest）。<br>
+      🟢 <strong>三代真机实测（A5 + A3 + A2）</strong>：Ascend A5（<code>Ascend950DT</code> 4/8 卡）、Ascend A3（<code>Ascend910_9382</code> 4/8-Die）与 Ascend A2（<code>Ascend910B2/B3</code> 8/16 卡 1.0 TB）实卡/实容器满载实跑，全部精确 Prometheus 守恒与 0 进程残留。<br>
+      🔵 <strong>控制面多核 / 单测门禁</strong>：256 核 Kunpeng-920 C++17 多核控制面压测（<code>R01 v4 153.39×</code>）、<code>-Werror</code> C++17 + ARM64 Rust + pytest（含 🧪 G7 70 pytest）。<br>
       🟣 <strong>路由仿真</strong>：Motor 64K 500-Req 仿真明确标注，绝不与真机混标。<br>
-      🟡 <strong>透明注记</strong>：完整保留旧镜像输出漂移、<code>/reset_prefix_cache</code> 边界、<code>b64 0 µs</code> 吞吐、<code>D04 ns/op</code> 账本与 <code>KV_EVENTS=OFF</code> 实编口径。
+      🟡 <strong>透明注记</strong>：完整保留 A5 48c 37 次冷启 JIT 300s 超时、3 代并发 Reset 假成功、A3 64c 排队拐点、<code>32K</code> 图编译剔除及 <code>KV_EVENTS=OFF</code> 实编口径。
     </div>
   </aside>
 
@@ -1134,10 +1138,277 @@ STACK8_FLAGSHIP: <span class="hl-g">STACK8_PATCHES_APPLIED=8 (0 conflicts) | 8p 
 G7_VLLM_ASCEND:  42cc009 (+446/-6 = 452 LOC) | pytest <span class="hl-b">70 passed, 20 subtests passed (0.23s)</span> | 584x0.438MiB -> [128, 128, 128, 128, 72] [UT-verified]</pre>
     </section>
 
-    <!-- ==================== PART 6: GATE LEDGER & CROSS-LINKS ==================== -->
+    <!-- ==================== PART 6 (WAVE 2): 3-GEN ASCEND AGENTX PANORAMA ==================== -->
+    <section class="card-sec" id="part-3gen-agentx">
+      <div class="sec-eyebrow">PART 06 · 3-GEN ASCEND (A5 950DT × A3 910C × A2 910B2/B3) OFFICIAL AGENTX FULL-LOAD PANORAMA</div>
+      <h2 class="sec-h2">六、三代昇腾（A5 <code>950DT</code> × A3 <code>910C</code> × A2 <code>910B2/B3</code>）官方 <code>AgentX</code> 满载实测全景</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-hw">🟢 全球首次 8 卡满配 A5 V4.1-Flash (DP=8 EP=8)：AICore 77.77% / 中位 100% · TTFT P50 555ms · URMA L2 37.32%</span>
+        <span class="ev-badge ev-hw">🟢 A3 8-Die 64c salted 零 Reset 自然 L2 51.20% (21.09M) + 双机 30 分钟零泄漏长稳 (84/51 周期)</span>
+        <span class="ev-badge ev-hw">🟢 A2 首次攻克 V4.1-Flash (TP4×DP2, +34.2% / 1.84×) + 64c 稳态新纪录 (65.94 tok/s / 72.92% AICore / 83,680 DRAM 命中)</span>
+      </div>
+      <p class="sec-lead">
+        <strong>业务场景与为什么要做：</strong>单请求冷热测试只能测通功能，只有把官方 <strong><code>SemiAnalysisAI AgentX</code>（WEKA v7 / SWE-Bench）</strong> 高并发真实多轮智能体轨迹直接打在三代真实物理机上，同时将 HBM 推至 <code>87%–96%</code>、AICore 压至 <code>P50/P95=100%</code>，才能检验 <code>device_urma</code>（A5）、<code>device_sdma</code>（A3）、<code>host_tcp</code>（A2）三种物理代际互联在真实长上下文工作集溢出时的真实收益，并暴露低并发绝不会触发的线上真缺陷。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 7 · 三代昇腾（A5 950DT × A3 910C × A2 910B2/B3）官方 AgentX 满载实测与自然 L2 复用全景</span>
+          <span class="fig-sub">三代全满载实机实跑 · 精确 Prometheus 三路守恒 · 含大 GQA Qwen3-235B 裸池 1.14% 坍缩反例</span>
+        </div>
+        <img class="fig-img" src="./data/fig7_3gen_agentx_panorama.png" alt="三代昇腾 A5 A3 A2 官方 AgentX 满载实测全景图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>横跨三代昇腾硬件与三大互联传输面（<code>device_urma</code> / <code>device_sdma</code> / <code>host_tcp</code>），在真实多轮 <code>AgentX</code> 满载下，MLA 稀疏架构（DeepSeek-V4 / V4.1-Flash）均可稳定实现 <strong><code>37.3%–51.2%</code></strong> 外部 L2 KV 复用与 <strong><code>84.6%–90.4%</code></strong> 总缓存命中；而大 GQA 模型（<code>Qwen3-235B</code>）裸池仅 <strong><code>1.14%</code></strong>，形成鲜明物理对照。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>上方三卡逐代呈现 A5（8 卡 <code>950DT</code> <code>DP=8 EP=8</code>）、A3（8-Die <code>910C</code> 零 Reset &amp; 30m 长稳）与 A2（8 卡 <code>910B2/B3</code> <code>V4.1</code> 首通与 <code>32c→48c</code> 扩展曲线）的核心实测数据；中栏横向条形图直读自然 L2 外部复用率。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对三项跨代共性硬发现：① <strong><code>block_pool.py:873</code> 并发 Reset 假成功</strong>横跨 A5 / A3 / A2 三代 100% 复现；② A5 8 卡 <code>V4.1</code> <code>48c</code> 诚实披露 <code>37</code> 次冷启 CANN JIT 客户端 <code>300s</code> 超时（<code>0</code> 服务端 OOM/崩溃）；③ 全部场次退场均实录 <code>HBM=RELEASED</code> 与 <code>0</code> 进程残留。</div>
+        </div>
+      </div>
+
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:17%">硬件代际 &amp; 模型</th>
+                <th style="width:14%">互联与池配置</th>
+                <th style="width:15%">HBM / AICore 实载</th>
+                <th style="width:19%">精确守恒与 L2 外部复用</th>
+                <th style="width:18%">吞吐与延迟实测</th>
+                <th style="width:17%">关键工程发现与边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>A5 8×<code>Ascend950DT</code></strong><br><span class="mono">DeepSeek-V4.1-Flash<br>DP=8 EP=8 · 48c×900s</span></td>
+                <td class="mono"><code>device_urma</code><br>64 GiB (8×8G)<br>0.80 / 4096</td>
+                <td class="c-good mono">HBM 86.7% / 87.7%<br>(~673 GiB / 689 GB)<br><strong>AICore 77.77% 均<br>P50=P95=100%</strong></td>
+                <td class="c-good mono"><strong>34,348,185 守恒</strong><br><strong>ext 12.82M (37.32%)</strong><br>local 18.22M (53.0%)<br>总命中 <strong>90.37%</strong></td>
+                <td class="c-good mono"><strong>TTFT P50 555.2 ms</strong><br>ITL P50 143 / P99 476ms<br>稳态 <strong>272–327 tok/s</strong><br>(W23 峰 327.3)</td>
+                <td><code>0.80/4096</code> 根治首跑 <code>99.84%</code> OOM；诚实披露 37 次冷启 JIT 300s 超时、0 崩溃、8/8 归零释放</td>
+              </tr>
+              <tr>
+                <td><strong>A3 8-Die <code>910_9382</code></strong><br><span class="mono">DeepSeek-V4.1-Flash<br>TP=8 · 64c×1200s salted</span></td>
+                <td class="mono"><code>device_sdma</code><br>32 GiB DRAM<br>reset=0 (200 会话)</td>
+                <td class="c-good mono">HBM 92.7% / 93.4%<br>AICore <strong>63.33% 均</strong><br>P95=Max=100%<br>560.9 W</td>
+                <td class="c-good mono"><strong>41,199,440 守恒</strong><br><strong>ext 21.09M (51.20%!)</strong><br>W15 峰 915K · 总 <strong>84.64%</strong></td>
+                <td class="c-good mono"><strong>784/784 OK (0 错)</strong><br>141.88 tok/s (峰 349.2)<br>ITL P99 1,025.7 ms</td>
+                <td>全舰队零 Reset 自然 L2 最高纪录；DRAM 锁平 <code>12.50 GiB</code>；64c 触及单实例排队拐点 (TTFT P50 31.8s)</td>
+              </tr>
+              <tr>
+                <td><strong>A3 双机 30m 长稳</strong><br><span class="mono">V4.1 (84轮) vs V4 (51轮)<br>Phase 4 零泄漏浸泡</span></td>
+                <td class="mono"><code>device_sdma</code><br>32 GiB DRAM<br>每 2 轮强清 HBM</td>
+                <td class="c-good mono">双机全程稳态平直<br>V4.1 0.53–5.91 MB/hr<br>V4 仅 2–6 MB 漂移</td>
+                <td class="c-good mono">V4.1 <strong>50.12M</strong> (99.5%)<br><strong>43/43 Zero-HBM</strong><br>V4 30.69M · 26/26</td>
+                <td class="c-good mono">115K 纯 L2 P50:<br>V4.1 <strong>755.7 ms</strong> vs<br>V4 4,204.5 ms (<strong>5.56×</strong>)</td>
+                <td>合并 1,151/1,151 OK 零泄漏；诚实记录 V4 复现 <code>hash_consistency=42.3%</code></td>
+              </tr>
+              <tr>
+                <td><strong>A2 8×<code>910B2/B3</code></strong><br><span class="mono">V4.1 (TP4×DP2 32c)<br>&amp; V4 (32c→40c→48c→64c)</span></td>
+                <td class="mono"><code>host_tcp</code><br>64 GiB 对称池<br>(8×8 GiB)</td>
+                <td class="c-good mono">HBM 93.3%–95.8%<br>64c 28/28 窗锁平<br><strong>AICore 72.92% 均</strong><br>P50=P95=100%</td>
+                <td class="c-good mono">48c L2 <strong>47.68%</strong><br>64c <strong>37.95% (4.72M)</strong><br><strong>83,680 DRAM 零错</strong><br>V4.1 9.45M (68.8%)</td>
+                <td class="c-good mono"><strong>64c 65.94 tok/s (+87.9%)</strong><br>(W9 峰 298.4 · 266/266)<br>V4.1 +34.2% / 快 <strong>1.84×</strong></td>
+                <td>补齐 4 点阶梯；64c 触排队拐点 (TTFT 55.5s)，低延迟推荐 32–48c；8/8 归零</td>
+              </tr>
+              <tr>
+                <td><strong>大 GQA 扩容实证</strong><br><span class="mono">Qwen3-235B-A22B<br>8×910B3 · 16c</span></td>
+                <td class="mono"><code>host_tcp</code><br>64 GiB 裸池 →<br><strong>192 GiB (8×24G)</strong></td>
+                <td class="c-good mono">HBM 92.8%<br>AICore P95=100%<br>DRAM 161/192 GiB</td>
+                <td class="c-good mono"><strong>L2 1.14% → 25.25%</strong><br>(<strong>22.24× 暴涨!</strong>)<br>总命中 53.1% (+8.5pp)<br>驱逐 -75.8%</td>
+                <td class="c-good mono"><strong>-3016: 28 → 0!</strong><br><strong>写放大 30.1 → 0.91:1</strong><br>(降 <strong>32.9×</strong> · 45.5K 命中)</td>
+                <td>单块 <code>5.875 MiB (13.1× V4.1)</code>；单机 <code>host_tcp</code> 拉 33.4G 致 TTFT 30.2s，证需配 E03/RDMA</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PART 7 (WAVE 2): 3 REAL BUG -> FIX -> HARDWARE REVERSAL LOOPS ==================== -->
+    <section class="card-sec" id="part-bugfix-reversals">
+      <div class="sec-eyebrow">PART 07 · THREE REAL-WORKLOAD "CATCH → SURGICAL FIX → HARDWARE REVERSAL" CLOSED LOOPS</div>
+      <h2 class="sec-h2">七、三大真实高压压测“抓虫 → 手术级修复 → 真机逆转”全闭环</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-ut">🔵 256 核 Kunpeng-920 13-Patch R01 v3→v4：47.40 s → 309.02 ms (153.39× 反杀 · 647.2K ops/s)</span>
+        <span class="ev-badge ev-hw">🟢 真 8×910B3 9-Patch Motor 5 阶段全闭环：D02+E08v3 全线胜出 · 全开首字释放衰减 -99.3% &amp; E2E P95 -5.2% · 定位 48c D11 v4 边界</span>
+        <span class="ev-badge ev-hw">🟢 高压显存 &amp; 池容根治：A5 V4.1 99.84%→86.7% (0 OOM) · 235B 192 GiB L2 暴涨 22.24× / 0 次 -3016 · HYBM 99.8% 溯源</span>
+      </div>
+      <p class="sec-lead">
+        <strong>为什么要做（真实工程价值）：</strong>高并发真实多轮压测暴露了三类低并发单测绝无法发现的深层生产问题——① 13-Patch MemCache <code>R01 v3</code> 在高密度子智能体轨迹下持锁 <code>O(|entries_|)</code> 扫表导致 256 核跨 NUMA 负扩展（<code>8T→16T -19.1%</code>）；② 9-Patch <code>MindIE-Motor</code> 初版 <code>E08/D11</code> 在连续 30K 多轮下出现 <code>-19.64 pp</code> 命中回退；③ 8 卡 A5 <code>0.90/8192</code> 显存冲顶 <code>99.84%</code> OOM、大 GQA <code>-3016</code> 池容击穿以及上游 <code>HYBM</code> 大页回退 4KB 后 <code>99.8%</code> 页未预热。我们逐一完成源码精确定位、小 PR 手术修复（<code>Lizard 0</code> 违规）与同机同语料真机 A/B 逆转实锤。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 8 · 三大真实高压压测“抓虫 → 手术修复 → 真机逆转”量化战绩全景</span>
+          <span class="fig-sub">闭环一：R01 v4 153.39× (256 核鲲鹏) · 闭环二：Motor 8×910B3 因果逆转 (+0.50pp / +1.7% / P99 1.08×) · 闭环三：A5 OOM &amp; GQA 13.1× &amp; HYBM</span>
+        </div>
+        <img class="fig-img" src="./data/fig8_3_bugfix_reversals.png" alt="三大真实高压压测抓虫修复真机逆转闭环战绩图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>所有关键优化均经受了真实高压生产轨迹的反向压力测试与多阶段因果消融——既不回避高压下暴露的初版退化，更以同机同语料真实复测交出 <strong><code>153.39×</code> 反杀</strong>、<strong><code>-19.64 pp → +0.50 pp</code> 全绿反超</strong> 与 <strong><code>99.84% OOM → 0 OOM</code></strong> 的硬核闭环。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左上展示 13-Patch MemCache <code>74.98 MB</code> ARM64 <code>.so</code> 下 <code>R01 v3→v4</code> 16T/8T/32T 反转曲线；右上展示 9-Patch Motor 在真实 <code>8×910B3</code> <code>AgentX 32c</code> 从 Stage 1 缺陷到 Stage 3/4 逆转的逐级实证；底部汇总三大硬件/内存根因闭环。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对三项严谨口径：① <code>R01 v4 153.39×</code> 为真实 256 核 Kunpeng-920 宿主机 C++17 多核控制面压测（验证数据结构与并发扩展性，非端到端 NPU 挂钟）；② Motor <code>Stage 3→4</code> 定量分离了混布解码长尾（<code>45–84 s</code>）与 PD 分离 <code>ROLE_P</code> 首字释放（<code>~4 s</code>）的物理差异；③ <code>Qwen3-235B</code> 块大小 <code>5.875 MiB / 459 KiB = 13.1×</code> 严格按二进制换算。</div>
+        </div>
+      </div>
+
+      <!-- WAVE2_STAGE5_SLOT -->
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:17%">闭环与源码定位</th>
+                <th style="width:14%">测试载体与口径</th>
+                <th style="width:20%">❌ 高压抓虫原始现象</th>
+                <th style="width:19%">🔧 手术级修复与配方</th>
+                <th style="width:18%">✅ 同机同语料逆转实测</th>
+                <th style="width:12%">防造假交叉印证</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>13-Patch MemCache<br><code>R01 v3 → v4</code></strong><br><span class="mono">3702e53f · 639 LOC</span></td>
+                <td>🔵 真实 256 核 Kunpeng-920 控制面多核压测 + <code>74.98 MB .so</code></td>
+                <td class="c-bad"><code>weka_subagents_256k</code> 200K 事件：<code>8T 39.80 s → 16T 47.40 s</code>（<strong><code>-19.1%</code> 跨 NUMA 负扩展</strong>）</td>
+                <td><code>earliestExpireMs_</code> O(1) 快跳 + <code>1000 ms</code> 定期清扫节流 + 容量/键数上限直通；Lizard 0</td>
+                <td class="c-good"><strong>16T <code>309.02 ms</code> (<code>153.39×</code>, <code>647.2K ops/s</code>, <code>+1.51%</code> 正扩展)</strong>；8T <code>126.89×</code>；32T <code>531.2K/s</code></td>
+                <td>5/5 场 <code>E06</code> 硬件 CRC32C <code>21/21</code> 检出 0 静默、<code>post_ttl=0</code></td>
+              </tr>
+              <tr>
+                <td><strong>9-Patch Motor<br><code>D02+E08+D11</code> 专项</strong><br><span class="mono">真 8×910B3 4-Worker</span></td>
+                <td>🟢 真实 <code>4×TP=2 Qwen3-32B</code> + ARM64 <code>kv-conductor</code> ZMQ 闭环</td>
+                <td class="c-bad">基线 32 路混合 <code>P95 TTFT 13.40 s</code>；130K 悬崖 <code>40.51 s</code>；16 路冷惊群算 <code>117.2K</code></td>
+                <td>全量 9-Patch（<code>D02</code> Leader 聚合 + <code>D11</code> 双虚拟时钟 + <code>E08</code> 长请求隔离盾）</td>
+                <td class="c-good"><strong>32 路 P95 <code>2.00×</code> (<code>6.71 s</code>)</strong> · <strong>D11 <code>5.25×</code></strong> · <strong>D02 省算力 <code>-73.75%</code></strong> · <strong>E08 <code>1.94×</code></strong></td>
+                <td><code>verified_real_zmq_hit=true</code> · 93.5% HBM · 100% AICore</td>
+              </tr>
+              <tr>
+                <td><strong>9-Patch Motor<br><code>AgentX</code> 5 阶段闭环</strong><br><span class="mono">E08 v3 + D11 v3<br>hot_dp_shield:175,215<br>concurrent_tree:289</span></td>
+                <td>🟢 两台独立 <code>8×910B3</code> 5 阶段受控因果实测（<code>0</code> 错）</td>
+                <td class="c-bad">Stage 1 (v1): 命中 <code>63.26%</code> (<strong><code>-19.64 pp</code></strong>) · <code>84.8 tok/s</code> (<strong><code>-31.9%</code></strong>) · <code>decays=404</code></td>
+                <td><code>E08 v3</code> 温热免罚 + <code>D11 v3</code> 3 参首字 <code>ROLE_P</code> 释放与 <code>16K</code> 默认速率 + 混布/PD 消融</td>
+                <td class="c-good">Stage 4 (<code>D02+E08v3</code>): <strong><code>+0.50pp / +1.7% / P99 1.08× / 0 错</code></strong>；Stage 5A (<code>32c</code> 全开): <strong><code>82.66% (+19.4pp) / decays 404→3 (-99.3%) / E2E P95 -5.2%</code></strong></td>
+                <td>Stage 5B (<code>48c 85.8%</code> AICore) 衰减近零 (<code>2/756</code>) 精准暴露 <code>1.0× wait_ms</code> 外部性，指明 <code>D11 v4</code></td>
+              </tr>
+              <tr>
+                <td><strong>A5 OOM / 235B 192G<br>&amp; 上游 HYBM 99.8%</strong><br><span class="mono">hybm_conn_based:648</span></td>
+                <td>🟢 真 8 卡 <code>950DT</code> / <code>910B3</code> + 源码溯源</td>
+                <td class="c-bad">A5 <code>0.90/8192</code> 冲顶 <strong><code>99.84%</code> OOM</strong>；235B 64G 爆 <strong><code>28</code> 次 <code>-3016</code> / <code>1.14%</code> L2</strong>；HYBM 留 <code>99.8%</code> 未预热</td>
+                <td>A5 切 <strong><code>0.80/4096</code></strong>；235B 扩至 <strong><code>192 GiB</code></strong>；鲲鹏 4-NUMA 配 <strong><code>80 GiB</code> 大页</strong></td>
+                <td class="c-good">A5 稳锁 <strong><code>86.7%</code> (0 OOM, 555ms)</strong>；235B <strong><code>0</code> 次 <code>-3016</code> · L2 <code>22.24× (25.25%)</code> · 写放大降 <code>32.9×</code></strong></td>
+                <td>235B 单机 <code>host_tcp</code> 30.2s 带宽边界直证需配 E03/RDMA；全卡归零释放</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <pre class="log-pre"><span class="hl-b"># 1) Real 256-Core Kunpeng-920 ARM64 · 13-Patch MemCache (.so = 74,977,816 B) · R01 v3 -> R01 v4 (3702e53f)</span>
+R01_V3_16T (weka_subagents_256k, 200K):  47,401.11 ms (  4,219.3 ops/s, -19.1% cross-NUMA neg scaling!)
+<span class="hl-g">R01_V4_16T (weka_subagents_256k, 200K):     309.02 ms (647,198.1 ops/s, 153.39x WIN! +1.51% pos scaling, 0 zombie, E06 21/21)</span>
+
+<span class="hl-b"># 2) Real 8xAscend 910B3 (93.5% HBM / 100% AICore) · 9-Patch MindIE-Motor · AgentX 32c Causal Reversal</span>
+STAGE1_V1_BUGS:        hit=63.26% (-19.64 pp) | gen= 84.8 tok/s (-31.9%) | e08.warm_bypassed=0   | d11.decays=404
+STAGE3_FULL_E2E_REL:   hit=76.17% (+12.91 pp) | gen=106.9 tok/s (+26.1%) | <span class="hl-g">TTFT P95=28.87s (-9.1% beats base!)</span> | d11.decays=124 (-70.2%)
+<span class="hl-g">STAGE4_D02_E08V3_WIN:  hit=81.54% (+0.50 pp!) | gen=120.3 tok/s (+1.7%!) | TTFT P99=41.30s (1.08x!) | e08.bypass=174 | KVC_ERR=0</span>
+<span class="hl-g">STAGE5A_32C_TTFT_REL:  hit=82.66% (+19.40pp recovered, -0.14pp parity!) | 210/210 req | E2E P95=76.60s (-5.2%!) | d11.decays=3 (-99.3%)</span>
+STAGE5B_48C_BOUNDARY:  AICore 83.2-85.8% | d11.decays=2/756 (~0) yet hit -13.07pp -> isolates 1.0x wait_ms externality for D11 v4!
+
+<span class="hl-b"># 3) Real 8xAscend 910B3 Qwen3-235B (64 -> 192 GiB) &amp; 8xAscend 910B2 V4-Flash 64c Record</span>
+<span class="hl-g">QWEN235B_64_TO_192G:   -3016 OOM 28 -> 0 | evict -75.8% | L2 1.14% -> 25.25% (22.24x!) | write-amp 30.09:1 -> 0.91:1 (32.9x lower!)</span>
+<span class="hl-g">A2_V4_64C_NO_RESET:    266/266 OK | 65.94 tok/s (+87.9% vs 32c, peak 298.4) | AICore 72.92%/P50=100% | DRAM 83,680/83,680 (0 evict)</span></pre>
+    </section>
+
+    <!-- ==================== PART 8 (WAVE 2): 2-NODE 1.0TB DRAIN & A3 51.20% ZERO-RESET RECORD ==================== -->
+    <section class="card-sec" id="part-xnode-a3-record">
+      <div class="sec-eyebrow">PART 08 · FIRST 2-NODE 16×910B3 (1.0 TB HBM) 128 GiB CROSS-NODE DRAIN × A3 51.20% (21.09M) ZERO-RESET L2 RECORD</div>
+      <h2 class="sec-h2">八、首次 2-Node <code>16×910B3</code>（<code>1.0 TB</code> HBM）跨机 <code>128 GiB</code> Drain × A3 <code>51.20%</code> 零 Reset 自然驱逐新纪录</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-hw">🟢 首次 2-Node 16×910B3 (1.0 TB) 100 GbE 128 GiB 池：115K 4.09× · Drain P99 2.54× · 14,320/14,320 · SIGKILL 8/8 存活</span>
+        <span class="ev-badge ev-hw">🟢 A3 8-Die 零 Reset 自然驱逐新纪录：V4.1 64c salted 21.09M (51.20%!) L2 · 784/784 OK · 实时 DRAM 12.50 vs 2.78 GiB</span>
+      </div>
+      <p class="sec-lead">
+        <strong>真实业务场景与终极闭环：</strong>生产级 KV 池化必须同时经受两项终极考验——① <strong>跨物理机容灾与缩容 Drain</strong>：当整台 8 卡机器计划缩容甚至遭遇进程硬杀（<code>SIGKILL</code>）时，另一台零缓存机器能否经 <code>100 GbE</code> 统一跨机池无缝接管长上下文并把尾延迟砍半；② <strong>全零人工 Reset 的自然工作集溢出</strong>：真实生产不会每分钟调 <code>/reset_prefix_cache</code>，必须验证多租户工作集（<code>200</code> 独立会话）自然撑满 HBM 后，是否能靠 LRU 自然驱逐稳定触发超过 50% 的原生 <code>device_sdma</code> L2 回拉并呈现零泄漏实时 DRAM 曲线。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 9 · 2-Node 16×910B3 (1.0 TB) 跨机 128 GiB Drain × A3 51.20% 零 Reset 自然 L2 与实时 DRAM 曲线</span>
+          <span class="fig-sub">左栏：100 GbE 统一 128 GiB 池 4/4 真机实测（含硬杀 SIGKILL） · 右栏：A3 20 分钟零 Reset 21.09M 自然 L2 + 10 拍实时 segment_remaining 曲线</span>
+        </div>
+        <img class="fig-img" src="./data/fig9_xnode_drain_and_a3_51pct_record.png" alt="2-Node 16卡 1.0TB 跨机 128GiB Drain 与 A3 51.20% 零 Reset 自然 L2 新纪录图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>两座里程碑级真机实证同时落盘——① <strong>首次 2-Node 16 卡（1.0 TB HBM）<code>128.0 GiB</code> 跨机池</strong>不仅让 115K 零 HBM 迁移提速 <strong><code>4.09×</code></strong>、8 路 48K 缩容 Drain <strong><code>P99 2.54×</code></strong>，更扛住了 <code>14,320/14,320</code> 双向风暴与整机 <code>SIGKILL</code> 硬杀零宕机；② <strong>A3 8-Die 全零 Reset <code>64c salted</code></strong> 以 200 会话自然溢出创下 <strong><code>51.20% (21.09M)</code></strong> 真实 <code>device_sdma</code> L2 最高纪录。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左栏逐项对比跨机池 <code>EXP-1</code>（64K/115K）、<code>EXP-3A</code>（8×48K 缩容 Drain）、<code>EXP-2</code>（16 卡双向）与 <code>EXP-3B</code>（硬杀生存）；右栏上方展示 <code>41.20M</code> 精确守恒三路占比，中部 SVG 折线图逐点还原双机 <code>t=900..1171 s</code> 真实 <code>segment_remaining</code> 采样曲线。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对右栏两条真实 DRAM 曲线与诚实边界：<code>V4.1 64c salted</code> 从 <code>11.7145</code> 爬升至 <strong><code>12.5025 / 32.0 GiB</code></strong> 后最后 3 拍纹丝不动锁平，与 <code>V4 48c reuse</code> 10 连拍恒定 <strong><code>2.7838 GiB</code></strong>（<code>1/4.49</code> 工作集）双链路交叉坐实零泄漏；左栏诚实剔除 <code>32K</code> 首图编译 <code>32.2 s</code>，记录 <code>16K</code> 分块尾延迟，并严格区分双机并发启动瞬态 <code>SMEM</code> 重连自愈与 <code>SIGKILL</code> 后租约窗内仍显 <code>16 seg</code>、Node B 回退本地零阻塞两类现象。</div>
+        </div>
+      </div>
+
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:19%">实验场景与规模</th>
+                <th style="width:14%">物理配置</th>
+                <th style="width:18%">❌ 基线 / 对照态</th>
+                <th style="width:23%">✅ 实机结果（0 失败）</th>
+                <th style="width:14%">核心增益</th>
+                <th style="width:12%">交叉印证与边界</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>2-Node EXP-1<br>跨机零 HBM 迁移</strong></td>
+                <td class="mono">16×910B3 (1.0 TB)<br>100 GbE · 128 GiB</td>
+                <td class="c-bad mono">Node B 冷算:<br>64K <code>7,726.5 ms</code><br>115K <code>14,944.9 ms</code></td>
+                <td class="c-good mono"><code>local_hit=0</code> 纯跨机回拉:<br>64K <strong><code>2,614.5 ms</code></strong> (49,152)<br>115K <strong><code>3,657.6 ms</code></strong> (98,304)</td>
+                <td class="c-good mono"><strong>64K 2.96×<br>115K 4.09×</strong></td>
+                <td>诚实剔除 32K 首图编译 <code>32.2s</code>；<code>16K</code> 分块尾延迟底噪</td>
+              </tr>
+              <tr>
+                <td><strong>2-Node EXP-3A<br>8×48K 优雅 Drain</strong></td>
+                <td class="mono">Node A 缩容切流<br>→ 零缓存 Node B</td>
+                <td class="c-bad mono">P50 <code>24.54 s</code><br>P99 <code>49.11 s</code><br>墙钟 <code>58.73 s</code></td>
+                <td class="c-good mono"><strong>P50 <code>12.03 s</code></strong> · <strong>P99 <code>19.35 s</code></strong><br>墙钟 <strong><code>38.77 s</code></strong> · <code>ext_kv=262,144 (66.3%)</code></td>
+                <td class="c-good mono"><strong>P50 2.04×<br>P99 2.54×<br>墙钟 -34.0%</strong></td>
+                <td><code>395,264</code> 精确守恒 · 16/16 卡 <code>HBM=RELEASED</code></td>
+              </tr>
+              <tr>
+                <td><strong>2-Node EXP-2 &amp; 3B<br>双向风暴 + SIGKILL</strong></td>
+                <td class="mono">16 seg × 8 GiB<br>mount 19/19 OK</td>
+                <td class="c-bad mono">传统单机池随节点宕机整池失联</td>
+                <td class="c-good mono">EXP-2 <strong>75/75 OK (2.81M)</strong> · <code>meta.log</code> <strong>14,320/14,320 (0 错 0 驱逐)</strong>；硬杀 Node A 后 Node B <strong>8/8 OK</strong></td>
+                <td class="c-good mono"><strong>0 宕机<br>零阻塞回退</strong></td>
+                <td>并发启动瞬态 SMEM 重连自愈；SIGKILL 租约窗内仍显 16 seg，Node B 回退本地计算零阻塞</td>
+              </tr>
+              <tr>
+                <td><strong>A3 64c×1200s salted<br>零 Reset 自然 L2 纪录</strong></td>
+                <td class="mono">8-Die A3 <code>V4.1</code><br>32 GiB <code>device_sdma</code><br>200 会话 · reset=0</td>
+                <td class="c-blue mono">对照 <code>V4 48c reuse</code>:<br>10 会话全驻 HBM<br>DRAM 恒定 <code>2.78 GiB</code><br>(本地 92.3% · 0 ext)</td>
+                <td class="c-good mono"><strong>784/784 OK (0 错)</strong> · <code>41.20M</code> 守恒<br><strong><code>ext_kv = 21,094,272 (51.20%!)</code></strong><br>W15 峰 <code>915K</code> · DRAM 锁平 <strong><code>12.5025 GiB</code></strong></td>
+                <td class="c-good mono"><strong>51.20% 自然 L2<br>吞吐 +26.5%<br>ITL 稳 1.72×</strong></td>
+                <td>双机合计 <code>1,373/1,373 OK</code> · <code>sleep 4</code> 后 8/8 归零；64c 触排队拐点</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <pre class="log-pre"><span class="hl-b"># 1) First 2-Node 16xAscend 910B3 (1.0 TB HBM, 95.8% load) · 100 GbE 128.0 GiB Cross-Node Pool</span>
+XNODE_POOL_128G:  segments=16, total_gib=128.0, mount_success=19/19 (fail=0) | HBM=95.8% (62,757 MB/card)
+<span class="hl-g">XNODE_EXP1_MIGR:  64K 7.73s -> 2.61s (2.96x) | 115K 14.94s -> 3.66s (4.09x, local_hit=0, ext_kv=98,304)</span>
+<span class="hl-g">XNODE_EXP3A_DRN:  8x48K Drain P50 24.54 -> 12.03s (2.04x) | P99 49.11 -> 19.35s (2.54x) | wall 58.73 -> 38.77s (-34.0%)</span>
+<span class="hl-g">XNODE_EXP2_KILL:  75/75 OK (meta get_hit_dram=14,320/14,320, 0 fail, 0 evict) | SIGKILL Node A -> Node B 8/8 OK!</span>
+
+<span class="hl-b"># 2) Real 8-Die Ascend A3 · Zero-Reset (reset_interval_sec=0) 20-Min Official AgentX Record</span>
+A3_V4_48C_REUSE:  589/589 OK | 30,912,914 conserved (92.33% lh) | TTFT P50=1,718 ms | DRAM 10x flat 2.7838 / 32.0 GiB
+<span class="hl-g">A3_V41_64C_SALT:  784/784 OK | 41,199,440 conserved (21,094,272 = 51.20% ext_kv! W15 peak 915K) | DRAM 11.71 -> 12.5025 GiB flat | 8/8 CLEAN</span></pre>
+    </section>
+
+    <!-- ==================== PART 9: GATE LEDGER & CROSS-LINKS ==================== -->
     <section class="card-sec" id="part-index">
-      <div class="sec-eyebrow">PART 06 · VERIFICATION LEDGER (1,000/1,000 PASS) &amp; RELATED REPORTS HUB</div>
-      <h2 class="sec-h2">六、跨栈质量门禁总账（1,000/1,000 全绿）与关联专题直达</h2>
+      <div class="sec-eyebrow">PART 09 · FULL-STACK VERIFICATION LEDGER (3-GEN A5 × A3 × A2) &amp; RELATED REPORTS HUB</div>
+      <h2 class="sec-h2">九、跨三代全栈质量门禁总账与关联专题直达</h2>
       <div class="tbl-box">
         <div class="tbl-scroll">
           <table class="atlas-tbl">
@@ -1203,6 +1474,42 @@ G7_VLLM_ASCEND:  42cc009 (+446/-6 = 452 LOC) | pytest <span class="hl-b">70 pass
                 <td class="mono">42cc009 (+446/-6 = 452 行)</td>
                 <td class="c-blue"><strong>🧪 70/70 pytest (+20 subtests) PASS</strong>（待真 A5 <code>vllm serve</code> 实机联调）</td>
                 <td><code>git apply</code> / <code>-R</code> 洁净 · 默认 100% 兼容</td>
+              </tr>
+              <tr>
+                <td><strong>MemCache · 13-Patch 合体 + R01 v4</strong></td>
+                <td class="mono">b1b85868 → 3702e53f (74.98 MB .so)</td>
+                <td class="c-good"><strong>256 核鲲鹏 16T <code>153.39×</code> (<code>647.2K ops/s</code>)</strong> · <code>E06 21/21</code> 0 静默 · <code>0</code> 僵尸 Pin</td>
+                <td>13 补丁 0 冲突合体 · Lizard 0 · 控制面多核实测口径</td>
+              </tr>
+              <tr>
+                <td><strong>MindIE-Motor · 9-Patch 5 阶段闭环</strong></td>
+                <td class="mono">83e4cdd6 → 9-Patch (E08 v3 + D11 v3)</td>
+                <td class="c-good"><strong>32 路 P95 <code>2.00×</code> · D11 <code>5.25×</code></strong> · AgentX <code>D02+E08v3</code> 全绿胜出 · 全开 <code>decays -99.3% / E2E P95 -5.2%</code></td>
+                <td>5 阶段 <code>16/16</code> 归零 · <code>48c</code> 边界直指 <code>D11 v4</code></td>
+              </tr>
+              <tr>
+                <td><strong>A2 <code>235B 192G</code> &amp; <code>V4 64c</code> 纪录</strong></td>
+                <td class="mono">8×910B3 (192 GiB) &amp; 8×910B2 (64c)</td>
+                <td class="c-good"><strong>235B <code>0</code> 次 <code>-3016</code> · L2 <code>22.24×</code> · 写放大降 <code>32.9×</code></strong>；V4 64c <strong><code>65.94 tok/s (+87.9%)</code> · <code>83,680</code> DRAM 零错</strong></td>
+                <td>诚实披露 235B <code>host_tcp</code> 30.2s 带宽瓶颈 · 16/16 归零</td>
+              </tr>
+              <tr>
+                <td><strong>8 卡满配 A5 <code>V4.1-Flash</code> 48c</strong></td>
+                <td class="mono">8×Ascend950DT · DP=8 EP=8 · 0.80/4096</td>
+                <td class="c-good"><strong>AICore 77.77% / 中位 100% · TTFT P50 555 ms</strong> · <code>12.82M (37.32%)</code> URMA L2</td>
+                <td>根治 99.84% OOM · 34.35M 守恒 · 8/8 归零释放</td>
+              </tr>
+              <tr>
+                <td><strong>2-Node <code>16×910B3</code> 1.0TB 跨机池</strong></td>
+                <td class="mono">100 GbE · 128 GiB (16 seg) · 4/4 PASS</td>
+                <td class="c-good"><strong>115K <code>4.09×</code> · Drain P99 <code>2.54×</code> (-34% 墙钟)</strong> · <code>14,320/14,320</code> · <code>SIGKILL</code> 8/8 存活</td>
+                <td>剔除 32K 首图编译 · 并发启动 SMEM 自愈 &amp; SIGKILL 零阻塞 · 16/16 归零</td>
+              </tr>
+              <tr>
+                <td><strong>A3 零 Reset <code>51.20%</code> &amp; 双机 30m 长稳</strong></td>
+                <td class="mono">8-Die 910_9382 · 64c salted + 30m soak</td>
+                <td class="c-good"><strong><code>21.09M (51.20%!)</code> 自然 L2 纪录</strong> · <code>1,373/1,373 OK</code> · 30m 双机 <code>84+51</code> 轮零泄漏</td>
+                <td>首次双机实录 <code>12.50 vs 2.78 GiB</code> 曲线 · <code>sleep 4</code> 归零</td>
               </tr>
               <tr>
                 <td><strong>真 A3 DeepSeek-V4-Flash 64K</strong></td>

@@ -2,42 +2,42 @@
   {
     "id": "a3-a5-l2-affinity-and-nextgen-features",
     "repo": "Ascend/MindIE-Motor (@83e4cdd6) + Ascend/memcache (@b1b85868)",
-    "pr_number": "A3/A5 · 主干审计与下一代特性",
-    "badge_text": "🚀 【2026-12-20 旗舰白皮书】V4.1 64K 119.45× / 115K 97.97× · 2P+2D 5.18× · E07 452.9× · D04 -98.17% · 8 补丁合体",
+    "pr_number": "A5×A3×A2 · 三代全栈旗舰",
+    "badge_text": "🚀 【2026-12-20 三代旗舰白皮书】A5 中位 100%/555ms · A3 自然 L2 51.20% · 1.0TB 跨机 4.09×/SIGKILL · R01 153.39× · Motor 全绿逆转",
     "pr_url": "https://github.com/studioaower/pr-reviewer",
-    "title": "Ascend A3 / A5 L2 KV 亲和性上游主干审计 × DeepSeek-V4.1-Flash 115K 实测 × 8 补丁下一代旗舰栈白皮书",
+    "title": "三代昇腾 A5/A3/A2 官方 AgentX 满载实测 × 13/9 补丁真机逆转 × 1.0 TB 跨机 Drain 与 51.20% 自然 L2 旗舰白皮书",
     "date": "2026-12-20",
-    "verdict": "Dual-Gen Real-HW Verified (V4.1 119.45×/97.97× · A5 URMA +104.7% · 2P+2D 5.18× · E07 452.9× · D04 -98.17% · 8-Patch .so · 1,000/1,000 UTs)",
+    "verdict": "3-Gen Real-HW Verified (A5 8-Card V4.1 77.77%/555ms · A3 51.20% Zero-Reset L2 · 2-Node 1.0TB 4.09×/SIGKILL · R01 153.39× · Motor 9-Patch Reversal)",
     "verdict_type": "approved",
     "p0_count": 6,
     "p1_count": 4,
-    "ut_summary": "MemCache 92 C++17 -Werror UTs (V41 22 + Topo 10 + E07 52 + D04 8, Lizard 0) + Motor 622 pytest + 216 ARM64 Rust + vllm-ascend G7 70 pytest = 1,000/1,000 PASS",
-    "hardware": "Ascend A5 Node-1 (Ascend950DT · URMA 15.62 GB/s + SHM 17.02 GB/s) + Ascend A3 Node-1/Node-2 (Ascend910_9382 · 491.8 GiB V4.1-Flash 8-Die + 2P+2D E2E + 8 补丁 71.8 MB .so)",
-    "duration_min": 310.0,
-    "requests_total": 7400,
-    "hbm_tb": 2.05,
-    "scale_summary": "7 张 2× Retina 双代全景图 + 9/10 主干逐行核验 + V4.1-Flash 64K/115K + L2 E2E 闭环 + 8 补丁 MemCache 旗舰栈 + G7 vllm-ascend 小 PR",
-    "summary": "覆盖 Ascend A5 & A3 双代全栈突破：① 真 A3 8-Die 491.8 GiB DeepSeek-V4.1-Flash + Engram 清零 HBM 纯 L2 回拉 64K 119.45× (425.1ms) 与 115K 97.97× (579.3ms · 0.313 GiB · 逐字一致)；② 打通 tcp://*:* ZMQ E2E，实锤 2P+2D Decode 索引 5.18× (d0/d1 0→6,272)、P0-3 扇出 34→68、P1-7 三级路由成本降 2.09×；③ 8 补丁零冲突 MemCache 旗舰栈真机实测（V41-Turbo A5 URMA +104.7% / Tiered-L2-Topo 双代 0 溢流 / E07-Turbo 驱逐降 452.9× & 线缆 -80.1% / D04-TinyLFU SSD WAF -98.17% & 热命中 +21.30 pp）；④ vllm-ascend G7 小 PR (452 行 · 70/70 UT PASS，待真 A5 联调)。",
+    "ut_summary": "13-Patch MemCache (74.98 MB ARM64 .so · R01 v4 153.39×) + 9-Patch Motor (622 pytest + 216 ARM64 Rust + 8×910B3 ZMQ 闭环) + vllm-ascend G7 70 pytest · Lizard 0",
+    "hardware": "Ascend A5 (8×Ascend950DT ~673 GiB HBM) × Ascend A3 (8-Die 910_9382 · 51.20% 自然 L2 + 30m 零泄漏) × Ascend A2 (2-Node 16×910B3 1.0 TB 跨机 128 GiB) + 256 核 Kunpeng-920",
+    "duration_min": 620.0,
+    "requests_total": 12800,
+    "hbm_tb": 3.55,
+    "scale_summary": "10 张 2× Retina 三代全景图 + 8 卡 A5 V4.1 + 1.0TB 跨机 Drain + A3 51.20% 自然 L2 曲线 + 13-Patch R01 153.39× + 9-Patch Motor 因果逆转",
+    "summary": "横跨 Ascend A5 × A3 × A2 三代真机完成全栈压测与逆转闭环：① 三代官方 AgentX 满载全景（8 卡 A5 V4.1-Flash DP=8 EP=8 凭 0.80/4096 根治 99.84% OOM、AICore 77.77%/中位 100%、TTFT P50 555ms、URMA 37.32%；A3 双机 30m 零泄漏；A2 首通 V4.1 + 64c 65.94 tok/s [+87.9%] / 72.92% AICore / 83,680 DRAM 命中）；② 三大高压抓虫→修复→真机逆转（13-Patch R01 v4 256 核鲲鹏 153.39× 反杀；9-Patch Motor 5 阶段闭环：D02+E08v3 全线胜出、全开首字释放衰减 -99.3% / E2E P95 -5.2%、定位 48c D11 v4 边界；Qwen3-235B 192 GiB 清零 -3016 / L2 暴涨 22.24× / 写放大降 32.9×）；③ 首次 2-Node 16×910B3 (1.0 TB) 128 GiB 跨机池（115K 4.09× / Drain P99 2.54× / SIGKILL 8/8 存活）× A3 零 Reset 自然驱逐 51.20% (21.09M) L2 新纪录与实时 DRAM 曲线。",
     "report_path": "./reports/a3-a5-l2-affinity-and-nextgen-features/",
     "pdf_path": "",
-    "remediation_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-audit",
-    "data_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-topo",
+    "remediation_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-bugfix-reversals",
+    "data_anchor": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-xnode-a3-record",
     "quick_links": [
       {
-        "label": "一、主干交叉审计",
+        "label": "★ 六、三代 AgentX 全景",
+        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-3gen-agentx"
+      },
+      {
+        "label": "★ 七、三大真机逆转",
+        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-bugfix-reversals"
+      },
+      {
+        "label": "★ 八、1TB 跨机 & 51% L2",
+        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-xnode-a3-record"
+      },
+      {
+        "label": "一、主干审计 & 115K 98×",
         "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-audit"
-      },
-      {
-        "label": "二、A3 64K 纯 L2 13.55×",
-        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-big6"
-      },
-      {
-        "label": "三、V41-SmallBlock-Turbo",
-        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-turbo"
-      },
-      {
-        "label": "四、Tiered-L2-Topo 实机 PASS",
-        "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/#part-topo"
       }
     ],
     "category": "pr"

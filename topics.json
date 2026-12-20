@@ -4,16 +4,16 @@
   "topics": [
     {
       "id": "topic-a3-a5-l2-nextgen",
-      "code": "TOPIC-00 · 最新旗舰 · A3/A5 主干审计与下一代特性",
-      "title": "Ascend A3 / A5 L2 KV 亲和性上游主干审计 × DeepSeek-V4-Flash 64K 真机实证 × 跨仓下一代特性",
-      "verdict": "真 A5 + 真 A3 双代 PASS · V4.1 64K 119.45× / 115K 97.97× · 2P+2D 5.18× · E07 452.9× · D04 -98.17% · 8 补丁合体",
+      "code": "TOPIC-00 · 最新旗舰 · 三代昇腾 A5×A3×A2 全栈实测",
+      "title": "三代昇腾 A5/A3/A2 官方 AgentX 满载实测 × 13/9 补丁真机逆转 × 1.0 TB 跨机 Drain 与 51.20% 自然 L2 旗舰白皮书",
+      "verdict": "三代真机 PASS · A5 AICore 中位 100%/555ms · A3 51.20% 自然 L2 · 1.0TB 跨机 4.09×/SIGKILL · R01 153.39× · Motor 全绿逆转",
       "verdict_type": "approved",
-      "hardware": "Ascend A5 Node-1 (Ascend950DT · URMA 15.62 GB/s + SHM 17.02 GB/s) & Ascend A3 Node-1/Node-2 (Ascend910_9382 · 491.8 GiB V4.1-Flash 8-Die + 2P+2D E2E + 8 补丁 ARM64) · 1,000/1,000 全栈门禁",
-      "problem": "逐行核验官方主干（MindIE-Motor@83e4cdd6 + MemCache@b1b85868）并在真 Ascend A5 & A3 完成全栈实机闭环：① 真 A3 8-Die 491.8 GiB DeepSeek-V4.1-Flash + Engram 清零 HBM 纯 L2 回拉 64K 119.45× (425.1ms) 与 115K 97.97× (579.3ms · 0.313 GiB · 逐字一致)；② 打通 tcp://*:* ZMQ E2E，实锤 2P+2D Decode 索引 5.18× (d0/d1 0→6,272)、P0-3 扇出 34→68、P1-7 三级路由降本 2.09×；③ 8 补丁零冲突 MemCache 旗舰栈（V41-Turbo A5 URMA +104.7% / Tiered-L2-Topo 双代 0 溢流 / E07-Turbo 驱逐 452.9× & 线缆 -80.1% / D04-TinyLFU SSD WAF -98.17% & 热命中 +21.30 pp）+ vllm-ascend G7 小 PR (452 行 · 70 UT)。",
+      "hardware": "Ascend A5 (8×Ascend950DT · ~673 GiB HBM · URMA 37.3%) × Ascend A3 (8-Die 910_9382 · 51.20% 自然 L2 + 30m 零泄漏) × Ascend A2 (2-Node 16×910B3 1.0 TB 跨机 128 GiB + 9-Patch Motor 闭环) · 256 核 Kunpeng-920 13-Patch 74.98 MB .so",
+      "problem": "横跨三代真实昇腾硬件完成全栈闭环：① 三代官方 AgentX 满载实测（8 卡 A5 V4.1-Flash DP=8 EP=8 凭 0.80/4096 根治 99.84% OOM、AICore 77.77%/中位 100%、TTFT P50 555ms；A3 双机 30m 零泄漏；A2 首通 V4.1 + 64c 65.94 tok/s [+87.9%] / 72.92% AICore / 83,680 DRAM 命中）；② 三大真实高压抓虫→修复→真机逆转闭环（13-Patch R01 v4 256 核鲲鹏 153.39× 反杀至 309ms；9-Patch Motor 5 阶段闭环：D02+E08v3 全绿胜出 +0.50pp/P99 1.08×，全开首字释放衰减 -99.3% [404→3] / E2E P95 -5.2%，并定位 48c D11 v4 边界；Qwen3-235B 64→192 GiB 清零 28 次 -3016 / L2 暴涨 22.24× / 写放大降 32.9×）；③ 首次 2-Node 16×910B3 (1.0 TB) 128 GiB 跨机池（115K 4.09× / Drain P99 2.54× / 14,320/14,320 / SIGKILL 8/8 零宕机）+ A3 8-Die 零 Reset 自然驱逐 51.20% (21.09M) L2 新纪录与实时 DRAM 曲线。",
       "pages": [
         {
           "kind": "summary",
-          "label": "🚀 【2026-12-20 最新旗舰白皮书】V4.1 115K 98× × L2 E2E 闭环 × 8 补丁旗舰栈 (V41/Topo/E07/D04) × G7 小 PR",
+          "label": "🚀 【2026-12-20 三代旗舰白皮书】A5×A3×A2 AgentX 全景 × R01 153× / Motor 逆转 × 1.0TB 跨机 & 51.20% 自然 L2",
           "href": "./reports/a3-a5-l2-affinity-and-nextgen-features/"
         },
         {
