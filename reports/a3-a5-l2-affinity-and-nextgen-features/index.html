@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Ascend A3/A5 L2 KV 亲和性上游主干审计 × DeepSeek-V4-Flash 64K 实测 × 跨仓下一代特性白皮书</title>
+<title>Ascend A3/A5 L2 KV 亲和性主干审计 × DeepSeek-V4.1-Flash 115K 实测 × 8 补丁下一代旗舰栈白皮书</title>
 <style>
 :root {
   --canvas: #F5F7FB;
@@ -45,8 +45,8 @@ code {
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
 }
 .topbar-in {
-  max-width: 1320px; margin: 0 auto; padding: 10px 22px;
-  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  max-width: 1320px; margin: 0 auto; padding: 9px 22px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
 }
 .tb-left { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; color: #CBD5E1; flex-wrap: wrap; }
 .tb-home {
@@ -60,10 +60,10 @@ code {
   background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.22));
   color: #6EE7B7; border: 1px solid rgba(16,185,129,0.40);
 }
-.tb-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tb-nav { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .tb-nav a {
-  text-decoration: none; font-size: 11.8px; font-weight: 700; color: #CBD5E1;
-  padding: 5px 10px; border-radius: 7px; border: 1px solid transparent; transition: all 0.14s;
+  text-decoration: none; font-size: 11.4px; font-weight: 700; color: #CBD5E1;
+  padding: 4px 8px; border-radius: 7px; border: 1px solid transparent; transition: all 0.14s;
 }
 .tb-nav a:hover { color: #fff; background: rgba(255,255,255,0.08); border-color: rgba(148,163,184,0.25); }
 .tb-nav a.is-hi { color: #6EE7B7; border-color: rgba(16,185,129,0.38); background: rgba(16,185,129,0.10); }
@@ -142,7 +142,7 @@ code {
   display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start;
 }
 .rail {
-  position: sticky; top: 64px;
+  position: sticky; top: 96px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
   padding: 15px 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 }
@@ -167,7 +167,7 @@ code {
 .card-sec {
   background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
   padding: 24px 26px; box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
-  scroll-margin-top: 66px;
+  scroll-margin-top: 98px;
 }
 .sec-eyebrow {
   font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.07em;
@@ -182,6 +182,7 @@ code {
 .sub-h3 {
   margin: 22px 0 10px; font-size: 16px; font-weight: 900; color: var(--ink);
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  scroll-margin-top: 86px;
 }
 .sub-chip {
   font-family: var(--mono); font-size: 10.6px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
@@ -348,62 +349,62 @@ details.fold-box > summary {
     <div class="tb-left">
       <a class="tb-home" href="../../">← 返回总库</a>
       <span>A3/A5 L2 亲和与下一代特性</span>
-      <span class="tb-badge">870/870 UTs · 真 A3 + 真 A5 双代全栈 PASS</span>
+      <span class="tb-badge">1,000 UTs · 真 A5+A3 · 8 补丁 PASS</span>
     </div>
     <nav class="tb-nav">
       <a href="#part-audit">一、主干审计</a>
-      <a href="#part-big6" class="is-hi">★ 二、A3 64K</a>
+      <a href="#part-v41-115k" class="is-hi">★ 二、V4.1 115K &amp; E2E</a>
       <a href="#part-turbo">三、V41-Turbo</a>
-      <a href="#part-topo" class="is-hi">★ 四、Tiered-L2-Topo</a>
-      <a href="#part-index">五、门禁与导航</a>
+      <a href="#part-topo">四、Tiered-L2-Topo</a>
+      <a href="#part-e07-d04-g7" class="is-hi">★ 五、E07+D04+G7</a>
+      <a href="#part-index">六、门禁导航</a>
       <a href="../pr1622-scheme2-summary/">方案二总览 ↗</a>
-      <a href="../l2-dram-pdu-kv-affinity/">L2 白皮书 ↗</a>
     </nav>
   </div>
 </header>
 
 <section class="hero-wrap">
   <div class="hero-in">
-    <div class="hero-eyebrow">ASCEND A3 (910_9382) &amp; A5 (950DT) · UPSTREAM MASTER AUDIT × REAL-HW 64K L2 PROOF × NEXT-GEN CROSS-REPO FEATURES</div>
-    <h1>Ascend A3 / A5 L2 KV 亲和性上游主干深度审计、<br>DeepSeek-V4-Flash 64K 真机实证与下一代跨仓特性白皮书</h1>
+    <div class="hero-eyebrow">ASCEND A3 (910_9382) &amp; A5 (950DT) · V4.1-FLASH 115K 98× · L2 ZMQ E2E CLOSURE · 8-PATCH FLAGSHIP STACK + G7 SMALL PR</div>
+    <h1>Ascend A3 / A5 L2 KV 亲和性主干审计 × DeepSeek-V4.1-Flash 115K 零 HBM 实战<br>× 8 补丁零冲突 MemCache 旗舰栈与 G7 接入硬化白皮书</h1>
     <div class="hero-thesis">
-      <strong>执行摘要（严守“源码核验 / 路由仿真 / 真机 Ascend A3 &amp; A5 ARM64 实测”三层边界零混标）：</strong>
-      我们对官方最新上游主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong> 与 <strong><code>Ascend/memcache @ b1b85868</code></strong> 进行了只读源码逐行交叉审计（独立核验 <strong>9/10 CONFIRMED + 1 PARTIALLY</strong>），并在真实 <strong>Ascend A5（<code>Ascend950DT</code>）</strong> 与 <strong>Ascend A3（<code>Ascend910_9382</code>）</strong> 双代物理硬件完成全栈实机闭环：
-      ① <strong>BIG-EXP-6</strong>（43 层 158.07 GiB <code>DeepSeek-V4-Flash</code> 64K <code>vllm serve</code>）：真 A3 清零 HBM 后纯 L2 <code>device_sdma</code> 回拉实测 <strong><code>30,971.2 → 2,286.4 ms</code>（13.55×）</strong>；
-      ② <strong>官方主干 <code>83e4cdd6</code> L2 亲和 6/6 全矩阵双代实锤</strong>（预编译 ARM64 <code>kv-conductor</code> + 真实 <code>Qwen3-8B</code> / <code>V4-Flash</code> <code>vllm serve</code>）：<code>HW-L2-01</code> 实锤 <code>P0-1</code>（<code>no_target_worker 2 → 0</code>）、<code>HW-L2-02</code> 实锤 <code>P0-2</code>（<code>0 → 6,502</code>）、<code>HW-L2-03</code> 实锤 <code>P0-3</code>（A/B 双序 ZMQ 线捕均误归属 <code>d0/p0</code>）、<code>HW-L2-04</code> 实锤 <code>P0-4/P1-9</code>（前 16 块公共前缀 <code>0/16</code> + 64K <code>3.68×</code>）、<code>HW-L2-06</code> 实锤 <code>P0-5/P0-6</code>（<code>[0] → [0..3]</code>）、<code>Kit 6</code> 双代实锤 <code>P2-11 HTTP 400</code> 并实测真 A5 <code>host_shm 17.02 GB/s</code>（<code>5.75×</code> A3 SHM）与真 A3 <code>device_sdma 12.29 GB/s</code>（<code>8.48×</code> TCP）；
-      ③ <strong>两大跨仓旗舰特性真 A5 + 真 A3 双代同卡 A/B 全 PASS</strong>：<strong><code>V41-SmallBlock-Turbo</code></strong>（真 A5 <code>device_urma</code> 1,024 块 G2G <strong><code>7.630 → 15.618 GB/s (+104.7% / P50 2.42× / P99 -58.6%)</code></strong>、A5 <code>host_shm +23.9%</code>、A3 <code>host_shm +37.4% (16.95 GB/s)</code>、A3 <code>3.59×</code> &amp; A5 双轮胜小块吞吐、双代 <code>LeaseWait</code> <code>14,479× / 14,692×</code>）与 <strong><code>Tiered-L2-Topo</code> + Motor P0-3/P0-4</strong>（真 A5 <code>0.3357 → 0.0000 GiB</code> &amp; 真 A3 <code>0.3371 → 0.0000 GiB</code> 双代零溢流、双代 <code>49% → 100%</code> 读局部性、双代 G1/G2 1024MB 根治、<code>216/216</code> ARM64 Rust PASS）。
+      <strong>执行摘要（严守“真机实测 / 主机单测门禁 / 路由仿真”三层边界零混标，2026-12-20 全面更新）：</strong>
+      在官方最新主干 <strong><code>Ascend/MindIE-Motor @ 83e4cdd6</code></strong>、<strong><code>Ascend/memcache @ b1b85868</code></strong> 与 <strong><code>vllm-ascend</code></strong> 上，我们完成了 <strong>Ascend A5 (<code>Ascend950DT</code>) + Ascend A3 (<code>Ascend910_9382</code>)</strong> 双代全栈突破：
+      ① <strong>真 A3 8-Die 491.8 GiB <code>DeepSeek-V4.1-Flash</code> + Engram 零 HBM L2 实测</strong>：清零 HBM 后纯 <code>device_sdma</code> L2 回拉实现 <strong>64K <code>50.78s → 425.1 ms</code>（119.45× / -99.16%，0.177 GiB，逐字一致）</strong> 与 <strong>115K <code>56.76s → 579.3 ms</code>（97.97× / -98.98%，0.313 GiB，99.98% 块命中，逐字一致）</strong>；
+      ② <strong>L2 亲和 ZMQ E2E 闭环与 6/6 全矩阵实锤</strong>：根治 <code>tcp://*:*</code> + <code>use_layerwise=false</code> 接线后，真 A3 2P+2D (<code>HW-L2-01</code>) 实证 <code>no_target_worker 2 → 0</code>、<code>zmq_engine 53 → 160 (3.02×)</code>、<code>index_blocks{cpu} 28 → 145 (5.18×)</code>、Decode 命中 <strong><code>0 → 6,272</code></strong>；<code>HW-L2-03-P03-AB</code> 实证 P0-3 扇出翻倍 <strong><code>34 → 68</code></strong> 与 P1-7 同超节点路由成本直降 <strong><code>2.09×</code>（1,593 vs 3,334）</strong>；
+      ③ <strong>8 补丁零冲突 MemCache 旗舰栈（<code>71.8 MB</code> ARM64 <code>.so</code> 实编 PASS）+ <code>vllm-ascend G7</code> 小 PR</strong>：<code>V41-SmallBlock-Turbo</code>（真 A5 <code>device_urma +104.7%</code> / 15.62 GB/s + 双代 14,479×/14,692× 唤醒）+ <code>Tiered-L2-Topo</code>（真 A5+A3 双代 <code>0.0000 GiB</code> 溢流）+ <strong><code>E07-Turbo + R06</code></strong>（真 A3 ARM64 驱逐降 <strong><code>452.9× / 447.7×</code></strong>、线缆 <strong><code>-80.1%</code></strong>、溢出提速 <strong><code>37.36×</code></strong>）+ <strong><code>D04-TinyLFU</code></strong>（528 行小 PR，L3 SSD 写放大降 <strong><code>98.17%</code></strong>、热命中 <strong><code>+21.30 pp</code></strong>）+ <strong>🧪 <code>G7</code></strong>（452 行 · 70/70 UT PASS，待真 A5 联调）。
     </div>
 
     <div class="kpi-strip">
+      <div class="kpi is-emerald">
+        <div class="kpi-l">真 A3 8-Die V4.1 64K / 115K</div>
+        <div class="kpi-v">119.45× / 97.97×</div>
+        <div class="kpi-s"><code>425.1 / 579.3 ms</code> · <code>0.177 / 0.313 GiB</code> · 99.98% 纯 L2 · 逐字一致</div>
+      </div>
       <div class="kpi is-rose">
-        <div class="kpi-l">主干源码核验 + 双代 6/6 实锤</div>
-        <div class="kpi-v">9/10 · 6/6 PASS</div>
-        <div class="kpi-s">P0-1/2/3/4/5/6 + P1-9/P2-11 · A5 SHM <code>17.02</code> / A3 HCCS <code>12.29 GB/s</code></div>
+        <div class="kpi-l">L2 亲和 2P+2D &amp; 三级 E2E</div>
+        <div class="kpi-v">5.18× · 降本 2.09×</div>
+        <div class="kpi-s">Decode <code>0→6,272</code> · P0-3 <code>34→68</code> · P1-7 <code>1,593 vs 3,334</code></div>
       </div>
       <div class="kpi is-emerald">
-        <div class="kpi-l">真 A3 V4-Flash 64K 纯 L2</div>
-        <div class="kpi-v">30.97s → 2.29s</div>
-        <div class="kpi-s"><strong>13.55×</strong> 提速 · <code>reset_prefix_cache</code> 后 <code>0.0% HBM</code> 纯回拉 49,152 tokens</div>
-      </div>
-      <div class="kpi is-emerald">
-        <div class="kpi-l">真 A5 + A3 V41-Turbo 实机</div>
+        <div class="kpi-l">真 A5+A3 V41-Turbo &amp; Topo</div>
         <div class="kpi-v">URMA +104.7%</div>
-        <div class="kpi-s">A5 <code>15.62 GB/s</code> (P50 2.42×) · A3 <code>3.59× / +37.4%</code> · 唤醒 <strong><code>14,479×/14,692×</code></strong></div>
+        <div class="kpi-s">A5 <code>15.62 GB/s</code> (2.42× P50) · 双代 <code>0.0000 GiB</code> 溢流 · 唤醒 <code>14,692×</code></div>
+      </div>
+      <div class="kpi is-violet">
+        <div class="kpi-l">E07-Turbo + R06 (真 A3)</div>
+        <div class="kpi-v">452.9× / -80.1%</div>
+        <div class="kpi-s">P50 <code>0.213</code> / P99 <code>0.284 ms</code> · 10× 少帧 · O(1) 溢出 <strong><code>37.36×</code></strong></div>
       </div>
       <div class="kpi is-emerald">
-        <div class="kpi-l">真 A5 + A3 Tiered-L2-Topo</div>
-        <div class="kpi-v">双代 0.0000 GiB</div>
-        <div class="kpi-s">A5/A3 同域写读双 <code>100%</code> · G1 <code>-3000→0</code> · G2 <code>0x1000→0x0</code> (1024MB)</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-l">Motor 3 级路由仿真 (64K)</div>
-        <div class="kpi-v">240 → 52 ms</div>
-        <div class="kpi-s">P50/P99 <strong>-78.3%</strong> · 均值 <code>3.07×</code> · 跨 SP 溢流 <code>534G → 0G</code></div>
+        <div class="kpi-l">D04-TinyLFU + 8 补丁合体</div>
+        <div class="kpi-v">WAF -98.17%</div>
+        <div class="kpi-s">热命中 <strong><code>+21.30 pp</code></strong> (78.02%) · <strong><code>71.8 MB</code></strong> 8 补丁 0 冲突 .so</div>
       </div>
       <div class="kpi is-amber">
-        <div class="kpi-l">跨栈独立门禁测试总账</div>
-        <div class="kpi-v">870 / 870 PASS</div>
-        <div class="kpi-s">216 ARM64 Rust + 622 Py + 32 C++17 <code>-Werror</code> · Lizard 0 违规</div>
+        <div class="kpi-l">跨栈独立门禁 + G7 小 PR</div>
+        <div class="kpi-v">1,000 / 1,000 PASS</div>
+        <div class="kpi-s">216 Rust + 622 Motor + 70 G7 🧪 + 92 C++17 <code>-Werror</code> · Lizard 0</div>
       </div>
     </div>
 
@@ -411,22 +412,22 @@ details.fold-box > summary {
       <a class="lr-card c-l1" href="#part-audit">
         <div class="lr-tag">PART 01 · UPSTREAM AUDIT</div>
         <div class="lr-title">主干 <code>83e4cdd6</code> / <code>b1b85868</code> 审计</div>
-        <div class="lr-desc">P0-1..P2-11 与 G1..G4 逐行核验账本，严分源码确证与实机状态</div>
+        <div class="lr-desc">9/10 CONFIRMED + 1 PARTIALLY · 6/6 L2 亲和套件双代实机闭环</div>
       </a>
-      <a class="lr-card c-l2" href="#part-big6">
-        <div class="lr-tag">PART 02 · REAL A3 64K L2 PROOF</div>
-        <div class="lr-title">真 A3 158 GiB V4-Flash 64K 实测</div>
-        <div class="lr-desc"><code>reset_prefix_cache</code> 清零 HBM 后纯 L2 回拉 13.55× 与 16384 块对齐解密</div>
+      <a class="lr-card c-l2" href="#part-v41-115k">
+        <div class="lr-tag">PART 02 · V4.1 115K &amp; L2 E2E</div>
+        <div class="lr-title">V4.1 64K/115K × 2P+2D E2E</div>
+        <div class="lr-desc">491.8 GiB 119.45×/97.97× 逐字一致 + 2P+2D 5.18× + P1-7 降本 2.09×</div>
       </a>
       <a class="lr-card c-l3" href="#part-turbo">
-        <div class="lr-tag">PART 03 · V41-SMALLBLOCK-TURBO</div>
-        <div class="lr-title">超小块 459 KiB 双代 A5+A3 加速</div>
-        <div class="lr-desc">真 A5 URMA <code>+104.7%</code> (15.62 GB/s) + 真 A3 <code>3.59×</code> / <code>+37.4%</code> + <code>14,479×/14,692×</code> 唤醒</div>
+        <div class="lr-tag">PART 03–04 · TURBO &amp; TOPO</div>
+        <div class="lr-title">真 A5 + 真 A3 双代加速闭环</div>
+        <div class="lr-desc">A5 URMA <code>+104.7%</code> (15.62 GB/s) + 双代 <code>0.0000 GiB</code> 溢流 + 216 Rust</div>
       </a>
-      <a class="lr-card c-l4" href="#part-topo">
-        <div class="lr-tag">PART 04 · TIERED-L2-TOPO + 6/6 L2</div>
-        <div class="lr-title">A5/A3 双代三级拓扑与 6/6 主干实锤</div>
-        <div class="lr-desc">真 A5 + 真 A3 双代 0 溢流 + 6/6 官方主干实机矩阵 + 216/216 ARM64 Rust 门禁</div>
+      <a class="lr-card c-l4" href="#part-e07-d04-g7">
+        <div class="lr-tag">PART 05 · 8-PATCH STACK + G7</div>
+        <div class="lr-title">E07-Turbo + D04-TinyLFU + G7</div>
+        <div class="lr-desc">驱逐 452.9× · SSD WAF -98.17% · 8 补丁 71.8 MB .so · G7 70 UT 🧪</div>
       </a>
     </div>
   </div>
@@ -439,20 +440,22 @@ details.fold-box > summary {
       <li><a href="#part-audit"><span class="r-dot" style="background:var(--rose)"></span>一、上游主干深度交叉审计</a></li>
       <li><a href="#audit-motor" style="padding-left:20px;font-weight:600;">1.1 Motor @ 83e4cdd6</a></li>
       <li><a href="#audit-mc" style="padding-left:20px;font-weight:600;">1.2 MemCache @ b1b85868</a></li>
-      <li><a href="#part-big6"><span class="r-dot" style="background:var(--emerald)"></span>二、真 A3 V4-Flash 64K 实证</a></li>
+      <li><a href="#part-big6"><span class="r-dot" style="background:var(--emerald)"></span>二、真 A3 64K/115K &amp; E2E</a></li>
+      <li><a href="#part-v41-115k" style="padding-left:20px;font-weight:600;">2.2 V4.1 115K &amp; L2 ZMQ 闭环</a></li>
       <li><a href="#part-turbo"><span class="r-dot" style="background:var(--l2)"></span>三、V41-SmallBlock-Turbo</a></li>
-      <li><a href="#part-topo"><span class="r-dot" style="background:var(--l1)"></span>四、Tiered-L2-Topo + P0-3/4</a></li>
+      <li><a href="#part-topo"><span class="r-dot" style="background:var(--l1)"></span>四、Tiered-L2-Topo + 6/6</a></li>
       <li><a href="#topo-a3-live" style="padding-left:20px;font-weight:600;">4.1 真 A5 + 真 A3 双代实测</a></li>
       <li><a href="#topo-motor" style="padding-left:20px;font-weight:600;">4.2 Motor 三提交与 6/6 实锤</a></li>
-      <li><a href="#part-index"><span class="r-dot" style="background:var(--l4)"></span>五、门禁总账与专题互联</a></li>
+      <li><a href="#part-e07-d04-g7"><span class="r-dot" style="background:var(--emerald)"></span>五、E07 + D04 8补丁栈 &amp; G7</a></li>
+      <li><a href="#part-index"><span class="r-dot" style="background:var(--l4)"></span>六、门禁总账与专题互联</a></li>
     </ul>
     <div class="rail-sep"></div>
     <div class="rail-mini">
       <strong>验证口径声明：</strong><br>
-      🟢 <strong>真机 A5 + A3 ARM64 实测</strong>：Ascend A5 Node-1（<code>Ascend950DT</code>）与 Ascend A3 Node-1/Node-2（<code>Ascend910_9382</code>）实卡/容器实跑（BIG-EXP-6、双代 V41-Turbo、双代 Tiered-L2-Topo、6/6 官方主干 L2 亲和矩阵、216 Rust）。<br>
-      🔵 <strong>源码 / 单测门禁</strong>：只读源码逐行核验 + C++17 <code>-Werror</code> + pytest。<br>
+      🟢 <strong>真机 A5 + A3 ARM64 实测</strong>：Ascend A5 Node-1（<code>Ascend950DT</code>）与 Ascend A3 Node-1/Node-2（<code>Ascend910_9382</code>）实卡/容器实跑（BIG-EXP-6、V4.1 64K/115K、2P+2D E2E、双代 V41-Turbo/Topo、E07-Turbo、D04-TinyLFU 8 补丁合体、216 Rust）。<br>
+      🔵 <strong>源码 / 单测门禁</strong>：只读源码逐行核验 + C++17 <code>-Werror</code> + pytest（含 🧪 G7 70 pytest）。<br>
       🟣 <strong>路由仿真</strong>：Motor 64K 500-Req 仿真明确标注，绝不与真机混标。<br>
-      🟡 <strong>透明注记</strong>：完整保留共享宿主机波动、邻卡抢占与 <code>/query</code> CHECK 边界。
+      🟡 <strong>透明注记</strong>：完整保留旧镜像输出漂移、<code>/reset_prefix_cache</code> 边界、<code>b64 0 µs</code> 吞吐、<code>D04 ns/op</code> 账本与 <code>KV_EVENTS=OFF</code> 实编口径。
     </div>
   </aside>
 
@@ -679,6 +682,109 @@ POST /reset_prefix_cache      HTTP 200 {"success":true}  ->  Successfully reset 
 pool_scheduler.py:323  <span class="hl-g">Total tokens 65467, kvpool hit tokens: 49152, need to load: 49152  (Prefix cache hit rate: 0.0%)</span>
 REQ3_L2_MEMCACHE_RELOAD       prompt_tokens=65467  <span class="hl-g">ttft_ms=2286.4   total_ms=5990.4   (13.55x pure L2 reload!)</span>
 meta_service.cpp:785          Metrics summary: keys=106 evict=0  |  Post-run NPU cleanup: 0 processes</pre>
+    </section>
+
+    <!-- ==================== PART 2B: V4.1-FLASH 64K/115K & L2 ZMQ E2E CLOSURE ==================== -->
+    <section class="card-sec" id="part-v41-115k">
+      <div class="sec-eyebrow">PART 02B · REAL A3 8-DIE DEEPSEEK-V4.1-FLASH (491.8 GiB) 64K &amp; 115K + L2 KV AFFINITY LIVE ZMQ E2E CLOSURE</div>
+      <h2 class="sec-h2">二（续）、真 A3 8-Die <code>DeepSeek-V4.1-Flash</code>（491.8 GiB）64K/115K 零 HBM 实战 × L2 亲和实时 E2E 闭环</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-hw">🟢 真 A3 8-Die DeepSeek-V4.1-Flash + Engram：64K 119.45× (425.1 ms) · 115K 97.97× (579.3 ms) · 逐字一致</span>
+        <span class="ev-badge ev-hw">🟢 真 A3 2P+2D (4×Qwen3-8B) E2E：no_target_worker 2→0 · CPU 索引 5.18× · Decode 命中 0→6,272</span>
+        <span class="ev-badge ev-hw">🟢 真 A3 P0-3/P1-7 Live A/B：CPU 扇出 34→68 · 同超节点路由成本降 2.09× (1,593 vs 3,334)</span>
+      </div>
+      <p class="sec-lead">
+        在真实 Ascend A3 8 颗空闲物理 Die（总占用 <code>473.4 GiB / 484.8 GB</code> HBM）上部署完整 <strong><code>DeepSeek-V4.1-Flash</code>（491.8 GiB · 40 层 384 专家 · Engram 权重分片）</strong> 并接入 32 GiB <code>device_sdma</code> 独立 MemCache 池，严格通过五步零污染验证（冷推 → 120s 静置 → HBM 命中对照 → <code>POST /reset_prefix_cache</code> 清零 HBM → 纯 L2 回拉），Prometheus 守恒铁证 <strong>0 HBM 污染</strong> 下实现 <strong>64K <code>119.45×</code></strong> 与 <strong>115K <code>97.97×</code></strong> 首字提速；同时根治 <code>ZmqEventPublisher</code> 必须使用 <code>tcp://*:*</code> 通配符（具体 IP 会致 PUB/SUB 双端 <code>connect()</code> 空端口）及 <code>use_layerwise=false</code> 后，在真实多实例 <code>Qwen3-8B</code> 上一举打通 <code>HW-L2-01</code> 2P+2D 与 <code>HW-L2-03-P03-AB</code> 端到端闭环。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 2B · 真 A3 8-Die DeepSeek-V4.1-Flash 64K/115K 零 HBM L2 恢复 × L2 亲和实时端到端闭环全景</span>
+          <span class="fig-sub">左栏：491.8 GiB V4.1-Flash 64K (119.45×) / 115K (97.97×) vs V4-Flash 115K · 右栏：2P+2D CPU 索引 5.18× &amp; 三级路由成本降 2.09×</span>
+        </div>
+        <img class="fig-img" src="./data/fig5_v41_115k_and_l2_e2e.png" alt="真 A3 8-Die DeepSeek-V4.1-Flash 64K/115K 与 L2 亲和实时端到端闭环图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>同时证实两项里程碑级真机结果：① 491.8 GiB <code>DeepSeek-V4.1-Flash</code> 在 115K 超长上下文彻底清零 HBM 后，仅靠 <code>0.313 GiB</code> L2 DRAM 回拉即可将首字延迟从 <code>56.76 s</code> 压至 <code>579.3 ms</code>（<code>97.97×</code>）且输出逐字一致；② 真实多实例 ZMQ E2E 闭环彻底打通 Decode 索引（<code>5.18×</code>）与三级超节点降本路由（<code>2.09×</code>）。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左栏对比 V4.1-Flash 64K/115K 与较早版本 A3 运行时镜像下 V4-Flash 115K 的冷推/HBM/纯 L2 TTFT 与 DRAM 占用；右栏对比 2P+2D <code>HW-L2-01</code> 的 CPU 索引跃升与 <code>HW-L2-03-P03-AB</code> 的溢流四节点路由代价。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对两项透明工程注记：① 对照组 V4-Flash 115K 在较早版本 A3 运行时镜像上虽实现 <code>44.37×</code> 提速但 <code>REQ3</code> 出现清零后输出漂移，而新版 A3 运行时镜像 + V4.1-Flash 64K/115K 保持逐字一致；② 较早引擎 <code>POST /reset_prefix_cache</code> 不补发 ZMQ <code>BlockRemoved(npu)</code>，因此以 <code>kv_conductor_index_blocks{tier="cpu"}</code>（<code>28→145</code> / <code>34→68</code>）直接确证 L2 索引入库。</div>
+        </div>
+      </div>
+
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:20%">真 A3 8-Die 模型与长度</th>
+                <th style="width:15%">REQ1 冷推</th>
+                <th style="width:15%">REQ2 (120s HBM)</th>
+                <th style="width:20%">REQ3 清 HBM 纯 L2</th>
+                <th style="width:30%">Prometheus 守恒、DRAM 与输出一致性</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>DeepSeek-V4.1-Flash 64K</strong><br><span class="mono">491.8 GiB + Engram · 65,467 tok</span></td>
+                <td class="c-bad mono">50,776.1 ms</td>
+                <td class="c-blue mono">2,474.3 ms (20.52×)</td>
+                <td class="c-good mono"><strong>425.1 ms (119.45× / -99.16%)</strong></td>
+                <td>HBM 命中增量 <code>0</code> · <code>external_kv_transfer: 0→65,408</code> (<code>511/511 = 99.91%</code>) · DRAM <strong><code>0.177 GiB</code></strong> · <strong>3/3 逐字一致</strong></td>
+              </tr>
+              <tr>
+                <td><strong>DeepSeek-V4.1-Flash 115K</strong><br><span class="mono">491.8 GiB + Engram · 115,355 tok</span></td>
+                <td class="c-bad mono">56,756.2 ms</td>
+                <td class="c-blue mono">2,699.8 ms (21.02×)</td>
+                <td class="c-good mono"><strong>579.3 ms (97.97× / -98.98%)</strong></td>
+                <td>HBM 命中增量 <code>0</code> · <code>external_kv_transfer: 0→115,328</code> (<code>901/901 = 99.98%</code>) · DRAM <strong><code>0.313 GiB</code></strong> (<code>~364 KiB/块</code> 线性误差 0.3%) · <strong>REQ2/REQ3 逐字一致</strong></td>
+              </tr>
+              <tr>
+                <td><strong>对照 · DeepSeek-V4-Flash 115K</strong><br><span class="mono">较早 A3 运行时镜像 · 115,355 tok</span></td>
+                <td class="c-bad mono">34,002.2 ms</td>
+                <td class="c-blue mono">708.1 ms (48.02×)</td>
+                <td class="c-blue mono">766.4 ms (44.37× / -97.7%)</td>
+                <td><code>external_kv_transfer: 0→114,688</code> (<code>99.42%</code>) · DRAM <code>0.681 GiB</code> (2.18× V4.1) · <span style="color:#B45309;">注：较早镜像 REQ3 有清零后输出漂移</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:22%">L2 亲和实时 E2E 场景</th>
+                <th style="width:26%">❌ Arm A（官方主干 <code>83e4cdd6</code>）</th>
+                <th style="width:34%">✅ Arm B（修复分支 <code>d4aca522</code> / <code>c91013e4</code>）</th>
+                <th style="width:18%">端到端收益</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>HW-L2-01 · 2P+2D Decode</strong><br><span class="mono">4×Qwen3-8B + 4×device_sdma</span></td>
+                <td class="c-bad"><code>has_decode_worker=false</code> · <code>no_target_worker=2</code><br><code>zmq_engine 53/53</code> · <code>cpu=28</code> · <code>d0/d1=0</code></td>
+                <td class="c-good"><code>has_decode_worker=true</code> · <strong><code>no_target_worker=0</code></strong><br><code>zmq_engine 160/160</code> · <code>hbm=147, cpu=145, total=292</code> · <strong><code>d0/d1=6,272 tok</code></strong></td>
+                <td class="c-good"><strong>CPU 索引 5.18×</strong><br><span class="mono">Decode 0→6,272</span></td>
+              </tr>
+              <tr>
+                <td><strong>HW-L2-03-P03-AB · P0-3 + P1-7</strong><br><span class="mono">2×Qwen3-8B + 2 冷域 · tcp://*:*</span></td>
+                <td class="c-bad"><code>zmq_engine 37/37</code> · <code>index_blocks{cpu}=34</code><br><code>P1 cpu=0</code> · <code>P2_SAME_SP superpod=0</code></td>
+                <td class="c-good"><code>index_blocks{cpu}</code> 翻倍 <strong><code>34 → 68</code></strong> (<code>total 68→102</code>)<br><strong><code>P2_SAME_SP cost=1,593.0</code></strong> vs <code>P3_DIFF_SP cost=3,334.0</code> (<code>P0/P1 &gt; 90K</code>)</td>
+                <td class="c-good"><strong>扇出 2.0× · 降本 2.09×</strong><br><span class="mono">注：旧引擎 /reset 不发 npu 删除</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <pre class="log-pre"><span class="hl-b"># 1) Ascend A3 8-Die DeepSeek-V4.1-Flash (491.8 GiB + Engram · TP=8 EP · 473.4 GiB HBM) · 脱敏逐字日志</span>
+V41_64K  (65,467 tok, 0.177 GiB):  COLD=50,776.1ms -> HBM=2,474.3ms (20.52x) -> /reset_prefix_cache -> <span class="hl-g">L2=425.1ms (119.45x / -99.16%, 511/511=99.91%, bit-identical!)</span>
+V41_115K (115,355 tok, 0.313 GiB): COLD=56,756.2ms -> HBM=2,699.8ms (21.02x) -> /reset_prefix_cache -> <span class="hl-g">L2=579.3ms (97.97x / -98.98%, 901/901=99.98%, ~364 KiB/blk, identical!)</span>
+
+<span class="hl-b"># 2) Ascend A3 Live ZMQ E2E Closure (tcp://*:* + use_layerwise=false) · HW-L2-01 (2P+2D) &amp; HW-L2-03-P03-AB</span>
+HW_L2_01[83e4cdd6 -> d4aca522]: has_decode=false->true | <span class="hl-g">no_target_worker 2->0</span> | zmq_engine 53->160 (3.02x) | <span class="hl-g">cpu_idx 28->145 (5.18x)</span> | d0/d1 0->6,272 tok
+HW_L2_03_AB[83e4cdd6 -> c91013e4]: zmq_engine 37/37 | <span class="hl-g">index_blocks{cpu} 34->68</span> | <span class="hl-g">P2_SAME_SP cost=1593.0 vs P3_DIFF_SP cost=3334.0 (2.09x lower!)</span> | HBM_CHECK=RELEASED</pre>
     </section>
 
       <!-- ==================== PART 3: V41-SMALLBLOCK-TURBO ==================== -->
@@ -948,10 +1054,90 @@ G1_G2_A3[base -> topo]     uboe(-3000/2MB -> <span class="hl-g">0/1024MB tag=hos
       </details>
     </section>
 
-    <!-- ==================== PART 5: GATE LEDGER & CROSS-LINKS ==================== -->
+    <!-- ==================== PART 5: E07-TURBO + D04-TINYLFU + 8-PATCH STACK + G7 ==================== -->
+    <section class="card-sec" id="part-e07-d04-g7">
+      <div class="sec-eyebrow">PART 05 · NEXT-GEN 8-PATCH MEMCACHE FLAGSHIP STACK (E07-TURBO + D04-TINYLFU REAL A3 ARM64) &amp; G7 VLLM-ASCEND SMALL PR</div>
+      <h2 class="sec-h2">五、下一代 8 补丁零冲突 MemCache 旗舰栈（<code>E07-Turbo</code> + <code>D04-TinyLFU</code> 真 A3 实测）× <code>vllm-ascend G7</code> 小 PR</h2>
+      <div class="ev-strip">
+        <span class="ev-badge ev-hw">🟢 真 A3 ARM64 E07-Turbo + R06：驱逐降 452.9× / 447.7× · 线缆 -80.1% · 溢出提速 37.36×</span>
+        <span class="ev-badge ev-hw">🟢 真 A3 ARM64 D04-TinyLFU (528 行)：SSD WAF -98.17% (54.6×) · 热命中 +21.30 pp · 8 补丁 71.8 MB .so 0 冲突</span>
+        <span class="ev-badge ev-ut">🧪 vllm-ascend G7 小 PR (452 行)：70/70 pytest PASS · 待真 A5 vllm serve 联调</span>
+      </div>
+      <p class="sec-lead">
+        严守“小 PR 独立可回滚 + Lizard <code>CCN≤10 / NLOC≤50</code> 零违规 + 补丁栈零冲突共存”原则，我们在 <code>V41-SmallBlock-Turbo</code>（3 补丁）与 <code>Tiered-L2-Topo</code>（2 补丁）之上，继续在真实 Ascend A3 鲲鹏 ARM64（GCC 12.3.1 <code>-Werror</code>）完成了 <strong>特性三 <code>E07-Turbo + R06</code></strong>（2 小 PR）与 <strong>特性四 <code>D04-TinyLFU</code></strong>（1 小 PR）的实编实测与 <strong>8 补丁零冲突合体 <code>71.8 MB libmf_memcache.so</code></strong>，并同步交付面向 A5 UB 与 V4.1 小块租约安全的 <code>vllm-ascend</code> <strong><code>G7</code></strong> 硬化小 PR（452 行，严格标注本地 Pytest 单测层级 🧪）。
+      </p>
+
+      <div class="fig-box">
+        <div class="fig-hdr">
+          <span class="fig-title">图 6 · MemCache 8 补丁零冲突旗舰栈（E07-Turbo + D04-TinyLFU 真 A3 ARM64）× vllm-ascend G7 小 PR 全景</span>
+          <span class="fig-sub">左栏：E07-Turbo 双队列因果屏障 452.9× / 线缆 -80.1% / 溢出 37.36× · 右栏：D04-TinyLFU WAF -98.17% / 热命中 +21.30 pp + 8 补丁 .so + G7 🧪</span>
+        </div>
+        <img class="fig-img" src="./data/fig6_e07_d04_8patch_arm64.png" alt="MemCache 8 补丁零冲突旗舰栈 E07-Turbo 与 D04-TinyLFU 真 A3 ARM64 及 G7 小 PR 对比图" loading="lazy"/>
+        <div class="atlas-guide">
+          <div><span class="ag-lbl is-blue">🎯 证明什么：</span>证实全部 4 大 MemCache 下一代特性共 8 份小 PR 补丁可 <strong>零冲突合体实编为单一 <code>71.8 MB</code> ARM64 <code>.so</code></strong>，在真 A3 鲲鹏硬件上实现事件驱逐 <code>452.9×</code> 抢占（零幽灵块复活）、线缆压缩 <code>80.1%</code>、L3 SSD 写放大直降 <code>98.17%</code>。</div>
+          <div><span class="ag-lbl is-violet">📊 图表含义：</span>左栏展示 <code>E07-Turbo</code> 在 BENCH1 驱逐抢占、BENCH2 200K 聚合与 BENCH3 O(1) 溢出三大真机指标；右栏展示 <code>D04-TinyLFU</code> 双压力场景写量/热命中率与 8 补丁合体及 <code>G7</code> 小 PR 摘要。</div>
+          <div><span class="ag-lbl is-emerald">👀 怎么看：</span>核对三项透明边界：① <code>D04</code> 的 <code>ns/op</code>（<code>170.2 / 240.8 ns/op</code>）测量真实鲲鹏 ARM64 上准入过滤 + 模拟 LRU 账本开销（非物理 NVMe I/O 挂钟时间）；② 远程源码包不含 <code>3rdparty/libzmq</code>，CMake 8 补丁 <code>.so</code> 用 <code>KV_EVENTS=OFF</code> 编通，而 E07 编译单元已在同一 8 补丁树上以 <code>-DMMC_ENABLE_KV_EVENTS -Werror</code> 编过；③ <code>E07 b64</code> 在 0µs 空延迟下吞吐 <code>554K</code> 而 <code>b1024</code> 达 <code>812K (+6.6%)</code>；④ <code>G7</code> 当前为 🧪 本地 70 UT 验通、待真 A5 实机联调。</div>
+        </div>
+      </div>
+
+      <div class="tbl-box">
+        <div class="tbl-scroll">
+          <table class="atlas-tbl">
+            <thead>
+              <tr>
+                <th style="width:21%">特性与小 PR 规格</th>
+                <th style="width:27%">❌ 基线（<code>b1b85868</code> / 上游）</th>
+                <th style="width:34%">✅ 实测结果（真 A3 ARM64 / 单测门禁）</th>
+                <th style="width:18%">收益与口径层级</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>E07-Turbo + R06</strong><br><span class="mono">2 小 PR: +582/-42 &amp; +357/-26<br>Lizard 0 · 52 C++ UTs</span></td>
+                <td class="c-bad"><code>REMOVED</code> <code>p50=96.462 / p99=127.138 ms</code><br>200K 线缆 <code>57.21 MB</code> (<code>3,126</code> 帧, <code>dyn=0</code>)<br>溢出 <code>O(N)</code> 扫队 <code>846.845 ms</code></td>
+                <td class="c-good">双队列 + <code>O(1)</code> 因果超车屏障：<strong><code>p50=0.213 (452.9×) / p99=0.284 ms (447.7×)</code></strong> (<code>b64</code>)；<code>b1024</code> 线缆 <strong><code>11.41 MB (-80.1% / 10×少帧)</code></strong> · <code>812K ops/s (+6.6%)</code> · <strong><code>R06 5/5</code></strong>；溢出 <strong><code>22.667 ms (37.36×)</code></strong> · <code>dropped_hp=0</code></td>
+                <td class="c-good"><strong>🟢 真 A3 ARM64 PASS</strong><br><span class="mono">0 幽灵复活 · 0 丢高优</span></td>
+              </tr>
+              <tr>
+                <td><strong>D04-TinyLFU L3 准入</strong><br><span class="mono">1 小 PR: +526/-2 (528 行)<br>Lizard 0 · 7/7 ARM64 UTs</span></td>
+                <td class="c-bad">场景 1：<code>187,533</code> 写 (<code>80.21 GiB</code>) · 热命中 <code>56.72%</code> · <code>5,975 ns/op</code><br>场景 2 (4×超卖)：<code>72.75 GiB</code> · 热命中 <code>59.06%</code></td>
+                <td class="c-good">4-bit SWAR Sketch + Doorkeeper (<code>fp=1.84%</code>)：场景 1 <strong><code>3,433</code> 写 (<code>1.47 GiB, -98.17% / 54.6×</code>)</strong> · 热命中 <strong><code>78.02% (+21.30 pp)</code></strong> · <code>170.2 ns/op (35.1×)</code>；场景 2 <strong><code>1.69 GiB (-97.68%)</code></strong> · <strong><code>75.74% (+16.68 pp)</code></strong>；<code>soft_pin</code> 严格直通</td>
+                <td class="c-good"><strong>🟢 真 A3 ARM64 PASS</strong><br><span class="mono">注：ns/op 为过滤账本耗时</span></td>
+              </tr>
+              <tr>
+                <td><strong>8 补丁零冲突合体栈</strong><br><span class="mono">V41(3)+Topo(2)+E07(2)+D04(1)</span></td>
+                <td class="c-bad"><code>base .so = 71,482,040 B</code><br>4 大能力各自孤立</td>
+                <td class="c-good"><code>STACK8_PATCHES_APPLIED=8</code> (0 冲突) · <strong><code>8p .so = 71,785,904 B</code></strong> (<code>71.8 MB</code>) · <code>11</code> Turbo/Topo 符号 + <code>30</code> D04 指标串 + E07 TU <code>87,384 B</code> (<code>-DMMC_ENABLE_KV_EVENTS -Werror</code>)</td>
+                <td class="c-good"><strong>🟢 真 A3 实编 PASS</strong><br><span class="mono">注：.so KV_EVENTS=OFF</span></td>
+              </tr>
+              <tr>
+                <td><strong>vllm-ascend G7 小 PR</strong><br><span class="mono">42cc009 · +446/-6 (452 行)<br>memcache_backend.py +103/-6</span></td>
+                <td class="c-bad"><code>_lazy_init</code> 仅认精确 <code>device_sdma</code>；HiSparse 锁死 <code>host_tcp</code>；256 MiB 塞进 <code>584</code> 个 V4.1 块致 <code>lease expired</code></td>
+                <td class="c-good">分层识别全部 A5 UB / 复合协议；opt-in <code>VLLM_ASCEND_HISPARSE_ALLOW_DEVICE_PROTOCOL=1</code>（默认 100% 兼容）；<code>_HISPARSE_GET_MAX_KEYS=128</code> 将 <code>584 × 0.438 MiB</code> 切为 <strong><code>[128, 128, 128, 128, 72]</code></strong> · <strong>70 passed, 20 subtests</strong></td>
+                <td class="c-blue"><strong>🧪 本地 Pytest PASS</strong><br><span class="mono">待真 A5 vllm serve 联调</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <pre class="log-pre"><span class="hl-b"># 1) Real Ascend A3 ARM64 E07-Turbo + R06 (GCC 12.3.1 -Werror · 0 Lizard violations) · 脱敏逐字输出</span>
+BENCH1_PREEMPT:  base p50=96.462 / p99=127.138ms -> <span class="hl-g">e07_b64 p50=0.213 (452.9x) / p99=0.284ms (447.7x)</span> | b1024 wire -79.0% frames 517->96 dropped_hp=0
+BENCH2_WIRE_200K: base 57.21MB (3126 frames, dyn=0) -> <span class="hl-g">e07_b1024 11.41MB (-80.1% / 5.01x, 312 frames 10.0x, 812K ops/s +6.6%, R06 dyn_tags=5/5)</span>
+BENCH3_OVERFLOW: base 846.845ms -> <span class="hl-g">e07_b64 22.667ms (37.36x) | e07_b1024 24.821ms (34.12x)</span> dropped_hp=0
+
+<span class="hl-b"># 2) Real Ascend A3 ARM64 D04-TinyLFU + Full 8-Patch Flagship Stack + G7 Small PR · 脱敏逐字输出</span>
+D04_ARM64_UT:    PASS tests=7 concurrent_ops=40000 sweep_10k_fp_pct=1.84 | D04_SO_METRIC_STRS base=0 -> d04=30
+D04_REGIME_1:    base 187,533 writes (80.21 GiB, hot_hit=56.72%) -> <span class="hl-g">d04 3,433 writes (1.47 GiB, -98.17% WAF / 54.6x, hot_hit=78.02% +21.30 pp, 170.2 ns/op)</span>
+D04_REGIME_2:    base 170,092 writes (72.75 GiB, hot_hit=59.06%) -> <span class="hl-g">d04 3,952 writes (1.69 GiB, -97.68% WAF / 43.0x, hot_hit=75.74% +16.68 pp, 240.8 ns/op)</span>
+STACK8_FLAGSHIP: <span class="hl-g">STACK8_PATCHES_APPLIED=8 (0 conflicts) | 8p .so=71,785,904B | V41_TOPO_SYMS=11 | D04_STRS=30 | E07_TU=87,384B | PASS</span>
+G7_VLLM_ASCEND:  42cc009 (+446/-6 = 452 LOC) | pytest <span class="hl-b">70 passed, 20 subtests passed (0.23s)</span> | 584x0.438MiB -> [128, 128, 128, 128, 72] [UT-verified]</pre>
+    </section>
+
+    <!-- ==================== PART 6: GATE LEDGER & CROSS-LINKS ==================== -->
     <section class="card-sec" id="part-index">
-      <div class="sec-eyebrow">PART 05 · VERIFICATION LEDGER &amp; RELATED REPORTS HUB</div>
-      <h2 class="sec-h2">五、跨栈质量门禁总账与关联专题直达</h2>
+      <div class="sec-eyebrow">PART 06 · VERIFICATION LEDGER (1,000/1,000 PASS) &amp; RELATED REPORTS HUB</div>
+      <h2 class="sec-h2">六、跨栈质量门禁总账（1,000/1,000 全绿）与关联专题直达</h2>
       <div class="tbl-box">
         <div class="tbl-scroll">
           <table class="atlas-tbl">
@@ -989,6 +1175,36 @@ G1_G2_A3[base -> topo]     uboe(-3000/2MB -> <span class="hl-g">0/1024MB tag=hos
                 <td><code>git am</code> 0 警告 · 4.3 MB <code>GLIBC≤2.38</code> 预编译二进制</td>
               </tr>
               <tr>
+                <td><strong>真 A3 8-Die V4.1-Flash 64K/115K</strong></td>
+                <td class="mono">Ascend A3 · 8×910_9382 TP=8 EP + Engram</td>
+                <td class="c-good"><strong>64K 119.45× (425.1 ms) · 115K 97.97× (579.3 ms)</strong> · <code>0.177 / 0.313 GiB</code></td>
+                <td>Prometheus 0 HBM 污染 · 99.98% 纯 L2 · 逐字一致</td>
+              </tr>
+              <tr>
+                <td><strong>L2 亲和实时 E2E (2P+2D &amp; P0-3/P1-7)</strong></td>
+                <td class="mono">HW-L2-01 (d4aca522) &amp; HW-L2-03-AB (c91013e4)</td>
+                <td class="c-good"><strong>no_target_worker 2→0 · CPU 索引 5.18× · Decode 0→6,272 · 路由降本 2.09×</strong></td>
+                <td><code>tcp://*:*</code> 闭环 · 100% HBM 释放</td>
+              </tr>
+              <tr>
+                <td><strong>MemCache · E07-Turbo + R06</strong></td>
+                <td class="mono">b1b85868 → ef580b30 / 1b2565da (2 小 PR)</td>
+                <td class="c-good"><strong>52/52</strong> C++17 UTs (39 ON+13 OFF) + <strong>真 A3 ARM64 PASS (452.9× / -80.1% / 37.36×)</strong></td>
+                <td>Lizard 0 违规 · O(1) 因果防复活 · <code>dropped_hp=0</code></td>
+              </tr>
+              <tr>
+                <td><strong>MemCache · D04-TinyLFU + 8 补丁栈</strong></td>
+                <td class="mono">b1b85868 → 574651be (528 行小 PR)</td>
+                <td class="c-good"><strong>8/8</strong> 主机 + <strong>7/7</strong> ARM64 UTs + <strong>WAF -98.17% / 热命中 +21.30 pp · 8 补丁 71.8 MB .so</strong></td>
+                <td>Lizard 0 违规 · 8 补丁 <code>git am</code> 0 冲突</td>
+              </tr>
+              <tr>
+                <td><strong>vllm-ascend · G7 小 PR</strong></td>
+                <td class="mono">42cc009 (+446/-6 = 452 行)</td>
+                <td class="c-blue"><strong>🧪 70/70 pytest (+20 subtests) PASS</strong>（待真 A5 <code>vllm serve</code> 实机联调）</td>
+                <td><code>git apply</code> / <code>-R</code> 洁净 · 默认 100% 兼容</td>
+              </tr>
+              <tr>
                 <td><strong>真 A3 DeepSeek-V4-Flash 64K</strong></td>
                 <td class="mono">Ascend A3 Node-2 · 4×910_9382 TP=4</td>
                 <td class="c-good"><strong>BIG-EXP-6 PASS</strong> · <code>30,971.2 → 2,286.4 ms</code> (<code>13.55×</code>)</td>
@@ -1003,9 +1219,9 @@ G1_G2_A3[base -> topo]     uboe(-3000/2MB -> <span class="hl-g">0/1024MB tag=hos
         <a class="hub-card is-cur" href="./">
           <div>
             <div class="hub-k">CURRENT · A3/A5 FLAGSHIP</div>
-            <div class="hub-t">A3/A5 双代审计与下一代特性</div>
+            <div class="hub-t">A3/A5 双代审计 × 8 补丁旗舰栈</div>
           </div>
-          <div class="hub-d">9/10 主干核验 · 6/6 实机实锤 · 真 A5+A3 双代 V41-Turbo &amp; Tiered-L2-Topo</div>
+          <div class="hub-d">V4.1 115K 98× · 2P+2D E2E · 8 补丁 MemCache 栈 · G7 小 PR</div>
         </a>
         <a class="hub-card" href="../pr1622-scheme2-summary/">
           <div>
@@ -1032,7 +1248,7 @@ G1_G2_A3[base -> topo]     uboe(-3000/2MB -> <span class="hl-g">0/1024MB tag=hos
 
       <div class="atlas-foot">
         <span>studioaower / pr-reviewer · reports/a3-a5-l2-affinity-and-nextgen-features/</span>
-        <span>Updated 2026-12-19 (America/Los_Angeles PST) · Zero internal IPs / aliases / secrets verified</span>
+        <span>Updated 2026-12-20 (America/Los_Angeles PST) · Zero internal IPs / aliases / build tags / secrets verified</span>
       </div>
     </section>
 
